@@ -9,6 +9,7 @@ import com.titan.core.data.db.dao.CollectedItemDao
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.MuscleGroupDao
 import com.titan.core.data.db.dao.PersonalRecordDao
+import com.titan.core.data.db.dao.PetDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
@@ -120,4 +121,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideProgressPhotoDao(db: TitanDatabase): ProgressPhotoDao = db.progressPhotoDao()
+
+    @Provides
+    @Singleton
+    fun providePetDao(db: TitanDatabase): PetDao = db.petDao()
 }
