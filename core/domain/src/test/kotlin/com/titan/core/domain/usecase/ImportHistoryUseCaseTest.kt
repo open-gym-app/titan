@@ -291,7 +291,7 @@ class ImportHistoryUseCaseTest {
 
             import(ImportedHistory(workouts = listOf(run)))
 
-            assertEquals(mapOf("trail" to 10 * DAY + 60_000), unlocks.unlocked)
+            assertEquals(mapOf("trail" to 10 * DAY + 60_000, "cap" to 10 * DAY + 60_000), unlocks.unlocked)
         }
 
     @Test
