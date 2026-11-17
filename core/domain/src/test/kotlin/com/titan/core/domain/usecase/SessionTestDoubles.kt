@@ -77,6 +77,14 @@ class FakeSessionRepository : SessionRepository {
      * "not in progress", so a row that was never finished cannot inflate the figure the
      * achievement thresholds are read against.
      */
+    override suspend fun getTotalDistance(): Long =
+        sets.value.values.flatten()
+            .filter(WorkoutSet::isCompleted)
+            .fold(0L) { total, set ->
+                val distance = (set.distance ?: 0L).coerceAtLeast(0)
+                if (total > Long.MAX_VALUE - distance) Long.MAX_VALUE else total + distance
+            }
+
     override suspend fun countFinishedBy(atMillis: Long): Int =
         sessions.value.values.count { !it.isInProgress && (it.completedAt ?: Long.MAX_VALUE) <= atMillis }
 
@@ -130,6 +138,7 @@ class FakeSessionRepository : SessionRepository {
                         totalVolume = it.sumOf { set ->
                             (set.weight ?: 0L) * (set.reps ?: 0).toLong()
                         },
+                        totalDistance = it.sumOf { set -> set.distance ?: 0L },
                     )
                 }
             }.toMap()

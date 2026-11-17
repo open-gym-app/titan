@@ -109,6 +109,7 @@ class ImportHistoryUseCaseTest {
             ),
             // No pet: the step runs, spends its claim and grows nothing.
             growPet = GrowPetUseCase(sessions, exercises, FakePetRepository(), gamification),
+            evaluateUnlocks = EvaluateUnlocksUseCase(gamification, sessions, { 0 }, FakeUnlockRepository()),
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,

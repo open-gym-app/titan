@@ -98,6 +98,17 @@ interface SessionRepository {
     fun getTotals(): Flow<Map<Long, SessionTotals>>
 
     /**
+     * The ground every completed set has covered, in centimetres, summed over every session.
+     *
+     * One sum in the store rather than a fold over [getTotals]: the unlock check reads it after
+     * every finished session, and an import runs that check once for each workout it replays,
+     * so a read that grouped the whole history by session would make an import quadratic in
+     * the history it lands on. It counts the sets [getTotals] counts — the completed ones, in
+     * any session — so the two always agree. Zero for an empty history, never negative.
+     */
+    suspend fun getTotalDistance(): Long
+
+    /**
      * How many sessions the user had finished by [atMillis] — closed out, not merely started —
      * counting one that finished at that very millisecond.
      *
