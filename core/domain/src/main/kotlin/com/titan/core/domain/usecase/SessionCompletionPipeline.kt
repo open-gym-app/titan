@@ -285,7 +285,7 @@ class SessionCompletionPipeline(
         }
 
         val petGrowth: PetGrowth? = runStep(SessionProgressionStep.PET, failures) {
-            growPet(sessionId, grows = growsPet)
+            growPet(sessionId, finishedAt, grows = growsPet)
         }
 
         val unlocked = runStep(SessionProgressionStep.UNLOCKS, failures) {

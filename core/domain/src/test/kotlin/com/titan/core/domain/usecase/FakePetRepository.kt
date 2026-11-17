@@ -87,7 +87,10 @@ class FakePetRepository : PetRepository {
     }
 
     /** Held at the same bounds the real store holds, and reporting only what was added. */
-    override suspend fun grow(gain: PetGain): PetGrowth? {
+    override suspend fun grow(
+        gain: PetGain,
+        at: Long,
+    ): PetGrowth? {
         val before = pets.value.firstOrNull { it.isActive } ?: return null
         val after = before.copy(
             xp = (before.xp + gain.xp).coerceAtMost(XpCalculator.MAX_TOTAL_XP),

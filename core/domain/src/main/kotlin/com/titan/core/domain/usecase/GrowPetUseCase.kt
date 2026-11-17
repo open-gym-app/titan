@@ -12,6 +12,7 @@ import com.titan.core.domain.repository.SessionRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 /**
  * Grows the active pet from one finished session, once.
@@ -54,6 +55,7 @@ class GrowPetUseCase(
      */
     suspend operator fun invoke(
         sessionId: Long,
+        finishedAt: Instant,
         grows: Boolean = true,
     ): PetGrowth? {
         if (!grows) {
@@ -68,7 +70,8 @@ class GrowPetUseCase(
         return withContext(NonCancellable) {
             if (!gamificationRepository.claimSessionPet(sessionId)) return@withContext null
             if (gain.isNothing) return@withContext null
-            petRepository.grow(gain)?.takeUnless { it.xpGained == 0L && it.statsGained == PetStats.ZERO }
+            petRepository.grow(gain, at = finishedAt.toEpochMilli())
+                ?.takeUnless { it.xpGained == 0L && it.statsGained == PetStats.ZERO }
         }
     }
 

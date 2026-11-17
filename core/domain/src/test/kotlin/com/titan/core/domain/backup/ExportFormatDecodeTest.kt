@@ -434,6 +434,8 @@ class ExportFormatDecodeTest {
             pet = emptyList(),
             petState = emptyList(),
             petLoadout = emptyList(),
+            petPowerSnapshot = emptyList(),
+            petSpar = emptyList(),
             petFeed = emptyList(),
             foodSeen = emptyList(),
             petUnlock = emptyList(),
@@ -444,16 +446,7 @@ class ExportFormatDecodeTest {
         // The sample's one finished session is the one its own pet claim names, so the claims
         // the upgrade derives are the sample's.
         assertEquals(
-            ExportFormat.Decoded.Success(
-                sampleDocument().copy(
-                    pet = emptyList(),
-                    petState = emptyList(),
-                    petFeed = emptyList(),
-                    foodSeen = emptyList(),
-                    petLoadout = emptyList(),
-                    petUnlock = emptyList(),
-                ),
-            ),
+            ExportFormat.Decoded.Success(versionOne.copy(sessionPetClaim = sampleDocument().sessionPetClaim)),
             decoded,
         )
     }
@@ -470,6 +463,8 @@ class ExportFormatDecodeTest {
                     pet = emptyList(),
                     petState = emptyList(),
                     petLoadout = emptyList(),
+                    petPowerSnapshot = emptyList(),
+                    petSpar = emptyList(),
                     petFeed = emptyList(),
                     foodSeen = emptyList(),
                     petUnlock = emptyList(),

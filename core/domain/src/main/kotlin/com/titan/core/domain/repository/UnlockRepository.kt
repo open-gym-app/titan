@@ -24,7 +24,7 @@ interface UnlockRepository {
     ): Set<String>
 }
 
-/** How many spars the titan has won. Read by unlocks; nothing counts a spar yet, so it is zero. */
+/** How many spars the titan has won, counted from the bouts the spar records. Read by unlocks. */
 fun interface SparTally {
     suspend fun sparsWon(): Int
 }

@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Stores whatever the user's training has newly earned.
  *
- * Runs after a finished session, as the cascade's last step, and once after a backup restore.
+ * Runs after a finished session, as the cascade's last step, after a spar, and once after a backup
+ * restore.
  * Idempotent by the store's key: a re-run writes nothing new, and an unlock is never taken back
  * when its condition lapses.
  *
