@@ -18,6 +18,7 @@ import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
 import com.titan.core.data.db.dao.SessionLootClaimDao
+import com.titan.core.data.db.dao.SessionPetClaimDao
 import com.titan.core.data.db.dao.SessionXpClaimDao
 import com.titan.core.data.db.dao.TagDao
 import com.titan.core.data.db.dao.UserProgressDao
@@ -37,6 +38,7 @@ import com.titan.core.data.db.entity.ProgressPhotoEntity
 import com.titan.core.data.db.entity.QuestCompletionEntity
 import com.titan.core.data.db.entity.SessionExerciseEntity
 import com.titan.core.data.db.entity.SessionLootClaimEntity
+import com.titan.core.data.db.entity.SessionPetClaimEntity
 import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.entity.TemplateExerciseEntity
@@ -69,6 +71,7 @@ import com.titan.core.data.db.entity.WorkoutTemplateEntity
         CollectedItemEntity::class,
         ProgressPhotoEntity::class,
         PetEntity::class,
+        SessionPetClaimEntity::class,
     ],
     version = 2,
     exportSchema = true,
@@ -93,6 +96,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun collectedItemDao(): CollectedItemDao
     abstract fun progressPhotoDao(): ProgressPhotoDao
     abstract fun petDao(): PetDao
+    abstract fun sessionPetClaimDao(): SessionPetClaimDao
 
     /**
      * Every table, whole, for export and import — see [BackupDao] for why backup gets a DAO of
@@ -148,9 +152,10 @@ abstract class TitanDatabase : RoomDatabase() {
         /**
          * Version 2: the Titans milestone's tables, added once for the whole milestone.
          *
-         * Additive only — a new table, and an index on `collected_item` for the unhatched-eggs
-         * read — so every row a version 1 install holds is where it was afterwards. The statements are the ones Room generates for the
-         * entities (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
+         * Additive only — new tables, and an index on `collected_item` for the unhatched-eggs
+         * read — so every row a version 1 install holds is where it was afterwards. The
+         * statements are the ones Room generates for the entities (`schemas/2.json`), which
+         * `DatabaseMigrationTest` holds this to.
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -179,6 +184,16 @@ abstract class TitanDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
                         "ON `collected_item` (`collectible_id`, `acquired_at`)",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `session_pet_claim` (
+                        `session_id` INTEGER NOT NULL,
+                        PRIMARY KEY(`session_id`),
+                        FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
                 )
             }
         }

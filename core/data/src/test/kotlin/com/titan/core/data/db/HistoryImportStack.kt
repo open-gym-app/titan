@@ -16,6 +16,7 @@ import com.titan.core.data.repository.ExerciseRepositoryImpl
 import com.titan.core.data.repository.GamificationRepositoryImpl
 import com.titan.core.data.repository.HistoryImportRepositoryImpl
 import com.titan.core.data.repository.PersonalRecordRepositoryImpl
+import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
@@ -31,6 +32,7 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
+import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.ImportHistoryUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
@@ -83,6 +85,7 @@ class HistoryImportStack(
         achievementDao = db.achievementDao(),
         sessionXpClaimDao = db.sessionXpClaimDao(),
         sessionLootClaimDao = db.sessionLootClaimDao(),
+        sessionPetClaimDao = db.sessionPetClaimDao(),
     )
 
     private val quests = QuestRepositoryImpl(questCompletionDao = db.questCompletionDao())
@@ -114,6 +117,12 @@ class HistoryImportStack(
             rollLoot = LootRollUseCase(
                 dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
                 collectedItemRepository = CollectedItemRepositoryImpl(collectedItemDao = db.collectedItemDao()),
+                gamificationRepository = gamification,
+            ),
+            growPet = GrowPetUseCase(
+                sessionRepository = sessions,
+                exerciseRepository = exercises,
+                petRepository = PetRepositoryImpl(db.petDao()),
                 gamificationRepository = gamification,
             ),
             sessionRepository = sessions,
