@@ -689,7 +689,7 @@ class ImportUseCaseTest {
             val emissions = importer(unlocksFrom(unlocks, spars = { 10 })).invoke(encode(sampleDocument())).toList()
 
             assertEquals(ImportProgress.Complete(rowsWritten = sampleDocument().rowCount), emissions.last())
-            assertEquals(mapOf("dojo" to RESTORED_AT), unlocks.unlocked)
+            assertEquals(mapOf("dojo" to RESTORED_AT, "scarf" to RESTORED_AT), unlocks.unlocked)
         }
 
     @Test

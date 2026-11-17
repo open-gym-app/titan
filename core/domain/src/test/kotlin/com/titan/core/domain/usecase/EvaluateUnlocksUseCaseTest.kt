@@ -24,13 +24,13 @@ class EvaluateUnlocksUseCaseTest {
         }
 
     @Test
-    fun `ten spars won unlock the dojo, once`() =
+    fun `ten spars won unlock the dojo and the scarf, once`() =
         runTest {
             spars = 10
 
-            assertEquals(setOf("dojo"), evaluate(at = 1))
+            assertEquals(setOf("dojo", "scarf"), evaluate(at = 1))
             assertEquals(emptySet<String>(), evaluate(at = 2))
-            assertEquals(mapOf("dojo" to 1L), unlocks.unlocked)
+            assertEquals(mapOf("dojo" to 1L, "scarf" to 1L), unlocks.unlocked)
         }
 
     @Test
@@ -42,7 +42,7 @@ class EvaluateUnlocksUseCaseTest {
             spars = 0
             evaluate(at = 2)
 
-            assertEquals(setOf("dojo"), unlocks.unlocked.keys)
+            assertEquals(setOf("dojo", "scarf"), unlocks.unlocked.keys)
         }
 
     @Test
@@ -51,7 +51,7 @@ class EvaluateUnlocksUseCaseTest {
             ranOnce(km = 60)
             ranOnce(km = 40)
 
-            assertEquals(setOf("trail"), evaluate(at = 1))
+            assertEquals(setOf("trail", "cap"), evaluate(at = 1))
         }
 
     @Test
@@ -69,15 +69,15 @@ class EvaluateUnlocksUseCaseTest {
             ranOnce(km = 40, finishedAt = 30)
 
             assertEquals(emptySet<String>(), evaluate(at = 20))
-            assertEquals(setOf("trail"), evaluate(at = 30))
-            assertEquals(mapOf("trail" to 30L), unlocks.unlocked)
+            assertEquals(setOf("trail", "cap"), evaluate(at = 30))
+            assertEquals(mapOf("trail" to 30L, "cap" to 30L), unlocks.unlocked)
         }
 
     @Test
     fun `a distance the caller already holds is used instead of the store's`() =
         runTest {
-            assertEquals(setOf("trail"), evaluate(at = 5, distanceByThen = 10_000_000))
-            assertEquals(mapOf("trail" to 5L), unlocks.unlocked)
+            assertEquals(setOf("trail", "cap"), evaluate(at = 5, distanceByThen = 10_000_000))
+            assertEquals(mapOf("trail" to 5L, "cap" to 5L), unlocks.unlocked)
         }
 
     @Test
@@ -87,8 +87,11 @@ class EvaluateUnlocksUseCaseTest {
             ranOnce(km = 100, finishedAt = 10)
             ranOnce(km = 0, finishedAt = 50)
 
-            assertEquals(setOf("dojo", "trail"), evaluate(at = 10))
-            assertEquals(mapOf("trail" to 10L, "dojo" to NOW), unlocks.unlocked)
+            assertEquals(setOf("dojo", "scarf", "trail", "cap"), evaluate(at = 10))
+            assertEquals(
+                mapOf("trail" to 10L, "cap" to 10L, "dojo" to NOW, "scarf" to NOW),
+                unlocks.unlocked,
+            )
         }
 
     @Test
@@ -96,8 +99,8 @@ class EvaluateUnlocksUseCaseTest {
         runTest {
             spars = 10
 
-            assertEquals(setOf("dojo"), evaluate())
-            assertEquals(mapOf("dojo" to NOW), unlocks.unlocked)
+            assertEquals(setOf("dojo", "scarf"), evaluate())
+            assertEquals(mapOf("dojo" to NOW, "scarf" to NOW), unlocks.unlocked)
         }
 
     private suspend fun ranOnce(
