@@ -56,6 +56,7 @@ class FakeCollectedItemRepository(private val hatchedEggs: Flow<Set<Long>> = flo
         collectibleId: String,
         source: String,
         acquiredAt: Instant,
+        sessionId: Long?,
     ) {
         failNext?.let {
             failNext = null
