@@ -48,6 +48,8 @@ internal object SchemaUpgrade {
                     .map { SessionPetClaimRow(sessionId = it.id) },
                 pet = emptyList(),
                 petState = emptyList(),
+                petFeed = emptyList(),
+                foodSeen = emptyList(),
             )
 
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")
