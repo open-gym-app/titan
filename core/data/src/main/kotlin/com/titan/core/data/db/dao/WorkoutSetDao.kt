@@ -271,6 +271,17 @@ interface WorkoutSetDao {
     )
     fun getTotalsBySession(): Flow<List<SessionTotalsRow>>
 
+    /**
+     * Every completed set's distance, summed: [getTotalsBySession]'s `total_distance` over the
+     * whole table instead of per session.
+     *
+     * No join, because a sum over every set needs no session id, and the foreign keys give
+     * every set a session anyway. `TOTAL` rather than `SUM` because it cannot overflow, and the
+     * `CAST` of a real past `Long.MAX_VALUE` saturates there instead of throwing.
+     */
+    @Query("SELECT CAST(TOTAL(COALESCE(distance, 0)) AS INTEGER) FROM workout_set WHERE is_completed = 1")
+    suspend fun getTotalDistance(): Long
+
     @Query(
         """
         SELECT ws.* FROM workout_set ws

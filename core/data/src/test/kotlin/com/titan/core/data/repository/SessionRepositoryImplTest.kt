@@ -548,6 +548,34 @@ class SessionRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `getTotalDistance sums the completed sets of every session, as getTotals does`() =
+        runBlocking {
+            val exerciseId = db.exerciseDao().insert(exercise(name = "Run"))
+            val firstSession = db.workoutSessionDao().insert(session(createdAt = 100))
+            val secondSession = db.workoutSessionDao().insert(session(createdAt = 200))
+            val first = db.sessionExerciseDao().insert(sessionExercise(firstSession, exerciseId, position = 0))
+            val second = db.sessionExerciseDao().insert(sessionExercise(secondSession, exerciseId, position = 0))
+
+            // 5 km and 3 km run; a lift with no distance; a planned 10 km that never happened.
+            db.workoutSetDao().insert(workoutSet(first, setNumber = 1).copy(distance = 500_000))
+            db.workoutSetDao().insert(workoutSet(second, setNumber = 1).copy(distance = 300_000))
+            db.workoutSetDao().insert(workoutSet(second, setNumber = 2, reps = 5, weight = 60_000_000))
+            db.workoutSetDao().insert(workoutSet(second, setNumber = 3, isCompleted = false).copy(distance = 1_000_000))
+
+            assertEquals(800_000L, repository.getTotalDistance())
+            assertEquals(
+                repository.getTotals().first().values.sumOf { it.totalDistance },
+                repository.getTotalDistance(),
+            )
+        }
+
+    @Test
+    fun `getTotalDistance is zero for an empty history`() =
+        runBlocking {
+            assertEquals(0L, repository.getTotalDistance())
+        }
+
+    @Test
     fun `update writes the changed fields back`() =
         runBlocking {
             val id = repository.insert(WorkoutSession(lastActiveAt = 1, createdAt = 1, updatedAt = 1))

@@ -21,6 +21,7 @@ import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.TemplateRepositoryImpl
+import com.titan.core.data.repository.UnlockRepositoryImpl
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
@@ -32,6 +33,7 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
+import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.ImportHistoryUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
@@ -126,6 +128,12 @@ class HistoryImportStack(
                 exerciseRepository = exercises,
                 petRepository = PetRepositoryImpl(db.petDao()),
                 gamificationRepository = gamification,
+            ),
+            evaluateUnlocks = EvaluateUnlocksUseCase(
+                gamificationRepository = gamification,
+                sessionRepository = sessions,
+                sparTally = { 0 },
+                unlockRepository = UnlockRepositoryImpl(db.petUnlockDao()),
             ),
             sessionRepository = sessions,
             personalRecordRepository = records,
