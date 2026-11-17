@@ -112,6 +112,7 @@ class ImportHistoryUseCaseTest {
                 sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
+            evaluateUnlocks = EvaluateUnlocksUseCase(gamification, sessions, { 0 }, FakeUnlockRepository()),
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,

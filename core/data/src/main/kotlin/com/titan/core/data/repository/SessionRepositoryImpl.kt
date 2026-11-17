@@ -94,6 +94,9 @@ class SessionRepositoryImpl @Inject constructor(
             }
         }
 
+    /** Summed in SQLite, not over [getTotals] — see [SessionRepository.getTotalDistance]. */
+    override suspend fun getTotalDistance(): Long = setDao.getTotalDistance().coerceAtLeast(0)
+
     /** Counted in SQLite, not over [getAll] — see [SessionRepository.countFinishedBy]. */
     override suspend fun countFinishedBy(atMillis: Long): Int = sessionDao.countFinishedBy(atMillis)
 
