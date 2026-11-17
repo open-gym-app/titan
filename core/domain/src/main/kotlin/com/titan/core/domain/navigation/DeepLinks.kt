@@ -77,4 +77,10 @@ object DeepLinks {
      * from the worker running it, not from the link.
      */
     const val HISTORY_IMPORT: String = "$SCHEME://$SETTINGS_HOST/import"
+
+    /**
+     * The Titan tab. Carries no id: there is one titan on screen, the active one, and a link that
+     * named a pet could outlive it.
+     */
+    const val TITANS: String = "$SCHEME://$PROGRESSION_HOST/titans"
 }
