@@ -38,6 +38,8 @@ internal fun versionOneFixture(): MigrationFixture {
             // The new table is there, empty, and holds its two rules: an egg that exists, once.
             assertEquals(emptyList<List<String?>>(), db.dump("pet"))
             assertEquals(emptyList<List<String?>>(), db.dump("pet_state"))
+            assertEquals(emptyList<List<String?>>(), db.dump("pet_feed"))
+            assertEquals(emptyList<List<String?>>(), db.dump("food_seen"))
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
             db.execSQL(
