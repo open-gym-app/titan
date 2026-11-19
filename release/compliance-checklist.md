@@ -13,7 +13,7 @@ request, or the release does not go out (#45).
 | Public URL (Play listing) | <https://open-gym-app.github.io/privacy> |
 | Translated URLs | <https://open-gym-app.github.io/fr/privacy>, <https://open-gym-app.github.io/es/privacy>, <https://open-gym-app.github.io/pt-BR/privacy> |
 | Site source | `open-gym-app/open-gym-app.github.io`: `docs/src/pages/privacy.mdx` and `docs/i18n/<locale>/docusaurus-plugin-content-pages/privacy.mdx` |
-| Effective date | 25 November 2026 |
+| Effective date | 3 December 2026 |
 
 The site pages repeat this directory's text word for word (the app name is a variable there,
 so a rename touches one line). **A change to the policy is a change to both repositories**,
@@ -63,7 +63,8 @@ dependency org.robolectric:robolectric to v4.18.1 (#359)") with:
   screen draws or edits them and no calculation reads them, the calorie estimate included: the
   active session carries them through when a set is edited, and a backup and a restore carry
   them too. Heart rate is in the privacy policy's list of health data and in the Health apps
-  declaration below. Reading it from Health Connect (#54) changes both answers again.
+  declaration below. The Health Connect integration (#54) reads and writes exercise sessions
+  only, never heart rate.
 - **Progress photos are never in an export.** The image files are in `files/photos/`, and no
   backup carries them or the rows that name them. `PhotoCaptureProvider` exposes only the
   camera's scratch directory, not that folder. No camera or storage permission is declared: the
@@ -83,6 +84,8 @@ Every `uses-permission` in the merged release manifest. **#48's security audit
 | `android.permission.SCHEDULE_EXACT_ALARM` (`maxSdkVersion="32"`) | `:core:data` | Exact alarm for the background rest timer, workout reminders and the unfinished-session note on Android 12 and below, where it is granted at install. |
 | `android.permission.USE_EXACT_ALARM` | `:core:data` | Exact alarm for the background rest timer, workout reminders and the unfinished-session note on Android 13+. Restricted by Play to alarm, calendar and **timer** apps; a user-started rest timer is a timer. Falls back to an inexact alarm if refused. |
 | `android.permission.RECEIVE_BOOT_COMPLETED` | `:core:data`, `androidx.work:work-runtime` | Reschedules reminder alarms after a reboot (`AlarmManager` keeps none) and lets WorkManager reschedule the weekly auto-backup. |
+| `android.permission.health.READ_EXERCISE` | `:core:data` | Health Connect (#54): reads exercise sessions other apps saved in the last 30 days, when the user imports them. Granted in Health Connect's own dialog, after an in-app rationale; never at install. |
+| `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets). Granted like the one above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |
@@ -104,7 +107,7 @@ Record the date each is submitted. An answer changes only with this file.
 | **News app** | No. | ☐ |
 | **Government app** | No. | ☐ |
 | **Financial features** | None. | ☐ |
-| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, or read from an imported file. Heart rate is neither measured nor shown (see Evidence). Not connected to Health Connect in this version (#54 will need a new declaration). Privacy policy names health data explicitly (§ Health data). | ☐ |
+| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, or read from an imported file. Heart rate is neither measured nor shown (see Evidence). Connected to Health Connect for **exercise sessions only** (`READ_EXERCISE`, `WRITE_EXERCISE`, #54): finished workouts are written, other apps' sessions from the last 30 days are imported on request, both on device. This needs Play's Health Connect permissions declaration as well, with the in-app rationale (`HealthConnectPrivacyActivity`) as the evidence of what each permission is for. Privacy policy names health data and the Health Connect sync explicitly (§ Health data). | ☐ |
 | **Exact alarm permission** (`USE_EXACT_ALARM`) | Core functionality: *Timer* — the rest timer between sets must go off on the second, with the screen off. Also used for user-scheduled workout reminders. | ☐ |
 | **Foreground service permissions** | `FOREGROUND_SERVICE_DATA_SYNC`. See Foreground service below. | ☐ |
 | **Data safety** | See below. | ☐ |
@@ -186,6 +189,13 @@ does not ask about it further:
 - Fitness data: workouts with their sets, distances, times, elevation and steps, the user's
   rating of a workout, and the weekly goal.
 - Photos: progress photos, re-encoded without the camera's metadata.
+
+**Health Connect.** Exercise sessions written to Health Connect, and the ones read from it, move
+between two stores on the same phone, at the user's request, through a permission they granted
+in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
+unchanged. Confirm that reading against Play's current Data safety guidance on Health Connect
+when the form is submitted: it is the one answer here that depends on Play's interpretation
+rather than on what the build does.
 
 **The export file.** Settings › Backup & restore › Export writes a JSON file of all data except
 progress photos and hands it to the Android share sheet or a folder the user picks. That

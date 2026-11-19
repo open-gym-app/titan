@@ -181,6 +181,12 @@ object BackupValidator {
         val workoutSets by lazy { document.workoutSet.mapTo(mutableSetOf()) { it.id } }
 
         return unique(BackupTable.WORKOUT_SESSION, "id", document.workoutSession.map { it.id })
+            // Nulls skipped: every session logged here has none, and SQLite's index lets them be.
+            ?: unique(
+                BackupTable.WORKOUT_SESSION,
+                "health_connect_id",
+                document.workoutSession.map { it.healthConnectId },
+            )
             ?: unique(BackupTable.SESSION_EXERCISE, "id", document.sessionExercise.map { it.id })
             ?: unique(
                 BackupTable.SESSION_EXERCISE,
@@ -362,6 +368,9 @@ object BackupValidator {
             TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
             TextColumn(BackupTable.PET_UNLOCK, "key") { document.petUnlock.map { it.key } },
             TextColumn(BackupTable.PET_LOADOUT, "slot") { document.petLoadout.map { it.slot } },
+            TextColumn(BackupTable.WORKOUT_SESSION, "health_connect_id") {
+                document.workoutSession.map { it.healthConnectId }
+            },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {
