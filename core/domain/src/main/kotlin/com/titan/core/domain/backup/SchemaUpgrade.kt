@@ -22,7 +22,9 @@ import com.titan.core.domain.backup.model.SessionPetClaimRow
  * session in the file, the backfill `MIGRATION_1_2` writes on an upgraded install. Those sessions
  * were finished before any pet existed, so their pet growth is spent the way a session finished
  * with no active pet spends it; restored without a claim, a later re-entry of their cascade would
- * bill the first pet hatched for all of them.
+ * bill the first pet hatched for all of them. A session imported from Health Connect is left
+ * unclaimed, as a version 2 install leaves it: no cascade ever runs for one, so it has no growth
+ * to spend. A version 1 writer never wrote one, so only a file put together by hand holds it.
  */
 internal object SchemaUpgrade {
 
@@ -44,7 +46,7 @@ internal object SchemaUpgrade {
             1 -> document.copy(
                 schemaVersion = ExportDocument.SCHEMA_VERSION,
                 sessionPetClaim = document.workoutSession
-                    .filterNot { it.isInProgress }
+                    .filter { !it.isInProgress && it.healthConnectId == null }
                     .map { SessionPetClaimRow(sessionId = it.id) },
                 pet = emptyList(),
                 petState = emptyList(),
