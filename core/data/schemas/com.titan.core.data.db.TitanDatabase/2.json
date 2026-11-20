@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "493dffd6b64f6f608f4b3331b73c5c0a",
+    "identityHash": "c964cb616d7467a4431c59988213037c",
     "entities": [
       {
         "tableName": "exercise",
@@ -1135,7 +1135,7 @@
       },
       {
         "tableName": "body_measurement",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `weight` INTEGER, `neck` INTEGER, `shoulders` INTEGER, `chest` INTEGER, `waist` INTEGER, `hips` INTEGER, `arm` INTEGER, `forearm` INTEGER, `thigh` INTEGER, `calf` INTEGER, `body_fat` INTEGER, `notes` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `weight` INTEGER, `neck` INTEGER, `shoulders` INTEGER, `chest` INTEGER, `waist` INTEGER, `hips` INTEGER, `arm` INTEGER, `forearm` INTEGER, `thigh` INTEGER, `calf` INTEGER, `body_fat` INTEGER, `notes` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `from_health_connect` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -1214,6 +1214,13 @@
             "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "fromHealthConnect",
+            "columnName": "from_health_connect",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -1944,7 +1951,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '493dffd6b64f6f608f4b3331b73c5c0a')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c964cb616d7467a4431c59988213037c')"
     ]
   }
 }

@@ -61,23 +61,32 @@ frecuencia cardíaca son datos de salud. Titan los usa solo para dos cosas: most
 propios registros y su evolución y, con tu peso, estimar las calorías que quemaste en un
 entrenamiento. Titan no mide la frecuencia cardíaca: solo la guarda si un archivo que
 importas la contiene, no la muestra y no la usa para nada más que tus propias copias de
-seguridad. Los datos de salud nunca se transmiten, venden, comparten ni usan con fines
-publicitarios.
+seguridad. Los datos de salud nunca se transmiten, venden ni usan con fines publicitarios, y
+solo se comparten con Health Connect en tu teléfono, si lo conectas, como se describe a
+continuación.
 
-**Health Connect.** Titan puede intercambiar entrenamientos con Health Connect, el almacén de
-salud de Android que está en tu teléfono y que también usan otras apps de deporte. Está
-desactivado hasta que lo conectas en Ajustes › Datos y privacidad › Health Connect y lo
-permites en la ventana de Health Connect, y puedes desconectarlo en cualquier momento, ahí o en
-Health Connect. Una vez conectado:
+**Health Connect.** Titan puede intercambiar entrenamientos, tu peso y tu grasa corporal con
+Health Connect, el almacén de salud de Android que está en tu teléfono y que también usan otras
+apps de deporte. Está desactivado hasta que lo conectas en Ajustes › Datos y privacidad ›
+Health Connect y lo permites en la ventana de Health Connect, y puedes desconectarlo en
+cualquier momento, ahí o en Health Connect. Una vez conectado:
 
 - Cuando terminas un entrenamiento, Titan lo escribe en Health Connect como una sesión de
   ejercicio: su tipo, cuándo empezó y terminó, su nombre y sus notas. Tus series, pesos y
   repeticiones no se escriben.
-- Cuando eliges **Importar los últimos 30 días**, Titan lee las sesiones de ejercicio que otras
-  apps guardaron en Health Connect en los últimos 30 días y las añade a tu historial.
+- Cuando eliges **Importar los últimos 30 días** en Entrenamientos, Titan lee las sesiones de
+  ejercicio que otras apps guardaron en Health Connect en los últimos 30 días y las añade a tu
+  historial.
+- Cuando registras, editas o borras una medición, Titan escribe su peso y su grasa corporal en
+  Health Connect, o los retira, con el momento en que la tomaste. Tus otras medidas (pecho,
+  cintura, brazo, muslo) y tus notas no se escriben.
+- Cuando eliges **Importar los últimos 30 días** en Peso y grasa corporal, Titan lee los pesos y
+  las mediciones de grasa corporal que otras apps guardaron en Health Connect en los últimos 30
+  días y los añade a tus mediciones.
 
-Titan solo lee y escribe sesiones de ejercicio. No lee ni escribe tu peso, tu grasa corporal,
-tu frecuencia cardiaca ni ningún otro dato de Health Connect. Health Connect está en tu
+Cada uno de estos intercambios necesita su propio permiso, que concedes o rechazas en la
+ventana de Health Connect. Titan solo lee y escribe sesiones de ejercicio, peso y grasa
+corporal. No lee ni escribe tu frecuencia cardiaca ni ningún otro dato de Health Connect. Health Connect está en tu
 teléfono, así que nada de esto sale de él. Los datos que Titan lee de Health Connect solo se
 usan para mostrarte tu propio historial, y nunca se transmiten, venden, comparten ni usan con
 fines publicitarios. Lo que Titan escribe en Health Connect pueden leerlo allí las otras apps a
@@ -133,6 +142,7 @@ en los ajustes de Android.
 | `SCHEDULE_EXACT_ALARM` (Android 12 o inferior) / `USE_EXACT_ALARM` | Para terminar un descanso al segundo exacto y lanzar un recordatorio a la hora que elegiste. |
 | `RECEIVE_BOOT_COMPLETED` | Para volver a programar los recordatorios y la copia semanal después de reiniciar el teléfono. |
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar entrenamientos de Health Connect y escribir en él los que terminas, como se describe en § Datos de salud. Health Connect te lo pregunta antes, y ninguno se concede si no lo conectas. |
+| `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar el peso y la grasa corporal de Health Connect y escribir en él los que registras, como se describe en § Datos de salud. Se conceden igual que los dos anteriores. |
 | `VIBRATE` | Para vibrar al terminar un descanso. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Para que una importación desde otra app siga en marcha, con una notificación, mientras haces otra cosa. «Data sync» es el nombre que Android da a este tipo de tarea: ninguno da acceso a la red, y no se envía nada. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Los añade la biblioteca de planificación de tareas de Android (WorkManager), que ejecuta la copia semanal y la importación. Ninguno da acceso a la red. |
