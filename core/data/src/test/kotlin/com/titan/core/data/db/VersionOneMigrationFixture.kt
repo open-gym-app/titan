@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 
 /**
  * A version 1 install with a row in each kind of table the Titans milestone sits beside: the
- * catalogue, a finished session and its claims, a session still running, the progress row, and
- * the inventory an egg lives in.
+ * catalogue, a finished session and its claims, a session still running, the progress row, the
+ * inventory an egg lives in, and a body measurement.
  *
  * "Preserved" is asserted on **every table the version 1 database had**, compared whole against
  * a dump taken before the upgrade, so a migration that touched a table it had no business in
@@ -31,7 +31,8 @@ internal fun versionOneFixture(): MigrationFixture {
             before.forEach { (table, rows) ->
                 assertEquals("$table changed across the upgrade", rows, db.dump(table, columns.getValue(table)))
             }
-            // The columns version 1 tables gained, null on every row they already held.
+            // The columns version 1 tables gained, null (or, for the flag, 0) on every row they
+            // already held.
             assertEquals(
                 listOf(listOf<String?>(null), listOf<String?>(null)),
                 db.dump("collected_item", listOf("session_id")),
@@ -40,6 +41,7 @@ internal fun versionOneFixture(): MigrationFixture {
                 listOf(listOf<String?>(null, null), listOf<String?>(null, null)),
                 db.dump("workout_session", listOf("health_connect_id", "health_connect_activity")),
             )
+            assertEquals(listOf(listOf<String?>("0")), db.dump("body_measurement", listOf("from_health_connect")))
 
             // The new table is there, empty, and holds its two rules: an egg that exists, once.
             assertEquals(emptyList<List<String?>>(), db.dump("pet"))
@@ -100,6 +102,8 @@ private val SEED_STATEMENTS = listOf(
     "INSERT INTO quest_completion (quest_id, period_start, completed_at) VALUES ('weekly_volume', 1000, 2000)",
     "INSERT INTO collected_item (id, collectible_id, source, acquired_at) " +
         "VALUES (1, 'pet_egg', 'session_finished', 2000), (2, 'chalk_block', 'session_finished', 2000)",
+    "INSERT INTO body_measurement (id, weight, body_fat, notes, created_at, updated_at) " +
+        "VALUES (1, 82500000, 180, 'morning', 1500, 1500)",
 )
 
 private const val PET_INSERT =
