@@ -63,8 +63,8 @@ dependency org.robolectric:robolectric to v4.18.1 (#359)") with:
   screen draws or edits them and no calculation reads them, the calorie estimate included: the
   active session carries them through when a set is edited, and a backup and a restore carry
   them too. Heart rate is in the privacy policy's list of health data and in the Health apps
-  declaration below. The Health Connect integration (#54) reads and writes exercise sessions
-  only, never heart rate.
+  declaration below. The Health Connect integration (#54, #350) reads and writes exercise
+  sessions, weight and body fat only, never heart rate.
 - **Progress photos are never in an export.** The image files are in `files/photos/`, and no
   backup carries them or the rows that name them. `PhotoCaptureProvider` exposes only the
   camera's scratch directory, not that folder. No camera or storage permission is declared: the
@@ -192,9 +192,9 @@ does not ask about it further:
   rating of a workout, and the weekly goal.
 - Photos: progress photos, re-encoded without the camera's metadata.
 
-**Health Connect.** Exercise sessions written to Health Connect, and the ones read from it, move
-between two stores on the same phone, at the user's request, through a permission they granted
-in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
+**Health Connect.** Exercise sessions, weights and body fat written to Health Connect, and the
+ones read from it, move between two stores on the same phone, at the user's request, through a
+permission they granted in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
 unchanged. Confirm that reading against Play's current Data safety guidance on Health Connect
 when the form is submitted: it is the one answer here that depends on Play's interpretation
 rather than on what the build does.
