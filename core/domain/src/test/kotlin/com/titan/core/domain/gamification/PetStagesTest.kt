@@ -72,6 +72,13 @@ class PetStagesTest {
         assertThrows(IllegalArgumentException::class.java) { pet(xp = -1) }
     }
 
+    @Test
+    fun `a pet's xp stops where the curve can still price it`() {
+        assertEquals(XpCalculator.MAX_LEVEL, pet(xp = XpCalculator.MAX_TOTAL_XP).level)
+        assertThrows(IllegalArgumentException::class.java) { pet(xp = XpCalculator.MAX_TOTAL_XP + 1) }
+        assertThrows(IllegalArgumentException::class.java) { pet(xp = Long.MAX_VALUE) }
+    }
+
     private fun pet(xp: Long) =
         Pet(
             id = 1,

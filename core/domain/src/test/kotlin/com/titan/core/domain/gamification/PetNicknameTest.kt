@@ -31,11 +31,12 @@ class PetNicknameTest {
     }
 
     @Test
-    fun `length is counted in characters as the user sees them`() {
-        // Each of these is one character to the person typing it and two UTF-16 units.
+    fun `length is counted in code points rather than utf-16 units`() {
+        // Each of these is one code point and two UTF-16 units.
         val emoji = "💪".repeat(PetNickname.MAX_LENGTH)
 
         assertEquals(PetNicknameResult.Valid(emoji), PetNickname.validate(emoji))
+        assertEquals(PetNicknameResult.TooLong, PetNickname.validate(emoji + "💪"))
     }
 
     @Test
@@ -43,6 +44,18 @@ class PetNicknameTest {
         assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\nck"))
         assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\u0000ck"))
         assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\tck"))
+    }
+
+    @Test
+    fun `a unicode line break inside the name is refused`() {
+        assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\u2028ck"))
+        assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\u2029ck"))
+    }
+
+    @Test
+    fun `half of a surrogate pair is refused`() {
+        assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Bri\uD83Dck"))
+        assertEquals(PetNicknameResult.ControlCharacters, PetNickname.validate("Brick\uDCAA"))
     }
 
     @Test
