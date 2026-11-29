@@ -167,7 +167,8 @@ class TitanTabViewModelTest {
             val first = viewModel()
             first.uiState.test {
                 awaitUntil<TitanTabUiState.Titan>()
-                first.onEvent(TitanTabEvent.SelectTab(SuppliesTab.HABITAT))
+                first.onEvent(TitanTabEvent.SelectTab(SuppliesTab.GEAR))
+                first.onEvent(TitanTabEvent.SelectSlot(null))
                 first.onEvent(TitanTabEvent.StartRename)
                 first.onEvent(TitanTabEvent.EditRename("Bri"))
                 awaitUntil<TitanTabUiState.Titan> { it.rename?.draft == "Bri" }
@@ -177,7 +178,8 @@ class TitanTabViewModelTest {
             val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
             restored.uiState.test {
                 val state = awaitUntil<TitanTabUiState.Titan>()
-                assertEquals(SuppliesTab.HABITAT, state.tab)
+                assertEquals(SuppliesTab.GEAR, state.tab)
+                assertEquals(null, state.slot)
                 assertEquals("Bri", state.rename?.draft)
                 cancelAndIgnoreRemainingEvents()
             }
@@ -190,13 +192,14 @@ class TitanTabViewModelTest {
             viewModel().uiState.test {
                 val state = awaitUntil<TitanTabUiState.Titan>()
                 assertEquals(listOf("headband", "crown"), state.ownedGear())
-                assertEquals(listOf("track", "rack", "pool", "ring"), state.places.map { it.key })
+                assertEquals(listOf("track"), state.places.map { it.key })
 
                 unlocks.unlock(setOf("cape", "dojo"), at = NOW)
                 achievements.held.value += "four_week_streak"
-                val after = awaitUntil<TitanTabUiState.Titan> { it.places.size == 6 && it.ownedGear().size == 3 }
+                val after = awaitUntil<TitanTabUiState.Titan> { it.places.size == 2 && it.ownedGear().size == 3 }
                 assertEquals(listOf("headband", "crown", "cape"), after.ownedGear())
-                assertTrue(after.places.containsAll(listOf(TitanPlace.SAUNA, TitanPlace.DOJO)))
+                // Habitats only drop: the achievement opens none.
+                assertEquals(listOf(TitanPlace.TRACK, TitanPlace.DOJO), after.places)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -223,9 +226,10 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `the stage starts on the track, and a picked habitat is drawn and stored`() =
+    fun `the stage starts on the track, and a dropped habitat once picked is drawn and stored`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
+            unlocks.unlock(setOf("pool"), at = NOW)
             val vm = viewModel()
             vm.uiState.test {
                 assertEquals(TitanPlace.TRACK, awaitUntil<TitanTabUiState.Titan>().habitat)

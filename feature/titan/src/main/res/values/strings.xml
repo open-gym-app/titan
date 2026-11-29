@@ -36,10 +36,9 @@
     <string name="titan_inventory">Inventory</string>
     <string name="titan_tab_food">Food</string>
     <string name="titan_tab_gear">Gear</string>
-    <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Earned by training: finished workouts drop food. Tap an item to feed %1$s.</string>
     <string name="titan_hint_gear">Gear is cosmetic: it changes how %1$s looks, never how strong it is. Achievements and level-ups bring new pieces.</string>
-    <string name="titan_hint_habitat">Habitats change the backdrop behind %1$s. Achievements and level-ups open new ones.</string>
+    <string name="titan_hint_habitat">Habitats change the backdrop behind %1$s. Level-ups drop new ones.</string>
     <string name="titan_slot_empty">Empty</string>
     <string name="titan_slot_nothing">Nothing to wear here yet. Achievements and level-ups bring new pieces.</string>
     <string name="titan_habitat_here">Here</string>
@@ -60,4 +59,5 @@
     <string name="titan_roster_level">Lvl %1$d</string>
     <string name="titan_roster_active">%1$s, level %2$d, active titan.</string>
     <string name="titan_roster_switch">%1$s, level %2$d. Make active.</string>
+    <string name="titan_slot_habitat">Habitat</string>
 </resources>

@@ -102,7 +102,7 @@ class TitanTabViewModel @Inject constructor(
                 lastEffect.value = (result as? FeedResult.Fed)?.effect
             }
 
-            is TitanTabEvent.SelectSlot -> savedStateHandle[SLOT_KEY] = event.slot.name
+            is TitanTabEvent.SelectSlot -> savedStateHandle[SLOT_KEY] = event.slot?.name ?: HABITAT_SLOT
 
             is TitanTabEvent.SelectHabitat -> act { petId -> loadoutRepository.setHabitat(petId, event.place.key) }
 
@@ -187,8 +187,9 @@ class TitanTabViewModel @Inject constructor(
         ) { pantry, unlocked, loadout -> Triple(pantry, unlocked, loadout) }
         val chrome = combine(tab, slot, lastEffect, renameDraft, renameRefusal) { tab, slot, effect, draft, refusal ->
             Chrome(
-                tab = SuppliesTab.valueOf(tab),
-                slot = GearSlot.valueOf(slot),
+                // A tab or slot saved by an older build may no longer exist: fall back, never crash.
+                tab = SuppliesTab.entries.firstOrNull { it.name == tab } ?: SuppliesTab.FOOD,
+                slot = GearSlot.entries.firstOrNull { it.name == slot },
                 effect = effect,
                 rename = draft?.let { TitanTabUiState.RenameState(it, refusal) },
             )
@@ -272,7 +273,7 @@ class TitanTabViewModel @Inject constructor(
 
     private data class Chrome(
         val tab: SuppliesTab,
-        val slot: GearSlot,
+        val slot: GearSlot?,
         val effect: FeedEffect?,
         val rename: TitanTabUiState.RenameState?,
     )
@@ -281,6 +282,7 @@ class TitanTabViewModel @Inject constructor(
         const val TAB_KEY = "titan_supplies_tab"
         const val RENAME_KEY = "titan_rename_draft"
         const val SLOT_KEY = "titan_gear_slot"
+        const val HABITAT_SLOT = "HABITAT"
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

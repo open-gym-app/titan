@@ -6,9 +6,11 @@ import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanPlace
+import com.titan.feature.titan.tab.FakeAchievements
 import com.titan.feature.titan.tab.FakeLoadout
 import com.titan.feature.titan.tab.FakePets
 import com.titan.feature.titan.tab.FakeTitans
+import com.titan.feature.titan.tab.FakeUnlocks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +31,8 @@ class TitanDockViewModelTest {
     private val pets = FakePets()
     private val titans = FakeTitans(NOW)
     private val loadout = FakeLoadout()
+    private val unlocks = FakeUnlocks()
+    private val achievements = FakeAchievements(emptySet())
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -36,7 +40,8 @@ class TitanDockViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = TitanDockViewModel(pets, titans, loadout).also { it.refresh = Duration.INFINITE }
+    private fun viewModel() =
+        TitanDockViewModel(pets, titans, loadout, unlocks, achievements).also { it.refresh = Duration.INFINITE }
 
     @Test
     fun `with no titan the dock is hidden`() =
@@ -53,6 +58,7 @@ class TitanDockViewModelTest {
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
             loadout.rows.value = mapOf("head" to "crown", "habitat" to "pool")
+            unlocks.unlock(setOf("pool"), at = NOW)
 
             viewModel().uiState.test {
                 var state = awaitItem()
@@ -68,9 +74,10 @@ class TitanDockViewModelTest {
         }
 
     @Test
-    fun `with no habitat chosen the dock stands the titan on the default one`() =
+    fun `with no habitat chosen, or one not owned, the dock stands the titan on the default one`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
+            loadout.rows.value = mapOf("habitat" to "summit")
 
             viewModel().uiState.test {
                 var state = awaitItem()

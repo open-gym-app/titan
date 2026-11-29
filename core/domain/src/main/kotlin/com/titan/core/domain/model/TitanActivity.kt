@@ -7,8 +7,8 @@ import kotlin.time.Duration.Companion.minutes
  * A habitat: a background the titan's stage can be drawn on. **Purely visual** — the titan does
  * the same things wherever it is drawn.
  *
- * Four are owned from hatch; the other four come with an achievement or drop on a level-up, and
- * **once owned, are kept**. The user picks one of the owned ones for each titan; it is stored in
+ * The track is owned from hatch; every other habitat drops on a level-up, like gear, and **once
+ * owned, is kept**. The user picks one of the owned ones for each titan; it is stored in
  * the titan's loadout under [LOADOUT_SLOT].
  *
  * @property key the stable id a stored unlock and a stored choice name. Pinned by a test.
@@ -18,14 +18,13 @@ enum class TitanPlace(
     override val condition: UnlockCondition,
 ) : Unlockable {
     TRACK("track", UnlockCondition.FromHatch),
-    RACK("rack", UnlockCondition.FromHatch),
-    POOL("pool", UnlockCondition.FromHatch),
-    RING("ring", UnlockCondition.FromHatch),
-    SAUNA("sauna", UnlockCondition.Achievement("four_week_streak")),
-    TRAIL("trail", UnlockCondition.Achievement("twelve_week_streak")),
+    RACK("rack", UnlockCondition.LevelUpDrop),
+    POOL("pool", UnlockCondition.LevelUpDrop),
+    RING("ring", UnlockCondition.LevelUpDrop),
+    SAUNA("sauna", UnlockCondition.LevelUpDrop),
+    TRAIL("trail", UnlockCondition.LevelUpDrop),
     DOJO("dojo", UnlockCondition.LevelUpDrop),
-
-    SUMMIT("summit", UnlockCondition.Achievement("hundred_sessions")),
+    SUMMIT("summit", UnlockCondition.LevelUpDrop),
     ;
 
     companion object {

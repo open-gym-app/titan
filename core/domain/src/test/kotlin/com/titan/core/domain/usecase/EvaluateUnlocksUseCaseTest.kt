@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.gamification.Unlocks
 import com.titan.core.domain.random.RandomSource
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,9 +34,9 @@ class EvaluateUnlocksUseCaseTest {
         runTest {
             hatch()
 
-            assertEquals(setOf("dojo"), evaluate(levelsGained = 1, at = 1))
-            assertEquals(setOf("chalk", "cap"), evaluate(levelsGained = 2, at = 2))
-            assertEquals(mapOf("dojo" to 1L, "chalk" to 2L, "cap" to 2L), unlocks.unlocked)
+            assertEquals(setOf("rack"), evaluate(levelsGained = 1, at = 1))
+            assertEquals(setOf("pool", "ring"), evaluate(levelsGained = 2, at = 2))
+            assertEquals(mapOf("rack" to 1L, "pool" to 2L, "ring" to 2L), unlocks.unlocked)
         }
 
     @Test
@@ -45,7 +46,7 @@ class EvaluateUnlocksUseCaseTest {
             evaluate(levelsGained = 50, at = 1)
 
             assertEquals(emptySet<String>(), evaluate(levelsGained = 1, at = 2))
-            assertEquals(6, unlocks.unlocked.size)
+            assertEquals(Unlocks.LEVEL_UP_POOL.size, unlocks.unlocked.size)
         }
 
     private suspend fun hatch() {

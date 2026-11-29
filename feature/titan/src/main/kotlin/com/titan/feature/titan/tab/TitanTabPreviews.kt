@@ -42,7 +42,7 @@ internal fun previewTitan(tab: SuppliesTab = SuppliesTab.FOOD) =
             )
         },
         slot = GearSlot.HEAD,
-        places = TitanPlace.STARTING.toList() + TitanPlace.SAUNA,
+        places = listOf(TitanPlace.TRACK, TitanPlace.RACK, TitanPlace.POOL, TitanPlace.SAUNA),
         habitat = TitanPlace.RACK,
     )
 
@@ -77,7 +77,7 @@ fun TitanTabDarkPreview() {
 @Composable
 fun TitanTabLargeFontPreview() {
     TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
-        TitanTabScreen(previewTitan(SuppliesTab.HABITAT), {}, {})
+        TitanTabScreen(previewTitan(SuppliesTab.GEAR).copy(slot = null), {}, {})
     }
 }
 

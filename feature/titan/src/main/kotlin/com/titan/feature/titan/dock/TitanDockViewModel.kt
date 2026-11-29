@@ -9,9 +9,11 @@ import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanPlace
 import com.titan.core.domain.model.TitanVital
 import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanStateRepository
+import com.titan.core.domain.repository.UnlockRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -60,6 +62,8 @@ class TitanDockViewModel @Inject constructor(
     private val petRepository: PetRepository,
     private val titanStateRepository: TitanStateRepository,
     private val loadoutRepository: LoadoutRepository,
+    private val unlockRepository: UnlockRepository,
+    private val gamificationRepository: GamificationRepository,
 ) : ViewModel() {
 
     /** How often the dock re-reads the titan. */
@@ -72,13 +76,25 @@ class TitanDockViewModel @Inject constructor(
 
     private fun shown(pet: Pet): Flow<TitanDockUiState> {
         val state = ticker().flatMapLatest { titanStateRepository.observe(pet.id) }.filterNotNull()
-        return combine(state, loadoutRepository.observeLoadout(pet.id)) { titan, loadout ->
+        val places = combine(
+            unlockRepository.observeUnlocked(),
+            gamificationRepository.observeUnlockedAchievements(),
+        ) { dropped, achievements ->
+            TitanPlace.owned(
+                dropped,
+                achievements.mapTo(mutableSetOf()) { it.achievementId },
+            )
+        }
+        return combine(state, loadoutRepository.observeLoadout(pet.id), places) { titan, loadout, owned ->
             TitanDockUiState.Shown(
                 speciesId = pet.speciesId,
                 name = pet.nickname,
                 level = pet.level,
                 activity = titan.activity,
-                place = TitanPlace.byKey(loadout[TitanPlace.LOADOUT_SLOT]) ?: TitanPlace.DEFAULT,
+                // As the tab does: a habitat no longer owned is not drawn.
+                place = TitanPlace.byKey(
+                    loadout[TitanPlace.LOADOUT_SLOT],
+                )?.takeIf { it in owned } ?: TitanPlace.DEFAULT,
                 vitals = titan.vitals,
                 alert = TitanRules.alertFor(titan.vitals),
                 head = loadout["head"],

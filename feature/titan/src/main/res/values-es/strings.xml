@@ -36,10 +36,9 @@
     <string name="titan_inventory">Inventario</string>
     <string name="titan_tab_food">Comida</string>
     <string name="titan_tab_gear">Equipo</string>
-    <string name="titan_tab_habitat">Hábitat</string>
     <string name="titan_hint_food">Se gana entrenando: cada entrenamiento terminado da comida. Toca un alimento para dárselo a %1$s.</string>
     <string name="titan_hint_gear">El equipo es estético: cambia el aspecto de %1$s, nunca su fuerza. Los logros y las subidas de nivel traen piezas nuevas.</string>
-    <string name="titan_hint_habitat">Los hábitats cambian el fondo detrás de %1$s. Los logros y las subidas de nivel abren otros nuevos.</string>
+    <string name="titan_hint_habitat">Los hábitats cambian el fondo detrás de %1$s. Las subidas de nivel sueltan otros nuevos.</string>
     <string name="titan_slot_empty">Vacío</string>
     <string name="titan_slot_nothing">Nada que ponerse aquí todavía. Los logros y las subidas de nivel traen piezas nuevas.</string>
     <string name="titan_habitat_here">Aquí</string>
@@ -61,4 +60,5 @@
     <string name="titan_roster_level">Niv. %1$d</string>
     <string name="titan_roster_active">%1$s, nivel %2$d, titán activo.</string>
     <string name="titan_roster_switch">%1$s, nivel %2$d. Activar.</string>
+    <string name="titan_slot_habitat">Hábitat</string>
 </resources>

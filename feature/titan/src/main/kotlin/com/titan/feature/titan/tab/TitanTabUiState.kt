@@ -12,8 +12,8 @@ import com.titan.core.domain.model.TitanPlace
 import com.titan.core.domain.model.TitanVital
 import com.titan.core.domain.model.TitanVitals
 
-/** The three supplies tabs, in the canvas's order. */
-enum class SuppliesTab { FOOD, GEAR, HABITAT }
+/** The supplies tabs: food, and the gear tab, where the habitat is one more slot. */
+enum class SuppliesTab { FOOD, GEAR }
 
 /** What the Titan tab shows. */
 sealed interface TitanTabUiState {
@@ -36,7 +36,7 @@ sealed interface TitanTabUiState {
      * @property lastEffect what the last feed did, shown as a chip until the next action.
      * @property slots every slot gear can go in, with what is worn there and what the titan owns
      *   for it. Nothing locked is shown.
-     * @property slot the slot the gear tab has open.
+     * @property slot the slot the gear tab has open, or null when it is the habitat's.
      * @property roster every titan the user owns, the active one included, to switch between.
      * @property eggs the eggs still waiting to hatch.
      * @property places the habitats the titan owns.
@@ -56,7 +56,7 @@ sealed interface TitanTabUiState {
         val tab: SuppliesTab,
         val pantry: List<PantryEntry>,
         val slots: List<SlotEntry>,
-        val slot: GearSlot,
+        val slot: GearSlot?,
         val places: List<TitanPlace>,
         val habitat: TitanPlace,
         val roster: List<RosterEntry> = emptyList(),
@@ -108,7 +108,9 @@ sealed interface TitanTabEvent {
 
     data class SelectTab(val tab: SuppliesTab) : TitanTabEvent
     data class Feed(val foodId: String) : TitanTabEvent
-    data class SelectSlot(val slot: GearSlot) : TitanTabEvent
+
+    /** Opens a gear slot, or the habitat's with null. */
+    data class SelectSlot(val slot: GearSlot?) : TitanTabEvent
     data class ToggleGear(val gearKey: String) : TitanTabEvent
     data class SelectHabitat(val place: TitanPlace) : TitanTabEvent
     data class Hatch(val collectedItemId: Long) : TitanTabEvent

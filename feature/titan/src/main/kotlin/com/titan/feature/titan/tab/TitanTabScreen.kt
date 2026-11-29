@@ -235,11 +235,7 @@ private fun Supplies(
             }
         }
         TitanTabRow(
-            labels = listOf(
-                R.string.titan_tab_food,
-                R.string.titan_tab_gear,
-                R.string.titan_tab_habitat,
-            ).map { stringResource(it) },
+            labels = listOf(R.string.titan_tab_food, R.string.titan_tab_gear).map { stringResource(it) },
             selectedIndex = state.tab.ordinal,
             onSelect = { onEvent(TitanTabEvent.SelectTab(SuppliesTab.entries[it])) },
         )
@@ -249,18 +245,16 @@ private fun Supplies(
             )
 
             SuppliesTab.GEAR -> GearSlots(state, onEvent)
-
-            SuppliesTab.HABITAT -> TileGrid(
-                state.places.map { place ->
-                    { modifier -> PlaceTile(place, chosen = place == state.habitat, onEvent, modifier) }
-                },
-            )
         }
         Text(
             when (state.tab) {
                 SuppliesTab.FOOD -> stringResource(R.string.titan_hint_food, name)
-                SuppliesTab.GEAR -> stringResource(R.string.titan_hint_gear, name)
-                SuppliesTab.HABITAT -> stringResource(R.string.titan_hint_habitat, name)
+
+                SuppliesTab.GEAR -> if (state.slot == null) {
+                    stringResource(R.string.titan_hint_habitat, name)
+                } else {
+                    stringResource(R.string.titan_hint_gear, name)
+                }
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -284,24 +278,31 @@ private fun TileGrid(
 }
 
 /**
- * Every slot of the titan's body, with what it wears there; under them, the pieces the titan owns
- * for the open slot.
+ * Every slot of the titan's body, with what it wears there, and the habitat as one more slot;
+ * under them, what the titan owns for the open one.
  */
 @Composable
 private fun GearSlots(
     state: TitanTabUiState.Titan,
     onEvent: (TitanTabEvent) -> Unit,
 ) {
-    val open = state.slots.first { it.slot == state.slot }
+    val open = state.slots.firstOrNull { it.slot == state.slot }
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
-        TileGrid(
-            state.slots.map { entry ->
-                { modifier -> SlotTile(entry, selected = entry.slot == state.slot, onEvent, modifier) }
-            },
-            columns = COLUMNS_SLOTS,
-        )
-        SectionHeading(open.slot.label())
-        if (open.owned.isEmpty()) {
+        val gear: List<@Composable (Modifier) -> Unit> = state.slots.map { entry ->
+            { modifier -> SlotTile(entry, selected = entry.slot == state.slot, onEvent, modifier) }
+        }
+        val habitat: @Composable (Modifier) -> Unit = { modifier ->
+            HabitatSlotTile(state.habitat, selected = open == null, onEvent, modifier)
+        }
+        TileGrid(gear + habitat, columns = COLUMNS_SLOTS)
+        SectionHeading(open?.slot?.label() ?: stringResource(R.string.titan_slot_habitat))
+        if (open == null) {
+            TileGrid(
+                state.places.map { place ->
+                    { modifier -> PlaceTile(place, chosen = place == state.habitat, onEvent, modifier) }
+                },
+            )
+        } else if (open.owned.isEmpty()) {
             Text(
                 stringResource(R.string.titan_slot_nothing),
                 style = MaterialTheme.typography.bodyMedium,
@@ -334,6 +335,28 @@ private fun SlotTile(
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
         content = MaterialTheme.colorScheme.onSurface,
         onClick = { onEvent(TitanTabEvent.SelectSlot(entry.slot)) },
+        modifier = modifier,
+    )
+}
+
+/** The habitat as a slot: what the stage is drawn on now. */
+@Composable
+private fun HabitatSlotTile(
+    habitat: TitanPlace,
+    selected: Boolean,
+    onEvent: (TitanTabEvent) -> Unit,
+    modifier: Modifier,
+) {
+    val detail = habitat.label()
+    TitanItemTile(
+        icon = TitanIcons.of(habitat),
+        name = stringResource(R.string.titan_slot_habitat),
+        detail = detail,
+        spokenDetail = detail,
+        state = if (selected) TitanItemState.WORN else TitanItemState.STOCKED,
+        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+        content = MaterialTheme.colorScheme.onSurface,
+        onClick = { onEvent(TitanTabEvent.SelectSlot(null)) },
         modifier = modifier,
     )
 }
