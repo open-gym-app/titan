@@ -1,5 +1,6 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.gamification.XpCalculator
 import java.time.Instant
 
 /**
@@ -21,7 +22,9 @@ import java.time.Instant
  *   and that pet must still be readable — see
  *   [com.titan.core.domain.gamification.PetSpeciesCatalogue.byId].
  * @property hatchedAt when the egg was hatched.
- * @property xp the pet's lifetime XP, never negative.
+ * @property xp the pet's lifetime XP, in `0..`[XpCalculator.MAX_TOTAL_XP]. The curve the level is
+ *   read off overflows past that bound, so the constructor refuses a value outside it and a
+ *   reader of an unchecked row clamps into it first, as it does for `user_progress`.
  * @property stats what training has built, before anything worn is counted.
  * @property nickname what the user calls it, already through
  *   [com.titan.core.domain.gamification.PetNickname]'s rule, or null for the species' own name.
@@ -39,5 +42,6 @@ data class Pet(
 
     init {
         require(xp >= 0) { "a pet's xp cannot be negative, was $xp" }
+        require(xp <= XpCalculator.MAX_TOTAL_XP) { "a pet's xp cannot pass ${XpCalculator.MAX_TOTAL_XP}, was $xp" }
     }
 }
