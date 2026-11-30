@@ -11,10 +11,11 @@ import com.titan.core.domain.backup.model.ExportDocument
  * ### 1 → 2
  *
  * Version 2 added tables and changed nothing that version 1 already held, so the conversion is
- * the version stamp and **empty arrays for the new tables** — whatever a version 1 file claims
- * to hold under those keys. A version 1 writer never wrote them, so anything found there was put
- * there by hand, and it is dropped rather than restored unvalidated under an older version's
- * name.
+ * the version stamp and **empty arrays for the new tables** — whatever rows a version 1 file
+ * claims to hold under those keys. A version 1 writer never wrote them, so anything found there
+ * was put there by hand, and it is dropped rather than restored unvalidated under an older
+ * version's name. The rows are dropped only once the document has decoded: one of those keys
+ * holding something that is not this version's rows is malformed JSON, as for any other key.
  */
 internal object SchemaUpgrade {
 

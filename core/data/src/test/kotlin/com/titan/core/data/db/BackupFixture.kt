@@ -12,11 +12,11 @@ import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.domain.backup.model.BackupTable
 
 /**
- * Seeds **every one of the nineteen tables** through the backup DAO, so a round trip has
+ * Seeds **every one of the twenty tables** through the backup DAO, so a round trip has
  * something to lose in each of them.
  *
  * A fixture that left three tables empty would let an export that silently dropped them pass
- * every assertion about the sixteen it did carry — and the tables most likely to be forgotten
+ * every assertion about the seventeen it did carry — and the tables most likely to be forgotten
  * are exactly the ones no screen reads: the two claim tables, `quest_completion`,
  * `exercise_tag`. [BackupRoundTripTest] asserts against [BackupTable.entries] rather than
  * against a list written here, so a table added to the schema and not seeded here fails rather

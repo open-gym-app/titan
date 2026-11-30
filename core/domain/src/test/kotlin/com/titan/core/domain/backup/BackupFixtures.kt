@@ -38,7 +38,7 @@ fun String.asSource(): ImportSource = ImportSource { byteInputStream() }
  * need a valid whole rather than one interesting row.
  *
  * Every table populated is the point rather than a convenience: a fixture that left three of
- * nineteen empty would let the streaming writer, the validator and the round trip all pass
+ * twenty empty would let the streaming writer, the validator and the round trip all pass
  * while silently dropping them. Tests that want a violation start here and break one thing, so
  * what they assert on is that one difference.
  */

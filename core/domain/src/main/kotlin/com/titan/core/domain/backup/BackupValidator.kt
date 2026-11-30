@@ -435,7 +435,7 @@ object BackupValidator {
      * The table carries a `CHECK (id = 1)` that Room cannot express and
      * `TitanDatabase.singleRowProgressCallback` applies by hand, so a document with two rows
      * in it — or one row numbered 2 — would fail at the insert with a constraint error naming
-     * none of the nineteen tables it could have come from. Catching it here is what turns that
+     * none of the twenty tables it could have come from. Catching it here is what turns that
      * into a sentence.
      */
     private fun singleRowProgress(rows: List<UserProgressRow>): ImportError.ConstraintViolation? =

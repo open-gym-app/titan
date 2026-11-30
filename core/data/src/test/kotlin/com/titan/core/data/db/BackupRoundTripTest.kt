@@ -33,7 +33,7 @@ import org.junit.Test
 
 /**
  * Export, wipe, import — over the real pipeline, over a real (Robolectric) SQLite, with every
- * one of the nineteen tables carrying rows.
+ * one of the twenty tables carrying rows.
  *
  * ### What only this test can see
  *

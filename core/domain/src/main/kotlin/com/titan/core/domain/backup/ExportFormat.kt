@@ -76,7 +76,7 @@ object ExportFormat {
      * The configuration every document is written and read with.
      *
      * `encodeDefaults` is on so every field is written even when it holds its default, which is
-     * what makes the document's top-level key set constant: nineteen table keys are present in
+     * what makes the document's top-level key set constant: twenty table keys are present in
      * every file, empty arrays included, so `jq 'keys'` on any export gives the same answer and
      * docs/export-schema.md can state the shape without qualifying it. `explicitNulls` is on
      * for the same reason one column further down — a null `machine_brand` is written as
@@ -191,7 +191,8 @@ object ExportFormat {
      * is refused for it.
      *
      * @return [Decoded.Success] with the parsed document, [Decoded.Refused] with
-     *   [ImportError.UnsupportedSchemaVersion] when the version is not this build's,
+     *   [ImportError.UnsupportedSchemaVersion] when the version is neither this build's nor one
+     *   [SchemaUpgrade] carries forward,
      *   [ImportError.DocumentTooLarge] when the bytes run past [MAX_DOCUMENT_BYTES],
      *   [ImportError.MalformedJson] when they are not a document at all, or
      *   [ImportError.IoFailure] when they could not be read.

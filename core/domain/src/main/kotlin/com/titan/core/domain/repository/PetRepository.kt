@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface PetRepository {
 
-    /** Every pet, the active one first, then oldest hatched first. */
+    /** Every pet, the active one first, then the rest in the order their rows were written. */
     fun observeAll(): Flow<List<Pet>>
 
     /** The active pet, or null when there is none. */

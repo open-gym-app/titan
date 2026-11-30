@@ -46,12 +46,13 @@ sealed interface ImportError {
     /**
      * The document parses, and says it was written at a schema version this build does not read.
      *
-     * Refused in *both* directions, older included, and that is the compatibility rule rather
-     * than an oversight: a v1 reader handed a v2 file cannot know which columns moved, and a v2
-     * reader handed a v1 file would have to invent the values v1 never stored. Either is a
-     * silent, permanent corruption of the only copy of somebody's training history. When a
-     * version does become readable, it is because an up-converter was written for it and listed
-     * in docs/export-schema.md's version-history table.
+     * A newer version is always refused, and an older one is refused unless
+     * [com.titan.core.domain.backup.SchemaUpgrade] has an up-converter for it. That is the
+     * compatibility rule, not an oversight: a v1 reader handed a v2 file cannot know which
+     * columns moved, and a v2 reader handed a v1 file with no converter would have to invent the
+     * values v1 never stored. Either is a silent, permanent corruption of the only copy of
+     * somebody's training history. An older version becomes readable only once a converter is
+     * written for it and listed in docs/export-schema.md's version-history table.
      *
      * @property found what the document claims.
      * @property supported what this build reads — [ExportDocument.SCHEMA_VERSION].
