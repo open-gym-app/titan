@@ -286,8 +286,10 @@ class BackupRoundTripTest : RoomTestBase() {
         }
 
     /**
-     * A file written before the Titans milestone: version 1, and none of the keys version 2 added. Everything
-     * it held comes back, and the tables its version never had are empty.
+     * A file written before the Titans milestone: version 1, and none of the keys version 2 added.
+     * Everything it held comes back, there is no pet, and every finished session has its pet
+     * growth spent — the fixture's one finished session is the one its pet claim names, so that
+     * table comes back as it was too.
      */
     @Test
     fun `a version 1 export restores on this build`() =
@@ -306,11 +308,14 @@ class BackupRoundTripTest : RoomTestBase() {
                 "expected the restore to complete, was ${progress.last()}",
                 progress.last() is ImportProgress.Complete,
             )
-            BackupTable.entries.filter { it.tableName !in VERSION_TWO_TABLES }.forEach { table ->
+            BackupTable.entries.filter { it != BackupTable.PET }.forEach { table ->
                 assertEquals("${table.tableName} did not restore", before.getValue(table), db.dumpTable(table))
             }
             assertTrue(db.dumpTable(BackupTable.PET).isEmpty())
-            assertTrue(db.dumpTable(BackupTable.SESSION_PET_CLAIM).isEmpty())
+            assertTrue(
+                "the fixture stopped claiming its session",
+                db.dumpTable(BackupTable.SESSION_PET_CLAIM).isNotEmpty(),
+            )
         }
 
     /**

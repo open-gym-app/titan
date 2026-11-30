@@ -57,6 +57,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.time.Instant
 import java.time.ZoneOffset
 
 /**
@@ -84,6 +85,7 @@ class ImportHistoryUseCaseTest {
     private val gamification = FakeGamificationRepository()
     private val store = FakeHistoryImportRepository()
     private val photos = FakeProgressPhotoRepository().also { it.transaction = store }
+    private val pets = FakePetRepository()
 
     private val pipeline = run {
         val awardXp = AwardXpUseCase(gamification)
@@ -107,8 +109,7 @@ class ImportHistoryUseCaseTest {
                 collectedItemRepository = FakeCollectedItemRepository(),
                 gamificationRepository = gamification,
             ),
-            // No pet: the step runs, spends its claim and grows nothing.
-            growPet = GrowPetUseCase(sessions, exercises, FakePetRepository(), gamification),
+            growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,
@@ -187,6 +188,17 @@ class ImportHistoryUseCaseTest {
             assertEquals(listOf(KG_100, KG_110), heaviest)
             assertEquals(records.inserted.size, report.recordsSet)
             assertTrue(report.xpEarned > 0)
+        }
+
+    @Test
+    fun `an imported workout spends its pet claim and grows nothing`() =
+        runBlocking {
+            pets.hatch(collectedItemId = 1, speciesId = "iron_cub", hatchedAt = Instant.EPOCH)
+
+            import(ImportedHistory(workouts = listOf(workout(day = 1), workout(day = 2))))
+
+            assertEquals(0L, pets.held.single().xp)
+            assertTrue(sessions.getAll().first().none { gamification.claimSessionPet(it.id) })
         }
 
     @Test

@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 
 /**
  * A version 1 install with a row in each kind of table the Titans milestone sits beside: the
- * catalogue, a finished session and its claims, the progress row, and the inventory an egg lives
- * in.
+ * catalogue, a finished session and its claims, a session still running, the progress row, and
+ * the inventory an egg lives in.
  *
  * "Preserved" is asserted on **every table the version 1 database had**, compared whole against
  * a dump taken before the upgrade, so a migration that touched a table it had no business in
@@ -30,14 +30,16 @@ internal fun versionOneFixture(): MigrationFixture {
 
             // The new table is there, empty, and holds its two rules: an egg that exists, once.
             assertEquals(emptyList<List<String?>>(), db.dump("pet"))
-            assertEquals(emptyList<List<String?>>(), db.dump("session_pet_claim"))
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
             assertThrows(SQLiteConstraintException::class.java) { db.execSQL(PET_INSERT, arrayOf<Any>(1)) }
             assertThrows(SQLiteConstraintException::class.java) { db.execSQL(PET_INSERT, arrayOf<Any>(99)) }
 
+            // Every session finished before the pet existed has its claim spent, so no later
+            // re-entry bills a pet for it; the one still running is left to pay when it finishes.
+            assertEquals(listOf(listOf<String?>("1")), db.dump("session_pet_claim"))
+
             // The pet claim fences a session that exists, and goes with it.
-            db.execSQL("INSERT INTO session_pet_claim (session_id) VALUES (1)")
             assertThrows(SQLiteConstraintException::class.java) {
                 db.execSQL("INSERT INTO session_pet_claim (session_id) VALUES (404)")
             }
@@ -54,7 +56,8 @@ private val SEED_STATEMENTS = listOf(
     "INSERT INTO tag (id, name, color, is_system) VALUES (1, 'PUSH', '#ff0000', 1)",
     "INSERT INTO workout_session " +
         "(id, template_id, name, completed_at, is_in_progress, last_active_at, notes, created_at, updated_at) " +
-        "VALUES (1, NULL, 'Push day', 2000, 0, 2000, NULL, 1000, 2000)",
+        "VALUES (1, NULL, 'Push day', 2000, 0, 2000, NULL, 1000, 2000), " +
+        "(2, NULL, NULL, NULL, 1, 3000, NULL, 3000, 3000)",
     "INSERT INTO session_xp_claim (session_id) VALUES (1)",
     "INSERT INTO session_loot_claim (session_id) VALUES (1)",
     "INSERT INTO user_progress " +

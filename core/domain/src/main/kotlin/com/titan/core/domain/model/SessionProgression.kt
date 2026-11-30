@@ -54,9 +54,10 @@ package com.titan.core.domain.model
  *   recap treats all three the same, because none of them is a drop to show. The catalogue
  *   value rather than the stored row: the rarity a celebration styles on is what the roll
  *   decided, and nothing is read back to learn it.
- * @property pet what the session did to the active pet, or **null** — which covers four
- *   answers: no active pet, a session with no paid set, a re-run whose claim was already spent,
- *   and a pet step that threw (see [failures]). None of them is a gain to show. The figures were
+ * @property pet what the session did to the active pet, or **null** — which covers five
+ *   answers: no active pet, a session with no paid set, a pet already at every bound the session
+ *   paid into, a re-run whose claim was already spent, and a pet step that threw (see
+ *   [failures]). None of them is a gain to show. The figures were
  *   produced inside the write that persisted them, so nothing re-reads the pet to learn them.
  * @property failures the steps that threw, in the order they were attempted.
  */

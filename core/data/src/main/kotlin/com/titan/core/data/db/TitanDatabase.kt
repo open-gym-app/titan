@@ -156,6 +156,12 @@ abstract class TitanDatabase : RoomDatabase() {
          * read — so every row a version 1 install holds is where it was afterwards. The
          * statements are the ones Room generates for the entities (`schemas/2.json`), which
          * `DatabaseMigrationTest` holds this to.
+         *
+         * The one row it writes is a `session_pet_claim` for every session already finished.
+         * Those sessions were finished before any pet existed, so their claim is spent the way
+         * `GrowPetUseCase` spends one with no pet to pay: without it, a later re-entry of their
+         * cascade (a history import replaying them, a recovery pass) would bill the first pet
+         * hatched for the whole of the history before it.
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -194,6 +200,10 @@ abstract class TitanDatabase : RoomDatabase() {
                             ON UPDATE NO ACTION ON DELETE CASCADE
                     )
                     """.trimIndent(),
+                )
+                db.execSQL(
+                    "INSERT INTO `session_pet_claim` (`session_id`) " +
+                        "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
                 )
             }
         }
