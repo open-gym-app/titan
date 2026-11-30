@@ -26,13 +26,26 @@ interface PetDao {
     suspend fun findByEgg(collectedItemId: Long): PetEntity?
 
     /**
-     * Inserts a newly hatched pet, active if it is the first.
+     * Inserts a newly hatched pet, active if no other pet is.
      *
-     * One transaction, so two first hatches cannot both see an empty table and both come out
-     * active.
+     * "No other pet is active" rather than "this is the first pet": a restored backup can hold
+     * pets with none of them flagged, and the first hatch after it is what gives the user an
+     * active pet again.
+     *
+     * One transaction, so two hatches cannot both see no active pet and both come out active.
      */
     @Transaction
-    suspend fun hatch(pet: PetEntity): Long = insert(pet.copy(isActive = count() == 0))
+    suspend fun hatch(pet: PetEntity): Long = insert(pet.copy(isActive = activeId() == null))
+
+    /**
+     * The pet hatched from [collectedItemId], with [activeId] as it stood when that row was read.
+     *
+     * One transaction, so a [makeActive] landing between the two reads cannot leave the row
+     * saying one thing and the active id another.
+     */
+    @Transaction
+    suspend fun findByEggWithActiveId(collectedItemId: Long): Pair<PetEntity, Long?>? =
+        findByEgg(collectedItemId)?.let { it to activeId() }
 
     /** The lowest flagged id, or null with no active pet. */
     @Query("SELECT MIN(id) FROM pet WHERE is_active = 1")

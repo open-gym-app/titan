@@ -6,6 +6,7 @@ import com.titan.core.domain.model.PetSpecies
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.random.RandomSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,8 +18,8 @@ import java.time.Instant
 
 class HatchEggUseCaseTest {
 
-    private val inventory = FakeCollectedItemRepository()
     private val pets = FakePetRepository()
+    private val inventory = FakeCollectedItemRepository(hatchedEggs = pets.hatchedEggs)
 
     // ─── The four answers ───────────────────────────────────────────────────────────────
 
@@ -48,6 +49,17 @@ class HatchEggUseCaseTest {
 
             assertEquals(HatchResult.AlreadyHatched(first), again)
             assertEquals(1, pets.held.size)
+        }
+
+    @Test
+    fun `a hatched egg leaves the unhatched list and the other eggs stay`() =
+        runTest {
+            val egg = drop("pet_egg")
+            val other = drop("pet_egg")
+
+            hatcher(0, 0)(egg)
+
+            assertEquals(listOf(other), inventory.observeUnhatchedEggs().first().map { it.id })
         }
 
     @Test

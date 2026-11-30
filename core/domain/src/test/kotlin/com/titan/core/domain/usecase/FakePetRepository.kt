@@ -11,12 +11,18 @@ import java.time.Instant
 
 /**
  * The pet store, in memory, holding the two rules the real one holds: an egg hatches once, and
- * the first pet is the active one.
+ * a new pet is active when no other is.
+ *
+ * [hatchedEggs] is what the real store's unhatched-eggs anti-join reads, so a
+ * [FakeCollectedItemRepository] built over it drops an egg from that list as it hatches.
  */
 class FakePetRepository : PetRepository {
 
     private val pets = MutableStateFlow<List<Pet>>(emptyList())
-    private val eggs = mutableMapOf<Long, Long>()
+    private val eggs = MutableStateFlow<Map<Long, Long>>(emptyMap())
+
+    /** The drop rows a pet has hatched from. */
+    val hatchedEggs: Flow<Set<Long>> = eggs.map { it.keys }
 
     /** Every pet held, oldest first. */
     val held: List<Pet> get() = pets.value
@@ -49,7 +55,7 @@ class FakePetRepository : PetRepository {
     }
 
     override suspend fun findByEgg(collectedItemId: Long): Pet? =
-        eggs[collectedItemId]?.let { id -> pets.value.first { it.id == id } }
+        eggs.value[collectedItemId]?.let { id -> pets.value.first { it.id == id } }
 
     override suspend fun hatch(
         collectedItemId: Long,
@@ -68,9 +74,9 @@ class FakePetRepository : PetRepository {
             xp = 0,
             stats = PetStats.ZERO,
             nickname = null,
-            isActive = pets.value.isEmpty(),
+            isActive = pets.value.none { it.isActive },
         )
-        eggs[collectedItemId] = pet.id
+        eggs.value += collectedItemId to pet.id
         pets.value += pet
         return HatchedPet(pet = pet, isNew = true)
     }

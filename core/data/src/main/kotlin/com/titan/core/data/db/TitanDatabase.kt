@@ -148,8 +148,8 @@ abstract class TitanDatabase : RoomDatabase() {
         /**
          * Version 2: the Titans milestone's tables, added once for the whole milestone.
          *
-         * Additive only — no existing table is touched, so every row a version 1 install holds
-         * is where it was afterwards. The statements are the ones Room generates for the
+         * Additive only — a new table, and an index on `collected_item` for the unhatched-eggs
+         * read — so every row a version 1 install holds is where it was afterwards. The statements are the ones Room generates for the
          * entities (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -175,6 +175,10 @@ abstract class TitanDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_pet_hatched_from_item_id` " +
                         "ON `pet` (`hatched_from_item_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
+                        "ON `collected_item` (`collectible_id`, `acquired_at`)",
                 )
             }
         }

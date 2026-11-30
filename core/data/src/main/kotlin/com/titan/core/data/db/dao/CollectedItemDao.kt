@@ -46,8 +46,10 @@ interface CollectedItemDao {
     /**
      * Rows of [eggCollectibleId] that no pet names, oldest drop first.
      *
-     * An anti-join against `pet.hatched_from_item_id`, which is uniquely indexed. Room re-runs it
-     * when either table changes, so an egg leaves the list as it hatches and joins it as it drops.
+     * Served by the `(collectible_id, acquired_at)` index, which finds the eggs already in order,
+     * and an anti-join against `pet.hatched_from_item_id`, which is uniquely indexed. Room re-runs
+     * it when either table changes, so an egg leaves the list as it hatches and joins it as it
+     * drops.
      */
     @Query(
         """
