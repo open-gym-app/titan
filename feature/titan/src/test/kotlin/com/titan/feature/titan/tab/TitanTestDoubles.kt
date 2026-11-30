@@ -55,7 +55,15 @@ class FakePets : PetRepository {
         speciesId: String,
         hatchedAt: Instant,
     ): HatchedPet {
-        val pet = Pet(collectedItemId, speciesId, hatchedAt, 0, PetStats.ZERO, null, isActive = pets.value.isEmpty())
+        val pet = Pet(
+            collectedItemId,
+            speciesId,
+            hatchedAt,
+            0,
+            PetStats.ZERO,
+            null,
+            isActive = pets.value.none { it.isActive },
+        )
         pets.value += pet
         return HatchedPet(pet, isNew = true)
     }
