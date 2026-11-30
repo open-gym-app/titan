@@ -24,7 +24,7 @@ import org.junit.Test
 /**
  * Every foreign key in the schema, broken one at a time.
  *
- * Sixteen edges and one `CHECK`, each with a test that takes the valid fixture and breaks
+ * Seventeen edges and one `CHECK`, each with a test that takes the valid fixture and breaks
  * exactly that one thing — so a failure names the edge rather than "the document is invalid".
  * The uniqueness half lives in [BackupValidatorUniquenessTest].
  */

@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
  * ### Why they cannot overlap
  *
  * Each of them reads or replaces every table, and none of them is one statement. An export
- * pages through nineteen tables and then reads the settings; a restore wipes the tables,
+ * pages through twenty tables and then reads the settings; a restore wipes the tables,
  * inserts the file and then writes the settings; a delete-all clears the tables, replays the
  * seed and then clears the settings. Interleave any two and the result is a state neither of
  * them meant. An export that read the sessions before a restore and the sets after it is a file

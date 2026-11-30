@@ -9,10 +9,10 @@ import kotlinx.serialization.Serializable
  * ### These mirror the columns, not the domain
  *
  * Every property below carries an explicit [SerialName] equal to its SQLite column, and every
- * subtype's [SerialName] set is exactly its table's column set — `ExportSchemaTest` reads
- * `core/data/schemas/…/1.json` and asserts it, column for column, so a column added to an
- * entity and not to a row here fails a test rather than dropping silently out of every backup
- * taken afterwards.
+ * subtype's [SerialName] set is exactly its table's column set — `ExportSchemaTest` reads the
+ * current version's `core/data/schemas/…/<version>.json` and asserts it, column for column, so a
+ * column added to an entity and not to a row here fails a test rather than dropping silently out
+ * of every backup taken afterwards.
  *
  * That is a deliberate choice against reusing the domain models. `WorkoutSet`,
  * `PersonalRecord` and the rest are shaped for the app to *reason* with — they fold columns

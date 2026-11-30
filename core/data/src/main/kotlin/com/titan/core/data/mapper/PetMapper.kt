@@ -19,7 +19,7 @@ import java.time.Instant
  * @param isActive passed in rather than read off the row: which flagged row counts as active is
  *   the repository's call when the table holds two.
  */
-fun PetEntity.toDomain(isActive: Boolean = this.isActive): Pet =
+fun PetEntity.toDomain(isActive: Boolean): Pet =
     repaired().let { row ->
         Pet(
             id = row.id,
