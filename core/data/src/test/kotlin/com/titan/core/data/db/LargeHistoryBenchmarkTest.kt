@@ -2,6 +2,7 @@ package com.titan.core.data.db
 
 import androidx.paging.PagingConfig
 import androidx.paging.testing.TestPager
+import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.ImportedExercise
 import com.titan.core.domain.importer.ImportedHistory
@@ -89,6 +90,12 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         const val MAX_ATTEMPTS = 3
 
         const val PAGE_SIZE = 20
+
+        /** The egg's stored id, mixed into the inventory the egg list reads. */
+        val EGG_ID = Collectibles.PET_EGG.id
+
+        /** One drop in this many is an egg. */
+        const val EGG_EVERY = 10
 
         /**
          * A month's volume, which the quest board asks for after every replayed workout of an
@@ -265,6 +272,20 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             }
         }
 
+    /**
+     * The unhatched eggs, a flow Room re-runs on every drop and every hatch. Without
+     * `(collectible_id, acquired_at)` it scans every drop and sorts the eggs it finds.
+     */
+    @Test
+    fun `the unhatched egg list stays fast over a large inventory`(): Unit =
+        runBlocking {
+            seedInventory(STRESS_SCALE.sessionCount)
+
+            assertUnder("observeUnhatched", STRESS_BUDGET_MS) {
+                db.collectedItemDao().observeUnhatched(EGG_ID).first()
+            }
+        }
+
     @Test
     fun `importing onto a large history stays within its per-workout budget`(): Unit =
         runBlocking {
@@ -324,6 +345,35 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     private suspend fun warmUp() {
         db.workoutSessionDao().getActive().first()
         TestPager(PagingConfig(pageSize = PAGE_SIZE), db.workoutSessionDao().getAllPaginated()).refresh()
+    }
+
+    /**
+     * One drop per session, the most the roll can hand out, every [EGG_EVERY]th of them an egg
+     * and every other egg hatched — an inventory the history above could really have earned.
+     */
+    private fun seedInventory(sessionCount: Int) {
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        try {
+            for (i in 1..sessionCount) {
+                val isEgg = i % EGG_EVERY == 0
+                sql.execSQL(
+                    "INSERT INTO collected_item (id, collectible_id, source, acquired_at) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(i, if (isEgg) EGG_ID else "chalk_block", "session_finished", i * DAY_MILLIS),
+                )
+                if (isEgg && i % (2 * EGG_EVERY) == 0) {
+                    sql.execSQL(
+                        "INSERT INTO pet (species_id, hatched_from_item_id, hatched_at, xp, strength, endurance, " +
+                            "mobility, is_active) VALUES ('iron_cub', ?, ?, 0, 0, 0, 0, 0)",
+                        arrayOf<Any>(i, i * DAY_MILLIS),
+                    )
+                }
+            }
+            sql.setTransactionSuccessful()
+        } finally {
+            sql.endTransaction()
+        }
+        assertEquals(sessionCount, countRows("collected_item"))
     }
 
     /** Guards the guard: a fixture that silently seeded less would pass anything. */

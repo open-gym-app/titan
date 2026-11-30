@@ -41,7 +41,14 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         return petDao.rename(id, nickname) > 0
     }
 
-    override suspend fun findByEgg(collectedItemId: Long): Pet? = petDao.findByEgg(collectedItemId)?.toActiveAware()
+    /**
+     * Active only if the row is the flagged one with the lowest id: the same degrade the observed
+     * reads apply, from the row and the active id read together.
+     */
+    override suspend fun findByEgg(collectedItemId: Long): Pet? =
+        petDao.findByEggWithActiveId(collectedItemId)?.let { (row, activeId) ->
+            row.toDomain(isActive = row.isActive && row.id == activeId)
+        }
 
     override suspend fun hatch(
         collectedItemId: Long,
@@ -65,10 +72,4 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         val pet = checkNotNull(findByEgg(collectedItemId)) { "drop row $collectedItemId hatched nothing" }
         return HatchedPet(pet = pet, isNew = isNew)
     }
-
-    /**
-     * One row as a [Pet], active only if it is the flagged row with the lowest id — the same
-     * degrade the observed reads apply.
-     */
-    private suspend fun PetEntity.toActiveAware(): Pet = toDomain(isActive = isActive && petDao.activeId() == id)
 }

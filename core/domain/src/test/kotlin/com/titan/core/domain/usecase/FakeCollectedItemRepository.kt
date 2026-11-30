@@ -1,10 +1,12 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.repository.CollectedItemRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 
@@ -18,8 +20,13 @@ import java.time.Instant
  *
  * [failNext] is how a test drives the failure half of the pipeline's contract: a store that
  * refuses a drop after every earlier step has already committed.
+ *
+ * @param hatchedEggs the drop rows a pet has hatched from, which [observeUnhatchedEggs] leaves
+ *   out — the real query's anti-join against `pet`. Pass [FakePetRepository.hatchedEggs] to
+ *   have a hatch take its egg off the list.
  */
-class FakeCollectedItemRepository : CollectedItemRepository {
+class FakeCollectedItemRepository(private val hatchedEggs: Flow<Set<Long>> = flowOf(emptySet())) :
+    CollectedItemRepository {
 
     private val drops = MutableStateFlow<List<CollectedItem>>(emptyList())
 
@@ -64,13 +71,11 @@ class FakeCollectedItemRepository : CollectedItemRepository {
         )
     }
 
-    /** Drop rows a pet has hatched from, which [observeUnhatchedEggs] leaves out. */
-    val hatched = MutableStateFlow<Set<Long>>(emptySet())
-
     override suspend fun find(id: Long): CollectedItem? = drops.value.firstOrNull { it.id == id }
 
     override fun observeUnhatchedEggs(): Flow<List<CollectedItem>> =
-        combine(drops, hatched) { held, gone ->
-            held.filter { it.collectibleId == "pet_egg" && it.id !in gone }.sortedBy { it.acquiredAt }
+        combine(drops, hatchedEggs) { held, gone ->
+            held.filter { it.collectibleId == Collectibles.PET_EGG.id && it.id !in gone }
+                .sortedWith(compareBy<CollectedItem> { it.acquiredAt }.thenBy { it.id })
         }
 }

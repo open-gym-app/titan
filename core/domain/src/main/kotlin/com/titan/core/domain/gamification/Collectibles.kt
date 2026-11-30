@@ -15,7 +15,8 @@ import com.titan.core.domain.model.Rarity
  *
  * ### They are trophies, not equipment
  *
- * Nothing here has a stat, a use or an effect, and the naming keeps it that way on purpose. A
+ * Nothing here has a stat or an effect, and the naming keeps it that way on purpose; the one
+ * use any entry has is [PET_EGG]'s, which hatches into a pet and is no piece of kit either. A
  * "lifting strap" in this catalogue is a souvenir of a session, not a piece of kit the app
  * models — `EquipmentType` is where equipment lives, and a collectible that started modifying
  * anything would be a mechanic rather than a drop. See [Collectible] for why that is a milestone

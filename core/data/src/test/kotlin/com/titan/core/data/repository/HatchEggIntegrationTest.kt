@@ -2,6 +2,7 @@ package com.titan.core.data.repository
 
 import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
+import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.domain.gamification.PetSpeciesCatalogue
 import com.titan.core.domain.model.HatchResult
 import com.titan.core.domain.usecase.HatchEggUseCase
@@ -110,6 +111,23 @@ class HatchEggIntegrationTest : RoomTestBase() {
             assertTrue(first.isActive)
             assertFalse(second.isActive)
             assertEquals(first.id, pets.observeActive().first()?.id)
+        }
+
+    @Test
+    fun `a hatch after a restore that left no pet active makes the new pet active`() =
+        runBlocking {
+            // What a backup can hold: pets, none of them flagged.
+            repeat(2) {
+                db.petDao().insert(
+                    PetEntity(speciesId = "iron_cub", hatchedFromItemId = drop("pet_egg"), hatchedAt = NOW),
+                )
+            }
+
+            val hatched = (hatch(drop("pet_egg")) as HatchResult.Hatched).pet
+
+            assertTrue(hatched.isActive)
+            assertEquals(hatched.id, pets.observeActive().first()?.id)
+            assertEquals(1, pets.observeAll().first().count { it.isActive })
         }
 
     @Test
