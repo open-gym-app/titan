@@ -123,8 +123,8 @@ data class ExportDocument(
          * restoring, an up-converter listed there. A reader refuses every older version that
          * has no converter.
          *
-         * Version 2 added the Titans milestone's tables: `pet` and `session_pet_claim`. A version 1 file still restores, through
-         * [com.titan.core.domain.backup.SchemaUpgrade].
+         * Version 2 added the Titans milestone's tables: `pet` and `session_pet_claim`. A
+         * version 1 file still restores, through [com.titan.core.domain.backup.SchemaUpgrade].
          */
         const val SCHEMA_VERSION: Int = 2
     }

@@ -88,6 +88,28 @@ class GrowPetUseCaseTest {
         }
 
     @Test
+    fun `a session that does not grow the pet still spends its claim`() =
+        runTest {
+            hatch()
+            val session = session(SQUAT to 3)
+
+            assertNull(grow(session, grows = false))
+            assertEquals(0L, pets.held.single().xp)
+            assertNull(grow(session))
+        }
+
+    @Test
+    fun `a pet already at every bound the session pays into reports no growth`() =
+        runTest {
+            val full = PetStats(PetStats.MAX, PetStats.MAX, PetStats.MAX)
+            pets.put(pet(xp = XpCalculator.MAX_TOTAL_XP).copy(stats = full))
+            val session = session(SQUAT to 3)
+
+            assertNull(grow(session))
+            assertFalse(gamification.claimSessionPet(session))
+        }
+
+    @Test
     fun `a read that fails leaves the claim untaken, so the re-entered run pays in full`() =
         runTest {
             hatch()

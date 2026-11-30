@@ -165,6 +165,9 @@ import java.time.Instant
  * with the streak — a failed XP or detection step does not take it down, and a run that died
  * after XP and is re-entered still pays the pet in full.
  *
+ * A caller replaying a workout trained in another app passes `growsPet = false`: the step still
+ * spends the session's claim, and grows nothing. See [GrowPetUseCase].
+ *
  * ### Where this is invoked from
  *
  * [FinishSessionUseCase], inside the transition it already holds
@@ -212,10 +215,13 @@ class SessionCompletionPipeline(
      *   row on a re-entry rather than from a clock, so a record's `achievedAt`, an unlock's
      *   `unlockedAt` and the week the streak counts it in all stay the ones the training
      *   happened in.
+     * @param growsPet false for a workout trained in another app, which spends its pet claim
+     *   and grows nothing — see [GrowPetUseCase].
      */
     suspend operator fun invoke(
         sessionId: Long,
         finishedAt: Instant,
+        growsPet: Boolean = true,
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
@@ -263,7 +269,7 @@ class SessionCompletionPipeline(
         }
 
         val petGrowth: PetGrowth? = runStep(SessionProgressionStep.PET, failures) {
-            growPet(sessionId)
+            growPet(sessionId, grows = growsPet)
         }
 
         return SessionProgression(

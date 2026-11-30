@@ -37,8 +37,9 @@ object PetGrowthRates {
     /**
      * What a session of [sets] pays.
      *
-     * @param sets every set of the session in the order it was performed, each with the type of
-     *   the exercise it belongs to. Order matters only past the cap: the first
+     * @param sets every set of the session in the order the session lists them (exercise slot,
+     *   then set number, so a superset's rounds are not interleaved), each with the type of the
+     *   exercise it belongs to. Order matters only past the cap: the first
      *   [SessionXp.MAX_PAID_SETS] paid sets are the ones that count.
      */
     fun gainFor(sets: List<Pair<WorkoutSet, ExerciseType>>): PetGain {

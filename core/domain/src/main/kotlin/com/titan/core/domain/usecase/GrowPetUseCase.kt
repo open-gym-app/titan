@@ -4,6 +4,7 @@ import com.titan.core.domain.gamification.PetGrowthRates
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
+import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PetRepository
@@ -27,10 +28,18 @@ import kotlinx.coroutines.withContext
  *
  * The pet that grows is the one active when this runs.
  *
- * ### Null has four answers
+ * ### An imported workout spends its claim and grows nothing
  *
- * The session was already claimed, there is no active pet, the session holds no paid set, or —
- * as the pipeline reports it — the step failed. None of them is something to draw.
+ * The same rule again, for training done in another app: the pet was not there for it. The
+ * history import passes `grows = false`, which takes the claim — so no later replay of that
+ * session can pay it either — and reads nothing.
+ *
+ * ### Null has five answers
+ *
+ * The session was already claimed, there is no active pet, the session holds no paid set, the
+ * pet already stands at every bound the session paid into, or — as the pipeline reports it —
+ * the step failed. None of them is something to draw: a growth that added nothing would read
+ * as "+0" on a recap.
  */
 class GrowPetUseCase(
     private val sessionRepository: SessionRepository,
@@ -39,7 +48,19 @@ class GrowPetUseCase(
     private val gamificationRepository: GamificationRepository,
 ) {
 
-    suspend operator fun invoke(sessionId: Long): PetGrowth? {
+    /**
+     * Grows the active pet from [sessionId], or only spends the session's claim when [grows]
+     * is false.
+     */
+    suspend operator fun invoke(
+        sessionId: Long,
+        grows: Boolean = true,
+    ): PetGrowth? {
+        if (!grows) {
+            withContext(NonCancellable) { gamificationRepository.claimSessionPet(sessionId) }
+            return null
+        }
+
         // Read before the claim, as the XP step does: a read that throws leaves the claim
         // untaken, and the re-entered run pays in full.
         val gain = gainFor(sessionId)
@@ -47,7 +68,7 @@ class GrowPetUseCase(
         return withContext(NonCancellable) {
             if (!gamificationRepository.claimSessionPet(sessionId)) return@withContext null
             if (gain.isNothing) return@withContext null
-            petRepository.grow(gain)
+            petRepository.grow(gain)?.takeUnless { it.xpGained == 0L && it.statsGained == PetStats.ZERO }
         }
     }
 
