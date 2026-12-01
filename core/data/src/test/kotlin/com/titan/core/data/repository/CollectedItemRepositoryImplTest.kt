@@ -15,8 +15,9 @@ import java.time.Instant
  *
  * `CollectedItemDaoTest` already pins what the table does with a drop, so what is left for this
  * class is the half only the mapping can get wrong: that an [Instant] reaches the column and
- * comes back as the same moment, that two ids the store does not interpret cross unchanged, and
- * that a limit SQLite would read as "no limit" is refused before it gets there.
+ * comes back as the same moment, that two ids the store does not interpret cross unchanged, that
+ * the recent read leaves food out, and that a limit SQLite would read as "no limit" is refused
+ * before it gets there.
  */
 class CollectedItemRepositoryImplTest : RoomTestBase() {
 
@@ -105,6 +106,20 @@ class CollectedItemRepositoryImplTest : RoomTestBase() {
             repository.recordDrop(DUMBBELL_CHARM, SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
 
             assertEquals(listOf(DUMBBELL_CHARM), repository.observeRecent(limit = 1).first().map { it.collectibleId })
+        }
+
+    @Test
+    fun `food earned beside a trophy does not push it out of the recent drops`() =
+        runBlocking {
+            // The order one finished session writes in: the trophy, then up to three foods,
+            // all dated to the session's own moment.
+            repository.recordDrop(DUMBBELL_CHARM, SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
+            repository.recordDrop("steak", SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
+            repository.recordDrop("rice", SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
+            repository.recordDrop("berries", SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
+
+            assertEquals(listOf(DUMBBELL_CHARM), repository.observeRecent(limit = 1).first().map { it.collectibleId })
+            assertEquals(1, repository.observeRecent(PLENTY).first().size)
         }
 
     @Test

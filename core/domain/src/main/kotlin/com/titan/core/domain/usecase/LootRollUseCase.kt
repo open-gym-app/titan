@@ -4,6 +4,7 @@ import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.FoodDrop
 import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.DropSource
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PetRepository
@@ -55,13 +56,19 @@ import java.time.Instant
  * @property gamificationRepository the claim, and nothing else this uses. It sits beside the XP
  *   claim because both are markers over one cascade's re-entry rather than anything to do with
  *   the tables they protect.
+ * @property petRepository whether the user owns a titan, which is what decides that a session
+ *   pays food at all. Required rather than optional, so a wiring cannot leave food out without
+ *   saying so.
+ * @property sessionRepository the session's sets, which size the food. Read only for a user who
+ *   owns a titan.
+ * @property foodDrop how much food a session's sets earn, and which.
  */
 class LootRollUseCase(
     private val dropTable: DropTableEvaluator,
     private val collectedItemRepository: CollectedItemRepository,
     private val gamificationRepository: GamificationRepository,
-    private val petRepository: PetRepository? = null,
-    private val sessionRepository: SessionRepository? = null,
+    private val petRepository: PetRepository,
+    private val sessionRepository: SessionRepository,
     private val foodDrop: FoodDrop = FoodDrop(),
 ) {
 
@@ -76,18 +83,24 @@ class LootRollUseCase(
      *
      * One claim covers both, taken before either draw, so a re-entered cascade draws nothing.
      * The sets are read before the claim, so a read that fails leaves the claim for the re-run.
-     * With no titan, or with no session store wired, the food draw is not made and the trophy
-     * roll consumes exactly the numbers it always did.
+     * With no titan, or for a workout trained in another app, the food draw is not made and the
+     * trophy roll consumes exactly the numbers it always did.
+     *
+     * The writes are not one transaction, so each collectible joins [into] as its row is
+     * committed: a store that refuses the second food still leaves the trophy and the first
+     * food in the caller's report, the way the pipeline's list-filling steps work.
+     *
+     * @param paysFood false for a workout trained in another app, which feeds no titan for the
+     *   reason it grows no pet (see [GrowPetUseCase]): it still spends the claim.
+     * @param into where each collectible goes once its row is written, in the order written.
      */
     suspend fun roll(
         sessionId: Long,
         finishedAt: Instant,
+        paysFood: Boolean = true,
+        into: MutableList<Collectible> = mutableListOf(),
     ): LootRoll {
-        val sets = if (petRepository != null && sessionRepository != null && petRepository.count() > 0) {
-            sessionRepository.getSetsForSession(sessionId).first()
-        } else {
-            null
-        }
+        val sets = if (paysFood) setsOfATitansSession(sessionId) else null
 
         // Uncancellable as one piece, for the reason [QuestCompletionUseCase.complete] is: the
         // claim is what makes the roll unrepeatable, so a cancellation landing between it and
@@ -96,17 +109,26 @@ class LootRollUseCase(
             if (!gamificationRepository.claimSessionLoot(sessionId)) return@withContext LootRoll.NOTHING
 
             val drop = dropTable.roll(DropSource.SESSION_FINISHED)
-            drop?.let { record(it, sessionId, finishedAt) }
+            drop?.let { record(it, sessionId, finishedAt, into) }
             val food = sets?.let(foodDrop::roll).orEmpty()
-            food.forEach { record(it, sessionId, finishedAt) }
+            food.forEach { record(it, sessionId, finishedAt, into) }
             LootRoll(drop = drop, food = food)
         }
     }
+
+    /** The session's sets when the user owns a titan to feed, or null when no food is drawn. */
+    private suspend fun setsOfATitansSession(sessionId: Long): List<WorkoutSet>? =
+        if (petRepository.count() > 0) {
+            sessionRepository.getSetsForSession(sessionId).first()
+        } else {
+            null
+        }
 
     private suspend fun record(
         collectible: Collectible,
         sessionId: Long,
         finishedAt: Instant,
+        into: MutableList<Collectible>,
     ) {
         collectedItemRepository.recordDrop(
             collectibleId = collectible.id,
@@ -114,6 +136,7 @@ class LootRollUseCase(
             acquiredAt = finishedAt,
             sessionId = sessionId,
         )
+        into += collectible
     }
 }
 

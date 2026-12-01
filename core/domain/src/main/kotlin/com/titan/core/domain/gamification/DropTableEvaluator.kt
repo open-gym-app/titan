@@ -44,10 +44,11 @@ import com.titan.core.domain.random.RandomSource
  *   from nothing at all and only a test passes a sequence — the shape
  *   [com.titan.core.domain.time.Clock] establishes and every use case that needs a moment
  *   follows. See [RandomSource].
- * @property catalogue what can drop. Defaulted to [Collectibles.ALL] for the same reason: the
- *   app has one catalogue, and the parameter exists so a test can pin behaviour against a table
- *   it wrote — a single entry, a missing band — without the assertions turning into statements
- *   about whatever the shipped catalogue happens to stock this month.
+ * @property catalogue what can drop. Defaulted to [Collectibles.TROPHY_POOL] for the same
+ *   reason: the app has one trophy pool (food is drawn apart, by [FoodDrop]), and the
+ *   parameter exists so a test can pin behaviour against a table it wrote — a single entry, a
+ *   missing band — without the assertions turning into statements about whatever the shipped
+ *   catalogue happens to stock this month.
  */
 class DropTableEvaluator(
     private val random: RandomSource = RandomSource.SYSTEM,

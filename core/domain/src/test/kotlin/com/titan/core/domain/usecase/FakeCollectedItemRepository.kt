@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.CollectedItem
+import com.titan.core.domain.model.CollectibleKind
 import com.titan.core.domain.repository.CollectedItemRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,8 @@ class FakeCollectedItemRepository(private val hatchedEggs: Flow<Set<Long>> = flo
     var failNext: Throwable? = null
 
     /**
-     * Newest first, as the query's `ORDER BY acquired_at DESC, id DESC` returns them.
+     * Newest first and without food, as the query's `NOT IN` and
+     * `ORDER BY acquired_at DESC, id DESC` return them.
      *
      * Sorted rather than simply reversed, because insertion order is not acquisition order: a
      * cascade re-entered at boot for a session finished yesterday writes an older `acquiredAt`
@@ -47,7 +49,8 @@ class FakeCollectedItemRepository(private val hatchedEggs: Flow<Set<Long>> = flo
     override fun observeRecent(limit: Int): Flow<List<CollectedItem>> {
         require(limit >= 1) { "a recent-drops read must ask for at least one, was $limit" }
         return drops.map { held ->
-            held.sortedWith(compareByDescending<CollectedItem> { it.acquiredAt }.thenByDescending { it.id })
+            held.filter { Collectibles.byId(it.collectibleId)?.kind != CollectibleKind.FOOD }
+                .sortedWith(compareByDescending<CollectedItem> { it.acquiredAt }.thenByDescending { it.id })
                 .take(limit)
         }
     }

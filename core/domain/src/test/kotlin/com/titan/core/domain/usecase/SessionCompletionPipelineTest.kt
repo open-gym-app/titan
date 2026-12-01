@@ -711,6 +711,18 @@ class SessionCompletionPipelineTest {
             assertTrue(again.foodDropped.isEmpty())
         }
 
+    @Test
+    fun `a workout trained in another app feeds the titan nothing, and still rolls its trophy`() =
+        runTest {
+            pets.hatch(collectedItemId = 1, speciesId = "iron_cub", hatchedAt = FINISHED_AT)
+
+            val progression = pipeline(rig.finishSession(workingSets = 3), FINISHED_AT, growsPet = false)
+
+            assertTrue(progression.foodDropped.isEmpty())
+            assertEquals(DROPPED_COLLECTIBLE, progression.lootDropped)
+            assertEquals(listOf(DROPPED_COLLECTIBLE.id), inventory.recorded.map { it.collectibleId })
+        }
+
     /** A store whose pet claim refuses [times] times, leaving every other write working. */
     private class FailingPetClaim(
         private val delegate: GamificationRepository,
