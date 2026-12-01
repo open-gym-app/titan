@@ -6,6 +6,7 @@ import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.FoodSeenRow
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.MuscleGroupRow
+import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetUnlockRow
 import com.titan.core.domain.backup.model.QuestCompletionRow
 import com.titan.core.domain.backup.model.TagRow
@@ -98,6 +99,9 @@ class BackupValidatorShapeTest {
             ),
             "pet_unlock.key" to sample.copy(
                 petUnlock = listOf(PetUnlockRow(key = "sauna\uD800", unlockedAt = 5)),
+            ),
+            "pet_loadout.slot" to sample.copy(
+                petLoadout = listOf(PetLoadoutRow(petId = 1, slot = "head\uD800", gear = "iron_helm")),
             ),
         )
 
