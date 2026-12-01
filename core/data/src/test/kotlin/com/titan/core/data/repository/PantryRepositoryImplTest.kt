@@ -118,6 +118,26 @@ class PantryRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `a back-dated drop is newer than the ones already seen, so it is not the one eaten`() =
+        runBlocking {
+            val petId = hatch()
+            val seen = drop("steak", at = 2)
+            pantry.markSeen("steak")
+            drop("steak", at = 1)
+
+            feed(petId, "steak")
+
+            assertEquals(
+                seen,
+                db.query("SELECT collected_item_id FROM pet_feed", emptyArray()).use {
+                    it.moveToFirst()
+                    it.getLong(0)
+                },
+            )
+            assertTrue(steak().isNew)
+        }
+
+    @Test
     fun `two concurrent feeds of the last item give one fed and one out of stock`() =
         runBlocking {
             val petId = hatch()

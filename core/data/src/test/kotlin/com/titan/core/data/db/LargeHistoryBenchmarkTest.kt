@@ -286,6 +286,21 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             }
         }
 
+    /**
+     * The pantry, a flow Room re-runs on every drop and every feed. Without
+     * `(collectible_id, acquired_at)` it scans every drop and sorts the food it finds.
+     */
+    @Test
+    fun `the pantry stays fast over a large inventory`(): Unit =
+        runBlocking {
+            seedInventory(STRESS_SCALE.sessionCount)
+            seedFood(STRESS_SCALE.sessionCount)
+
+            assertUnder("observeInStock", STRESS_BUDGET_MS) {
+                db.pantryDao().observeInStock(Collectibles.FOOD.map { it.id }).first()
+            }
+        }
+
     @Test
     fun `importing onto a large history stays within its per-workout budget`(): Unit =
         runBlocking {
@@ -374,6 +389,35 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             sql.endTransaction()
         }
         assertEquals(sessionCount, countRows("collected_item"))
+    }
+
+    /**
+     * Two food drops per session on top of [seedInventory]'s, cycling through every food, and
+     * every other one eaten — the pantry's anti-join has as much to skip as to keep.
+     */
+    private fun seedFood(sessionCount: Int) {
+        val sql = db.openHelper.writableDatabase
+        val foods = Collectibles.FOOD.map { it.id }
+        sql.beginTransaction()
+        try {
+            for (i in 1..2 * sessionCount) {
+                val id = sessionCount + i
+                sql.execSQL(
+                    "INSERT INTO collected_item (id, collectible_id, source, acquired_at) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(id, foods[i % foods.size], "session_finished", (i / 2) * DAY_MILLIS),
+                )
+                if (i % 2 == 0) {
+                    sql.execSQL(
+                        "INSERT INTO pet_feed (collected_item_id, pet_id, fed_at) VALUES (?, NULL, ?)",
+                        arrayOf<Any>(id, (i / 2) * DAY_MILLIS),
+                    )
+                }
+            }
+            sql.setTransactionSuccessful()
+        } finally {
+            sql.endTransaction()
+        }
+        assertEquals(3 * sessionCount, countRows("collected_item"))
     }
 
     /** Guards the guard: a fixture that silently seeded less would pass anything. */

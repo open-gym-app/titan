@@ -68,6 +68,20 @@ class FeedUseCaseTest {
             assertTrue(pantry.eaten.isEmpty())
         }
 
+    @Test
+    fun `a pet that is not there is not found even with none in stock`() =
+        runTest {
+            assertEquals(FeedResult.NotFound, feed(PET + 1, "rice"))
+        }
+
+    @Test
+    fun `none in stock is out of stock even for a full titan`() =
+        runTest {
+            titan.value = titan.value.copy(vitals = TitanVitals(100, 80, 55))
+
+            assertEquals(FeedResult.OutOfStock, feed(PET, "rice"))
+        }
+
     private class FakePantry(private val stock: MutableMap<String, MutableList<Long>>) : PantryRepository {
 
         val eaten = mutableListOf<Long>()

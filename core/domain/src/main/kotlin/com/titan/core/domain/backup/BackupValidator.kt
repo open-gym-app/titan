@@ -230,10 +230,12 @@ object BackupValidator {
     }
 
     /**
-     * What the `pet` table's key, its unique index and its foreign key will demand.
+     * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
+     * demand: `pet`, `pet_feed`, `food_seen` and `pet_state`.
      *
-     * The unique `hatched_from_item_id` is what makes an egg hatch once, so a file naming one egg
-     * from two pets is refused here, before the wipe, rather than by SQLite after it.
+     * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
+     * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
+     * twice is refused here, before the wipe, rather than by SQLite after it.
      */
     private fun petConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
         val collectedItems by lazy { document.collectedItem.mapTo(mutableSetOf()) { it.id } }
@@ -348,6 +350,7 @@ object BackupValidator {
             TextColumn(BackupTable.EXERCISE, "machine_brand") { exercises.map { it.machineBrand } },
             TextColumn(BackupTable.ACHIEVEMENT, "achievement_id") { document.achievement.map { it.achievementId } },
             TextColumn(BackupTable.QUEST_COMPLETION, "quest_id") { document.questCompletion.map { it.questId } },
+            TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {

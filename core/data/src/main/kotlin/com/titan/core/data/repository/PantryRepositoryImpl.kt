@@ -10,6 +10,7 @@ import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.PantrySource
 import com.titan.core.domain.repository.PantryRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -17,6 +18,11 @@ class PantryRepositoryImpl @Inject constructor(private val database: TitanDataba
 
     private val dao get() = database.pantryDao()
 
+    /**
+     * The query joins `workout_session` and `food_seen` for the source line and the new mark, so
+     * Room re-runs it on every write to either. Most leave the pantry as it was, and an unchanged
+     * pantry is not emitted again.
+     */
     override fun observePantry(): Flow<List<PantryEntry>> =
         dao.observeInStock(Collectibles.FOOD.map { it.id }).map { rows ->
             val byFood = rows.groupBy(InStockFood::collectibleId)
@@ -37,7 +43,7 @@ class PantryRepositoryImpl @Inject constructor(private val database: TitanDataba
                     },
                 )
             }
-        }
+        }.distinctUntilChanged()
 
     override suspend fun oldestInStock(foodId: String): Long? = dao.oldestInStock(foodId)
 

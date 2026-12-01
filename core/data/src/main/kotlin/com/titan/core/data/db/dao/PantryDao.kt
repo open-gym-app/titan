@@ -37,12 +37,19 @@ interface PantryDao {
     )
     fun observeInStock(foodIds: List<String>): Flow<List<InStockFood>>
 
+    /**
+     * The first drop of [foodId] stored and not yet eaten, by `id` rather than `acquired_at`.
+     *
+     * Newness compares ids against `food_seen.seen_up_to`, so eating by the same key always eats
+     * a drop the user has seen before one they have not. A back-dated drop has an old
+     * `acquired_at` but a new id, and ordering by date would eat it first and clear its mark.
+     */
     @Query(
         """
         SELECT ci.id FROM collected_item ci
         LEFT JOIN pet_feed pf ON pf.collected_item_id = ci.id
         WHERE pf.collected_item_id IS NULL AND ci.collectible_id = :foodId
-        ORDER BY ci.acquired_at, ci.id
+        ORDER BY ci.id
         LIMIT 1
         """,
     )
