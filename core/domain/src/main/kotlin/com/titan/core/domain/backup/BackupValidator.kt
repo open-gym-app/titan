@@ -231,7 +231,7 @@ object BackupValidator {
 
     /**
      * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
-     * demand: `pet`, `pet_feed`, `food_seen` and `pet_state`.
+     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock` and `pet_state`.
      *
      * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
      * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
@@ -353,6 +353,7 @@ object BackupValidator {
             TextColumn(BackupTable.ACHIEVEMENT, "achievement_id") { document.achievement.map { it.achievementId } },
             TextColumn(BackupTable.QUEST_COMPLETION, "quest_id") { document.questCompletion.map { it.questId } },
             TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
+            TextColumn(BackupTable.PET_UNLOCK, "key") { document.petUnlock.map { it.key } },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {
