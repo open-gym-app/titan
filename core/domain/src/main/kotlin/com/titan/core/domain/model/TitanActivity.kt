@@ -5,7 +5,7 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * A place in the titan's habitat, which an activity may need. These are the four a titan owns
- * from the moment it hatches; the places it unlocks later join them (#290).
+ * from the moment it hatches.
  *
  * @property key the stable id a stored unlock names. Pinned by a test.
  */

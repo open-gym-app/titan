@@ -193,6 +193,67 @@ class TitanRulesTest {
     }
 
     @Test
+    fun `an overdue activity read at its own moment is left as it is`() {
+        val overdue = TitanState(
+            vitals = TitanVitals(50, 50, 50),
+            activity = TitanActivity.WALK,
+            startedAt = 0,
+            endsAt = 1_000,
+            resumeActivity = null,
+            updatedAt = 5_000,
+        )
+
+        assertSame(overdue, TitanRules.advance(overdue, to = 5_000, seed = 1))
+    }
+
+    @Test
+    fun `an activity with a duration but no stored end still ends`() {
+        val stuck = TitanState(
+            vitals = TitanVitals(50, 50, 50),
+            activity = TitanActivity.IDLE,
+            startedAt = 0,
+            endsAt = null,
+            resumeActivity = null,
+            updatedAt = 0,
+        )
+
+        val after = TitanRules.advance(stuck, to = TitanActivity.IDLE.duration!!.inWholeMilliseconds, seed = 1)
+
+        assertEquals(TitanActivity.IDLE.duration!!.inWholeMilliseconds, after.startedAt)
+    }
+
+    @Test
+    fun `beyond the catch-up window, how the titan was left no longer matters`() {
+        val to = START + 30 * DAY
+        val fresh = TitanRules.starting(START)
+        val worn = TitanState(
+            vitals = TitanVitals(5, 3, 90),
+            activity = TitanActivity.SWIM,
+            startedAt = START + HOUR,
+            endsAt = START + 2 * HOUR,
+            resumeActivity = null,
+            updatedAt = START + HOUR,
+        )
+
+        val fromFresh = TitanRules.advance(fresh, to = to, seed = 3)
+        val fromWorn = TitanRules.advance(worn, to = to, seed = 3)
+
+        assertEquals("only a fuel already under the floor carries over", 5, fromWorn.vitals.fuel)
+        assertEquals(fromFresh.copy(vitals = fromFresh.vitals.copy(fuel = 5)), fromWorn)
+    }
+
+    @Test
+    fun `a gap just inside the catch-up window is still walked exactly`() {
+        val start = TitanRules.starting(START)
+        val end = START + TitanRules.MAX_CATCH_UP_MILLIS
+
+        val whole = TitanRules.advance(start, to = end, seed = 11)
+        val halves = TitanRules.advance(TitanRules.advance(start, to = START + DAY, seed = 11), to = end, seed = 11)
+
+        assertEquals(whole, halves)
+    }
+
+    @Test
     fun `a ten-year gap returns a valid state without a throw`() {
         val after = TitanRules.advance(TitanRules.starting(START), to = START + 10 * 365 * DAY, seed = 9)
 

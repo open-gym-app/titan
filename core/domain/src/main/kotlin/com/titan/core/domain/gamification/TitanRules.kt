@@ -24,6 +24,12 @@ import kotlin.random.Random
  * depend on when anybody looked: advancing a→c is exactly advancing a→b then b→c, for any b,
  * which is what lets the dock and the tab read the same titan at different moments and agree.
  *
+ * ### A long absence is not replayed
+ *
+ * Catching up walks every tick and every activity end, so its cost grows with the gap. Only the
+ * last [MAX_CATCH_UP_MILLIS] is walked: before that, the titan is taken to have settled. The
+ * split rule above holds for any gap up to that window, and a longer one is a reset by design.
+ *
  * ### The titan picks for itself
  *
  * When an activity ends, the titan chooses its next one from what it can afford and where it can
@@ -37,10 +43,10 @@ object TitanRules {
     /** How often decay and refill happen: every quarter hour, on the clock. */
     const val TICK_MILLIS: Long = 15 * 60 * 1000L
 
-    /** Fuel lost per tick. Four an hour: a full titan gets hungry in about a day. */
+    /** Fuel lost per tick. Four an hour: a full titan's fuel turns low in about 19 hours. */
     const val FUEL_PER_TICK = 1
 
-    /** Decay never takes fuel below this. The titan just rests more. No death, no guilt. */
+    /** Decay never takes fuel below this. No death, no guilt. */
     const val FUEL_FLOOR = 10
 
     /** Spirit is lost once every this many ticks: one an hour. */
@@ -54,6 +60,13 @@ object TitanRules {
 
     /** Under this much energy the titan rests rather than choosing something to do. */
     const val MIN_ENERGY_TO_PLAY = TitanVitals.LOW_BELOW
+
+    /**
+     * The most of a gap [advance] walks through: a week, about 700 ticks and as many activity
+     * ends. A week is long enough that fuel has reached its floor and spirit has found its level
+     * however the titan was left, so forgetting what came before changes little.
+     */
+    const val MAX_CATCH_UP_MILLIS: Long = 7 * 24 * 60 * 60 * 1000L
 
     /** The state a newly hatched titan starts in at [now]. */
     fun starting(now: Long): TitanState = start(TitanVitals.START, TitanActivity.IDLE, at = now, resume = null)
@@ -72,6 +85,14 @@ object TitanRules {
      * A [to] at or before the state's own moment — a clock set back, a read from the past —
      * returns the state as it is: time does not run backwards here, and nothing is undone.
      *
+     * A state with no stored end on an activity that has a duration — a key this build reads as
+     * [TitanActivity.IDLE] — ends at its start plus that duration, so it cannot stay forever.
+     *
+     * A gap longer than [MAX_CATCH_UP_MILLIS] starts that long before [to] from the settled
+     * state: idle, fuel at most [FUEL_FLOOR], energy full and spirit empty. What the titan was
+     * doing before then does not matter, so the cost of a read stays bounded however long ago
+     * the last one was.
+     *
      * @param seed what the titan's own choices are drawn from, mixed with each choice's moment.
      * @param places where the titan can go.
      */
@@ -81,11 +102,15 @@ object TitanRules {
         seed: Long,
         places: Set<TitanPlace> = TitanPlace.STARTING,
     ): TitanState {
-        var current = state
+        if (to <= state.updatedAt) return state
+        val catchUpFrom = to - MAX_CATCH_UP_MILLIS
+        var current = if (state.updatedAt < catchUpFrom) settled(state.vitals, at = catchUpFrom) else state
         while (true) {
             val now = current.updatedAt
             val nextTick = (Math.floorDiv(now, TICK_MILLIS) + 1) * TICK_MILLIS
-            val end = current.endsAt?.coerceAtLeast(now)
+            val storedEnd = current.endsAt
+                ?: current.activity.duration?.let { current.startedAt + it.inWholeMilliseconds }
+            val end = storedEnd?.coerceAtLeast(now)
             current = when {
                 end != null && end < nextTick && end <= to -> finish(current, at = end, seed, places)
                 nextTick <= to -> tick(current, at = nextTick, seed, places)
@@ -127,6 +152,18 @@ object TitanRules {
         val total = stats.strength.toLong() + stats.endurance + stats.mobility
         return (2L * level + total / POWER_STAT_DIVISOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
+
+    /** What a titan left alone for longer than [MAX_CATCH_UP_MILLIS] is taken to be at [at]. */
+    private fun settled(
+        vitals: TitanVitals,
+        at: Long,
+    ): TitanState =
+        start(
+            TitanVitals(fuel = minOf(vitals.fuel, FUEL_FLOOR), energy = TitanVitals.MAX, spirit = 0),
+            TitanActivity.IDLE,
+            at = at,
+            resume = null,
+        )
 
     private fun tick(
         state: TitanState,
