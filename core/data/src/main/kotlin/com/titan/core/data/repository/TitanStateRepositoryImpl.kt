@@ -51,8 +51,7 @@ class TitanStateRepositoryImpl @Inject constructor(
         row: PetStateEntity?,
         now: Long,
     ): TitanState {
-        val stored = row?.toDomain()?.let { TitanRules.repaired(it, now) }
-            ?: TitanRules.starting(pet.hatchedAt.coerceAtMost(now))
+        val stored = TitanRules.repaired(row?.toDomain(), hatchedAt = pet.hatchedAt, now = now)
         return TitanRules.advance(stored, to = now, seed = pet.id)
     }
 }

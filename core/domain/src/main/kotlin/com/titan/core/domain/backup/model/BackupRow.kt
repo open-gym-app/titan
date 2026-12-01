@@ -365,8 +365,8 @@ data class PetRow(
  * A row of `pet_state`: a pet's vitals and what it is doing, as of [updatedAt].
  *
  * [activity] and [resumeActivity] are not validated against this build's activities, for the
- * reason `species_id` is not; an unknown one reads as idle. Vitals out of range are clamped on
- * the way in and again by every reader.
+ * reason `species_id` is not; an unknown activity reads as idle, and an unknown one to resume as
+ * none. Vitals out of range are clamped on the way in and again by every reader.
  */
 @Serializable
 data class PetStateRow(

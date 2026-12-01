@@ -24,8 +24,8 @@ interface TitanStateRepository {
      * [petId]'s state, advanced to the moment of each emission, or nothing for a pet that is not
      * there.
      *
-     * Emits when the stored row changes. Time passing on its own is not an emission: a screen
-     * that wants the titan to move while it is open re-reads on its own tick.
+     * Emits when the pet or its stored row changes. Time passing on its own is not an emission:
+     * a screen that wants the titan to move while it is open re-reads on its own tick.
      */
     fun observe(petId: Long): Flow<TitanState?>
 

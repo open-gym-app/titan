@@ -10,7 +10,8 @@ import androidx.room.PrimaryKey
  *
  * The row is always behind: readers carry it forward to now (`TitanRules.advance`) and never
  * write what they computed. [activity] and [resumeActivity] are stable keys, not validated on
- * restore for the reason `pet.species_id` is not; an unknown one reads as idle.
+ * restore for the reason `pet.species_id` is not; an unknown activity reads as idle, and an
+ * unknown one to resume as none.
  *
  * Cascades with its pet.
  */

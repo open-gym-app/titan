@@ -266,8 +266,9 @@ over them would trade a training history for a figure the app can recompute:
   `null`; one with surrounding whitespace is trimmed. `PetMapper.repaired` does it, and every
   reader applies it again.
 - **`pet_state`**: `fuel`, `energy` and `spirit` are clamped into `0` to `100`. An `activity` or
-  `resume_activity` this build does not know is kept as written and read as idle; a moment in
-  the future is pulled back to now by the reader, which is the one that knows what now is.
+  `resume_activity` this build does not know is kept as written, and read as idle and as
+  none respectively. A moment in the future is kept as written too, and the reader, which is
+  the one that knows what now is, takes it back to the pet's `hatched_at`.
 - **The settings**, per the next section: a `default_rest_duration_seconds` past one day, and a
   `bar_weight_milligrams` or `custom_increment_milligrams` past ten tonnes, read back as the
   default.
