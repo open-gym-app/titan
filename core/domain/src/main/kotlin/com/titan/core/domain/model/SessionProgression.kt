@@ -176,11 +176,14 @@ enum class SessionProgressionStep {
     LOOT,
 
     /**
-     * The active pet grows from the session's sets. Last, and reads none of the figures the
-     * steps above write, so a failed step above does not take it down.
+     * The active pet grows from the session's sets. Reads none of the figures the steps above
+     * write, so a failed step above does not take it down.
      */
     PET,
 
-    /** What the session's training newly unlocks for the titan: places, and later gear. Last. */
+    /**
+     * Store the titan's places the user's training has newly earned. Last, because it reads the
+     * level and the streak the steps above move.
+     */
     UNLOCKS,
 }

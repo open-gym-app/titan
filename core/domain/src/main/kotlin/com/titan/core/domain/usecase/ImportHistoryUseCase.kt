@@ -26,6 +26,7 @@ import com.titan.core.domain.model.SessionProgression
 import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.TemplateExerciseDraft
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.ExerciseRepository
@@ -310,6 +311,11 @@ class ImportHistoryUseCase(
      * Writes each of [workouts] with [insert] and runs the completion pipeline over it, in
      * finishing order — interleaved with any of [existingSessions] that finished after the
      * earliest of them, whose records are forgotten first. See the class doc.
+     *
+     * The distance the unlock step judges is a running total, read from the store once for the
+     * sessions finished before the earliest workout and then added to one replayed session at a
+     * time. Read from the store per workout instead, it would be a sum over the whole history
+     * for every workout replayed: an import quadratic in the history it lands on.
      */
     private suspend fun ProducerScope<HistoryImportProgress>.replay(
         workouts: List<PlannedWorkout>,
@@ -324,14 +330,23 @@ class ImportHistoryUseCase(
         if (existing.isNotEmpty()) historyImportRepository.forgetRecordsOfSessionsFinishedFrom(earliest)
 
         val timeline = workouts.map { Replay.Imported(it) } + existing.map { Replay.Existing(it) }
+        // A floating-point sum, as SQLite's `TOTAL` is, so it saturates rather than overflows.
+        val before = earliest.coerceAtLeast(Long.MIN_VALUE + 1) - 1
+        var distance = sessionRepository.getDistanceFinishedBy(before).toDouble()
         var written = 0
         progressInTransaction(HistoryImportProgress.Writing(workoutsWritten = 0, workoutsTotal = workouts.size))
         timeline.sortedWith(compareBy(Replay::finishedAt, Replay::startedAt)).forEach { entry ->
             when (entry) {
                 is Replay.Imported -> {
                     val sessionId = insert(entry.workout)
+                    distance += entry.workout.exercises.flatMap { it.sets }.distance()
                     tally.add(
-                        completeSession(sessionId, Instant.ofEpochMilli(entry.finishedAt), growsPet = false),
+                        completeSession(
+                            sessionId,
+                            Instant.ofEpochMilli(entry.finishedAt),
+                            growsPet = false,
+                            distanceByThen = distance.toLong(),
+                        ),
                         imported = true,
                     )
                     progressInTransaction(
@@ -339,11 +354,17 @@ class ImportHistoryUseCase(
                     )
                 }
 
-                is Replay.Existing ->
+                is Replay.Existing -> {
+                    distance += sessionRepository.getSetsForSession(entry.session.id).first().distance()
                     tally.add(
-                        completeSession(entry.session.id, Instant.ofEpochMilli(entry.finishedAt)),
+                        completeSession(
+                            entry.session.id,
+                            Instant.ofEpochMilli(entry.finishedAt),
+                            distanceByThen = distance.toLong(),
+                        ),
                         imported = false,
                     )
+                }
             }
         }
     }
@@ -363,6 +384,9 @@ class ImportHistoryUseCase(
     private fun ProducerScope<HistoryImportProgress>.progressInTransaction(progress: HistoryImportProgress) {
         trySend(progress)
     }
+
+    /** The ground these sets covered, counting the completed ones, as the store's sum does. */
+    private fun List<WorkoutSet>.distance(): Double = filter { it.isCompleted }.sumOf { (it.distance ?: 0L).toDouble() }
 
     /** Writes [workout] as a finished session with its exercises and sets, returning its id. */
     private suspend fun insert(

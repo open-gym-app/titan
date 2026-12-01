@@ -20,7 +20,7 @@ abstract class UnlockModule {
 
     companion object {
 
-        /** No spar has been fought yet: the spar (#292) is what counts them. */
+        /** Zero: the app has no spar to win, so nothing unlocked by spars is earned. */
         @Provides
         fun provideSparTally(): SparTally = SparTally { 0 }
     }

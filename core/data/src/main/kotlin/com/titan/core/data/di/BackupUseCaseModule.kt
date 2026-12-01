@@ -12,6 +12,7 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.timer.BackgroundRestTimer
+import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.ImportUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
@@ -57,7 +58,8 @@ object BackupUseCaseModule {
      * [ImportUseCase] for the order and why it is that order. The rest timer and the idle monitor
      * are there for the same reason: each holds a note and an alarm naming the session the
      * restore replaces. The reminder scheduler is there because restoring the settings resets the
-     * reminder, and the alarms have to follow it.
+     * reminder, and the alarms have to follow it. The unlock check is there because a restored
+     * history may already have earned places the file does not hold.
      *
      * Both locks are the process-wide instances, named here so the wiring says so: the export
      * above, `BackupWorker` through it, `LocalDataRepositoryImpl.deleteAll` and the import from
@@ -74,6 +76,7 @@ object BackupUseCaseModule {
         backgroundRestTimer: BackgroundRestTimer,
         idleSessionMonitor: IdleSessionMonitor,
         reminderScheduler: ReminderScheduler,
+        evaluateUnlocks: EvaluateUnlocksUseCase,
     ): ImportUseCase =
         ImportUseCase(
             backupRepository = backupRepository,
@@ -86,6 +89,7 @@ object BackupUseCaseModule {
             reminderScheduler = reminderScheduler,
             backupLock = BackupLock.SHARED,
             sessionLock = SessionLifecycleLock.SHARED,
+            evaluateUnlocks = evaluateUnlocks,
         )
 
     /**

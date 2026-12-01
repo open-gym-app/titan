@@ -84,6 +84,11 @@ import java.io.IOException
  *    that fails on its own is [ImportError.RemindersNotRescheduled], not a settings failure.
  *    This step is not cancellable: the rows are already committed, and a restore abandoned between them and
  *    the settings is one nobody would be told about.
+ * 7. **Store what the restored training has unlocked for the titan**, stamped now. A file from
+ *    version 1 carries no `pet_unlock`, and one exported before the user crossed a threshold
+ *    by import carries less than its history earned; without this, the places would stay
+ *    locked until the next finished workout. A failure here is not reported: the rows and the
+ *    settings are in, and the next finished session evaluates again.
  *
  * ### Nothing escapes untyped
  *
@@ -110,6 +115,8 @@ import java.io.IOException
  * @property reminderScheduler the reminder alarms, re-synced once the settings are written.
  * @property backupLock held from the first write to the last, against exports and delete-all.
  * @property sessionLock held across the session reset and the replace, against transitions.
+ * @property evaluateUnlocks what stores the restored training's unlocks, last. Null is for the
+ *   tests of the restore itself; the app always passes one.
  */
 class ImportUseCase(
     private val backupRepository: BackupRepository,
@@ -122,6 +129,7 @@ class ImportUseCase(
     private val reminderScheduler: ReminderScheduler,
     private val backupLock: BackupLock = BackupLock.SHARED,
     private val sessionLock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
+    private val evaluateUnlocks: EvaluateUnlocksUseCase? = null,
 ) {
 
     /**
@@ -230,8 +238,8 @@ class ImportUseCase(
     }
 
     /**
-     * Writes the document's settings over the device's and re-syncs the reminder alarms, once
-     * the rows are committed.
+     * Writes the document's settings over the device's, re-syncs the reminder alarms and stores
+     * the restored training's unlocks, once the rows are committed.
      *
      * Every failure here is caught, not only the [IOException] the store documents, and that
      * is the one place this class does it. By now the rows are in, so whatever went wrong the
@@ -248,6 +256,8 @@ class ImportUseCase(
     private suspend fun applySettings(document: ExportDocument): ImportProgress {
         val settingsFailure = attempt { restorePreferences(document.preferences) }
         val alarmsFailure = attempt { reminderScheduler.sync() }
+        // Not reported: see step 7 of the class doc.
+        attempt { evaluateUnlocks?.invoke() }
         val rows = document.rowCount
         return when {
             settingsFailure != null -> ImportProgress.Failed(

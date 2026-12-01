@@ -99,7 +99,7 @@ import java.time.Instant
  * already ran — a marker written at the end would not survive a crash before it, and one
  * written at the start would strand a half-run cascade forever.
  *
- * Four of the seven steps are idempotent for free, and were built that way:
+ * Five of the eight steps are idempotent for free, and were built that way:
  *
  * - detection compares *strictly* better, so a second pass beats the records the first one
  *   wrote and inserts nothing ([PrDetectionUseCase]);
@@ -110,7 +110,9 @@ import java.time.Instant
  * - an unlock is insert-if-absent and its XP sits behind the insert's answer
  *   ([AchievementTriggerUseCase]);
  * - a quest completion is the same insert-if-absent, narrowed to a period, with its XP behind
- *   the same answer ([QuestCompletionUseCase]).
+ *   the same answer ([QuestCompletionUseCase]);
+ * - a titan unlock is insert-or-ignore by its key, and never taken back
+ *   ([EvaluateUnlocksUseCase]).
  *
  * The remaining three are not, and cannot be. [AwardXpUseCase] banks what it is handed,
  * deliberately, so re-emitting a session's events would pay for them twice; and a roll is a
@@ -157,7 +159,7 @@ import java.time.Instant
  * compensates for another's — a cascade that guessed at what a previous pass had already paid
  * is how a user ends up with XP for a workout they did once and the app finished three times.
  *
- * ### The pet step is last, and reads nothing the others write
+ * ### The pet step reads nothing the others write
  *
  * [SessionProgressionStep.PET] runs after loot, on loot's terms: nothing above it moves. It is
  * paid from the session's own sets rather than from the XP this run awarded, so — like quests
@@ -167,6 +169,15 @@ import java.time.Instant
  * A caller replaying a workout trained in another app passes `growsPet = false`: the step still
  * spends the session's claim, and grows nothing. See [GrowPetUseCase]. The same flag keeps the
  * loot step from paying such a workout any food, while its trophy roll is made as ever.
+ *
+ * ### The unlocks step is last, because it reads what the others write
+ *
+ * [SessionProgressionStep.UNLOCKS] judges the titan's places against the user's level, best
+ * streak and distance, so it runs after every step that can move them: XP and the awards
+ * achievements and quests pay move the level, and the streak step moves the streak. A step above
+ * it that failed leaves it judging a figure that is merely short; an unlock is kept once earned,
+ * so the next finished session catches up whatever this one missed. See [EvaluateUnlocksUseCase]
+ * for the moment each unlock is stamped with.
  *
  * ### Where this is invoked from
  *
@@ -218,11 +229,16 @@ class SessionCompletionPipeline(
      *   happened in.
      * @param growsPet false for a workout trained in another app, which spends its pet claim
      *   and grows nothing — see [GrowPetUseCase] — and pays the titan no food.
+     * @param distanceByThen the distance of every session finished by [finishedAt], this one
+     *   included, when the caller already holds it, or null for the unlock step to read it. A
+     *   history import passes its running total, so its replay does not re-sum the whole
+     *   history for every workout — see [EvaluateUnlocksUseCase].
      */
     suspend operator fun invoke(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean = true,
+        distanceByThen: Long? = null,
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
@@ -273,7 +289,7 @@ class SessionCompletionPipeline(
         }
 
         val unlocked = runStep(SessionProgressionStep.UNLOCKS, failures) {
-            evaluateUnlocks(finishedAt.toEpochMilli())
+            evaluateUnlocks(finishedAt.toEpochMilli(), distanceByThen)
         }.orEmpty()
 
         return SessionProgression(

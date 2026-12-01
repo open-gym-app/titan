@@ -148,10 +148,10 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             assertUnder("getTrainingByWeek over the whole history", TARGET_BUDGET_MS) {
                 db.workoutSessionDao().getTrainingByWeek(0, wholeHistoryEndDay(TARGET_SCALE)).first()
             }
-            // The unlock check's read. An import runs it once per workout it replays, so the
-            // import benchmark below is what holds its real cost; this holds it alone.
-            assertUnder("getTotalDistance", TARGET_BUDGET_MS) {
-                db.workoutSetDao().getTotalDistance()
+            // The unlock check's read, once per finished session and once per restore. An
+            // import reads it once and keeps a running total, which the import benchmark holds.
+            assertUnder("getDistanceFinishedBy over the whole history", TARGET_BUDGET_MS) {
+                db.workoutSetDao().getDistanceFinishedBy(Long.MAX_VALUE)
             }
             assertUnder("getVolumeByMuscleGroup over the whole history", FULL_HISTORY_AGGREGATE_BUDGET_MS) {
                 db.workoutSetDao()

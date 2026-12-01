@@ -51,10 +51,10 @@ class UnlocksTest {
 
     @Test
     fun `only earned places that are not owned from hatch are stored`() {
-        assertEquals(emptySet<String>(), Unlocks.earned(progress()))
+        assertEquals(emptyList<String>(), Unlocks.earned(progress()).map { it.key })
         assertEquals(
-            setOf("sauna", "trail", "dojo", "summit"),
-            Unlocks.earned(progress(streak = 12, distance = Long.MAX_VALUE, spars = 10, level = 120)),
+            listOf("sauna", "trail", "dojo", "summit"),
+            Unlocks.earned(progress(streak = 12, distance = Long.MAX_VALUE, spars = 10, level = 120)).map { it.key },
         )
     }
 

@@ -548,31 +548,36 @@ class SessionRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `getTotalDistance sums the completed sets of every session, as getTotals does`() =
+    fun `getDistanceFinishedBy sums the completed sets of the sessions finished by then`() =
         runBlocking {
             val exerciseId = db.exerciseDao().insert(exercise(name = "Run"))
-            val firstSession = db.workoutSessionDao().insert(session(createdAt = 100))
-            val secondSession = db.workoutSessionDao().insert(session(createdAt = 200))
-            val first = db.sessionExerciseDao().insert(sessionExercise(firstSession, exerciseId, position = 0))
-            val second = db.sessionExerciseDao().insert(sessionExercise(secondSession, exerciseId, position = 0))
+            val sessionIds = listOf(100L, 200L).map { finishedAt ->
+                db.workoutSessionDao().insert(
+                    session(isInProgress = false, createdAt = finishedAt - 50, completedAt = finishedAt),
+                )
+            }
+            val open = db.workoutSessionDao().insert(session(createdAt = 300))
+            val (first, second, live) = (sessionIds + open).map {
+                db.sessionExerciseDao().insert(sessionExercise(it, exerciseId, position = 0))
+            }
 
-            // 5 km and 3 km run; a lift with no distance; a planned 10 km that never happened.
+            // 5 km and 3 km run; a lift with no distance; a planned 10 km that never happened;
+            // and 2 km in a session still open, which nothing has finished yet.
             db.workoutSetDao().insert(workoutSet(first, setNumber = 1).copy(distance = 500_000))
             db.workoutSetDao().insert(workoutSet(second, setNumber = 1).copy(distance = 300_000))
             db.workoutSetDao().insert(workoutSet(second, setNumber = 2, reps = 5, weight = 60_000_000))
             db.workoutSetDao().insert(workoutSet(second, setNumber = 3, isCompleted = false).copy(distance = 1_000_000))
+            db.workoutSetDao().insert(workoutSet(live, setNumber = 1).copy(distance = 200_000))
 
-            assertEquals(800_000L, repository.getTotalDistance())
-            assertEquals(
-                repository.getTotals().first().values.sumOf { it.totalDistance },
-                repository.getTotalDistance(),
-            )
+            assertEquals(0L, repository.getDistanceFinishedBy(99))
+            assertEquals(500_000L, repository.getDistanceFinishedBy(100))
+            assertEquals(800_000L, repository.getDistanceFinishedBy(Long.MAX_VALUE))
         }
 
     @Test
-    fun `getTotalDistance is zero for an empty history`() =
+    fun `getDistanceFinishedBy is zero for an empty history`() =
         runBlocking {
-            assertEquals(0L, repository.getTotalDistance())
+            assertEquals(0L, repository.getDistanceFinishedBy(Long.MAX_VALUE))
         }
 
     @Test
