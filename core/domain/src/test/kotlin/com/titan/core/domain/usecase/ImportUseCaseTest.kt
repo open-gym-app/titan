@@ -25,6 +25,7 @@ import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import com.titan.core.domain.repository.FakeTemplateDraftRepository
+import com.titan.core.domain.repository.SparTally
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.timer.BackgroundRest
@@ -680,7 +681,39 @@ class ImportUseCaseTest {
             assertEquals(emptyDocument(), backup.replaced)
         }
 
-    private fun importer() =
+    @Test
+    fun `a restore stores what the restored training has unlocked, stamped now`() =
+        runTest {
+            val unlocks = FakeUnlockRepository()
+
+            val emissions = importer(unlocksFrom(unlocks, spars = { 10 })).invoke(encode(sampleDocument())).toList()
+
+            assertEquals(ImportProgress.Complete(rowsWritten = sampleDocument().rowCount), emissions.last())
+            assertEquals(mapOf("dojo" to RESTORED_AT), unlocks.unlocked)
+        }
+
+    @Test
+    fun `an unlock check that fails does not fail the restore`() =
+        runTest {
+            val failing = unlocksFrom(FakeUnlockRepository(), spars = { throw IOException("unreadable") })
+
+            val emissions = importer(failing).invoke(encode(sampleDocument())).toList()
+
+            assertEquals(ImportProgress.Complete(rowsWritten = sampleDocument().rowCount), emissions.last())
+        }
+
+    private fun unlocksFrom(
+        unlocks: FakeUnlockRepository,
+        spars: SparTally,
+    ) = EvaluateUnlocksUseCase(
+        FakeGamificationRepository(),
+        FakeSessionRepository(),
+        spars,
+        unlocks,
+        MutableClock(now = RESTORED_AT),
+    )
+
+    private fun importer(evaluateUnlocks: EvaluateUnlocksUseCase? = null) =
         ImportUseCase(
             backupRepository = backup,
             userPreferencesRepository = preferences,
@@ -692,6 +725,7 @@ class ImportUseCaseTest {
             reminderScheduler = reminders,
             backupLock = backupLock,
             sessionLock = sessionLock,
+            evaluateUnlocks = evaluateUnlocks,
         )
 
     /** Lets every coroutine the test has started run as far as it can before the next assertion. */
@@ -730,6 +764,9 @@ class ImportUseCaseTest {
 
         /** More than the handful of suspension points between an import starting and its first write. */
         const val YIELDS = 50
+
+        /** What the clock reads when a restore stores its unlocks. */
+        const val RESTORED_AT = 1_790_000_000_000L
     }
 }
 

@@ -8,8 +8,8 @@ import com.titan.core.domain.model.Unlockable
 /**
  * Everything that unlocks with the user's training, and which of it a given progress has earned.
  *
- * The places today; gear joins this list (#291). The keys share one stored table, so they must
- * not collide — a test holds that.
+ * The titan's places, and nothing else. Every unlockable's key shares one stored table, so no
+ * two may collide — a test holds that.
  */
 object Unlocks {
 
@@ -17,10 +17,9 @@ object Unlocks {
     val ALL: List<Unlockable> = TitanPlace.entries
 
     /**
-     * The keys [progress] has earned that are worth storing: met, and not owned from hatch
-     * (those are always owned and never written).
+     * What [progress] has earned that is worth storing: met, and not owned from hatch (those are
+     * always owned and never written).
      */
-    fun earned(progress: UnlockProgress): Set<String> =
+    fun earned(progress: UnlockProgress): List<Unlockable> =
         ALL.filter { it.condition != UnlockCondition.FromHatch && it.condition.isMetBy(progress) }
-            .mapTo(mutableSetOf()) { it.key }
 }

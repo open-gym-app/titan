@@ -163,7 +163,7 @@ class FakeSessionStore : SessionRepository {
     override fun getTotals(): Flow<Map<Long, SessionTotals>> =
         throw UnsupportedOperationException("the new-session flow logs nothing")
 
-    override suspend fun getTotalDistance(): Long =
+    override suspend fun getDistanceFinishedBy(atMillis: Long): Long =
         throw UnsupportedOperationException("the new-session flow logs nothing")
 
     override suspend fun countFinishedBy(atMillis: Long): Int =

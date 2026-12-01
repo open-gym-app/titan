@@ -206,11 +206,13 @@ object GamificationUseCaseModule {
         sessionRepository: SessionRepository,
         sparTally: SparTally,
         unlockRepository: UnlockRepository,
+        clock: Clock,
     ): EvaluateUnlocksUseCase =
         EvaluateUnlocksUseCase(
             gamificationRepository = gamificationRepository,
             sessionRepository = sessionRepository,
             sparTally = sparTally,
             unlockRepository = unlockRepository,
+            clock = clock,
         )
 }

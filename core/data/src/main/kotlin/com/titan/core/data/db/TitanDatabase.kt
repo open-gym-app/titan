@@ -54,6 +54,7 @@ import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
+import com.titan.core.domain.time.Clock
 
 @Database(
     entities = [
@@ -174,15 +175,19 @@ abstract class TitanDatabase : RoomDatabase() {
          * statements are the ones Room generates for the entities (`schemas/2.json`), which
          * `DatabaseMigrationTest` holds this to.
          *
-         * The one row it writes is a `session_pet_claim` for every session already finished.
+         * The statements write one kind of row: a `session_pet_claim` for every session already finished.
          * Those sessions were finished before any pet existed, so their claim is spent the way
          * `GrowPetUseCase` spends one with no pet to pay: without it, a later re-entry of their
          * cascade (a history import replaying them, a recovery pass) would bill the first pet
          * hatched for the whole of the history before it.
+         *
+         * Then it stores what the install's training has already unlocked for the titan, stamped
+         * with the moment of the upgrade — see [PetUnlockBackfill].
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 MIGRATION_1_2_STATEMENTS.forEach(db::execSQL)
+                PetUnlockBackfill.run(db, now = Clock.SYSTEM.nowMillis())
             }
         }
 

@@ -86,6 +86,7 @@ class ImportHistoryUseCaseTest {
     private val store = FakeHistoryImportRepository()
     private val photos = FakeProgressPhotoRepository().also { it.transaction = store }
     private val pets = FakePetRepository()
+    private val unlocks = FakeUnlockRepository()
 
     private val pipeline = run {
         val awardXp = AwardXpUseCase(gamification)
@@ -112,7 +113,7 @@ class ImportHistoryUseCaseTest {
                 sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
-            evaluateUnlocks = EvaluateUnlocksUseCase(gamification, sessions, { 0 }, FakeUnlockRepository()),
+            evaluateUnlocks = EvaluateUnlocksUseCase(gamification, sessions, { 0 }, unlocks, MutableClock(now = NOW)),
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,
@@ -256,6 +257,41 @@ class ImportHistoryUseCaseTest {
             // two imported ones — so it set a record of its own against the day-5 baseline.
             val bySession = records.inserted.map { record -> sessions.sessionOfSet(record.workoutSetId) }.distinct()
             assertTrue(existing in bySession)
+        }
+
+    @Test
+    fun `a distance unlock is stamped when the replay's running total crossed it, not before`() =
+        runBlocking {
+            // 60 km on the device on day 10; 50 km imported from day 1. Only together do they make
+            // the trail's 100 km, so it was earned on day 10, not on day 1.
+            val existing = sessions.seedFinished(finished(day = 10))
+            val slot = sessions.addExercise(sessionId = existing, exerciseId = benchPress.id)
+            sessions.insertSet(
+                WorkoutSet(
+                    sessionExerciseId = slot,
+                    setNumber = 1,
+                    distance = 6_000_000,
+                    isCompleted = true,
+                    completedAt = 10 * DAY,
+                    createdAt = 10 * DAY,
+                    updatedAt = 10 * DAY,
+                ),
+            )
+            val run = ImportedWorkout(
+                startedAt = DAY,
+                durationSeconds = 1_800,
+                name = "Run",
+                exercises = listOf(
+                    ImportedWorkoutExercise(
+                        ImportedExercise(name = "run"),
+                        listOf(ImportedSet(duration = 1_800, distance = 5_000_000)),
+                    ),
+                ),
+            )
+
+            import(ImportedHistory(workouts = listOf(run)))
+
+            assertEquals(mapOf("trail" to 10 * DAY + 60_000), unlocks.unlocked)
         }
 
     @Test

@@ -18,9 +18,11 @@ import org.junit.Assert.assertTrue
 internal fun versionOneFixture(): MigrationFixture {
     var before: Map<String, List<List<String?>>> = emptyMap()
     var columns: Map<String, List<String>> = emptyMap()
+    var upgradedFrom = 0L
     return MigrationFixture(
         seed = { db ->
             SEED_STATEMENTS.forEach(db::execSQL)
+            upgradedFrom = System.currentTimeMillis()
             columns = db.userTables().associateWith { db.columnsOf(it) }
             before = columns.mapValues { (table, names) -> db.dump(table, names) }
         },
@@ -40,7 +42,11 @@ internal fun versionOneFixture(): MigrationFixture {
             assertEquals(emptyList<List<String?>>(), db.dump("pet_state"))
             assertEquals(emptyList<List<String?>>(), db.dump("pet_feed"))
             assertEquals(emptyList<List<String?>>(), db.dump("food_seen"))
-            assertEquals(emptyList<List<String?>>(), db.dump("pet_unlock"))
+            // The best streak held, 11 weeks, had already earned the sauna; nothing else was.
+            // Stamped with the upgrade, since version 1 kept no record of when it was reached.
+            val unlocks = db.dump("pet_unlock", listOf("key", "unlocked_at"))
+            assertEquals(listOf("sauna"), unlocks.map { it[0] })
+            assertTrue(unlocks.single()[1]!!.toLong() >= upgradedFrom)
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
             db.execSQL(

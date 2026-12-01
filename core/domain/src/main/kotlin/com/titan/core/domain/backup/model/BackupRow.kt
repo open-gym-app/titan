@@ -404,7 +404,10 @@ data class FoodSeenRow(
     @SerialName("seen_up_to") val seenUpTo: Long,
 ) : BackupRow
 
-/** A row of `pet_unlock`: something unlocked for the titan, kept once earned. Not validated. */
+/**
+ * A row of `pet_unlock`: something unlocked for the titan, kept once earned. [key] is unique, and
+ * not validated against this build's unlockables, for `achievement`'s reason.
+ */
 @Serializable
 data class PetUnlockRow(
     @SerialName("key") val key: String,
