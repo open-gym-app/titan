@@ -147,6 +147,14 @@ class TitanStateRepositoryImplTest : RoomTestBase() {
             assertTrue(read.vitals.spirit in 0..TitanVitals.MAX)
             assertTrue("an unknown activity reads as idle and moves on from there", read.startedAt <= now)
             assertNull(read.resumeActivity)
+
+            now = HATCHED_AT + DAY
+
+            assertEquals(
+                "a later read is the earlier one carried forward, not frozen at each read",
+                TitanRules.advance(read, to = now, seed = petId),
+                repository.observe(petId).first(),
+            )
         }
 
     @Test

@@ -72,17 +72,26 @@ object TitanRules {
     fun starting(now: Long): TitanState = start(TitanVitals.START, TitanActivity.IDLE, at = now, resume = null)
 
     /**
-     * [state] as read from storage, made safe to advance at [now].
+     * [state] as read from storage, made safe to advance at [now]; [starting] from the hatch for
+     * a pet with no stored state.
      *
      * The reader's half of #256's rule. A moment in the future — a clock that was ahead, a
-     * hand-edited file — is pulled back to [now], and an activity cannot be due to end later than
-     * its own duration after it began, so a hostile `ends_at` cannot freeze the titan for years.
+     * hand-edited file — cannot be placed, so it is taken back to the pet's hatch at [hatchedAt],
+     * the earliest the titan could have been in that state, or to the epoch for a hatch that is
+     * itself in the future, which reads as a long absence. That anchor is fixed rather than
+     * [now], because a read never writes: a state pulled back to each reader's own moment would
+     * be read as just stored every time, and would neither decay nor finish its activity. An
+     * activity cannot be due to end later than its own duration after it began either, so a
+     * hostile `ends_at` cannot freeze the titan for years.
      */
     fun repaired(
-        state: TitanState,
+        state: TitanState?,
+        hatchedAt: Long,
         now: Long,
     ): TitanState {
-        val startedAt = state.startedAt.coerceAtMost(now)
+        val anchor = if (hatchedAt <= now) hatchedAt else 0L
+        if (state == null) return starting(anchor)
+        val startedAt = if (state.startedAt <= now) state.startedAt else anchor
         val longest = state.activity.duration?.inWholeMilliseconds
         return state.copy(
             startedAt = startedAt,
@@ -94,7 +103,7 @@ object TitanRules {
                     startedAt + longest,
                 )
             },
-            updatedAt = state.updatedAt.coerceIn(startedAt, now),
+            updatedAt = (if (state.updatedAt <= now) state.updatedAt else anchor).coerceAtLeast(startedAt),
         )
     }
 
