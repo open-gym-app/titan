@@ -181,7 +181,7 @@ object TitanRules {
     const val FEED_SPIRIT = 5
 
     /**
-     * What feeding [food] to [state] at [now] would do, without doing it — the figures the feed
+     * What feeding [food] to [state] would do, without doing it — the figures the feed
      * sheet shows before the tap. [feed] applies exactly these.
      *
      * @throws IllegalArgumentException if [food] is not a food.

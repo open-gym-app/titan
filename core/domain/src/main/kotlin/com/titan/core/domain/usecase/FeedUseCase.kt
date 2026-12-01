@@ -14,9 +14,10 @@ import com.titan.core.domain.repository.TitanStateRepository
  *
  * The **oldest** copy is eaten, so a newer drop keeps its "new" mark. The consume, the vital
  * write and the switch to eating are one transaction, so two feeds of the last item give one
- * [FeedResult.Fed] and one [FeedResult.OutOfStock]. The effect applied is exactly
- * [TitanRules.previewFeed]'s for the same state, which is what the feed sheet shows before the
- * tap.
+ * [FeedResult.Fed] and one [FeedResult.OutOfStock]. A pet that is not there is
+ * [FeedResult.NotFound] whatever the stock, and an empty shelf is out of stock even for a full
+ * titan. The effect applied is exactly [TitanRules.previewFeed]'s for the same state, which is
+ * what the feed sheet shows before the tap.
  */
 class FeedUseCase(
     private val pantryRepository: PantryRepository,
@@ -30,18 +31,24 @@ class FeedUseCase(
         val food = Collectibles.byId(foodId)?.takeIf { it.kind == CollectibleKind.FOOD } ?: return FeedResult.NotFood
 
         return pantryRepository.atomically {
-            val item = pantryRepository.oldestInStock(foodId) ?: return@atomically FeedResult.OutOfStock
-            var fedAt: Long? = null
+            // Looked up here because [modify]'s change cannot suspend, but only acted on inside
+            // it: a pet that is not there answers NotFound before an empty shelf is considered.
+            val item = pantryRepository.oldestInStock(foodId)
+            var meal: Pair<Long, Long>? = null
             val result = titanStateRepository.modify(petId) { state, now ->
-                if (state.vitals.fuel >= TitanVitals.MAX) {
-                    TitanChange(state = null, result = FeedResult.Full)
-                } else {
-                    fedAt = now
-                    val (fed, effect) = TitanRules.feed(state, food, now)
-                    TitanChange(state = fed, result = FeedResult.Fed(effect))
+                when {
+                    item == null -> TitanChange(state = null, result = FeedResult.OutOfStock)
+
+                    state.vitals.fuel >= TitanVitals.MAX -> TitanChange(state = null, result = FeedResult.Full)
+
+                    else -> {
+                        meal = item to now
+                        val (fed, effect) = TitanRules.feed(state, food, now)
+                        TitanChange(state = fed, result = FeedResult.Fed(effect))
+                    }
                 }
             } ?: return@atomically FeedResult.NotFound
-            fedAt?.let { pantryRepository.consume(item, petId, it) }
+            meal?.let { (eaten, fedAt) -> pantryRepository.consume(eaten, petId, fedAt) }
             result
         }
     }

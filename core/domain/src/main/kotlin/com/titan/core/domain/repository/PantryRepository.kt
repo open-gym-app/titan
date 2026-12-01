@@ -17,7 +17,12 @@ interface PantryRepository {
     /** Every food in the catalogue, in its order, with its stock — empty ones included. */
     fun observePantry(): Flow<List<PantryEntry>>
 
-    /** The oldest drop of [foodId] still in stock, or null when there is none. */
+    /**
+     * The oldest drop of [foodId] still in stock, or null when there is none.
+     *
+     * Oldest is the first stored, the same order the "new" mark counts in, so eating it never
+     * clears that mark while a drop the user has seen is left. A back-dated drop is still newer.
+     */
     suspend fun oldestInStock(foodId: String): Long?
 
     /**
