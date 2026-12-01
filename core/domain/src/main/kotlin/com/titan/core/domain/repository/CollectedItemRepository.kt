@@ -26,7 +26,11 @@ import java.time.Instant
 interface CollectedItemRepository {
 
     /**
-     * The most recent [limit] drops, newest first.
+     * The most recent [limit] drops, newest first, **food left out**.
+     *
+     * Food is eaten rather than kept, and a session pays up to three items of it beside at most
+     * one trophy, all dated to the same moment, so counting it would push that trophy out of the
+     * quest log's recent-loot section. The limit therefore counts trophies and eggs only.
      *
      * A `Flow` for the reason [QuestRepository.observeCompletedIds] is one: a quest log is open
      * while a session finishes behind it, and a drop earned in that moment must fill in rather

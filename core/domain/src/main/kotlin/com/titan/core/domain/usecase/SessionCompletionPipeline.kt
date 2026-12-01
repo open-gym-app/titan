@@ -4,6 +4,8 @@ import com.titan.core.domain.gamification.SessionXp
 import com.titan.core.domain.gamification.StreakCalculator
 import com.titan.core.domain.model.AchievementProgress
 import com.titan.core.domain.model.AchievementUnlock
+import com.titan.core.domain.model.Collectible
+import com.titan.core.domain.model.CollectibleKind
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PetGrowth
 import com.titan.core.domain.model.QuestCompletion
@@ -70,20 +72,18 @@ import java.time.Instant
  * asks, and the cause is kept so a retry knows which step to run again. Cancellation is not a
  * failure and is rethrown untouched — a caller whose scope went away is not owed a report.
  *
- * A step that failed part way through still reports what it managed to write. Four of the
- * five writing steps work one row at a time — a record per candidate, an award per event, an
- * unlock per milestone, a completion per quest — and each is committed the moment its call
- * returns, so each fills a list this class owns instead of returning one at the end.
- * [SessionProgression] therefore carries the records that were written, the XP that was paid,
- * the achievements unlocked and the quests completed before the refusal, alongside the
- * [SessionProgression.failures] entry saying the step did not finish. A result that reported
+ * A step that failed part way through still reports what it managed to write. The five
+ * writing steps before the pet's work one row at a time — a record per candidate, an award per
+ * event, an unlock per milestone, a completion per quest, a row per trophy or food dropped — and
+ * each is committed the moment its call returns, so each fills a list this class owns instead
+ * of returning one at the end. [SessionProgression] therefore carries the records that were
+ * written, the XP that was paid, the achievements unlocked, the quests completed and the drops
+ * written before the refusal, alongside the [SessionProgression.failures] entry saying the step
+ * did not finish. A result that reported
  * nothing over a store that had moved would be a worse answer than a short one — and in every
  * one of those cases it would be unrecoverable, because a re-entry beats no record it already
  * wrote, unlocks no achievement it already holds, completes no quest already banked for the
  * period, and finds the session's XP and loot claims already spent.
- *
- * The fifth, loot, needs no such list: it writes at most one row, so a step that threw wrote
- * nothing at all and a plain return value loses nothing to the throw.
  *
  * Steps are independent apart from the ordering above: a PR detection that fails part way
  * leaves the XP step paying for the session, its sets and the records that did land, and the
@@ -147,10 +147,10 @@ import java.time.Instant
  *   they still count towards `first_record`, because [AchievementProgress] is built from
  *   what the store holds rather than from what this run happened to do.
  *
- * A third, in a currency of its own: a tear **between the loot claim and the drop's row** costs
- * the session its collectible outright, since the claim is spent and no later run rolls again.
- * It is the rarer loss of the three — four sessions in five roll nothing to lose — and the
- * alternative is a device that drops a collectible on every crash-recovery boot.
+ * A third, in a currency of its own: a tear **between the loot claim and the drop's rows** costs
+ * the session its collectible and whatever food was not yet written, since the claim is spent
+ * and no later run rolls again. The alternative is a device that drops a collectible on every
+ * crash-recovery boot.
  *
  * All of them are the same trade taken again: under-paying a session torn in half, against
  * re-paying one on every crash-recovery boot. Nothing above rounds the loss up, and no step
@@ -165,7 +165,8 @@ import java.time.Instant
  * after XP and is re-entered still pays the pet in full.
  *
  * A caller replaying a workout trained in another app passes `growsPet = false`: the step still
- * spends the session's claim, and grows nothing. See [GrowPetUseCase].
+ * spends the session's claim, and grows nothing. See [GrowPetUseCase]. The same flag keeps the
+ * loot step from paying such a workout any food, while its trophy roll is made as ever.
  *
  * ### Where this is invoked from
  *
@@ -215,7 +216,7 @@ class SessionCompletionPipeline(
      *   `unlockedAt` and the week the streak counts it in all stay the ones the training
      *   happened in.
      * @param growsPet false for a workout trained in another app, which spends its pet claim
-     *   and grows nothing — see [GrowPetUseCase].
+     *   and grows nothing — see [GrowPetUseCase] — and pays the titan no food.
      */
     suspend operator fun invoke(
         sessionId: Long,
@@ -224,11 +225,11 @@ class SessionCompletionPipeline(
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
-        // Each of the four list-filling steps fills a list this method owns rather than
+        // Each of the five list-filling steps fills a list this method owns rather than
         // returning one, because `runStep` drops a step's return value when it throws and every
         // write these make is committed the moment it returns. A store that refuses the fifth of
-        // nine must not take the four already on file out of the report with it. Loot is the
-        // writer that needs none — see its own comment below.
+        // nine must not take the four already on file out of the report with it. Loot fills one
+        // too: a trophy and up to three foods, written one row at a time.
         val records = mutableListOf<PersonalRecord>()
         val beaten = mutableListOf<PersonalRecord>()
         runStep(SessionProgressionStep.PR_DETECTION, failures) {
@@ -259,12 +260,11 @@ class SessionCompletionPipeline(
             completeQuests(finishedAt, into = quests)
         }
 
-        // The one step whose result is a plain return value rather than a list this method
-        // owns: at most one row is written, so there is no partial write for a throw to lose.
-        // Null therefore covers three answers — the table paid nothing, the session had already
-        // been rolled for, or the step failed — and `failures` is where the third is stated.
-        val loot: LootRoll? = runStep(SessionProgressionStep.LOOT, failures) {
-            rollLoot.roll(sessionId, finishedAt)
+        // A workout trained in another app feeds no titan, for the reason it grows no pet. What
+        // was written before a throw stays in the report; `failures` says the step did not end.
+        val looted = mutableListOf<Collectible>()
+        runStep(SessionProgressionStep.LOOT, failures) {
+            rollLoot.roll(sessionId, finishedAt, paysFood = growsPet, into = looted)
         }
 
         val petGrowth: PetGrowth? = runStep(SessionProgressionStep.PET, failures) {
@@ -283,8 +283,8 @@ class SessionCompletionPipeline(
             streak = streak,
             achievementsUnlocked = unlocks,
             questsCompleted = quests,
-            lootDropped = loot?.drop,
-            foodDropped = loot?.food.orEmpty(),
+            lootDropped = looted.firstOrNull { it.kind != CollectibleKind.FOOD },
+            foodDropped = looted.filter { it.kind == CollectibleKind.FOOD },
             pet = petGrowth,
             failures = failures,
         )

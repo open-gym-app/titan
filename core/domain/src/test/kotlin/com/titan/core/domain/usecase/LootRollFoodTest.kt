@@ -3,8 +3,10 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.FoodDrop
+import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.random.RandomSource
+import com.titan.core.domain.repository.CollectedItemRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,6 +82,53 @@ class LootRollFoodTest {
             assertNull(again.drop)
             assertTrue(again.food.isEmpty())
             assertEquals(2, inventory.recorded.size)
+        }
+
+    @Test
+    fun `a write refused part way keeps what was already written in the report`() =
+        runTest {
+            hatch()
+            var writes = 0
+            val refusingTheSecond = object : CollectedItemRepository by inventory {
+                override suspend fun recordDrop(
+                    collectibleId: String,
+                    source: String,
+                    acquiredAt: Instant,
+                    sessionId: Long?,
+                ) {
+                    check(++writes < 2) { "the inventory is not writable" }
+                    inventory.recordDrop(collectibleId, source, acquiredAt, sessionId)
+                }
+            }
+            val roll = LootRollUseCase(
+                dropTable = DropTableEvaluator(RandomSource { 0 }),
+                collectedItemRepository = refusingTheSecond,
+                gamificationRepository = gamification,
+                petRepository = pets,
+                sessionRepository = sessions,
+                foodDrop = FoodDrop(RandomSource { 0 }),
+            )
+            val written = mutableListOf<Collectible>()
+
+            val sessionId = session(paidSets = 3)
+            val refusal = runCatching { roll.roll(sessionId, FINISHED_AT, into = written) }.exceptionOrNull()
+
+            assertTrue(refusal is IllegalStateException)
+
+            assertEquals(listOf(Collectibles.CHALK_BLOCK), written)
+            assertEquals(listOf("chalk_block"), inventory.recorded.map { it.collectibleId })
+        }
+
+    @Test
+    fun `a roll that pays no food draws none, even for a titan`() =
+        runTest {
+            hatch()
+            val roll = rolling(trophy = { 0 }, food = { error("no food for a workout trained elsewhere") })
+
+            val result = roll.roll(session(paidSets = 10), FINISHED_AT, paysFood = false)
+
+            assertEquals(Collectibles.CHALK_BLOCK, result.drop)
+            assertTrue(result.food.isEmpty())
         }
 
     private suspend fun hatch() {

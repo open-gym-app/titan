@@ -81,6 +81,8 @@ class FinishSessionUseCaseTest {
             dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
             collectedItemRepository = FakeCollectedItemRepository(),
             gamificationRepository = gamification,
+            petRepository = FakePetRepository(),
+            sessionRepository = sessions,
         ),
         // No pet: the step runs, spends its claim and grows nothing.
         growPet = GrowPetUseCase(sessions, FakeExerciseRepository(), FakePetRepository(), gamification),

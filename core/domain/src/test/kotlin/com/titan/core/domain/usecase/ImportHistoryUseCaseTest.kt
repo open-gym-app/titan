@@ -108,6 +108,8 @@ class ImportHistoryUseCaseTest {
                 dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
                 collectedItemRepository = FakeCollectedItemRepository(),
                 gamificationRepository = gamification,
+                petRepository = pets,
+                sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
             sessionRepository = sessions,

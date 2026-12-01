@@ -101,7 +101,7 @@ object GamificationUseCaseModule {
 
     /**
      * The drop engine, on its own defaults: the real [com.titan.core.domain.random.RandomSource]
-     * and [com.titan.core.domain.gamification.Collectibles.ALL].
+     * and [com.titan.core.domain.gamification.Collectibles.TROPHY_POOL].
      *
      * The same call [provideAchievementTriggerUseCase] and [provideQuestProgressUseCase] both
      * make about their catalogues, plus one this module could get wrong on its own: a seeded

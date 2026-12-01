@@ -50,12 +50,13 @@ package com.titan.core.domain.model
  * @property lootDropped what the session's roll produced, or **null** for the ordinary session
  *   that produced nothing — which is most of them, since four triggers in five pay out nothing
  *   at all on the shipped rates. Null is also what a re-run answers, and what a loot step that
- *   failed leaves behind ([failures] is where the difference is stated); a caller drawing a
- *   recap treats all three the same, because none of them is a drop to show. The catalogue
- *   value rather than the stored row: the rarity a celebration styles on is what the roll
- *   decided, and nothing is read back to learn it.
+ *   failed before the trophy's row was written leaves behind ([failures] is where the
+ *   difference is stated); a caller drawing a recap treats all three the same, because none
+ *   of them is a drop to show. The catalogue value rather than the stored row: the rarity a
+ *   celebration styles on is what the roll decided, and nothing is read back to learn it.
  * @property foodDropped the food the session paid, in the order drawn — empty with no titan to
- *   feed, on a re-run, and when the loot step failed (see [failures]).
+ *   feed, for a workout trained in another app, and on a re-run. A loot step that failed part
+ *   way reports the food written before it did (see [failures]).
  * @property pet what the session did to the active pet, or **null** — which covers five
  *   answers: no active pet, a session with no paid set, a pet already at every bound the session
  *   paid into, a re-run whose claim was already spent, and a pet step that threw (see

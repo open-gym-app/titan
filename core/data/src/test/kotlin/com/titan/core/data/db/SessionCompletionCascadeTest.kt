@@ -145,6 +145,8 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
             collectedItemRepository = collectedItems,
             gamificationRepository = gamification,
+            petRepository = pets,
+            sessionRepository = sessions,
         )
     }
 
@@ -231,6 +233,8 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             dropTable = DropTableEvaluator(RandomSource { 0 }, listOf(ONLY_DROP)),
             collectedItemRepository = collectedItems,
             gamificationRepository = gamification,
+            petRepository = pets,
+            sessionRepository = sessions,
         )
     }
 
