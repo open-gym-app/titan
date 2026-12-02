@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,8 +44,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
@@ -155,7 +156,11 @@ private fun DockStage(
     BoxWithConstraints(modifier = modifier.clipToBounds()) {
         val travel = (maxWidth - SPRITE_WIDTH - EDGE * 2).coerceAtLeast(0.dp)
         val lap = LAP_MILLIS[activity]
-        val roam = if (lap != null && !reducedMotion) roaming(lap) else remember { mutableFloatStateOf(STILL) }
+        val roams = lap != null && !reducedMotion
+        val roam = if (roams) roaming(checkNotNull(lap)) else remember { mutableFloatStateOf(STILL) }
+        // The offset mirrors with the layout, so right to left the lap starts at the right edge
+        // and heads left: the sprite, drawn facing right, turns to face the way it walks.
+        val outFacesLeft = roams && LocalLayoutDirection.current == LayoutDirection.Rtl
 
         if (place != null) {
             TitanHabitat(
@@ -179,7 +184,7 @@ private fun DockStage(
                 // Read in the layout and draw phases only: the walk moves the sprite without
                 // recomposing it, so its own pose loop is never restarted by the roaming.
                 .offset { IntOffset(roamX(roam.value, EDGE.roundToPx(), travel.roundToPx(), SNAP.roundToPx()), 0) }
-                .graphicsLayer { scaleX = if (roam.value > 1f) -1f else 1f },
+                .graphicsLayer { scaleX = if ((roam.value > 1f) != outFacesLeft) -1f else 1f },
         )
         if (activity == TitanActivity.SWIM) {
             Box(
@@ -251,10 +256,7 @@ private fun VitalBar(
     }
 }
 
-/** How tall the dock is: what a screen above it gives up. */
-val TitanDockHeight: Dp = 72.dp
-
-private val DOCK_HEIGHT = TitanDockHeight
+private val DOCK_HEIGHT = 72.dp
 private val COLUMN_WIDTH = 128.dp
 private val SPRITE_WIDTH = 128.dp
 private val SPRITE_HEIGHT = 80.dp

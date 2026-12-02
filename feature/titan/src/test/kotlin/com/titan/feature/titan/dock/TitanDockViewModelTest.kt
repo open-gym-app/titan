@@ -6,6 +6,8 @@ import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanPlace
+import com.titan.core.domain.model.TitanVital
+import com.titan.core.domain.model.TitanVitals
 import com.titan.feature.titan.tab.FakeLoadout
 import com.titan.feature.titan.tab.FakePets
 import com.titan.feature.titan.tab.FakeTitans
@@ -53,6 +55,9 @@ class TitanDockViewModelTest {
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
             loadout.rows.value = mapOf("head" to "crown")
+            titans.states.value = mapOf(
+                BRICK.id to TitanRules.starting(NOW).copy(vitals = TitanVitals(fuel = 10, energy = 80, spirit = 60)),
+            )
 
             viewModel().uiState.test {
                 var state = awaitItem()
@@ -62,7 +67,7 @@ class TitanDockViewModelTest {
                 assertEquals("crown", state.head)
                 assertEquals(null, state.place)
                 assertEquals(null, state.face)
-                assertEquals(TitanRules.alertFor(state.vitals), state.alert)
+                assertEquals(TitanVital.FUEL, state.alert)
                 cancelAndIgnoreRemainingEvents()
             }
         }

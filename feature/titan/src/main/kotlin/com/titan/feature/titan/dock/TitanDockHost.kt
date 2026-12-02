@@ -38,8 +38,12 @@ fun TitanDockContent(
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
     val status = stringResource(state.activity.status())
-    val sentence = stringResource(R.string.titan_dock_description, name, status)
-    val alert = state.alert?.let { stringResource(R.string.titan_dock_alert, it.label()) }
+    // One format string per shape rather than pieces joined in Kotlin: the order of the parts and
+    // what goes between them belong to the locale.
+    val spoken = when (val alert = state.alert) {
+        null -> stringResource(R.string.titan_dock_description, name, status)
+        else -> stringResource(R.string.titan_dock_alert_description, name, status, alert.label())
+    }
     TitanDock(
         header = stringResource(R.string.titan_header, name, state.level),
         status = status,
@@ -49,7 +53,7 @@ fun TitanDockContent(
         alert = state.alert,
         head = state.head,
         face = state.face,
-        contentDescription = listOfNotNull(sentence, alert, stringResource(R.string.titan_dock_open)).joinToString(" "),
+        contentDescription = spoken,
         onClick = onOpen,
         modifier = modifier,
     )
