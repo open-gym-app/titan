@@ -68,10 +68,7 @@ class FakePets : PetRepository {
         return HatchedPet(pet, isNew = true)
     }
 
-    override suspend fun grow(
-        gain: PetGain,
-        at: Long,
-    ): PetGrowth? = null
+    override suspend fun grow(gain: PetGain): PetGrowth? = null
 }
 
 class FakeTitans(private val now: Long) : TitanStateRepository {
