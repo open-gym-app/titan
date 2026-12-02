@@ -1,6 +1,9 @@
 package com.titan.core.ui.component.titan
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -10,16 +13,21 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.core.app.ApplicationProvider
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanVital
+import com.titan.core.ui.R
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class TitanComponentsTest {
@@ -117,7 +125,73 @@ class TitanComponentsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Headband, worn, Worn").assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Headband, worn").assertIsSelected()
+    }
+
+    @Test
+    fun `an empty tile is a disabled button that does nothing`() {
+        var taps = 0
+        composeTestRule.setContent {
+            TitanTheme {
+                TitanItemTile(
+                    TitanIcons.food("rice"),
+                    "Rice",
+                    "×0",
+                    "0 left",
+                    TitanItemState.EMPTY,
+                    Color0,
+                    Color0,
+                    { taps++ },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Rice, 0 left")
+            .assertIsNotEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(0, taps)
+    }
+
+    @Test
+    fun `a tile with nothing to do is not a button`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                TitanItemTile(
+                    TitanIcons.of(Gear.HEADBAND),
+                    "Headband",
+                    "Owned",
+                    "owned",
+                    TitanItemState.STOCKED,
+                    Color0,
+                    Color0,
+                    onClick = null,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Headband, owned")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+    }
+
+    @Test
+    fun `in every locale an option says the words drawn on it`() {
+        val base: Context = ApplicationProvider.getApplicationContext()
+        listOf("en", "fr", "es", "pt-BR").forEach { tag ->
+            val config = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+            val res = base.createConfigurationContext(config).resources
+            listOf(
+                res.getString(R.string.titan_activity_now) to res.getString(R.string.titan_activity_now_description),
+                res.getString(R.string.titan_activity_cost, 12) to
+                    res.getString(R.string.titan_activity_cost_description, 12),
+                res.getString(R.string.titan_activity_needs, 20) to
+                    res.getString(R.string.titan_activity_needs_description, 20),
+                res.getString(R.string.titan_activity_refills) to
+                    res.getString(R.string.titan_activity_refills_description),
+            ).forEach { (drawn, spoken) ->
+                assertTrue("$tag: \"$spoken\" does not contain \"$drawn\"", scanned(spoken).contains(scanned(drawn)))
+            }
+        }
     }
 
     @Test
@@ -139,6 +213,7 @@ class TitanComponentsTest {
         composeTestRule.onNodeWithContentDescription("Spar, needs 20 energy")
             .assertIsNotEnabled()
             .assertHeightIsAtLeast(MIN_TOUCH_TARGET)
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(0, taps)
     }
 
@@ -161,12 +236,15 @@ class TitanComponentsTest {
     fun `an effect chip reads as a sentence`() {
         composeTestRule.setContent { TitanTheme { TitanEffectChip(TitanVital.FUEL, 40) } }
 
-        composeTestRule.onNodeWithContentDescription("Fuel plus 40").assertExists()
+        composeTestRule.onNodeWithContentDescription("plus 40 Fuel").assertExists()
     }
 
     private fun progressOf(description: String): Float =
         composeTestRule.onNodeWithContentDescription(description).fetchSemanticsNode()
             .config[SemanticsProperties.ProgressBarRangeInfo].current
+
+    /** Text as Accessibility Scanner's `UnexposedTextCheck` compares it: no case, no punctuation. */
+    private fun scanned(text: String): String = text.lowercase().filter(Char::isLetterOrDigit)
 
     private companion object {
         val Color0 = androidx.compose.ui.graphics.Color.Gray

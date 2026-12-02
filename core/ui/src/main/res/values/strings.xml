@@ -653,7 +653,6 @@
     <string name="titan_vital_low_description">%1$s, low, %2$d of %3$d</string>
     <string name="titan_item_new">New</string>
     <string name="titan_item_worn">Worn</string>
-    <string name="titan_item_locked">Locked</string>
     <string name="titan_activity_now">Now</string>
     <string name="titan_activity_cost">−%1$d en</string>
     <string name="titan_activity_refills">+Energy</string>
@@ -663,7 +662,7 @@
     <string name="titan_activity_now_description">doing it now</string>
     <string name="titan_activity_refills_description">refills energy</string>
     <string name="titan_effect">+%1$d %2$s</string>
-    <string name="titan_effect_description">%1$s plus %2$d</string>
+    <string name="titan_effect_description">plus %2$d %1$s</string>
     <string name="titan_activity_idle">Idle</string>
     <string name="titan_activity_walk">Walk</string>
     <string name="titan_activity_run">Run</string>

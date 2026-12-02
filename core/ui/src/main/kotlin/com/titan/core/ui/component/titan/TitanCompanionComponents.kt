@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -166,7 +167,7 @@ enum class TitanItemState {
     /** On the titan: a 2 dp ink rule along the top, like the tab marker. */
     WORN,
 
-    /** None held, or not unlocked: dashed, faint, still listed. */
+    /** None held, or not unlocked: dashed, faint, still listed, and does nothing when tapped. */
     EMPTY,
 }
 
@@ -174,7 +175,13 @@ enum class TitanItemState {
  * One item of the supplies grid: an icon on its container, a name, and a mono line under it
  * (`×6`, `WORN`, `LVL 20`).
  *
- * @param spokenDetail what the mono line means, said in words ("1 left", "level 20").
+ * The NEW tag has a strip of its own above the icon, which every tile keeps so a row of tiles
+ * lines up; laid over the icon instead, `NOUVEAU` would cover it in a quarter-width tile.
+ *
+ * @param spokenDetail what the mono line means, said in words ("1 left", "level 20"). When it
+ *   already is the state's word, as a worn item's `WORN` line is, the word is said once.
+ * @param onClick what a tap does, or null for a tile that only shows something. Either way an
+ *   [TitanItemState.EMPTY] tile does nothing, and says so as a disabled button.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -186,11 +193,10 @@ fun TitanItemTile(
     state: TitanItemState,
     container: Color,
     content: Color,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val faint = state == TitanItemState.EMPTY
-    val ink = if (faint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val outline = MaterialTheme.colorScheme.outlineVariant
     val accent = MaterialTheme.colorScheme.primary
     val rule = MaterialTheme.colorScheme.onSurface
@@ -198,20 +204,24 @@ fun TitanItemTile(
         TitanItemState.NEW -> stringResource(R.string.titan_item_new)
         TitanItemState.WORN -> stringResource(R.string.titan_item_worn)
         else -> null
-    }
+    }?.takeUnless { it.equals(spokenDetail, ignoreCase = true) }
     val spoken = listOfNotNull(name, spokenDetail, stateWord).joinToString(stringResource(R.string.spoken_separator))
     val shape = RoundedCornerShape(6.dp)
+    val action = onClick
 
     Box(
         modifier = modifier
             .heightIn(min = MIN_TOUCH_TARGET)
             .clearAndSetSemantics {
                 contentDescription = spoken
-                role = Role.Button
                 if (state == TitanItemState.WORN) selected = true
-                onClick {
-                    onClick()
-                    true
+                if (action != null) {
+                    role = Role.Button
+                    if (faint) disabled()
+                    onClick {
+                        if (!faint) action()
+                        !faint
+                    }
                 }
             }
             .drawWithContent {
@@ -244,51 +254,72 @@ fun TitanItemTile(
                 }
             },
     ) {
-        Surface(
-            onClick = onClick,
-            shape = shape,
-            color = if (faint) Color.Transparent else MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
+        val body: @Composable () -> Unit = { ItemTileBody(icon, name, detail, state, container, content) }
+        val color = if (faint) Color.Transparent else MaterialTheme.colorScheme.surface
+        if (action != null) {
+            Surface(
+                onClick = action,
+                enabled = !faint,
+                shape = shape,
+                color = color,
+                modifier = Modifier.fillMaxWidth(),
+                content = body,
+            )
+        } else {
+            Surface(shape = shape, color = color, modifier = Modifier.fillMaxWidth(), content = body)
+        }
+    }
+}
+
+/** The tile's contents: the NEW tag's strip, the icon on its container, the name and the mono line. */
+@Composable
+@Suppress("LongParameterList")
+private fun ItemTileBody(
+    icon: ImageVector,
+    name: String,
+    detail: String,
+    state: TitanItemState,
+    container: Color,
+    content: Color,
+) {
+    val faint = state == TitanItemState.EMPTY
+    val ink = if (faint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val tagHeight = with(LocalDensity.current) { TitanTheme.typography.eyebrow.lineHeight.toDp() }
+    Column(
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 3.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(tagHeight).padding(end = 1.dp),
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            Column(
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier.size(
-                        40.dp,
-                    ).background(
-                        if (faint) MaterialTheme.colorScheme.surfaceContainerHighest else container,
-                        CircleShape,
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = if (faint) ink else content,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+            if (state == TitanItemState.NEW) {
                 Text(
-                    name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink,
+                    stringResource(R.string.titan_item_new).uppercase(),
+                    style = TitanTheme.typography.eyebrow,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(detail.uppercase(), style = TitanTheme.typography.eyebrow, color = ink, maxLines = 1)
             }
         }
-        if (state == TitanItemState.NEW) {
-            Text(
-                stringResource(R.string.titan_item_new).uppercase(),
-                style = TitanTheme.typography.eyebrow,
-                color = accent,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 5.dp),
-            )
+        Box(
+            modifier = Modifier.size(40.dp).background(
+                if (faint) MaterialTheme.colorScheme.surfaceContainerHighest else container,
+                CircleShape,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = if (faint) ink else content, modifier = Modifier.size(22.dp))
         }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(detail.uppercase(), style = TitanTheme.typography.eyebrow, color = ink, maxLines = 1)
     }
 }
 
@@ -366,8 +397,8 @@ fun TitanActivityOption(
                 selected = now
                 if (broke) disabled()
                 onClick {
-                    onClick()
-                    true
+                    if (!broke) onClick()
+                    !broke
                 }
             },
     ) {
