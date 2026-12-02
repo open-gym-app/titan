@@ -60,6 +60,7 @@ import com.titan.feature.settings.navigation.ImportDestination
 import com.titan.feature.settings.navigation.OpenSourceLicencesDestination
 import com.titan.feature.settings.navigation.ReminderDestination
 import com.titan.feature.settings.navigation.settingsGraph
+import com.titan.feature.titan.navigation.TitanInventoryDestination
 import com.titan.feature.titan.navigation.titanGraph
 
 /**
@@ -340,10 +341,12 @@ fun TitanNavHost(
                 ),
             )
             titanGraph(
-                // The inventory (#298) and the spar screen (#299) have no destination yet, so
-                // the link and the option do nothing.
-                onOpenInventory = {},
+                onOpenInventory = {
+                    navController.navigate(TitanInventoryDestination) { launchSingleTop = true }
+                },
+                // The spar screen (#299) has no destination yet, so the option does nothing.
                 onOpenSpar = {},
+                onBack = { navController.popBackStack() },
             )
         }
 

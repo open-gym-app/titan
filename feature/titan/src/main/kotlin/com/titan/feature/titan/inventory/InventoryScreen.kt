@@ -1,0 +1,355 @@
+package com.titan.feature.titan.inventory
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.PantryEntry
+import com.titan.core.domain.model.TitanVital
+import com.titan.core.domain.model.TitanVitals
+import com.titan.core.ui.component.EmptyState
+import com.titan.core.ui.component.TitanCard
+import com.titan.core.ui.component.TitanTabRow
+import com.titan.core.ui.component.titan.TitanHabitat
+import com.titan.core.ui.component.titan.TitanIcons
+import com.titan.core.ui.component.titan.TitanSprite
+import com.titan.core.ui.component.titan.TitanVitalRow
+import com.titan.core.ui.component.titan.foodLabel
+import com.titan.core.ui.component.titan.label
+import com.titan.core.ui.component.titan.needLabel
+import com.titan.core.ui.component.titan.petSpeciesLabel
+import com.titan.core.ui.theme.MIN_TOUCH_TARGET
+import com.titan.core.ui.theme.TitanTheme
+import com.titan.core.ui.theme.vital
+import com.titan.feature.titan.R
+import com.titan.feature.titan.tab.SuppliesTab
+import com.titan.core.ui.R as UiR
+
+@Composable
+fun InventoryRoute(
+    onBack: () -> Unit,
+    viewModel: InventoryViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    InventoryScreen(state = state, onEvent = viewModel::onEvent, onBack = onBack)
+}
+
+/**
+ * The inventory (canvas *Inventory*): the titan and its fuel, pinned, over the supplies listed
+ * one row each — food to feed, gear to wear, places to make home. A locked row has no action and
+ * says what it needs.
+ *
+ * Pushed from the Titan tab's Inventory link, outside the tabs, so it draws its own bar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InventoryScreen(
+    state: InventoryUiState,
+    onEvent: (InventoryEvent) -> Unit,
+    onBack: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Column {
+            TopAppBar(
+                title = { Text(stringResource(R.string.titan_inventory)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.titan_inventory_back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            when (state) {
+                InventoryUiState.Loading -> Box(Modifier.fillMaxSize())
+
+                InventoryUiState.NoTitan -> EmptyState(
+                    title = stringResource(R.string.titan_none_title),
+                    description = stringResource(R.string.titan_none_body),
+                    modifier = Modifier.padding(TitanTheme.spacing.screen),
+                )
+
+                is InventoryUiState.Ready -> Ready(state, onEvent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Ready(
+    state: InventoryUiState.Ready,
+    onEvent: (InventoryEvent) -> Unit,
+) {
+    val name = state.name ?: petSpeciesLabel(state.speciesId)
+    Column(
+        modifier = Modifier.padding(horizontal = TitanTheme.spacing.screen).padding(top = TitanTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
+    ) {
+        Preview(state, name)
+        TitanTabRow(
+            labels = listOf(
+                R.string.titan_tab_food,
+                R.string.titan_tab_gear,
+                R.string.titan_tab_habitat,
+            ).map { stringResource(it) },
+            selectedIndex = state.tab.ordinal,
+            onSelect = { onEvent(InventoryEvent.SelectTab(SuppliesTab.entries[it])) },
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            when (state.tab) {
+                SuppliesTab.FOOD -> items(state.pantry, key = { it.food.id }) { FoodRow(it, state.fuel, onEvent) }
+                SuppliesTab.GEAR -> items(state.gear, key = { it.gear.key }) { GearRow(it, onEvent) }
+                SuppliesTab.HABITAT -> items(state.places, key = { it.place.key }) { PlaceRow(it, onEvent) }
+            }
+        }
+    }
+}
+
+/** The titan as it stands, and its fuel: what a feed or a wear changes, kept in view. */
+@Composable
+private fun Preview(
+    state: InventoryUiState.Ready,
+    name: String,
+) {
+    TitanCard {
+        Column(modifier = Modifier.padding(TitanTheme.spacing.card)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PREVIEW_HEIGHT.dp)
+                    .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small),
+            ) {
+                state.place?.let { TitanHabitat(place = it, modifier = Modifier.fillMaxSize()) }
+                TitanSprite(
+                    activity = state.activity,
+                    head = state.head,
+                    face = state.face,
+                    contentDescription = name,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            TitanVitalRow(TitanVital.FUEL, state.fuel, alert = state.fuelLow)
+        }
+    }
+}
+
+@Composable
+private fun FoodRow(
+    entry: PantryEntry,
+    fuel: Int,
+    onEvent: (InventoryEvent) -> Unit,
+) {
+    val name = foodLabel(entry.food.id)
+    val gain = entry.food.fuel ?: 0
+    val detail: String
+    val spoken: String
+    if (entry.count == 0) {
+        detail = stringResource(R.string.titan_inventory_none_left)
+        spoken = detail
+    } else {
+        detail = stringResource(R.string.titan_inventory_food_detail, gain, entry.count)
+        spoken = stringResource(
+            R.string.titan_inventory_food_spoken,
+            TitanVital.FUEL.label(),
+            gain,
+            pluralStringResource(R.plurals.titan_food_left, entry.count, entry.count),
+        )
+    }
+    val colors = TitanTheme.vital(TitanVital.FUEL)
+    SupplyRow(
+        TitanIcons.food(entry.food.id),
+        colors.container,
+        colors.content,
+        name,
+        detail,
+        spoken,
+        faint = entry.count == 0,
+    ) {
+        // Hidden rather than disabled at full fuel: there is nothing to do, not something refused.
+        if (entry.count > 0 && fuel < TitanVitals.MAX) {
+            val description = stringResource(R.string.titan_feed_description, name)
+            OutlinedButton(
+                onClick = { onEvent(InventoryEvent.Feed(entry.food.id)) },
+                modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = description },
+            ) { Text(stringResource(R.string.titan_feed).uppercase(), style = TitanTheme.typography.eyebrow) }
+        }
+    }
+}
+
+@Composable
+private fun GearRow(
+    entry: GearEntry,
+    onEvent: (InventoryEvent) -> Unit,
+) {
+    val name = entry.gear.label()
+    val detail = if (entry.owned) null else entry.gear.condition.needLabel()
+    SupplyRow(
+        TitanIcons.of(entry.gear),
+        MaterialTheme.colorScheme.surfaceContainerHighest,
+        MaterialTheme.colorScheme.onSurface,
+        name,
+        detail,
+        detail,
+        faint = !entry.owned,
+    ) {
+        if (entry.owned) {
+            Toggle(
+                selected = entry.worn,
+                label = stringResource(if (entry.worn) UiR.string.titan_item_worn else R.string.titan_gear_wear),
+                description = stringResource(R.string.titan_wear_description, name),
+                onClick = { onEvent(InventoryEvent.ToggleGear(entry.gear.key)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaceRow(
+    entry: InventoryUiState.PlaceEntry,
+    onEvent: (InventoryEvent) -> Unit,
+) {
+    val name = entry.place.label()
+    val detail = when {
+        !entry.owned -> entry.place.condition.needLabel()
+        entry.place.enables.isEmpty() -> stringResource(UiR.string.titan_owned)
+        else -> entry.place.enables.map { it.label() }.joinToString(" · ")
+    }
+    val colors = TitanTheme.vital(TitanVital.ENERGY)
+    SupplyRow(
+        TitanIcons.of(entry.place),
+        colors.container,
+        colors.content,
+        name,
+        detail,
+        detail,
+        faint = !entry.owned,
+    ) {
+        if (entry.owned) {
+            Toggle(
+                selected = entry.home,
+                label = stringResource(if (entry.home) R.string.titan_place_home else R.string.titan_place_move_in),
+                description = stringResource(R.string.titan_home_description, name),
+                onClick = { onEvent(InventoryEvent.ToggleHome(entry.place.key)) },
+            )
+        }
+    }
+}
+
+/**
+ * A two-state action: selected is a check and a filled chip, so the state is read in its shape
+ * and by TalkBack as "selected", never by colour alone.
+ */
+@Composable
+private fun Toggle(
+    selected: Boolean,
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label.uppercase(), style = TitanTheme.typography.eyebrow) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+        } else {
+            null
+        },
+        modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = description },
+    )
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun SupplyRow(
+    icon: ImageVector,
+    container: Color,
+    content: Color,
+    name: String,
+    detail: String?,
+    spokenDetail: String?,
+    faint: Boolean,
+    action: @Composable () -> Unit,
+) {
+    val ink = if (faint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT.dp).padding(vertical = TitanTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(ICON_CIRCLE.dp)
+                    .background(
+                        if (faint) MaterialTheme.colorScheme.surfaceContainerHighest else container,
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (faint) ink else content,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            // The name and its line are one node, read as the name and the spoken line.
+            val spoken = listOfNotNull(name, spokenDetail).joinToString(stringResource(UiR.string.spoken_separator))
+            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken }) {
+                Text(name, style = MaterialTheme.typography.titleSmall, color = ink)
+                if (detail != null) {
+                    Text(
+                        detail.uppercase(),
+                        style = TitanTheme.typography.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            action()
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+private const val PREVIEW_HEIGHT = 120
+private const val ROW_HEIGHT = 64
+private const val ICON_CIRCLE = 36

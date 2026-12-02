@@ -37,6 +37,12 @@
     <string name="titan_vitals">Constantes</string>
     <string name="titan_supplies">Provisiones</string>
     <string name="titan_inventory">Inventario</string>
+    <string name="titan_inventory_back">Atrás</string>
+    <string name="titan_inventory_none_left">No queda</string>
+    <string name="titan_feed">Dar</string>
+    <string name="titan_feed_description">Dar %1$s</string>
+    <string name="titan_wear_description">Poner %1$s</string>
+    <string name="titan_home_description">Mudarse a %1$s</string>
     <string name="titan_tab_food">Comida</string>
     <string name="titan_tab_gear">Equipo</string>
     <string name="titan_tab_habitat">Hábitat</string>
