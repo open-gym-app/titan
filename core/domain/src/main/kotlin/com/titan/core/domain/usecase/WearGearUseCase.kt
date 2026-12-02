@@ -29,19 +29,21 @@ class WearGearUseCase(
         if (petRepository.observeAll().first().none { it.id == petId }) return WearResult.NotFound
         if (!gear.isOwned(unlockRepository.observeUnlocked().first())) return WearResult.Locked(gear.condition)
 
-        val replaced = loadoutRepository.observeLoadout(petId).first()[gear.slot.key]?.let(Gear::byKey)
-        loadoutRepository.wear(petId, gear.slot, gear.key)
+        val replaced = loadoutRepository.wear(petId, gear.slot, gear.key)?.let(Gear::byKey)
         return WearResult.Worn(replaced = replaced?.takeIf { it != gear })
     }
 
-    /** Takes [gearKey] off [petId] if it is on; does nothing otherwise. */
+    /**
+     * Takes [gearKey] off [petId] wherever it is on; does nothing otherwise. A restored row can
+     * hold the same piece in more than one slot, and every one of them is emptied.
+     */
     suspend fun takeOff(
         petId: Long,
         gearKey: String,
     ) {
-        val slot = loadoutRepository.observeLoadout(
-            petId,
-        ).first().entries.firstOrNull { it.value == gearKey }?.key ?: return
-        loadoutRepository.takeOff(petId, slot)
+        loadoutRepository.observeLoadout(petId).first()
+            .filterValues { it == gearKey }
+            .keys
+            .forEach { slot -> loadoutRepository.takeOff(petId, slot) }
     }
 }

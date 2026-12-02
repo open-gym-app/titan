@@ -3,8 +3,8 @@ package com.titan.core.domain.model
 /**
  * Where on the titan a piece of gear is worn. One piece per slot.
  *
- * The canvas draws the head and the face; the other slots hold the items it lists but does not
- * draw yet (#291's open decision), so they are named here and drawn when the art has them.
+ * The canvas draws the head and the face. The other slots hold the pieces it lists without
+ * drawing them, so they are named here and drawn once the art has them.
  *
  * @property key the stable id a loadout row stores. Pinned by a test; not validated on restore.
  */

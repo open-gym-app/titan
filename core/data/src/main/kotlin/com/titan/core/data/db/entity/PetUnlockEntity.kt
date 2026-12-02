@@ -5,7 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * One thing the user's training has unlocked for the titan — a place now, gear later — kept once
+ * One thing the user's training has unlocked for the titan, a place or a piece of gear, kept once
  * earned. Keyed by the unlockable's stable key, so writing it again is a no-op; a key this build
  * does not know survives a restore, for `achievement`'s reason.
  */
