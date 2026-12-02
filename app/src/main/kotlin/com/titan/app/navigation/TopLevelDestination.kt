@@ -22,14 +22,13 @@ import com.titan.feature.titan.navigation.TitanGraphDestination
 import kotlin.reflect.KClass
 
 /**
- * The bottom bar's four tabs.
+ * The bottom bar's five tabs.
  *
- * **Four, not five.** The wireframes draw a five-tab bar including Map and More; Map has
- * no content until the Gym Map milestone and a tab that opens an empty screen is worse
- * than no tab, and "More" is a tab that means nothing — its one MVP inhabitant is
+ * **Not the wireframes' five.** The wireframes draw a five-tab bar including Map and More;
+ * Map has no content until the Gym Map milestone and a tab that opens an empty screen is
+ * worse than no tab, and "More" is a tab that means nothing — its one MVP inhabitant is
  * Settings, which is reachable from the gear in the top bar where a once-a-month
- * destination belongs. Map arrives as a fifth tab with the Gym Map milestone, when there
- * is something behind it.
+ * destination belongs. The fifth is the Titan, the companion, last after Stats.
  *
  * Library sits third, between Sessions and Stats, because the bar reads left to right as
  * the shape of a workout: what today holds, what has been done, what there is to do it with,
@@ -40,7 +39,7 @@ import kotlin.reflect.KClass
  * Each entry points at a feature's *graph* rather than a screen, which is what lets the bar
  * keep a tab looking selected while the user is two screens deep inside it.
  *
- * This enum is the one place that names all four graphs at once, and it can be: `:app`
+ * This enum is the one place that names all five graphs at once, and it can be: `:app`
  * is the composition root and already depends on every feature. No feature can see it.
  */
 enum class TopLevelDestination(

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -485,7 +486,14 @@ private fun EggRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(onClick = onHatch, enabled = enabled) { Text(stringResource(R.string.titan_hatch)) }
+            // Named by its egg: with two eggs waiting, two buttons that both say "Hatch" are
+            // indistinguishable to a screen reader.
+            val hatchDescription = stringResource(R.string.titan_hatch_description, found)
+            Button(
+                onClick = onHatch,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = hatchDescription },
+            ) { Text(stringResource(R.string.titan_hatch)) }
         }
     }
 }

@@ -146,8 +146,10 @@ class FakeLoadout : LoadoutRepository {
         petId: Long,
         slot: GearSlot,
         gearKey: String,
-    ) {
+    ): String? {
+        val before = rows.value[slot.key]
         rows.value += slot.key to gearKey
+        return before
     }
 
     override suspend fun takeOff(

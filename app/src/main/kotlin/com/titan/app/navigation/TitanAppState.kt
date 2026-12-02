@@ -85,7 +85,6 @@ class TitanAppState(val navController: NavHostController) {
      * screen pushed inside a tab (#24) is still that tab, and the bar shows it as selected, so
      * pressing it there is the same press.
      */
-
     fun navigateToTopLevelDestination(topLevelDestination: TopLevelDestination) {
         val current = ShellChrome.of(navController.currentBackStackEntry?.destination)
         if (current.currentTopLevelDestination == topLevelDestination) return

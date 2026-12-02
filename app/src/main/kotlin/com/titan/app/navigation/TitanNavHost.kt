@@ -340,8 +340,8 @@ fun TitanNavHost(
                 ),
             )
             titanGraph(
-                // The inventory (#298) and the spar screen (#299) land with their own issues;
-                // until then the link and the option do nothing.
+                // The inventory (#298) and the spar screen (#299) have no destination yet, so
+                // the link and the option do nothing.
                 onOpenInventory = {},
                 onOpenSpar = {},
             )
@@ -655,9 +655,8 @@ internal fun Intent.consumeDeepLink(): Uri? {
  * crashing the app the user has just opened, so [NavDestination.hasDeepLink] is asked first and
  * an unmatched link leaves them where they were.
  *
- * `internal` rather than private so `DeepLinkNavigationTest` can drive the running-app path
- * through it. That is not a seam opened for the test: it is the one funnel both real paths use,
- * and a test that reached the same behaviour some other way would be testing something else.
+ * `internal` rather than private because [TitanAppState.openDeepLink] calls it: that is the one
+ * funnel both real paths use, and it hands every link that does not name a tab to this.
  */
 internal fun NavHostController.openDeepLink(uri: Uri) {
     if (!graph.hasDeepLink(uri)) return
