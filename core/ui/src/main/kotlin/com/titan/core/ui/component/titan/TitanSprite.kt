@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +37,7 @@ import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanSpriteColors
 import com.titan.core.ui.theme.TitanTheme
+import kotlin.math.floor
 
 /**
  * The titan: one pixel sprite, "a dumbbell with a face", in the app's ink, paper and accent.
@@ -86,23 +89,26 @@ fun TitanSprite(
         Modifier.clearAndSetSemantics { }
     }
 
-    Crossfade(
-        targetState = activity,
-        animationSpec = if (reducedMotion) snap() else tween(POSE_CHANGE_MILLIS),
-        modifier = modifier.then(semantics),
-        label = "titan pose",
-    ) { pose ->
-        val clock = remember { mutableLongStateOf(0L) }
-        if (!reducedMotion) {
-            LaunchedEffect(pose) {
-                val start = withInfiniteAnimationFrameMillis { it }
-                // An infinite animation's frames: a test's clock does not wait for them to settle.
-                while (true) withInfiniteAnimationFrameMillis { clock.longValue = it - start }
+    // Crossfade lays its content out from the top start, so a space that is not 64:40 would
+    // leave the canvas in its corner; the box is what puts it centred on the bottom.
+    Box(modifier = modifier.then(semantics), contentAlignment = Alignment.BottomCenter) {
+        Crossfade(
+            targetState = activity,
+            animationSpec = if (reducedMotion) snap() else tween(POSE_CHANGE_MILLIS),
+            label = "titan pose",
+        ) { pose ->
+            val clock = remember { mutableLongStateOf(0L) }
+            if (!reducedMotion) {
+                LaunchedEffect(pose) {
+                    val start = withInfiniteAnimationFrameMillis { it }
+                    // An infinite animation's frames: a test's clock does not wait for them to settle.
+                    while (true) withInfiniteAnimationFrameMillis { clock.longValue = it - start }
+                }
             }
-        }
-        Canvas(modifier = Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())) {
-            val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
-            drawSprite(frame, colors, head = head, face = face, ghost = ghost, bare = bare)
+            Canvas(modifier = Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())) {
+                val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
+                drawSprite(frame, colors, head = head, face = face, ghost = ghost, bare = bare)
+            }
         }
     }
 }
@@ -139,8 +145,8 @@ private fun DrawScope.drawSprite(
         if (!bare) {
             drawRect(
                 colors.ground,
-                origin + Offset(0f, GROUND_Y * unit),
-                Size(SPRITE_WIDTH * unit, maxOf(1f, unit / 2)),
+                origin + Offset(0f, groundTop(unit)),
+                Size(SPRITE_WIDTH * unit, hairline(unit)),
             )
             if (frame.showDash) drawDashes(origin, unit, frame.dashShift, colors.faint)
         }
@@ -201,12 +207,27 @@ private fun DrawScope.drawDashes(
     shift: Float,
     color: Color,
 ) {
-    var x = -DASH * 2 + shift
+    // A whole period left of the grid, so the dash sliding in from the left edge is always
+    // there; and each dash is cut to the grid, because a walk is not clipped.
+    var x = shift % (DASH * 2) - DASH * 2
     while (x < SPRITE_WIDTH) {
-        drawRect(color, origin + Offset(x * unit, GROUND_Y * unit), Size(DASH * unit, maxOf(1f, unit / 2)))
+        val left = maxOf(x, 0f)
+        val right = minOf(x + DASH, SPRITE_WIDTH.toFloat())
+        if (right > left) {
+            drawRect(color, origin + Offset(left * unit, groundTop(unit)), Size((right - left) * unit, hairline(unit)))
+        }
         x += DASH * 2
     }
 }
+
+/**
+ * Where the ground line starts, snapped down to a whole device pixel: [GROUND_Y] is not a whole
+ * sprite pixel, and an edge between device pixels is drawn smeared across both.
+ */
+private fun groundTop(unit: Float): Float = floor(GROUND_Y * unit)
+
+/** Half a sprite pixel, the ground's and the surface's thickness, in whole device pixels. */
+private fun hairline(unit: Float): Float = maxOf(1f, floor(unit / 2))
 
 /** The pool: a stepped surface, one pixel high, running from off the left edge. */
 private fun DrawScope.drawWater(
@@ -225,7 +246,7 @@ private fun DrawScope.drawWater(
             Size(WAVE_STEP * unit, (SPRITE_HEIGHT - top) * unit),
             WATER_ALPHA,
         )
-        drawRect(colors.waterLine, origin + Offset(x * unit, top * unit), Size(WAVE_STEP * unit, maxOf(1f, unit / 2)))
+        drawRect(colors.waterLine, origin + Offset(x * unit, top * unit), Size(WAVE_STEP * unit, hairline(unit)))
         x += WAVE_STEP
         up = !up
     }

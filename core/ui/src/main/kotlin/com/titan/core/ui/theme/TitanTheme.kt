@@ -204,6 +204,9 @@ internal val LocalTitanQuestColors = staticCompositionLocalOf { TitanLightQuestC
  */
 internal val LocalTitanMedalColors = staticCompositionLocalOf { TitanLightMedalColors }
 
+/*
+ * The titan sprite's inks, on the same terms as the four above.
+ */
 internal val LocalTitanSpriteColors = staticCompositionLocalOf { TitanLightSpriteColors }
 
 /**

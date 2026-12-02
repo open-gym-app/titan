@@ -51,7 +51,7 @@ class P(HTMLParser):
                 parent=s.stack[-1]
                 # several rects can share one class (the z's): merge into one node
                 same=[c for c in parent.children if c.part==part and not c.children]
-                (same[0].pixels.append(px) if same and part in ('Z1','Z2','EYE') and part!='EYE' else parent.children.append(n))
+                (same[0].pixels.append(px) if same and part in ('Z1','Z2') else parent.children.append(n))
             else:
                 s.stack[-1].pixels.append(px)
         else:
@@ -80,22 +80,12 @@ def emit(n,ind):
 
 lines=emit(p.root,0)
 count=sum(1 for l in lines if 'px(' in l)
-print('''package com.titan.core.ui.component.titan
+# import exactly the inks drawn: a missing one would not compile, an unused one fails detekt
+def inks(n): return {px[4] for px in n.pixels}.union(*(inks(c) for c in n.children))
+imports='\n'.join(f'import com.titan.core.ui.component.titan.SpriteInk.{i}' for i in sorted(inks(p.root)))
+print(f'''package com.titan.core.ui.component.titan
 
-import com.titan.core.ui.component.titan.SpriteInk.ACCENT
-import com.titan.core.ui.component.titan.SpriteInk.BAR
-import com.titan.core.ui.component.titan.SpriteInk.D
-import com.titan.core.ui.component.titan.SpriteInk.E
-import com.titan.core.ui.component.titan.SpriteInk.FAINT
-import com.titan.core.ui.component.titan.SpriteInk.FOOD
-import com.titan.core.ui.component.titan.SpriteInk.G
-import com.titan.core.ui.component.titan.SpriteInk.GHOST
-import com.titan.core.ui.component.titan.SpriteInk.H
-import com.titan.core.ui.component.titan.SpriteInk.K
-import com.titan.core.ui.component.titan.SpriteInk.L
-import com.titan.core.ui.component.titan.SpriteInk.S
-import com.titan.core.ui.component.titan.SpriteInk.W
-import com.titan.core.ui.component.titan.SpriteInk.WATER_LINE
+{imports}
 
 /*
  * The titan, pixel by pixel: GENERATED from the Titan Companion canvas's sprite artboard
@@ -108,7 +98,6 @@ import com.titan.core.ui.component.titan.SpriteInk.WATER_LINE
 ''')
 print(f'/** The sprite, {count} rects. */')
 print('internal val TITAN_SPRITE: SpriteNode =')
-lines[0]=lines[0]
-print('\n'.join('    '+l if i>0 else '    '+l for i,l in enumerate(lines)))
+print('\n'.join('    '+l for l in lines))
 print(f'// skipped non-rect elements: {sorted(set(p.skipped))}', file=sys.stderr)
 print(f'rects: {count}', file=sys.stderr)

@@ -53,8 +53,7 @@ class TitanSpriteTest {
     fun `sparks show while running, training and sparring, and nowhere else`() {
         TitanActivity.entries.forEach { activity ->
             val sparking = (0L until 4_000L step 37).any { millis ->
-                val frame = TitanPoses.frame(activity, millis, still = false)
-                SpritePart.FX !in frame.hidden && frame.alphas[SpritePart.CORE] != 0f
+                SpritePart.FX !in TitanPoses.frame(activity, millis, still = false).hidden
             }
             assertEquals("$activity", TitanPoses.sparks(activity), sparking)
         }

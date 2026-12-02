@@ -38,7 +38,11 @@ internal data class PoseFrame(
 /** The eight poses, from the activity the titan is doing. */
 internal object TitanPoses {
 
-    /** How long each pose's slowest loop runs, in milliseconds: the period [frame] repeats on. */
+    /**
+     * How long each pose's own main loop runs, in milliseconds: long enough that every pose has
+     * moved by its end. It is not a period [frame] repeats on, because the blink and some of the
+     * shorter loops run on periods of their own that do not divide it.
+     */
     fun loopMillis(activity: TitanActivity): Long =
         when (activity) {
             TitanActivity.IDLE -> IDLE_LOOP
