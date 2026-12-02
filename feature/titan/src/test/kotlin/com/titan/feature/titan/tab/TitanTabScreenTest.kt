@@ -77,6 +77,17 @@ class TitanTabScreenTest {
     }
 
     @Test
+    fun `the tab leaves its name to the app bar and renames from the stage`() {
+        show(previewTitan())
+
+        // The app bar above already reads "Titan"; a second heading here drew the name twice.
+        composeTestRule.onNodeWithText("Titan").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Rename Brick").performClick()
+
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.StartRename), events)
+    }
+
+    @Test
     fun `the rename dialog shows why a name is refused`() {
         show(previewTitan().copy(rename = TitanTabUiState.RenameState("x".repeat(25), PetNicknameResult.TooLong)))
 
@@ -92,6 +103,7 @@ class TitanTabScreenTest {
         )
 
         composeTestRule.onNodeWithText("No titan yet").assertExists()
+        composeTestRule.onNodeWithText("Titan").assertDoesNotExist()
         composeTestRule.onNodeWithText("Hatch").performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Hatch(3)), events)
