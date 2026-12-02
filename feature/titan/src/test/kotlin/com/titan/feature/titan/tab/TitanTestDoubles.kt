@@ -30,6 +30,7 @@ import java.time.Instant
 class FakePets : PetRepository {
 
     val pets = MutableStateFlow<List<Pet>>(emptyList())
+    val released = mutableListOf<Long>()
 
     override fun observeAll(): Flow<List<Pet>> = pets
 
@@ -38,6 +39,18 @@ class FakePets : PetRepository {
     override suspend fun count(): Int = pets.value.size
 
     override suspend fun setActive(id: Long): Boolean = true
+
+    override suspend fun release(
+        id: Long,
+        at: Instant,
+    ): Boolean {
+        val pet = pets.value.firstOrNull { it.id == id } ?: return false
+        released += id
+        val kept = pets.value - pet
+        val nextActive = if (pet.isActive) kept.minOfOrNull { it.id } else null
+        pets.value = kept.map { if (it.id == nextActive) it.copy(isActive = true) else it }
+        return true
+    }
 
     override suspend fun rename(
         id: Long,

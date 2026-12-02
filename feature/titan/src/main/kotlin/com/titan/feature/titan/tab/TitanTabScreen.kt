@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.gamification.PetNicknameResult
+import com.titan.core.domain.gamification.PetSpeciesCatalogue
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.GearEntry
 import com.titan.core.domain.model.PantryEntry
@@ -61,6 +64,7 @@ import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.component.TitanDialog
 import com.titan.core.ui.component.TitanTabRow
+import com.titan.core.ui.component.label
 import com.titan.core.ui.component.titan.TitanActivityOption
 import com.titan.core.ui.component.titan.TitanEffectChip
 import com.titan.core.ui.component.titan.TitanHabitat
@@ -143,15 +147,15 @@ private fun TitanHome(
                     onRename = { onEvent(TitanTabEvent.StartRename) },
                     spriteModifier = Modifier.height(STAGE_HEIGHT.dp),
                 )
-                WhatNext(state, onEvent, onOpenSpar)
-                Vitals(state)
-                Supplies(state, name, onEvent, onOpenInventory)
+                PageSections(state, name, onEvent, onOpenInventory, onOpenSpar)
             }
         } else {
             PinnedStageHome(state, name, onEvent, onOpenInventory, onOpenSpar)
         }
     }
     state.rename?.let { RenameDialog(it, name, onEvent) }
+    state.choice?.let { KeepDialog(it, onEvent) }
+    if (state.releasing) ReleaseDialog(name, onEvent)
 }
 
 @Composable
@@ -186,11 +190,30 @@ private fun PinnedStageHome(
                 .padding(top = TitanTheme.spacing.md, bottom = TitanTheme.spacing.section),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
         ) {
-            WhatNext(state, onEvent, onOpenSpar)
-            Vitals(state)
-            Supplies(state, name, onEvent, onOpenInventory)
+            PageSections(state, name, onEvent, onOpenInventory, onOpenSpar)
         }
     }
+}
+
+/** Everything under the stage, the same in both layouts. */
+@Composable
+private fun ColumnScope.PageSections(
+    state: TitanTabUiState.Titan,
+    name: String,
+    onEvent: (TitanTabEvent) -> Unit,
+    onOpenInventory: () -> Unit,
+    onOpenSpar: () -> Unit,
+) {
+    WhatNext(state, onEvent, onOpenSpar)
+    Vitals(state)
+    Supplies(state, name, onEvent, onOpenInventory)
+    if (state.eggs.isNotEmpty()) Eggs(state, onEvent)
+    // Last on the page and quiet: letting a titan go is rare, and never a tap away by accident.
+    TextButton(
+        onClick = { onEvent(TitanTabEvent.StartRelease) },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = MIN_TOUCH_TARGET),
+    ) { Text(stringResource(R.string.titan_release, name)) }
 }
 
 /**
@@ -491,6 +514,128 @@ private fun PlaceTile(
     )
 }
 
+/** The eggs still waiting, under a titan: each one a chance at a rarer one, kept or not. */
+@Composable
+private fun Eggs(
+    state: TitanTabUiState.Titan,
+    onEvent: (TitanTabEvent) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
+        SectionHeading(stringResource(R.string.titan_eggs))
+        state.eggs.forEach { egg ->
+            EggRow(
+                egg,
+                enabled = !state.hatching && state.choice == null,
+                onHatch = { onEvent(TitanTabEvent.Hatch(egg.id)) },
+            )
+        }
+        Text(
+            stringResource(R.string.titan_eggs_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The choice a hatch beside a titan asks for: the two side by side, one kept and one released.
+ *
+ * It cannot be dismissed. Two titans and one place is a question the tab cannot draw around, and
+ * a choice put off would come straight back: it is read from the store, not from this dialog.
+ */
+@Composable
+private fun KeepDialog(
+    choice: TitanTabUiState.KeepChoice,
+    onEvent: (TitanTabEvent) -> Unit,
+) {
+    val current = choice.current.name ?: petSpeciesLabel(choice.current.speciesId)
+    val newcomer = choice.newcomer.name ?: petSpeciesLabel(choice.newcomer.speciesId)
+    TitanDialog(
+        onDismissRequest = {},
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(TitanTabEvent.Keep(keep = choice.newcomer.petId, release = choice.current.petId)) },
+            ) { Text(stringResource(R.string.titan_choice_keep, newcomer)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = { onEvent(TitanTabEvent.Keep(keep = choice.current.petId, release = choice.newcomer.petId)) },
+            ) { Text(stringResource(R.string.titan_choice_keep, current)) }
+        },
+        title = { Text(stringResource(R.string.titan_choice_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
+                    ChoiceCard(choice.current, current, R.string.titan_choice_current, Modifier.weight(1f))
+                    ChoiceCard(choice.newcomer, newcomer, R.string.titan_choice_new, Modifier.weight(1f))
+                }
+                Text(
+                    stringResource(R.string.titan_choice_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun ChoiceCard(
+    titan: TitanTabUiState.TitanCard,
+    name: String,
+    tag: Int,
+    modifier: Modifier,
+) {
+    val rarity = PetSpeciesCatalogue.byId(titan.speciesId)?.rarity.label()
+    val detail = stringResource(R.string.titan_choice_detail, rarity, titan.level)
+    // One node, read as the tag, the name and the band, so each half of the choice is heard whole.
+    val tagText = stringResource(tag)
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            tagText.uppercase(),
+            style = TitanTheme.typography.eyebrow,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TitanSprite(
+            activity = TitanActivity.IDLE,
+            head = titan.head,
+            face = titan.face,
+            contentDescription = null,
+            still = true,
+            modifier = Modifier.fillMaxWidth().height(CHOICE_SPRITE_HEIGHT.dp),
+        )
+        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ReleaseDialog(
+    name: String,
+    onEvent: (TitanTabEvent) -> Unit,
+) {
+    TitanDialog(
+        onDismissRequest = { onEvent(TitanTabEvent.CancelRelease) },
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(TitanTabEvent.ConfirmRelease) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.titan_release_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(TitanTabEvent.CancelRelease) }) {
+                Text(stringResource(R.string.titan_release_cancel))
+            }
+        },
+        title = { Text(stringResource(R.string.titan_release_title, name)) },
+        text = { Text(stringResource(R.string.titan_release_body, name)) },
+    )
+}
+
 @Composable
 private fun RenameDialog(
     rename: TitanTabUiState.RenameState,
@@ -632,6 +777,7 @@ private fun Modifier.collapsingHeight(collapsed: () -> Float): Modifier =
     }
 
 private const val STAGE_HEIGHT = 190
+private const val CHOICE_SPRITE_HEIGHT = 72
 
 /** Tall enough to tell a headband from a crown at a whole-pixel scale. */
 private const val STAGE_HEIGHT_PINNED = 96

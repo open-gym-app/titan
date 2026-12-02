@@ -8,6 +8,7 @@ import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.ui.R
@@ -203,3 +204,21 @@ private val SEEDED_MUSCLE_LABELS: Map<String, Int> = mapOf(
     "TRAPS" to R.string.muscle_traps,
     "TRICEPS" to R.string.muscle_triceps,
 )
+
+/**
+ * The rarity band's word: a drop's in the quest log, a species' on the Titan tab.
+ *
+ * Exhaustive over [Rarity] with a separate `null` arm rather than an `else`, so a band added to
+ * the domain stops this compiling instead of shipping a drop labelled "Unknown". Null is a drop
+ * or a species with no catalogue entry, whose band nothing can know.
+ */
+@Composable
+fun Rarity?.label(): String =
+    when (this) {
+        Rarity.COMMON -> stringResource(R.string.rarity_common)
+        Rarity.UNCOMMON -> stringResource(R.string.rarity_uncommon)
+        Rarity.RARE -> stringResource(R.string.rarity_rare)
+        Rarity.EPIC -> stringResource(R.string.rarity_epic)
+        Rarity.LEGENDARY -> stringResource(R.string.rarity_legendary)
+        null -> stringResource(R.string.rarity_unknown)
+    }

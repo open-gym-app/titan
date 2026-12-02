@@ -55,11 +55,11 @@ fun TitanTabPreview() {
     }
 }
 
-@Preview(name = "Titan tab, dark, gear", widthDp = 390, heightDp = 1200)
+@Preview(name = "Titan tab, dark, gear, an egg waiting", widthDp = 390, heightDp = 1500)
 @Composable
 fun TitanTabDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
-        TitanTabScreen(previewTitan(SuppliesTab.GEAR), {}, {}, {})
+        TitanTabScreen(previewTitan(SuppliesTab.GEAR).copy(eggs = listOf(PREVIEW_EGG)), {}, {}, {})
     }
 }
 
@@ -77,7 +77,7 @@ fun TitanTabNoTitanPreview() {
     TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
         TitanTabScreen(
             TitanTabUiState.NoTitan(
-                eggs = listOf(CollectedItem(1, "pet_egg", "session_finished", Instant.parse("2026-11-12T18:00:00Z"))),
+                eggs = listOf(PREVIEW_EGG),
             ),
             {},
             {},
@@ -85,6 +85,8 @@ fun TitanTabNoTitanPreview() {
         )
     }
 }
+
+private val PREVIEW_EGG = CollectedItem(1, "pet_egg", "session_finished", Instant.parse("2026-11-12T18:00:00Z"))
 
 /** The canvas's pantry, food by food. */
 private val PREVIEW_STOCK = listOf(1, 0, 3, 6, 4, 0, 2, 2)

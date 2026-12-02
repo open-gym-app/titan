@@ -7,6 +7,7 @@ import com.titan.core.domain.gamification.PetNickname
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.gamification.TitanRules
 import com.titan.core.domain.gamification.level
+import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.FeedResult
 import com.titan.core.domain.model.Gear
@@ -26,6 +27,7 @@ import com.titan.core.domain.usecase.ChooseActivityUseCase
 import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
+import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +55,9 @@ import kotlin.time.Duration.Companion.seconds
  * The titan's state is advanced to now by its store on every read; the tab re-reads it every
  * [refresh] so the screen moves while it is open, as well as whenever anything is written.
  *
- * The selected supplies tab and an open rename survive process death through [SavedStateHandle].
+ * The selected supplies tab, an open rename and an unconfirmed release survive process death
+ * through [SavedStateHandle]. A keep-one choice needs nothing saved: it is read from the store,
+ * where the newcomer waits inactive until the user keeps one of the two.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -69,6 +73,7 @@ class TitanTabViewModel @Inject constructor(
     private val chooseHome: ChooseHomeUseCase,
     private val feed: FeedUseCase,
     private val hatchEgg: HatchEggUseCase,
+    private val releasePet: ReleasePetUseCase,
     private val wearGear: WearGearUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -81,6 +86,7 @@ class TitanTabViewModel @Inject constructor(
     private val tab = savedStateHandle.getStateFlow(TAB_KEY, SuppliesTab.FOOD.name)
     private val renameDraft = savedStateHandle.getStateFlow<String?>(RENAME_KEY, null)
     private val renameRefusal = MutableStateFlow<PetNicknameResult?>(null)
+    private val releaseOpen = savedStateHandle.getStateFlow(RELEASE_KEY, false)
 
     val uiState: StateFlow<TitanTabUiState> =
         petRepository.observeActive()
@@ -135,6 +141,22 @@ class TitanTabViewModel @Inject constructor(
             TitanTabEvent.CancelRename -> closeRename()
 
             TitanTabEvent.SaveRename -> act { petId -> saveRename(petId) }
+
+            is TitanTabEvent.Keep -> viewModelScope.launch {
+                releasePet.keep(
+                    keep = event.keep,
+                    release = event.release,
+                )
+            }
+
+            TitanTabEvent.StartRelease -> savedStateHandle[RELEASE_KEY] = true
+
+            TitanTabEvent.CancelRelease -> savedStateHandle[RELEASE_KEY] = false
+
+            TitanTabEvent.ConfirmRelease -> {
+                savedStateHandle[RELEASE_KEY] = false
+                act { petId -> releasePet(petId) }
+            }
         }
     }
 
@@ -183,10 +205,32 @@ class TitanTabViewModel @Inject constructor(
         val chrome = combine(tab, lastEffect, renameDraft, renameRefusal) { tab, effect, draft, refusal ->
             Chrome(SuppliesTab.valueOf(tab), effect, draft?.let { TitanTabUiState.RenameState(it, refusal) })
         }
-        return combine(state, supplies, chrome) { titan, (pantry, unlocked, loadout), chrome ->
-            build(pet, titan, pantry, unlocked, loadout, chrome)
+        val kin = combine(
+            petRepository.observeAll(),
+            collectedItemRepository.observeUnhatchedEggs(),
+            hatching,
+            releaseOpen,
+        ) { all, eggs, busy, releasing ->
+            // The newcomer is the titan a hatch added beside the active one; with none, no choice.
+            val newcomer = all.firstOrNull { !it.isActive && it.id != pet.id }
+            Kin(eggs, busy, newcomer?.card(), releasing)
+        }
+        return combine(state, supplies, chrome, kin) { titan, (pantry, unlocked, loadout), chrome, kin ->
+            build(pet, titan, pantry, unlocked, loadout, chrome).copy(
+                eggs = kin.eggs,
+                hatching = kin.hatching,
+                choice = kin.newcomer?.let {
+                    TitanTabUiState.KeepChoice(
+                        current = pet.card().copy(head = loadout["head"], face = loadout["face"]),
+                        newcomer = it,
+                    )
+                },
+                releasing = kin.releasing,
+            )
         }
     }
+
+    private fun Pet.card() = TitanTabUiState.TitanCard(id, speciesId, nickname, level)
 
     @Suppress("LongParameterList")
     private fun build(
@@ -231,6 +275,13 @@ class TitanTabViewModel @Inject constructor(
             }
         }
 
+    private data class Kin(
+        val eggs: List<CollectedItem>,
+        val hatching: Boolean,
+        val newcomer: TitanTabUiState.TitanCard?,
+        val releasing: Boolean,
+    )
+
     private data class Chrome(
         val tab: SuppliesTab,
         val effect: FeedEffect?,
@@ -240,6 +291,7 @@ class TitanTabViewModel @Inject constructor(
     private companion object {
         const val TAB_KEY = "titan_supplies_tab"
         const val RENAME_KEY = "titan_rename_draft"
+        const val RELEASE_KEY = "titan_release_open"
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val MINUTE_MILLIS = 60_000L
     }

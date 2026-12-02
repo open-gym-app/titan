@@ -64,4 +64,10 @@ data class PetEntity(
     val nickname: String? = null,
     @ColumnInfo(name = "is_active")
     val isActive: Boolean = false,
+    /**
+     * Epoch millis, UTC: when the user let this pet go, or null for one they keep. A released row
+     * stays, so the egg it hatched from stays spent, and every pet read passes over it.
+     */
+    @ColumnInfo(name = "released_at")
+    val releasedAt: Long? = null,
 )

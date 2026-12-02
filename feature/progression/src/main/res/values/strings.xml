@@ -416,15 +416,6 @@
          renamed without a migration. Still the user's loot, so it is named rather than hidden. -->
     <string name="collectible_unknown">Unknown find</string>
 
-    <!-- The rarity bands. Ordered commonest first in the domain; the words carry the band and
-         the accent marks only whether it is one worth noticing. -->
-    <string name="rarity_common">Common</string>
-    <string name="rarity_uncommon">Uncommon</string>
-    <string name="rarity_rare">Rare</string>
-    <string name="rarity_epic">Epic</string>
-    <string name="rarity_legendary">Legendary</string>
-    <!-- The band of a drop with no catalogue entry behind it. -->
-    <string name="rarity_unknown">Unknown</string>
 
     <!-- What produced a drop, resolved from DropSource.key. Short because it shares a line with
          the date under a name and a rarity badge, and the date is the half that gets ellipsed

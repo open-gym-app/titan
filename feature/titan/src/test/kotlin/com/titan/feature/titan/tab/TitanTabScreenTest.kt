@@ -27,6 +27,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
 
+private val FOUND: Instant = Instant.parse("2026-11-12T18:00:00Z")
+
 @RunWith(RobolectricTestRunner::class)
 class TitanTabScreenTest {
 
@@ -116,6 +118,45 @@ class TitanTabScreenTest {
         composeTestRule.onNodeWithContentDescription("Sauna", substring = true).performScrollTo().performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleHome("pool")), events)
+    }
+
+    @Test
+    fun `eggs waiting under a titan can be hatched, and release asks first`() {
+        show(previewTitan().copy(eggs = listOf(CollectedItem(5, "pet_egg", "session_finished", FOUND))))
+
+        composeTestRule.onNodeWithText("Hatch").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Release Brick").performScrollTo().performClick()
+
+        assertEquals(listOf(TitanTabEvent.Hatch(5), TitanTabEvent.StartRelease), events)
+    }
+
+    @Test
+    fun `the keep-one choice shows both titans and keeps either`() {
+        val choice = TitanTabUiState.KeepChoice(
+            current = TitanTabUiState.TitanCard(1, "iron_cub", "Brick", level = 14),
+            newcomer = TitanTabUiState.TitanCard(7, "iron_cub", name = null, level = 1),
+        )
+        show(previewTitan().copy(choice = choice))
+
+        composeTestRule.onNodeWithText("Which titan do you keep?").assertExists()
+        composeTestRule.onNodeWithText("Keep Iron cub").performClick()
+        composeTestRule.onNodeWithText("Keep Brick").performClick()
+
+        assertEquals(
+            listOf<TitanTabEvent>(TitanTabEvent.Keep(keep = 7, release = 1), TitanTabEvent.Keep(keep = 1, release = 7)),
+            events,
+        )
+    }
+
+    @Test
+    fun `the release dialog confirms or cancels`() {
+        show(previewTitan().copy(releasing = true))
+
+        composeTestRule.onNodeWithText("Release Brick?").assertExists()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        composeTestRule.onNodeWithText("Release").performClick()
+
+        assertEquals(listOf(TitanTabEvent.CancelRelease, TitanTabEvent.ConfirmRelease), events)
     }
 
     @Test
