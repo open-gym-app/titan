@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -110,18 +110,32 @@ private fun TitanHome(
     onOpenSpar: () -> Unit,
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = TitanTheme.spacing.screen)
-            .padding(vertical = TitanTheme.spacing.section),
-        verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
-    ) {
-        StageCard(state, name, onRename = { onEvent(TitanTabEvent.StartRename) })
-        WhatNext(state, onEvent, onOpenSpar)
-        Vitals(state)
-        Supplies(state, name, onEvent, onOpenInventory)
+    val scroll = rememberScrollState()
+    // The stage stays put and everything else scrolls under it: wearing a piece of gear or
+    // feeding from the supplies at the bottom shows on the titan without scrolling back up. It
+    // shrinks as the page scrolls, so the supplies keep most of the screen.
+    Column(modifier = Modifier.fillMaxSize()) {
+        StageCard(
+            state,
+            name,
+            onRename = { onEvent(TitanTabEvent.StartRename) },
+            spriteModifier = Modifier.collapsingHeight(scrolled = { scroll.value }),
+            modifier = Modifier
+                .padding(horizontal = TitanTheme.spacing.screen)
+                .padding(top = TitanTheme.spacing.section, bottom = TitanTheme.spacing.md),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(horizontal = TitanTheme.spacing.screen)
+                .padding(top = TitanTheme.spacing.md, bottom = TitanTheme.spacing.section),
+            verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
+        ) {
+            WhatNext(state, onEvent, onOpenSpar)
+            Vitals(state)
+            Supplies(state, name, onEvent, onOpenInventory)
+        }
     }
     state.rename?.let { RenameDialog(it, name, onEvent) }
 }
@@ -131,6 +145,8 @@ private fun StageCard(
     state: TitanTabUiState.Titan,
     name: String,
     onRename: () -> Unit,
+    spriteModifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val status = stringResource(state.activity.status())
     val note = stringResource(state.activity.note())
@@ -141,7 +157,7 @@ private fun StageCard(
             pluralStringResource(UiR.plurals.titan_minutes_left, it, it),
         )
     } ?: note
-    TitanCard {
+    TitanCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(TitanTheme.spacing.card),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
@@ -176,7 +192,7 @@ private fun StageCard(
                 contentDescription = stringResource(R.string.titan_stage_description, name, status),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(STAGE_HEIGHT.dp)
+                    .then(spriteModifier)
                     .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small),
             )
             Row(
@@ -504,6 +520,24 @@ private fun TitanActivity.note(): Int =
         TitanActivity.EAT -> R.string.titan_note_eat
     }
 
+/**
+ * Draws at [STAGE_HEIGHT] at the top of the page, losing a pixel of height per pixel [scrolled]
+ * down to [STAGE_HEIGHT_PINNED]. The scroll is read while laying out, not while composing, so a
+ * fling does not recompose the tab on every frame.
+ */
+private fun Modifier.collapsingHeight(scrolled: () -> Int): Modifier =
+    layout { measurable, constraints ->
+        val height = (STAGE_HEIGHT.dp.roundToPx() - scrolled()).coerceIn(
+            STAGE_HEIGHT_PINNED.dp.roundToPx(),
+            STAGE_HEIGHT.dp.roundToPx(),
+        )
+        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(placeable.width, height) { placeable.place(0, 0) }
+    }
+
 private const val STAGE_HEIGHT = 190
+
+/** Tall enough to tell a headband from a crown at a whole-pixel scale. */
+private const val STAGE_HEIGHT_PINNED = 96
 private const val COLUMNS_WHAT_NEXT = 3
 private const val COLUMNS_SUPPLIES = 4

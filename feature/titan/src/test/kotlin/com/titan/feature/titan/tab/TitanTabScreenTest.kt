@@ -1,5 +1,6 @@
 package com.titan.feature.titan.tab
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -77,6 +78,16 @@ class TitanTabScreenTest {
         composeTestRule.onNodeWithContentDescription("Steak, 1 left, New").performScrollTo().performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Feed("steak")), events)
+    }
+
+    @Test
+    fun `the titan stays on screen while gear is worn from the bottom of the page`() {
+        show(previewTitan(SuppliesTab.GEAR))
+
+        composeTestRule.onNodeWithContentDescription("Crown, Wear").performScrollTo().performClick()
+
+        composeTestRule.onNodeWithContentDescription("Brick, Squatting").assertIsDisplayed()
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("crown")), events)
     }
 
     @Test
