@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 /** What the dock draws: nothing without a titan, else the active titan as of now. */
 sealed interface TitanDockUiState {
 
-    /** No titan: the dock is not drawn, and the tabs are as they were before titans. */
+    /** No titan, or none read yet: the dock is not drawn, and the tabs are as they were before titans. */
     data object Hidden : TitanDockUiState
 
     /**
