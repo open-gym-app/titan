@@ -84,6 +84,18 @@ class WearGearUseCaseTest {
         }
 
     @Test
+    fun `taking off a piece a restore put in two slots empties both`() =
+        runTest {
+            val pet = hatch()
+            gear.wear(pet, "headband")
+            loadout.restore(pet, "tail", "headband")
+
+            gear.takeOff(pet, "headband")
+
+            assertEquals(emptyMap<String, String>(), loadout.of(pet))
+        }
+
+    @Test
     fun `wearing or removing gear changes no stat`() =
         runTest {
             val pet = hatch()
@@ -111,8 +123,19 @@ class WearGearUseCaseTest {
             petId: Long,
             slot: GearSlot,
             gearKey: String,
-        ) {
+        ): String? {
+            val before = of(petId)[slot.key]
             rows.value += petId to (of(petId) + (slot.key to gearKey))
+            return before
+        }
+
+        /** A row as a restore writes it, past the slot check [wear] makes. */
+        fun restore(
+            petId: Long,
+            slotKey: String,
+            gearKey: String,
+        ) {
+            rows.value += petId to (of(petId) + (slotKey to gearKey))
         }
 
         override suspend fun takeOff(
