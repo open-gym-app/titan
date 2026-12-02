@@ -62,6 +62,7 @@ import com.titan.core.ui.component.TitanDialog
 import com.titan.core.ui.component.TitanTabRow
 import com.titan.core.ui.component.titan.TitanActivityOption
 import com.titan.core.ui.component.titan.TitanEffectChip
+import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
 import com.titan.core.ui.component.titan.TitanItemState
 import com.titan.core.ui.component.titan.TitanItemTile
@@ -265,16 +266,22 @@ private fun StageCard(
                     Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.titan_rename, name))
                 }
             }
-            TitanSprite(
-                activity = state.activity,
-                head = state.head,
-                face = state.face,
-                contentDescription = stringResource(R.string.titan_stage_description, name, status),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(spriteModifier)
                     .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small),
-            )
+            ) {
+                // Behind the titan, sized to the same box so its floor meets the sprite's feet.
+                state.place?.let { TitanHabitat(place = it, modifier = Modifier.fillMaxSize()) }
+                TitanSprite(
+                    activity = state.activity,
+                    head = state.head,
+                    face = state.face,
+                    contentDescription = stringResource(R.string.titan_stage_description, name, status),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
@@ -374,13 +381,7 @@ private fun Supplies(
             SuppliesTab.GEAR -> state.gear.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } }
 
             SuppliesTab.HABITAT -> state.places.map { (place, owned) ->
-                { modifier ->
-                    PlaceTile(
-                        place,
-                        owned,
-                        modifier,
-                    )
-                }
+                { modifier -> PlaceTile(place, owned, home = place == state.home, onEvent, modifier) }
             }
         }
         tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
@@ -393,7 +394,7 @@ private fun Supplies(
             when (state.tab) {
                 SuppliesTab.FOOD -> stringResource(R.string.titan_hint_food, name)
                 SuppliesTab.GEAR -> stringResource(R.string.titan_hint_gear, name)
-                SuppliesTab.HABITAT -> stringResource(R.string.titan_hint_habitat)
+                SuppliesTab.HABITAT -> stringResource(R.string.titan_hint_habitat, name)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -457,19 +458,29 @@ private fun GearTile(
 private fun PlaceTile(
     place: TitanPlace,
     owned: Boolean,
+    home: Boolean,
+    onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
     val energy = TitanTheme.vital(TitanVital.ENERGY)
-    val detail = if (owned) stringResource(UiR.string.titan_owned) else place.condition.needLabel()
+    val detail = when {
+        home -> stringResource(R.string.titan_place_home)
+        owned -> stringResource(R.string.titan_place_move_in)
+        else -> place.condition.needLabel()
+    }
     TitanItemTile(
         icon = TitanIcons.of(place),
         name = place.label(),
         detail = detail,
         spokenDetail = detail,
-        state = if (owned) TitanItemState.STOCKED else TitanItemState.EMPTY,
+        state = when {
+            home -> TitanItemState.CHOSEN
+            owned -> TitanItemState.STOCKED
+            else -> TitanItemState.EMPTY
+        },
         container = energy.container,
         content = energy.content,
-        onClick = {},
+        onClick = { if (owned) onEvent(TitanTabEvent.ToggleHome(place.key)) },
         modifier = modifier,
     )
 }

@@ -43,6 +43,8 @@ internal fun previewTitan(tab: SuppliesTab = SuppliesTab.FOOD) =
             )
         },
         places = TitanPlace.entries.map { it to (it in TitanPlace.STARTING) },
+        place = TitanPlace.RACK,
+        home = TitanPlace.RING,
     )
 
 @Preview(name = "Titan tab", widthDp = 390, heightDp = 1200)

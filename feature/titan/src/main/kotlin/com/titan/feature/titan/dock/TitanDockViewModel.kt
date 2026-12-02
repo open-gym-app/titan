@@ -36,7 +36,8 @@ sealed interface TitanDockUiState {
 
     /**
      * @property name the nickname, or null to show the species' name.
-     * @property place where the current activity happens, or null for one that happens anywhere.
+     * @property place where to draw the titan: where its activity happens, else its home, else null
+     *   for the plain strip.
      */
     data class Shown(
         val speciesId: String,
@@ -81,7 +82,7 @@ class TitanDockViewModel @Inject constructor(
                 name = pet.nickname,
                 level = pet.level,
                 activity = titan.activity,
-                place = titan.activity.place,
+                place = TitanPlace.drawnAt(titan.activity, loadout),
                 vitals = titan.vitals,
                 alert = TitanRules.alertFor(titan.vitals),
                 head = loadout["head"],
