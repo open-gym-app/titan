@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,8 @@ import com.titan.core.ui.theme.TitanTheme
  *   because the design's whole vocabulary of marks is typographic — see the wireframes' `G`
  *   glyphs — and because an illustration at this size is the one thing that would make a
  *   dense instrument panel look like a toy. Hidden from screen readers: [title] says it.
+ *   The title is a heading, so a reader moving by heading still lands on it when the state
+ *   is all the screen has to say.
  * @param action the primary way out, or null. An empty state with a button that only
  *   restates the heading is worse than one with no button.
  */
@@ -69,6 +73,7 @@ fun EmptyState(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
         )
         if (description != null) {
             Text(

@@ -10,6 +10,7 @@
     <string name="titan_rename_too_long">No máximo 24 caracteres</string>
     <string name="titan_rename_control">Sem quebras de linha nem tabulações</string>
     <string name="titan_header">%1$s · Nív. %2$d</string>
+    <string name="titan_header_description">%1$s, nível %2$d</string>
 
     <!-- The dock above the bottom bar, read as one button: "Brick: On a run. Fuel low. Open titan." -->
     <string name="titan_dock_description">%1$s: %2$s. Abrir o titã.</string>

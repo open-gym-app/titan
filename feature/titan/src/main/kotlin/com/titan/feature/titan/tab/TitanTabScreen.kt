@@ -146,14 +146,19 @@ private fun StageCard(
             modifier = Modifier.padding(TitanTheme.spacing.card),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
         ) {
-            // The tab's name is the app bar's; the card leads with the titan's, so renaming sits
-            // beside the name it changes.
+            // The tab's name is the app bar's; the card leads with the titan's, so renaming ends
+            // the row that names it, after the power reading. The heading speaks a sentence
+            // rather than the drawn eyebrow, because "LVL" read aloud is three letters.
+            val spokenHeader = stringResource(R.string.titan_header_description, name, state.level)
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.titan_header, name, state.level).uppercase(),
                     style = TitanTheme.typography.eyebrow,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    modifier = Modifier.weight(1f).semantics {
+                        contentDescription = spokenHeader
+                        heading()
+                    },
                 )
                 Text(
                     stringResource(R.string.titan_power, state.power).uppercase(),

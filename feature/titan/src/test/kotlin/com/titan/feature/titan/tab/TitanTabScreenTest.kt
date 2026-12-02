@@ -1,6 +1,9 @@
 package com.titan.feature.titan.tab
 
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -81,7 +84,9 @@ class TitanTabScreenTest {
         show(previewTitan())
 
         // The app bar above already reads "Titan"; a second heading here drew the name twice.
-        composeTestRule.onNodeWithText("Titan").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Titan", ignoreCase = true).assertDoesNotExist()
+        // The card's eyebrow is the first heading, spoken as a sentence rather than "LVL".
+        composeTestRule.onNode(isHeading() and hasContentDescription("Brick, level 14")).assertExists()
         composeTestRule.onNodeWithContentDescription("Rename Brick").performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.StartRename), events)
@@ -102,8 +107,8 @@ class TitanTabScreenTest {
             ),
         )
 
-        composeTestRule.onNodeWithText("No titan yet").assertExists()
-        composeTestRule.onNodeWithText("Titan").assertDoesNotExist()
+        composeTestRule.onNode(isHeading() and hasText("No titan yet")).assertExists()
+        composeTestRule.onNodeWithText("Titan", ignoreCase = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("Hatch").performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Hatch(3)), events)
