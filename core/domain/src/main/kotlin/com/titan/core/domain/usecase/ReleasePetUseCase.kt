@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.time.Clock
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 /**
@@ -22,14 +23,19 @@ class ReleasePetUseCase(
 
     /**
      * Keeps [keep] as the active titan and releases [release]: the answer to "which one?" after
-     * a hatch. False, having changed nothing, when the two are one pet or [release] is not kept.
+     * a hatch. False, having changed nothing, when the two are one pet or either is not kept.
+     *
+     * Both are checked first, so a second answer to a choice already made — the other button,
+     * tapped before the dialog closed — finds its titan gone and releases nothing. [keep] is made
+     * active before [release] goes, so the release never hands the flag to a third titan.
      */
     suspend fun keep(
         keep: Long,
         release: Long,
     ): Boolean {
-        if (keep == release || !invoke(release)) return false
+        val kept = petRepository.observeAll().first().map { it.id }
+        if (keep == release || keep !in kept || release !in kept) return false
         petRepository.setActive(keep)
-        return true
+        return invoke(release)
     }
 }

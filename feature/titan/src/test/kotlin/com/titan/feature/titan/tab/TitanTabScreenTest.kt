@@ -149,6 +149,23 @@ class TitanTabScreenTest {
     }
 
     @Test
+    fun `two titans that read the same are kept by side, not by name`() {
+        val choice = TitanTabUiState.KeepChoice(
+            current = TitanTabUiState.TitanCard(1, "iron_cub", name = null, level = 14),
+            newcomer = TitanTabUiState.TitanCard(7, "iron_cub", name = null, level = 1),
+        )
+        show(previewTitan().copy(choice = choice))
+
+        composeTestRule.onNodeWithText("Keep the new one").performClick()
+        composeTestRule.onNodeWithText("Keep the current one").performClick()
+
+        assertEquals(
+            listOf<TitanTabEvent>(TitanTabEvent.Keep(keep = 7, release = 1), TitanTabEvent.Keep(keep = 1, release = 7)),
+            events,
+        )
+    }
+
+    @Test
     fun `the release dialog confirms or cancels`() {
         show(previewTitan().copy(releasing = true))
 

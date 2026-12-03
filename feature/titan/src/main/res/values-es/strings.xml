@@ -57,6 +57,8 @@
     <string name="titan_choice_title">¿Con qué titán te quedas?</string>
     <string name="titan_choice_body">El otro se libera para siempre. El equipo sigue siendo tuyo, listo para el que te quedes.</string>
     <string name="titan_choice_keep">Quedarme con %1$s</string>
+    <string name="titan_choice_keep_current">Quedarme con el actual</string>
+    <string name="titan_choice_keep_new">Quedarme con el nuevo</string>
     <string name="titan_choice_current">Actual</string>
     <string name="titan_choice_new">Nuevo</string>
     <string name="titan_choice_detail">%1$s · Niv. %2$d</string>

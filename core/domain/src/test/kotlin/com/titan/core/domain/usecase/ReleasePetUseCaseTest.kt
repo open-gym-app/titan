@@ -62,6 +62,19 @@ class ReleasePetUseCaseTest {
             assertEquals(current, pets.observeActive().first()?.id)
         }
 
+    @Test
+    fun `a second answer to a choice already made releases nothing`() =
+        runTest {
+            val old = hatch(egg = 1)
+            val newcomer = hatch(egg = 2)
+            release.keep(keep = newcomer, release = old)
+
+            assertFalse(release.keep(keep = old, release = newcomer))
+
+            assertEquals(listOf(newcomer), pets.observeAll().first().map { it.id })
+            assertEquals(newcomer, pets.observeActive().first()?.id)
+        }
+
     private suspend fun hatch(egg: Long): Long =
         pets.hatch(collectedItemId = egg, speciesId = "iron_cub", hatchedAt = Instant.EPOCH).pet.id
 

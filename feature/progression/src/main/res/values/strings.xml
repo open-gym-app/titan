@@ -416,7 +416,6 @@
          renamed without a migration. Still the user's loot, so it is named rather than hidden. -->
     <string name="collectible_unknown">Unknown find</string>
 
-
     <!-- What produced a drop, resolved from DropSource.key. Short because it shares a line with
          the date under a name and a rarity badge, and the date is the half that gets ellipsed
          away if this grows — "From a finished workout · 2 Sep" does not fit a 360dp screen. -->

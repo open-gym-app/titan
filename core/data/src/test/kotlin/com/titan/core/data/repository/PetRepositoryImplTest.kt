@@ -289,7 +289,7 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(1, repository.count())
             // Still the egg's pet, so the egg is not offered again.
             assertEquals(first, repository.findByEgg(firstEgg)?.id)
-            assertEquals(5_000L, dao.find(first)?.releasedAt)
+            assertEquals(5_000L, dao.findByEgg(firstEgg)?.releasedAt)
             assertTrue(db.collectedItemDao().observeUnhatched("pet_egg").first().isEmpty())
         }
 
@@ -310,16 +310,19 @@ class PetRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `a pet released, or never there, is not released again, made active or grown`() =
+    fun `a pet released, or never there, is not released again, made active, grown or renamed`() =
         runBlocking {
-            val id = dao.insert(pet(egg(), isActive = true))
+            val egg = egg()
+            val id = dao.insert(pet(egg, isActive = true))
             repository.release(id, Instant.ofEpochMilli(5_000))
 
             assertFalse(repository.release(id, Instant.ofEpochMilli(6_000)))
             assertFalse(repository.release(404, Instant.ofEpochMilli(6_000)))
             assertFalse(repository.setActive(id))
             assertNull(repository.grow(PetGain(xp = 10, stats = PetStats.ZERO)))
-            assertEquals(5_000L, dao.find(id)?.releasedAt)
+            assertFalse(repository.rename(id, "Ghost"))
+            assertNull(dao.find(id))
+            assertEquals(5_000L, dao.findByEgg(egg)?.releasedAt)
         }
 
     @Test

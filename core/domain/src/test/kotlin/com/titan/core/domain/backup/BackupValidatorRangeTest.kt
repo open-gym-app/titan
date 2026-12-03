@@ -323,6 +323,11 @@ class BackupValidatorRangeTest {
                     pet = d.pet.map { it.copy(hatchedAt = v) },
                 )
             },
+            "pet.released_at" to { d, v -> d.copy(pet = d.pet.map { it.copy(releasedAt = v) }) },
+            "pet_feed.fed_at" to { d, v -> d.copy(petFeed = d.petFeed.map { it.copy(fedAt = v) }) },
+            "pet_unlock.unlocked_at" to { d, v ->
+                d.copy(petUnlock = d.petUnlock.map { it.copy(unlockedAt = v) })
+            },
         )
 
         fun ExportDocument.withRowId(

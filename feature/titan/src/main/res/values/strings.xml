@@ -58,6 +58,8 @@
     <string name="titan_choice_title">Which titan do you keep?</string>
     <string name="titan_choice_body">The other is released for good. Gear stays yours, ready for the one you keep.</string>
     <string name="titan_choice_keep">Keep %1$s</string>
+    <string name="titan_choice_keep_current">Keep the current one</string>
+    <string name="titan_choice_keep_new">Keep the new one</string>
     <string name="titan_choice_current">Current</string>
     <string name="titan_choice_new">New</string>
     <string name="titan_choice_detail">%1$s · Lvl %2$d</string>

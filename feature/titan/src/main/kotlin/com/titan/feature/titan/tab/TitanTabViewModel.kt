@@ -88,6 +88,9 @@ class TitanTabViewModel @Inject constructor(
     private val renameRefusal = MutableStateFlow<PetNicknameResult?>(null)
     private val releaseOpen = savedStateHandle.getStateFlow(RELEASE_KEY, false)
 
+    /** Whether a keep-one answer is being written; read and set on the main thread only. */
+    private var keeping = false
+
     val uiState: StateFlow<TitanTabUiState> =
         petRepository.observeActive()
             .flatMapLatest { pet -> if (pet == null) noTitan() else titan(pet) }
@@ -142,11 +145,17 @@ class TitanTabViewModel @Inject constructor(
 
             TitanTabEvent.SaveRename -> act { petId -> saveRename(petId) }
 
-            is TitanTabEvent.Keep -> viewModelScope.launch {
-                releasePet.keep(
-                    keep = event.keep,
-                    release = event.release,
-                )
+            // One answer at a time: the dialog stays up until the store says the choice is gone,
+            // and a tap on its other button in between must not release the titan just kept.
+            is TitanTabEvent.Keep -> if (!keeping) {
+                keeping = true
+                viewModelScope.launch {
+                    try {
+                        releasePet.keep(keep = event.keep, release = event.release)
+                    } finally {
+                        keeping = false
+                    }
+                }
             }
 
             TitanTabEvent.StartRelease -> savedStateHandle[RELEASE_KEY] = true
@@ -211,8 +220,9 @@ class TitanTabViewModel @Inject constructor(
             hatching,
             releaseOpen,
         ) { all, eggs, busy, releasing ->
-            // The newcomer is the titan a hatch added beside the active one; with none, no choice.
-            val newcomer = all.firstOrNull { !it.isActive && it.id != pet.id }
+            // The newcomer is the titan a hatch added beside the active one, the newest kept; with
+            // none, no choice. A restore holding several meets them newest first, one at a time.
+            val newcomer = all.lastOrNull { !it.isActive && it.id != pet.id }
             Kin(eggs, busy, newcomer?.card(), releasing)
         }
         return combine(state, supplies, chrome, kin) { titan, (pantry, unlocked, loadout), chrome, kin ->

@@ -39,17 +39,36 @@ internal fun KeepDialog(
 ) {
     val current = choice.current.name ?: petSpeciesLabel(choice.current.speciesId)
     val newcomer = choice.newcomer.name ?: petSpeciesLabel(choice.newcomer.speciesId)
+    // An unnamed titan and a newcomer of its species read the same, so the buttons name the
+    // side instead: two "Keep Iron cub" buttons would leave the user guessing which one goes.
+    val sameName = current == newcomer
     TitanDialog(
         onDismissRequest = {},
         confirmButton = {
             TextButton(
                 onClick = { onEvent(TitanTabEvent.Keep(keep = choice.newcomer.petId, release = choice.current.petId)) },
-            ) { Text(stringResource(R.string.titan_choice_keep, newcomer)) }
+            ) {
+                Text(
+                    if (sameName) {
+                        stringResource(R.string.titan_choice_keep_new)
+                    } else {
+                        stringResource(R.string.titan_choice_keep, newcomer)
+                    },
+                )
+            }
         },
         dismissButton = {
             TextButton(
                 onClick = { onEvent(TitanTabEvent.Keep(keep = choice.current.petId, release = choice.newcomer.petId)) },
-            ) { Text(stringResource(R.string.titan_choice_keep, current)) }
+            ) {
+                Text(
+                    if (sameName) {
+                        stringResource(R.string.titan_choice_keep_current)
+                    } else {
+                        stringResource(R.string.titan_choice_keep, current)
+                    },
+                )
+            }
         },
         title = { Text(stringResource(R.string.titan_choice_title)) },
         text = {

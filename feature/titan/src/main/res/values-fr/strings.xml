@@ -57,6 +57,8 @@
     <string name="titan_choice_title">Quel titan gardez-vous ?</string>
     <string name="titan_choice_body">L’autre est relâché pour de bon. L’équipement reste à vous, prêt pour celui que vous gardez.</string>
     <string name="titan_choice_keep">Garder %1$s</string>
+    <string name="titan_choice_keep_current">Garder l’actuel</string>
+    <string name="titan_choice_keep_new">Garder le nouveau</string>
     <string name="titan_choice_current">Actuel</string>
     <string name="titan_choice_new">Nouveau</string>
     <string name="titan_choice_detail">%1$s · Niv. %2$d</string>

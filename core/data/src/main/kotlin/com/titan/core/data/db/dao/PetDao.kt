@@ -66,10 +66,12 @@ interface PetDao {
     suspend fun findByEggWithActiveId(collectedItemId: Long): Pair<PetEntity, Long?>? =
         findByEgg(collectedItemId)?.let { it to activeId() }
 
-    @Query("SELECT * FROM pet WHERE id = :id")
+    /** Null for a released pet too, so its state is neither drawn nor written again. */
+    @Query("SELECT * FROM pet WHERE id = :id AND released_at IS NULL")
     fun observeById(id: Long): Flow<PetEntity?>
 
-    @Query("SELECT * FROM pet WHERE id = :id")
+    /** Null for a released pet too, so its state is neither drawn nor written again. */
+    @Query("SELECT * FROM pet WHERE id = :id AND released_at IS NULL")
     suspend fun find(id: Long): PetEntity?
 
     /** The lowest flagged id, or null with no active pet. */
@@ -98,8 +100,8 @@ interface PetDao {
         return true
     }
 
-    /** @return how many rows changed: 1, or 0 for an id that is not there. */
-    @Query("UPDATE pet SET nickname = :nickname WHERE id = :id")
+    /** @return how many rows changed: 1, or 0 for an id that is not there or released. */
+    @Query("UPDATE pet SET nickname = :nickname WHERE id = :id AND released_at IS NULL")
     suspend fun rename(
         id: Long,
         nickname: String?,
