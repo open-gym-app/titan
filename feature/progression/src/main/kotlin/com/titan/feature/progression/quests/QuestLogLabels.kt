@@ -8,7 +8,6 @@ import com.titan.core.domain.model.DropSource
 import com.titan.core.domain.model.Quest
 import com.titan.core.domain.model.QuestMetric
 import com.titan.core.domain.model.QuestPeriod
-import com.titan.core.domain.model.Rarity
 import com.titan.core.ui.format.formatCount
 import com.titan.core.ui.format.formatVolumeValue
 import com.titan.feature.progression.R
@@ -86,24 +85,6 @@ internal fun Collectible?.label(): String =
         "golden_dumbbell" -> stringResource(R.string.collectible_golden_dumbbell)
         "iron_crown" -> stringResource(R.string.collectible_iron_crown)
         else -> stringResource(R.string.collectible_unknown)
-    }
-
-/**
- * The rarity band's word.
- *
- * Exhaustive over [Rarity] with a separate `null` arm rather than an `else`, so a band added to
- * the domain stops this compiling instead of shipping a drop labelled "Unknown". Null is the
- * unplaceable drop above, whose band nothing can know.
- */
-@Composable
-internal fun Rarity?.label(): String =
-    when (this) {
-        Rarity.COMMON -> stringResource(R.string.rarity_common)
-        Rarity.UNCOMMON -> stringResource(R.string.rarity_uncommon)
-        Rarity.RARE -> stringResource(R.string.rarity_rare)
-        Rarity.EPIC -> stringResource(R.string.rarity_epic)
-        Rarity.LEGENDARY -> stringResource(R.string.rarity_legendary)
-        null -> stringResource(R.string.rarity_unknown)
     }
 
 /**

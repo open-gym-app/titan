@@ -489,4 +489,10 @@
         <item quantity="other">Faltam %1$d min</item>
     </plurals>
 
+    <string name="rarity_common">Comum</string>
+    <string name="rarity_uncommon">Incomum</string>
+    <string name="rarity_rare">Raro</string>
+    <string name="rarity_epic">Épico</string>
+    <string name="rarity_legendary">Lendário</string>
+    <string name="rarity_unknown">Desconhecida</string>
 </resources>

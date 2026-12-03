@@ -11,6 +11,9 @@ import com.titan.core.data.mapper.toEntity
 import com.titan.core.domain.gamification.TitanRules
 import kotlinx.coroutines.flow.Flow
 
+// One function per statement, and a transaction can only call its own DAO's: the release has to
+// empty `pet_loadout` and `pet_state` from here, so the count grows with what one write touches.
+@Suppress("TooManyFunctions")
 @Dao
 interface PetDao {
 
@@ -18,14 +21,18 @@ interface PetDao {
     @Insert
     suspend fun insert(pet: PetEntity): Long
 
-    /** Flagged rows first, then oldest row first. The caller decides which flagged row counts. */
-    @Query("SELECT * FROM pet ORDER BY is_active DESC, id")
+    /**
+     * Kept pets, flagged rows first, then oldest row first. The caller decides which flagged row
+     * counts. Every read here but [findByEgg] passes over a released pet.
+     */
+    @Query("SELECT * FROM pet WHERE released_at IS NULL ORDER BY is_active DESC, id")
     fun observeAll(): Flow<List<PetEntity>>
 
     /** The lowest flagged id: the degrade for a table holding two. */
-    @Query("SELECT * FROM pet WHERE is_active = 1 ORDER BY id LIMIT 1")
+    @Query("SELECT * FROM pet WHERE is_active = 1 AND released_at IS NULL ORDER BY id LIMIT 1")
     fun observeActive(): Flow<PetEntity?>
 
+    /** Released or not: an egg hatches once, and the pet it hatched answers for it either way. */
     @Query("SELECT * FROM pet WHERE hatched_from_item_id = :collectedItemId")
     suspend fun findByEgg(collectedItemId: Long): PetEntity?
 
@@ -59,20 +66,22 @@ interface PetDao {
     suspend fun findByEggWithActiveId(collectedItemId: Long): Pair<PetEntity, Long?>? =
         findByEgg(collectedItemId)?.let { it to activeId() }
 
-    @Query("SELECT * FROM pet WHERE id = :id")
+    /** Null for a released pet too, so its state is neither drawn nor written again. */
+    @Query("SELECT * FROM pet WHERE id = :id AND released_at IS NULL")
     fun observeById(id: Long): Flow<PetEntity?>
 
-    @Query("SELECT * FROM pet WHERE id = :id")
+    /** Null for a released pet too, so its state is neither drawn nor written again. */
+    @Query("SELECT * FROM pet WHERE id = :id AND released_at IS NULL")
     suspend fun find(id: Long): PetEntity?
 
     /** The lowest flagged id, or null with no active pet. */
-    @Query("SELECT MIN(id) FROM pet WHERE is_active = 1")
+    @Query("SELECT MIN(id) FROM pet WHERE is_active = 1 AND released_at IS NULL")
     suspend fun activeId(): Long?
 
-    @Query("SELECT COUNT(*) FROM pet")
+    @Query("SELECT COUNT(*) FROM pet WHERE released_at IS NULL")
     suspend fun count(): Int
 
-    @Query("SELECT EXISTS(SELECT 1 FROM pet WHERE id = :id)")
+    @Query("SELECT EXISTS(SELECT 1 FROM pet WHERE id = :id AND released_at IS NULL)")
     suspend fun exists(id: Long): Boolean
 
     @Query("UPDATE pet SET is_active = (id = :id)")
@@ -91,14 +100,14 @@ interface PetDao {
         return true
     }
 
-    /** @return how many rows changed: 1, or 0 for an id that is not there. */
-    @Query("UPDATE pet SET nickname = :nickname WHERE id = :id")
+    /** @return how many rows changed: 1, or 0 for an id that is not there or released. */
+    @Query("UPDATE pet SET nickname = :nickname WHERE id = :id AND released_at IS NULL")
     suspend fun rename(
         id: Long,
         nickname: String?,
     ): Int
 
-    @Query("SELECT * FROM pet WHERE is_active = 1 ORDER BY id LIMIT 1")
+    @Query("SELECT * FROM pet WHERE is_active = 1 AND released_at IS NULL ORDER BY id LIMIT 1")
     suspend fun active(): PetEntity?
 
     @Update
@@ -117,5 +126,44 @@ interface PetDao {
         val after = change(before)
         update(after)
         return before to after
+    }
+
+    /** @return how many rows changed: 1, or 0 for an id that is not there or already released. */
+    @Query("UPDATE pet SET released_at = :at, is_active = 0 WHERE id = :id AND released_at IS NULL")
+    suspend fun markReleased(
+        id: Long,
+        at: Long,
+    ): Int
+
+    @Query("DELETE FROM pet_loadout WHERE pet_id = :id")
+    suspend fun deleteLoadout(id: Long)
+
+    @Query("DELETE FROM pet_state WHERE pet_id = :id")
+    suspend fun deleteState(id: Long)
+
+    /** The oldest kept pet, or null with none. */
+    @Query("SELECT MIN(id) FROM pet WHERE released_at IS NULL")
+    suspend fun oldestKeptId(): Long?
+
+    /**
+     * Lets pet [id] go: marks it released, empties its loadout and drops its vitals, and — if it
+     * was the active pet — makes the oldest pet still kept active, all in one transaction.
+     *
+     * Its gear is not lost: what the user owns is the unlock table's, which no pet holds, so a
+     * piece taken off here can be worn by the next one.
+     *
+     * @return false, having changed nothing, for an id that is not there or already released.
+     */
+    @Transaction
+    suspend fun release(
+        id: Long,
+        at: Long,
+    ): Boolean {
+        val wasActive = activeId() == id
+        if (markReleased(id, at) == 0) return false
+        deleteLoadout(id)
+        deleteState(id)
+        if (wasActive) oldestKeptId()?.let { flagOnly(it) }
+        return true
     }
 }

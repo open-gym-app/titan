@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "dc05cc251a1793d77beea3c2ca9bb5a2",
+    "identityHash": "6d6f316f48dfa83d7ac07859c6bac008",
     "entities": [
       {
         "tableName": "exercise",
@@ -1560,7 +1560,7 @@
       },
       {
         "tableName": "pet",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `species_id` TEXT NOT NULL, `hatched_from_item_id` INTEGER NOT NULL, `hatched_at` INTEGER NOT NULL, `xp` INTEGER NOT NULL, `strength` INTEGER NOT NULL, `endurance` INTEGER NOT NULL, `mobility` INTEGER NOT NULL, `nickname` TEXT, `is_active` INTEGER NOT NULL, FOREIGN KEY(`hatched_from_item_id`) REFERENCES `collected_item`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `species_id` TEXT NOT NULL, `hatched_from_item_id` INTEGER NOT NULL, `hatched_at` INTEGER NOT NULL, `xp` INTEGER NOT NULL, `strength` INTEGER NOT NULL, `endurance` INTEGER NOT NULL, `mobility` INTEGER NOT NULL, `nickname` TEXT, `is_active` INTEGER NOT NULL, `released_at` INTEGER, FOREIGN KEY(`hatched_from_item_id`) REFERENCES `collected_item`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1620,6 +1620,11 @@
             "columnName": "is_active",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "releasedAt",
+            "columnName": "released_at",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1920,7 +1925,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dc05cc251a1793d77beea3c2ca9bb5a2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6d6f316f48dfa83d7ac07859c6bac008')"
     ]
   }
 }

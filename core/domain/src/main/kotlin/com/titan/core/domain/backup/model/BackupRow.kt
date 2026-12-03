@@ -346,7 +346,8 @@ data class CollectedItemRow(
  * [speciesId] is not validated against this build, for `achievement`'s reason: a species this
  * build does not know is a pet from a newer version, and it must survive the round trip.
  * [hatchedFromItemId] must resolve to a `collected_item` in the same document, and no two pets
- * may name the same one — an egg hatches once.
+ * may name the same one — an egg hatches once. A released pet ([releasedAt] set) is kept for that
+ * reason; a document from before release existed has no such field and reads every pet as kept.
  */
 @Serializable
 data class PetRow(
@@ -360,6 +361,7 @@ data class PetRow(
     @SerialName("mobility") val mobility: Int,
     @SerialName("nickname") val nickname: String?,
     @SerialName("is_active") val isActive: Boolean,
+    @SerialName("released_at") val releasedAt: Long? = null,
 ) : BackupRow
 
 /**
