@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.app.OnNewIntentProvider
 import androidx.core.util.Consumer
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavDeepLinkRequest
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -60,6 +62,7 @@ import com.titan.feature.settings.navigation.ImportDestination
 import com.titan.feature.settings.navigation.OpenSourceLicencesDestination
 import com.titan.feature.settings.navigation.ReminderDestination
 import com.titan.feature.settings.navigation.settingsGraph
+import com.titan.feature.titan.navigation.TitanInventoryDestination
 import com.titan.feature.titan.navigation.titanGraph
 
 /**
@@ -290,7 +293,7 @@ fun TitanNavHost(
                             launchSingleTop = true
                         }
                     },
-                    onExit = { navController.popBackStack() },
+                    onExit = { navController.popBackStackIfResumed() },
                     // The same picker the session flow opens, and the same held answer. Only one
                     // of the two callers can be on the back stack at a time — the editor is
                     // inside the tabs and the flow is a mode over them — so there is no question
@@ -340,10 +343,12 @@ fun TitanNavHost(
                 ),
             )
             titanGraph(
-                // The inventory (#298) and the spar screen (#299) have no destination yet, so
-                // the link and the option do nothing.
-                onOpenInventory = {},
+                onOpenInventory = {
+                    navController.navigate(TitanInventoryDestination) { launchSingleTop = true }
+                },
+                // The spar screen (#299) has no destination yet, so the option does nothing.
                 onOpenSpar = {},
+                onBack = { navController.popBackStackIfResumed() },
             )
         }
 
@@ -394,7 +399,7 @@ fun TitanNavHost(
         // two different things here — the end of a workout, and a step back out of the session
         // list — and both are the same pop, because the flow above was already dropped on the
         // way in.
-        sessionSummaryGraph(onExit = { navController.popBackStack() })
+        sessionSummaryGraph(onExit = { navController.popBackStackIfResumed() })
 
         exercisePickerGraph(
             // Cancelling the picker the flow opened on cancels the flow, rather than popping
@@ -408,11 +413,13 @@ fun TitanNavHost(
             // the template editor, or by hand from the template list, it is a step inside
             // something the user is in the middle of, and leaving it is not leaving that.
             onBack = {
-                if (pickerOpenedTheFlow) {
-                    pickerOpenedTheFlow = false
-                    navController.exitSessionFlow()
-                } else {
-                    navController.popBackStack()
+                navController.ifResumed {
+                    if (pickerOpenedTheFlow) {
+                        pickerOpenedTheFlow = false
+                        navController.exitSessionFlow()
+                    } else {
+                        navController.popBackStack()
+                    }
                 }
             },
             // The picker's result goes to whoever opened it, through the state hoisted above
@@ -420,13 +427,15 @@ fun TitanNavHost(
             // the way the detail screen's answer does. Recorded before the pop so the caller
             // is holding it by the time it is composed again.
             onExercisesSelected = { exerciseIds ->
-                // The flow has been entered properly now: the setup screen the user is
-                // dropped back onto is holding their plan, so it is somewhere they have been
-                // and the back gesture out of it means what it says. A picker reopened later
-                // from the template list must not inherit this entry's exit.
-                pickerOpenedTheFlow = false
-                pickedExerciseIds = exerciseIds.toLongArray()
-                navController.popBackStack()
+                navController.ifResumed {
+                    // The flow has been entered properly now: the setup screen the user is
+                    // dropped back onto is holding their plan, so it is somewhere they have been
+                    // and the back gesture out of it means what it says. A picker reopened later
+                    // from the template list must not inherit this entry's exit.
+                    pickerOpenedTheFlow = false
+                    pickedExerciseIds = exerciseIds.toLongArray()
+                    navController.popBackStack()
+                }
             },
             // The same screen as the tab's rows open, with the one difference that matters
             // here: it offers to add what it is showing to the session being assembled.
@@ -436,16 +445,18 @@ fun TitanNavHost(
         )
 
         exerciseDetailGraph(
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackStackIfResumed() },
             // The mirror of the picker's own result, going the other way: the id lands on the
             // picker's entry — which is the previous one, since the detail is pushed straight
             // over it — and the pop is what makes the picker read it. Written before the pop,
             // for the reason above.
             onAddToSession = { exerciseId ->
-                navController.previousBackStackEntry
-                    ?.savedStateHandle
-                    ?.set(ADDED_EXERCISE_ID_KEY, exerciseId)
-                navController.popBackStack()
+                navController.ifResumed {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(ADDED_EXERCISE_ID_KEY, exerciseId)
+                    navController.popBackStack()
+                }
             },
             // No target: an exercise's detail screen knows the movement, not the weight the
             // user is working up to. The active session (#26) is the caller that has one.
@@ -459,13 +470,13 @@ fun TitanNavHost(
             },
         )
 
-        plateCalculatorGraph(onBack = { navController.popBackStack() })
+        plateCalculatorGraph(onBack = { navController.popBackStackIfResumed() })
 
         // Outside the tabs, like the exercise detail and the plate calculator: all four are
         // full-screen reading surfaces with their own bar, and the Stats title over a list of
         // personal records is chrome for the wrong screen.
         progressionDetailGraph(
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackStackIfResumed() },
             // A record opens the lift it was set on, with the lift already named — the same
             // screen the hub's explore row reaches empty. `launchSingleTop` as everywhere else:
             // two taps on a row dispatched before recomposition are two pushes of one screen.
@@ -491,7 +502,7 @@ fun TitanNavHost(
             // own `BuildConfig` carries the library's version, which is not what a user should
             // be quoting in a bug report.
             appVersion = BuildConfig.VERSION_NAME,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackStackIfResumed() },
             // Inside the settings slice, but pushed from here for the reason every other
             // destination is: the controller is `:app`'s. `launchSingleTop` as everywhere
             // else — two taps on the row before recomposition are two pushes of one screen.
@@ -591,6 +602,28 @@ private fun NavHostController.openSetup(
         popUpTo<NewSessionDestination> { inclusive = true }
         launchSingleTop = true
     }
+}
+
+/**
+ * Run [action] only while the screen on top is resumed.
+ *
+ * Every way back [TitanNavHost] wires pops the top entry, and a back arrow stays clickable
+ * through the exit animation. A second tap lands there, after the first pop, when the screen
+ * underneath is only started: acting on it would pop that screen too and drop the user a level
+ * further than they asked. This is `dropUnlessResumed` checked against the top of the stack,
+ * here where every callback is wired, rather than inside each feature's destinations.
+ *
+ * The two exits a screen fires from an effect — the template editor once saved, the exercise
+ * detail once its exercise is deleted — follow a tap on that same screen, so it is resumed
+ * when they run and they pass.
+ */
+private inline fun NavController.ifResumed(action: () -> Unit) {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) action()
+}
+
+/** Pop the top entry, unless a pop is already running: see [ifResumed]. */
+private fun NavController.popBackStackIfResumed() {
+    ifResumed { popBackStack() }
 }
 
 /**
