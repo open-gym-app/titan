@@ -1,7 +1,12 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.gamification.level
+import com.titan.core.domain.gamification.stage
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetGain
+import com.titan.core.domain.model.PetGrowth
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.repository.PetRepository
 import kotlinx.coroutines.flow.Flow
@@ -79,5 +84,37 @@ class FakePetRepository : PetRepository {
         eggs.value += collectedItemId to pet.id
         pets.value += pet
         return HatchedPet(pet = pet, isNew = true)
+    }
+
+    /** Held at the same bounds the real store holds, and reporting only what was added. */
+    override suspend fun grow(gain: PetGain): PetGrowth? {
+        val before = pets.value.firstOrNull { it.isActive } ?: return null
+        val after = before.copy(
+            xp = (before.xp + gain.xp).coerceAtMost(XpCalculator.MAX_TOTAL_XP),
+            stats = PetStats(
+                strength = (before.stats.strength + gain.stats.strength).coerceAtMost(PetStats.MAX),
+                endurance = (before.stats.endurance + gain.stats.endurance).coerceAtMost(PetStats.MAX),
+                mobility = (before.stats.mobility + gain.stats.mobility).coerceAtMost(PetStats.MAX),
+            ),
+        )
+        pets.value = pets.value.map { if (it.id == after.id) after else it }
+        return PetGrowth(
+            pet = after,
+            xpGained = after.xp - before.xp,
+            statsGained = PetStats(
+                strength = after.stats.strength - before.stats.strength,
+                endurance = after.stats.endurance - before.stats.endurance,
+                mobility = after.stats.mobility - before.stats.mobility,
+            ),
+            levelBefore = before.level,
+            levelAfter = after.level,
+            stageBefore = before.stage,
+            stageAfter = after.stage,
+        )
+    }
+
+    /** Puts [pet] in the store as it is, for a test that needs one already grown. */
+    fun put(pet: Pet) {
+        pets.value = pets.value.filterNot { it.id == pet.id } + pet
     }
 }

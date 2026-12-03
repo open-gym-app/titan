@@ -4,6 +4,7 @@ import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.PreferencesPayload
+import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -427,18 +428,21 @@ class ExportFormatDecodeTest {
     }
 
     @Test
-    fun `a version 1 document restores as this version, with the tables it never had empty`() {
-        val versionOne = sampleDocument().copy(pet = emptyList())
+    fun `a version 1 document restores as this version, with no pet and its finished sessions claimed`() {
+        val versionOne = sampleDocument().copy(sessionPetClaim = emptyList(), pet = emptyList())
 
         val decoded = ExportFormat.decode(source(documentAtVersion(1, versionOne)))
 
-        assertEquals(ExportFormat.Decoded.Success(versionOne), decoded)
+        // The sample's one finished session is the one its own pet claim names, so the claims
+        // the upgrade derives are the sample's.
+        assertEquals(ExportFormat.Decoded.Success(sampleDocument().copy(pet = emptyList())), decoded)
     }
 
     @Test
     fun `rows a version 1 document claims for a table its version never had are dropped`() {
         // A version 1 writer never wrote a `pet` key, so one found there was put there by hand.
-        val decoded = ExportFormat.decode(source(documentAtVersion(1, sampleDocument())))
+        val smuggled = sampleDocument().copy(sessionPetClaim = listOf(SessionPetClaimRow(sessionId = 2)))
+        val decoded = ExportFormat.decode(source(documentAtVersion(1, smuggled)))
 
         assertEquals(ExportFormat.Decoded.Success(sampleDocument().copy(pet = emptyList())), decoded)
     }

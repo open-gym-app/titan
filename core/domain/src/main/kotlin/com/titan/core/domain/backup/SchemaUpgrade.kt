@@ -1,6 +1,7 @@
 package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.SessionPetClaimRow
 
 /**
  * The up-converters that let a file written at an older `schema_version` restore on this build.
@@ -16,6 +17,12 @@ import com.titan.core.domain.backup.model.ExportDocument
  * was put there by hand, and it is dropped rather than restored unvalidated under an older
  * version's name. The rows are dropped only once the document has decoded: one of those keys
  * holding something that is not this version's rows is malformed JSON, as for any other key.
+ *
+ * The one table it fills rather than empties is `session_pet_claim`: a claim for every finished
+ * session in the file, the backfill `MIGRATION_1_2` writes on an upgraded install. Those sessions
+ * were finished before any pet existed, so their pet growth is spent the way a session finished
+ * with no active pet spends it; restored without a claim, a later re-entry of their cascade would
+ * bill the first pet hatched for all of them.
  */
 internal object SchemaUpgrade {
 
@@ -33,7 +40,15 @@ internal object SchemaUpgrade {
     fun toCurrent(document: ExportDocument): ExportDocument =
         when (document.schemaVersion) {
             ExportDocument.SCHEMA_VERSION -> document
-            1 -> document.copy(schemaVersion = ExportDocument.SCHEMA_VERSION, pet = emptyList())
+
+            1 -> document.copy(
+                schemaVersion = ExportDocument.SCHEMA_VERSION,
+                sessionPetClaim = document.workoutSession
+                    .filterNot { it.isInProgress }
+                    .map { SessionPetClaimRow(sessionId = it.id) },
+                pet = emptyList(),
+            )
+
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")
         }
 }
