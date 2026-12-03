@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
  *
  * ### One `@Dao` over five interfaces
  *
- * Nineteen tables times three operations is fifty-seven methods, which is not a reviewable
+ * Twenty tables times three operations is sixty methods, which is not a reviewable
  * interface and is well past what this project's lint budget admits in one. Splitting them into
  * five DAOs and hanging five accessors off [com.titan.core.data.db.TitanDatabase] would put
  * the split in the *database's* API, where it means nothing to a caller — and would take that

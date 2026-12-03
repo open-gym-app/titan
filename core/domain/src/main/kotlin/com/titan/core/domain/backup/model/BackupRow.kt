@@ -9,10 +9,10 @@ import kotlinx.serialization.Serializable
  * ### These mirror the columns, not the domain
  *
  * Every property below carries an explicit [SerialName] equal to its SQLite column, and every
- * subtype's [SerialName] set is exactly its table's column set — `ExportSchemaTest` reads
- * `core/data/schemas/…/1.json` and asserts it, column for column, so a column added to an
- * entity and not to a row here fails a test rather than dropping silently out of every backup
- * taken afterwards.
+ * subtype's [SerialName] set is exactly its table's column set — `ExportSchemaTest` reads the
+ * current version's `core/data/schemas/…/<version>.json` and asserts it, column for column, so a
+ * column added to an entity and not to a row here fails a test rather than dropping silently out
+ * of every backup taken afterwards.
  *
  * That is a deliberate choice against reusing the domain models. `WorkoutSet`,
  * `PersonalRecord` and the rest are shaped for the app to *reason* with — they fold columns
@@ -329,4 +329,26 @@ data class CollectedItemRow(
     @SerialName("collectible_id") val collectibleId: String,
     @SerialName("source") val source: String,
     @SerialName("acquired_at") val acquiredAt: Long,
+) : BackupRow
+
+/**
+ * A row of `pet`: one hatched titan.
+ *
+ * [speciesId] is not validated against this build, for `achievement`'s reason: a species this
+ * build does not know is a pet from a newer version, and it must survive the round trip.
+ * [hatchedFromItemId] must resolve to a `collected_item` in the same document, and no two pets
+ * may name the same one — an egg hatches once.
+ */
+@Serializable
+data class PetRow(
+    @SerialName("id") val id: Long,
+    @SerialName("species_id") val speciesId: String,
+    @SerialName("hatched_from_item_id") val hatchedFromItemId: Long,
+    @SerialName("hatched_at") val hatchedAt: Long,
+    @SerialName("xp") val xp: Long,
+    @SerialName("strength") val strength: Int,
+    @SerialName("endurance") val endurance: Int,
+    @SerialName("mobility") val mobility: Int,
+    @SerialName("nickname") val nickname: String?,
+    @SerialName("is_active") val isActive: Boolean,
 ) : BackupRow

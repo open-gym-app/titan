@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 /**
  * An export is one state of the database, however long it takes to write (#257).
  *
- * It pages through nineteen tables, parents before children, and a write landing between two
+ * It pages through twenty tables, parents before children, and a write landing between two
  * of those pages used to be in some of them and not in others — a session added after
  * `session_exercise` was read and before `workout_set` was is a file whose sets name a parent
  * it does not hold, which the next restore refuses. `BackupRepository.readConsistently` holds

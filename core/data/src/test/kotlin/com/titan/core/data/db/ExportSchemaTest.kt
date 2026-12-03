@@ -23,7 +23,7 @@ import org.junit.Test
 
 /**
  * The export format against the schema it claims to mirror — read out of the committed
- * `1.json`, not out of the code that writes the file.
+ * schema file for the current version, not out of the code that writes the file.
  *
  * ### Why this is the test the format most needs
  *
@@ -33,7 +33,7 @@ import org.junit.Test
  * `workout_set.tempo` tomorrow, forget `WorkoutSetRow`, and the round trip still passes — the
  * column is missing from both ends — while every backup taken afterwards quietly loses it.
  *
- * So this reads the other side: `core/data/schemas/…/1.json`, the file KSP writes and
+ * So this reads the other side: `core/data/schemas/…/<version>.json`, the file KSP writes and
  * docs/PERSISTENCE.md calls the only record of what shipped, wired in as a test asset. A table
  * or a column that exists there and not in the format fails here, at the commit that added it,
  * rather than in a support thread a year later.
