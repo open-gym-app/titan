@@ -38,6 +38,11 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
 
     override suspend fun setActive(id: Long): Boolean = petDao.makeActive(id)
 
+    override suspend fun release(
+        id: Long,
+        at: Instant,
+    ): Boolean = petDao.release(id, at.toEpochMilli())
+
     override suspend fun rename(
         id: Long,
         nickname: String?,

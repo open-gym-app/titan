@@ -314,6 +314,7 @@ object BackupValidator {
             Column(BackupTable.QUEST_COMPLETION, "completed_at") { quests.map { it.completedAt } },
             Column(BackupTable.COLLECTED_ITEM, "acquired_at") { document.collectedItem.map { it.acquiredAt } },
             Column(BackupTable.PET, "hatched_at") { document.pet.map { it.hatchedAt } },
+            Column(BackupTable.PET, "released_at") { document.pet.map { it.releasedAt } },
             Column(BackupTable.PET_FEED, "fed_at") { document.petFeed.map { it.fedAt } },
             Column(BackupTable.PET_UNLOCK, "unlocked_at") { document.petUnlock.map { it.unlockedAt } },
             Column(BackupTable.PET_STATE, "activity_started_at") { document.petState.map { it.activityStartedAt } },

@@ -28,6 +28,7 @@ import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
+import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.Module
@@ -225,6 +226,12 @@ object GamificationUseCaseModule {
         unlockRepository: UnlockRepository,
         loadoutRepository: LoadoutRepository,
     ): WearGearUseCase = WearGearUseCase(petRepository, unlockRepository, loadoutRepository)
+
+    @Provides
+    fun provideReleasePetUseCase(
+        petRepository: PetRepository,
+        clock: Clock,
+    ): ReleasePetUseCase = ReleasePetUseCase(petRepository, clock)
 
     @Provides
     fun provideChooseHomeUseCase(

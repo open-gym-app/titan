@@ -25,6 +25,7 @@ class FakePetRepository : PetRepository {
 
     private val pets = MutableStateFlow<List<Pet>>(emptyList())
     private val eggs = MutableStateFlow<Map<Long, Long>>(emptyMap())
+    private val released = mutableMapOf<Long, Pet>()
 
     /** The drop rows a pet has hatched from. */
     val hatchedEggs: Flow<Set<Long>> = eggs.map { it.keys }
@@ -50,6 +51,18 @@ class FakePetRepository : PetRepository {
         return true
     }
 
+    override suspend fun release(
+        id: Long,
+        at: Instant,
+    ): Boolean {
+        val pet = pets.value.firstOrNull { it.id == id } ?: return false
+        released[id] = pet.copy(isActive = false)
+        val kept = pets.value - pet
+        val nextActive = if (pet.isActive) kept.minOfOrNull { it.id } else null
+        pets.value = kept.map { if (it.id == nextActive) it.copy(isActive = true) else it }
+        return true
+    }
+
     override suspend fun rename(
         id: Long,
         nickname: String?,
@@ -60,7 +73,7 @@ class FakePetRepository : PetRepository {
     }
 
     override suspend fun findByEgg(collectedItemId: Long): Pet? =
-        eggs.value[collectedItemId]?.let { id -> pets.value.first { it.id == id } }
+        eggs.value[collectedItemId]?.let { id -> pets.value.firstOrNull { it.id == id } ?: released.getValue(id) }
 
     override suspend fun hatch(
         collectedItemId: Long,
@@ -73,7 +86,8 @@ class FakePetRepository : PetRepository {
         }
         findByEgg(collectedItemId)?.let { return HatchedPet(pet = it, isNew = false) }
         val pet = Pet(
-            id = pets.value.size + 1L,
+            // Every pet ever hatched, released ones included, named an egg.
+            id = eggs.value.size + 1L,
             speciesId = speciesId,
             hatchedAt = hatchedAt,
             xp = 0,
