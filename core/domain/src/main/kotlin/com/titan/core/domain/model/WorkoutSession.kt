@@ -18,8 +18,10 @@ package com.titan.core.domain.model
  *   what another app recorded is a type, a title and two times, and nothing in it says which
  *   lifts were done. It shows in the history and counts as a day trained, and earns nothing —
  *   it never passed through `FinishSessionUseCase`, so no cascade ran for it, and the lifetime
- *   counts the achievements and quests read leave it out. See
- *   [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase].
+ *   counts the achievements and quests read leave it out. A history imported from a file
+ *   replaces it with the workout that started at the same time, if the file has one. See
+ *   [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase] and
+ *   [com.titan.core.domain.usecase.ImportHistoryUseCase].
  * @property healthConnectActivity what Health Connect said an imported session was, or **null**
  *   for one logged in Titan, whose activity is worked out from its exercises instead
  *   ([WorkoutActivity.of]). Stored because an imported session has no exercises to work it out

@@ -61,6 +61,14 @@ class HealthConnectSyncWorkerTest {
     }
 
     @Test
+    fun `a write the provider refuses for want of a grant is a success, not a retry`() {
+        // The grant was taken back between the use case's check and the write.
+        healthConnect.failure = SecurityException("WRITE_EXERCISE not granted")
+
+        assertEquals(ListenableWorker.Result.success(), run(runAttemptCount = 0))
+    }
+
+    @Test
     fun `a provider that throws is retried`() {
         healthConnect.failure = IllegalStateException("the provider went away")
 

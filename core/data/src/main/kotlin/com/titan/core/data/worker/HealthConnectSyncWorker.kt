@@ -19,8 +19,9 @@ import dagger.assisted.AssistedInject
  *
  * ### Which failures are retried
  *
- * A refusal — Health Connect not installed, the write not granted — is the ordinary state of
- * most users, and a retry would only be refused again. It ends the work as a success: there is
+ * A refusal — Health Connect not installed, the write not granted, or a grant revoked between the
+ * check and the write, which the provider reports as a `SecurityException` — is the ordinary
+ * state of most users, and a retry would only be refused again. It ends the work as a success: there is
  * nothing wrong, just nothing to do. A throw from the provider is different: a provider process
  * that died mid-call, or a rate limit, is usually gone a minute later. Those are retried under
  * WorkManager's default backoff, [MAX_RUN_ATTEMPTS] times in all, and then dropped. Nothing is
@@ -44,8 +45,10 @@ class HealthConnectSyncWorker @AssistedInject constructor(
         // A cancellation is rethrown by the use case, not returned, so it never reaches here
         // as a failure to retry.
         val failure = syncToHealthConnect(sessionId).exceptionOrNull()
+        // A `SecurityException` is the provider's own refusal: the grant was taken back between
+        // the use case's check and the write. A retry would be refused the same way.
         return when {
-            failure == null || failure is HealthConnectError -> Result.success()
+            failure == null || failure is HealthConnectError || failure is SecurityException -> Result.success()
             runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
             else -> Result.failure()
         }
