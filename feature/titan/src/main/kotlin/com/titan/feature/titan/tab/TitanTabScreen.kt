@@ -3,10 +3,12 @@ package com.titan.feature.titan.tab
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,15 +26,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +77,7 @@ import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.core.ui.theme.vital
 import com.titan.feature.titan.R
+import kotlin.math.roundToInt
 import com.titan.core.ui.R as UiR
 
 @Composable
@@ -110,16 +123,55 @@ private fun TitanHome(
     onOpenSpar: () -> Unit,
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
-    val scroll = rememberScrollState()
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (maxHeight < PINNED_STAGE_MIN_WINDOW.dp) {
+            // A window this short (split screen) would leave the supplies a sliver to scroll in
+            // under a pinned stage, or none at all, so the stage scrolls away with the page.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = TitanTheme.spacing.screen)
+                    .padding(vertical = TitanTheme.spacing.section),
+                verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
+            ) {
+                StageCard(
+                    state,
+                    name,
+                    onRename = { onEvent(TitanTabEvent.StartRename) },
+                    spriteModifier = Modifier.height(STAGE_HEIGHT.dp),
+                )
+                WhatNext(state, onEvent, onOpenSpar)
+                Vitals(state)
+                Supplies(state, name, onEvent, onOpenInventory)
+            }
+        } else {
+            PinnedStageHome(state, name, onEvent, onOpenInventory, onOpenSpar)
+        }
+    }
+    state.rename?.let { RenameDialog(it, name, onEvent) }
+}
+
+@Composable
+private fun PinnedStageHome(
+    state: TitanTabUiState.Titan,
+    name: String,
+    onEvent: (TitanTabEvent) -> Unit,
+    onOpenInventory: () -> Unit,
+    onOpenSpar: () -> Unit,
+) {
+    val range = with(LocalDensity.current) { (STAGE_HEIGHT - STAGE_HEIGHT_PINNED).dp.toPx() }
+    val collapsed = rememberSaveable { mutableFloatStateOf(0f) }
+    val collapse = remember(collapsed, range) { StageCollapse(collapsed, range) }
     // The stage stays put and everything else scrolls under it: wearing a piece of gear or
     // feeding from the supplies at the bottom shows on the titan without scrolling back up. It
-    // shrinks as the page scrolls, so the supplies keep most of the screen.
-    Column(modifier = Modifier.fillMaxSize()) {
+    // shrinks as the page is dragged up, so the supplies keep most of the screen.
+    Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse)) {
         StageCard(
             state,
             name,
             onRename = { onEvent(TitanTabEvent.StartRename) },
-            spriteModifier = Modifier.collapsingHeight(scrolled = { scroll.value }),
+            spriteModifier = Modifier.collapsingHeight(collapsed = { collapsed.floatValue }),
             modifier = Modifier
                 .padding(horizontal = TitanTheme.spacing.screen)
                 .padding(top = TitanTheme.spacing.section, bottom = TitanTheme.spacing.md),
@@ -127,7 +179,7 @@ private fun TitanHome(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(scroll)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = TitanTheme.spacing.screen)
                 .padding(top = TitanTheme.spacing.md, bottom = TitanTheme.spacing.section),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
@@ -137,7 +189,35 @@ private fun TitanHome(
             Supplies(state, name, onEvent, onOpenInventory)
         }
     }
-    state.rename?.let { RenameDialog(it, name, onEvent) }
+}
+
+/**
+ * Shrinks the stage before the page scrolls up and grows it back once the page is at its top, as
+ * a collapsing app bar does. Each pixel of a drag goes to one or the other, so the supplies move
+ * with the finger; driving the stage from the page's own scroll would move them twice as far,
+ * because the page's top edge would rise under them as they scrolled.
+ */
+private class StageCollapse(
+    private val collapsed: MutableFloatState,
+    private val range: Float,
+) : NestedScrollConnection {
+    override fun onPreScroll(
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = if (available.y < 0f) take(available.y) else Offset.Zero
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = if (available.y > 0f) take(available.y) else Offset.Zero
+
+    /** Collapses by as much of [dy] (negative is up) as the stage has room for, and returns it. */
+    private fun take(dy: Float): Offset {
+        val before = collapsed.floatValue
+        collapsed.floatValue = (before - dy).coerceIn(0f, range)
+        return Offset(0f, before - collapsed.floatValue)
+    }
 }
 
 @Composable
@@ -521,16 +601,15 @@ private fun TitanActivity.note(): Int =
     }
 
 /**
- * Draws at [STAGE_HEIGHT] at the top of the page, losing a pixel of height per pixel [scrolled]
- * down to [STAGE_HEIGHT_PINNED]. The scroll is read while laying out, not while composing, so a
- * fling does not recompose the tab on every frame.
+ * Draws at [STAGE_HEIGHT] less the pixels [collapsed], down to [STAGE_HEIGHT_PINNED], and never
+ * taller than its parent allows. The collapse is read while laying out, not while composing, so
+ * a fling does not recompose the tab on every frame.
  */
-private fun Modifier.collapsingHeight(scrolled: () -> Int): Modifier =
+private fun Modifier.collapsingHeight(collapsed: () -> Float): Modifier =
     layout { measurable, constraints ->
-        val height = (STAGE_HEIGHT.dp.roundToPx() - scrolled()).coerceIn(
-            STAGE_HEIGHT_PINNED.dp.roundToPx(),
-            STAGE_HEIGHT.dp.roundToPx(),
-        )
+        val height = (STAGE_HEIGHT.dp.roundToPx() - collapsed().roundToInt())
+            .coerceIn(STAGE_HEIGHT_PINNED.dp.roundToPx(), STAGE_HEIGHT.dp.roundToPx())
+            .let(constraints::constrainHeight)
         val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
         layout(placeable.width, height) { placeable.place(0, 0) }
     }
@@ -539,5 +618,8 @@ private const val STAGE_HEIGHT = 190
 
 /** Tall enough to tell a headband from a crown at a whole-pixel scale. */
 private const val STAGE_HEIGHT_PINNED = 96
+
+/** The shortest tab that pins the stage: below it the supplies would have too little room to scroll. */
+private const val PINNED_STAGE_MIN_WINDOW = 400
 private const val COLUMNS_WHAT_NEXT = 3
 private const val COLUMNS_SUPPLIES = 4

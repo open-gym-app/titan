@@ -1,5 +1,6 @@
 package com.titan.feature.titan.tab
 
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -8,8 +9,12 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.TitanActivity
@@ -88,6 +93,17 @@ class TitanTabScreenTest {
 
         composeTestRule.onNodeWithContentDescription("Brick, Squatting").assertIsDisplayed()
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("crown")), events)
+    }
+
+    @Test
+    fun `dragging the page up shrinks the stage to its pinned height`() {
+        show(previewTitan())
+        val stage = composeTestRule.onNodeWithContentDescription("Brick, Squatting")
+        stage.assertHeightIsEqualTo(190.dp)
+
+        composeTestRule.onRoot().performTouchInput { swipeUp(startY = bottom - 1f, endY = top) }
+
+        stage.assertHeightIsEqualTo(96.dp)
     }
 
     @Test
