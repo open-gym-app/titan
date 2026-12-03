@@ -18,12 +18,13 @@ titan/
     ├── session/            # New session -> active session -> summary (not a tab)
     ├── history/            # Session browsing: history, templates, calendar (Sessions tab)
     ├── progression/        # Analytics and gamification (Stats tab)
+    ├── titan/              # The companion: its activity, vitals and supplies (Titan tab)
     └── settings/           # Settings, backup and the import from another app (reached from the top app bar, not a tab)
 ```
 
 Gradle module names: `:app`, `:benchmark`, `:core:domain`, `:core:data`, `:core:ui`,
 `:core:testing`, `:feature:onboarding`, `:feature:home`, `:feature:session`,
-`:feature:history`, `:feature:progression`, `:feature:settings`.
+`:feature:history`, `:feature:progression`, `:feature:titan`, `:feature:settings`.
 
 `:core:testing` ships nothing and is on no main classpath. It holds the Roborazzi preview
 tester that runs the Accessibility Test Framework over every `@Preview`, and the
@@ -299,7 +300,8 @@ TabsGraphDestination            bottom bar + top bar
 ├── HomeGraphDestination        -> HomeDestination
 ├── HistoryGraphDestination     -> SessionsDestination, TemplateEditorDestination
 ├── LibraryGraphDestination     -> ExerciseLibraryDestination
-└── ProgressionGraphDestination -> StatsDestination
+├── ProgressionGraphDestination -> StatsDestination
+└── TitanGraphDestination       -> TitanTabDestination
 
 SessionGraphDestination         full screen, no bars
 └── NewSession -> ActiveSession -> SessionSummary
@@ -363,8 +365,12 @@ gesture is handled *inside* the screen, walking back one question at a time and 
 to the platform on the first step — where leaving costs nothing, because the completion flag is
 written last and the next launch opens the flow again.
 
-Four tabs, not the wireframes' five: Map has no content until the Gym Map milestone, and Settings is a gear in
-the top app bar rather than a fifth of the bar given to a destination visited twice.
+Five tabs, and not the wireframes' five: Map has no content until the Gym Map milestone, and
+Settings is a gear in the top app bar rather than a fifth of the bar given to a destination
+visited twice. The fifth tab is the Titan, the companion. Its link, `titan://progression/titans`,
+names a tab rather than a screen over the tabs, so `TitanAppState.openDeepLink` opens it the way
+a tap on the tab does; registered as a deep link, it would be navigated *into*, and the tab bar's
+save-and-restore would send the next tap on Home back to the titan.
 
 **The exercise catalogue is a tab and a modal, and one screen.** `ExerciseLibraryDestination`
 is the Library tab; `ExercisePickerDestination` is the same screen with `selecting` flipped,

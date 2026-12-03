@@ -60,6 +60,7 @@ import com.titan.feature.settings.navigation.ImportDestination
 import com.titan.feature.settings.navigation.OpenSourceLicencesDestination
 import com.titan.feature.settings.navigation.ReminderDestination
 import com.titan.feature.settings.navigation.settingsGraph
+import com.titan.feature.titan.navigation.titanGraph
 
 /**
  * The whole app graph — and the only place in the codebase where two features appear in the
@@ -124,7 +125,7 @@ fun TitanNavHost(
     DisposableEffect(activity, navController) {
         val provider = activity as? OnNewIntentProvider
         val listener = Consumer<Intent> { intent ->
-            intent.consumeDeepLink()?.let(navController::openDeepLink)
+            intent.consumeDeepLink()?.let(appState::openDeepLink)
         }
         provider?.addOnNewIntentListener(listener)
         onDispose { provider?.removeOnNewIntentListener(listener) }
@@ -132,7 +133,7 @@ fun TitanNavHost(
 
     // After the first composition, so the graph exists to match the link against.
     LaunchedEffect(launchLink, navController) {
-        launchLink?.let(navController::openDeepLink)
+        launchLink?.let(appState::openDeepLink)
     }
 
     // The exercise picker's answer, on its way back to whoever opened it.
@@ -337,6 +338,12 @@ fun TitanNavHost(
                         appState.navigateToTopLevelDestination(TopLevelDestination.SESSIONS)
                     },
                 ),
+            )
+            titanGraph(
+                // The inventory (#298) and the spar screen (#299) have no destination yet, so
+                // the link and the option do nothing.
+                onOpenInventory = {},
+                onOpenSpar = {},
             )
         }
 
@@ -618,7 +625,8 @@ internal fun Intent.consumeDeepLink(): Uri? {
 }
 
 /**
- * Open [uri], leaving the tabs underneath it.
+ * Open [uri], leaving the tabs underneath it. For a link that names a tab itself, see
+ * [TitanAppState.openDeepLink], which never reaches here.
  *
  * ### Why this exists rather than `NavController.handleDeepLink`
  *
@@ -647,9 +655,8 @@ internal fun Intent.consumeDeepLink(): Uri? {
  * crashing the app the user has just opened, so [NavDestination.hasDeepLink] is asked first and
  * an unmatched link leaves them where they were.
  *
- * `internal` rather than private so `DeepLinkNavigationTest` can drive the running-app path
- * through it. That is not a seam opened for the test: it is the one funnel both real paths use,
- * and a test that reached the same behaviour some other way would be testing something else.
+ * `internal` rather than private because [TitanAppState.openDeepLink] calls it: that is the one
+ * funnel both real paths use, and it hands every link that does not name a tab to this.
  */
 internal fun NavHostController.openDeepLink(uri: Uri) {
     if (!graph.hasDeepLink(uri)) return
