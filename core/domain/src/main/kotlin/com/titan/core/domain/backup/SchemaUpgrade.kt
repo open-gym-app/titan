@@ -47,6 +47,7 @@ internal object SchemaUpgrade {
                     .filterNot { it.isInProgress }
                     .map { SessionPetClaimRow(sessionId = it.id) },
                 pet = emptyList(),
+                petState = emptyList(),
             )
 
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")

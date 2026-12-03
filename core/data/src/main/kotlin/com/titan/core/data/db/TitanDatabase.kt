@@ -14,6 +14,7 @@ import com.titan.core.data.db.dao.LocalDataDao
 import com.titan.core.data.db.dao.MuscleGroupDao
 import com.titan.core.data.db.dao.PersonalRecordDao
 import com.titan.core.data.db.dao.PetDao
+import com.titan.core.data.db.dao.PetStateDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
@@ -34,6 +35,7 @@ import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.entity.PetEntity
+import com.titan.core.data.db.entity.PetStateEntity
 import com.titan.core.data.db.entity.ProgressPhotoEntity
 import com.titan.core.data.db.entity.QuestCompletionEntity
 import com.titan.core.data.db.entity.SessionExerciseEntity
@@ -71,11 +73,14 @@ import com.titan.core.data.db.entity.WorkoutTemplateEntity
         CollectedItemEntity::class,
         ProgressPhotoEntity::class,
         PetEntity::class,
+        PetStateEntity::class,
         SessionPetClaimEntity::class,
     ],
     version = 2,
     exportSchema = true,
 )
+// One abstract getter per DAO is what a Room database is, so the count grows with the schema.
+@Suppress("TooManyFunctions")
 abstract class TitanDatabase : RoomDatabase() {
 
     abstract fun exerciseDao(): ExerciseDao
@@ -96,6 +101,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun collectedItemDao(): CollectedItemDao
     abstract fun progressPhotoDao(): ProgressPhotoDao
     abstract fun petDao(): PetDao
+    abstract fun petStateDao(): PetStateDao
     abstract fun sessionPetClaimDao(): SessionPetClaimDao
 
     /**
@@ -190,6 +196,23 @@ abstract class TitanDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
                         "ON `collected_item` (`collectible_id`, `acquired_at`)",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `pet_state` (
+                        `pet_id` INTEGER NOT NULL,
+                        `fuel` INTEGER NOT NULL,
+                        `energy` INTEGER NOT NULL,
+                        `spirit` INTEGER NOT NULL,
+                        `activity` TEXT NOT NULL,
+                        `activity_started_at` INTEGER NOT NULL,
+                        `activity_ends_at` INTEGER,
+                        `resume_activity` TEXT,
+                        `updated_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`pet_id`),
+                        FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
                 )
                 db.execSQL(
                     """
