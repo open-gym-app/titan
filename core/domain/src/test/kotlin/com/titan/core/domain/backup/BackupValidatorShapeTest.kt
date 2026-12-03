@@ -3,6 +3,7 @@ package com.titan.core.domain.backup
 import com.titan.core.domain.backup.model.AchievementRow
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.FoodSeenRow
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.MuscleGroupRow
 import com.titan.core.domain.backup.model.QuestCompletionRow
@@ -90,6 +91,9 @@ class BackupValidatorShapeTest {
             ),
             "quest_completion.quest_id" to sample.copy(
                 questCompletion = listOf(QuestCompletionRow(questId = "\uDBFF", periodStart = 1, completedAt = 1)),
+            ),
+            "food_seen.collectible_id" to sample.copy(
+                foodSeen = listOf(FoodSeenRow(collectibleId = "steak\uD800", seenUpTo = 5)),
             ),
         )
 
