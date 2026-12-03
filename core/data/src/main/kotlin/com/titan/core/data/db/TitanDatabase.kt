@@ -12,6 +12,7 @@ import com.titan.core.data.db.dao.CollectedItemDao
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.LocalDataDao
 import com.titan.core.data.db.dao.MuscleGroupDao
+import com.titan.core.data.db.dao.PantryDao
 import com.titan.core.data.db.dao.PersonalRecordDao
 import com.titan.core.data.db.dao.PetDao
 import com.titan.core.data.db.dao.PetStateDao
@@ -32,9 +33,11 @@ import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
+import com.titan.core.data.db.entity.FoodSeenEntity
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.entity.PetEntity
+import com.titan.core.data.db.entity.PetFeedEntity
 import com.titan.core.data.db.entity.PetStateEntity
 import com.titan.core.data.db.entity.ProgressPhotoEntity
 import com.titan.core.data.db.entity.QuestCompletionEntity
@@ -74,6 +77,8 @@ import com.titan.core.data.db.entity.WorkoutTemplateEntity
         ProgressPhotoEntity::class,
         PetEntity::class,
         PetStateEntity::class,
+        PetFeedEntity::class,
+        FoodSeenEntity::class,
         SessionPetClaimEntity::class,
     ],
     version = 2,
@@ -102,6 +107,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun progressPhotoDao(): ProgressPhotoDao
     abstract fun petDao(): PetDao
     abstract fun petStateDao(): PetStateDao
+    abstract fun pantryDao(): PantryDao
     abstract fun sessionPetClaimDao(): SessionPetClaimDao
 
     /**
@@ -221,6 +227,20 @@ abstract class TitanDatabase : RoomDatabase() {
                             FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                         )
             """.trimIndent(),
+            """
+                        CREATE TABLE IF NOT EXISTS `pet_feed` (
+                            `collected_item_id` INTEGER NOT NULL,
+                            `pet_id` INTEGER,
+                            `fed_at` INTEGER NOT NULL,
+                            PRIMARY KEY(`collected_item_id`),
+                            FOREIGN KEY(`collected_item_id`) REFERENCES `collected_item`(`id`)
+                                ON UPDATE NO ACTION ON DELETE RESTRICT,
+                            FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                        )
+            """.trimIndent(),
+            "CREATE INDEX IF NOT EXISTS `index_pet_feed_pet_id` ON `pet_feed` (`pet_id`)",
+            "CREATE TABLE IF NOT EXISTS `food_seen` " +
+                "(`collectible_id` TEXT NOT NULL, `seen_up_to` INTEGER NOT NULL, PRIMARY KEY(`collectible_id`))",
             """
                         CREATE TABLE IF NOT EXISTS `session_pet_claim` (
                             `session_id` INTEGER NOT NULL,

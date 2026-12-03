@@ -429,14 +429,27 @@ class ExportFormatDecodeTest {
 
     @Test
     fun `a version 1 document restores as this version, with no pet and its finished sessions claimed`() {
-        val versionOne = sampleDocument().copy(sessionPetClaim = emptyList(), pet = emptyList(), petState = emptyList())
+        val versionOne = sampleDocument().copy(
+            sessionPetClaim = emptyList(),
+            pet = emptyList(),
+            petState = emptyList(),
+            petFeed = emptyList(),
+            foodSeen = emptyList(),
+        )
 
         val decoded = ExportFormat.decode(source(documentAtVersion(1, versionOne)))
 
         // The sample's one finished session is the one its own pet claim names, so the claims
         // the upgrade derives are the sample's.
         assertEquals(
-            ExportFormat.Decoded.Success(sampleDocument().copy(pet = emptyList(), petState = emptyList())),
+            ExportFormat.Decoded.Success(
+                sampleDocument().copy(
+                    pet = emptyList(),
+                    petState = emptyList(),
+                    petFeed = emptyList(),
+                    foodSeen = emptyList(),
+                ),
+            ),
             decoded,
         )
     }
@@ -448,7 +461,14 @@ class ExportFormatDecodeTest {
         val decoded = ExportFormat.decode(source(documentAtVersion(1, smuggled)))
 
         assertEquals(
-            ExportFormat.Decoded.Success(sampleDocument().copy(pet = emptyList(), petState = emptyList())),
+            ExportFormat.Decoded.Success(
+                sampleDocument().copy(
+                    pet = emptyList(),
+                    petState = emptyList(),
+                    petFeed = emptyList(),
+                    foodSeen = emptyList(),
+                ),
+            ),
             decoded,
         )
     }

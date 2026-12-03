@@ -230,10 +230,12 @@ object BackupValidator {
     }
 
     /**
-     * What the `pet` table's key, its unique index and its foreign key will demand.
+     * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
+     * demand: `pet`, `pet_feed`, `food_seen` and `pet_state`.
      *
-     * The unique `hatched_from_item_id` is what makes an egg hatch once, so a file naming one egg
-     * from two pets is refused here, before the wipe, rather than by SQLite after it.
+     * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
+     * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
+     * twice is refused here, before the wipe, rather than by SQLite after it.
      */
     private fun petConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
         val collectedItems by lazy { document.collectedItem.mapTo(mutableSetOf()) { it.id } }
@@ -241,6 +243,14 @@ object BackupValidator {
         return unique(BackupTable.PET, "id", document.pet.map { it.id })
             ?: unique(BackupTable.PET, "hatched_from_item_id", document.pet.map { it.hatchedFromItemId })
             ?: references(PET_TO_COLLECTED_ITEM, collectedItems, document.pet.map { it.hatchedFromItemId })
+            ?: unique(BackupTable.PET_FEED, "collected_item_id", document.petFeed.map { it.collectedItemId })
+            ?: references(PET_FEED_TO_COLLECTED_ITEM, collectedItems, document.petFeed.map { it.collectedItemId })
+            ?: references(
+                PET_FEED_TO_PET,
+                document.pet.mapTo(mutableSetOf()) { it.id },
+                document.petFeed.map { it.petId },
+            )
+            ?: unique(BackupTable.FOOD_SEEN, "collectible_id", document.foodSeen.map { it.collectibleId })
             ?: unique(BackupTable.PET_STATE, "pet_id", document.petState.map { it.petId })
             ?: references(
                 PET_STATE_TO_PET,
@@ -297,6 +307,7 @@ object BackupValidator {
             Column(BackupTable.QUEST_COMPLETION, "completed_at") { quests.map { it.completedAt } },
             Column(BackupTable.COLLECTED_ITEM, "acquired_at") { document.collectedItem.map { it.acquiredAt } },
             Column(BackupTable.PET, "hatched_at") { document.pet.map { it.hatchedAt } },
+            Column(BackupTable.PET_FEED, "fed_at") { document.petFeed.map { it.fedAt } },
             Column(BackupTable.PET_STATE, "activity_started_at") { document.petState.map { it.activityStartedAt } },
             Column(BackupTable.PET_STATE, "activity_ends_at") { document.petState.map { it.activityEndsAt } },
             Column(BackupTable.PET_STATE, "updated_at") { document.petState.map { it.updatedAt } },
@@ -339,6 +350,7 @@ object BackupValidator {
             TextColumn(BackupTable.EXERCISE, "machine_brand") { exercises.map { it.machineBrand } },
             TextColumn(BackupTable.ACHIEVEMENT, "achievement_id") { document.achievement.map { it.achievementId } },
             TextColumn(BackupTable.QUEST_COMPLETION, "quest_id") { document.questCompletion.map { it.questId } },
+            TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {
@@ -542,6 +554,10 @@ object BackupValidator {
         ForeignKey(BackupTable.SESSION_PET_CLAIM, "session_id", BackupTable.WORKOUT_SESSION)
     private val COLLECTED_ITEM_TO_SESSION =
         ForeignKey(BackupTable.COLLECTED_ITEM, "session_id", BackupTable.WORKOUT_SESSION)
+    private val PET_FEED_TO_COLLECTED_ITEM =
+        ForeignKey(BackupTable.PET_FEED, "collected_item_id", BackupTable.COLLECTED_ITEM)
+    private val PET_FEED_TO_PET =
+        ForeignKey(BackupTable.PET_FEED, "pet_id", BackupTable.PET)
     private val PET_STATE_TO_PET =
         ForeignKey(BackupTable.PET_STATE, "pet_id", BackupTable.PET)
     private val PET_TO_COLLECTED_ITEM =
