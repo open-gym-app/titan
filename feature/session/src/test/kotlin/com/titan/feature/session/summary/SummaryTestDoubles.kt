@@ -114,6 +114,8 @@ class FakeSummarySessionStore(
 
     override fun getTotals(): Flow<Map<Long, SessionTotals>> = unsupported()
 
+    override suspend fun getDistanceFinishedBy(atMillis: Long): Long = unsupported()
+
     override suspend fun countFinishedBy(atMillis: Long): Int = unsupported()
 
     override suspend fun insertSet(set: WorkoutSet): Long = unsupported()
