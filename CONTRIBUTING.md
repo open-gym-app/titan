@@ -134,9 +134,9 @@ Text(
   is a second thing to keep in step.
 - **`TitanTheme.x` is only for what Material has no slot for**: the spacing scale, the
   `eyebrow` and `numeric`/`numericLarge`/`numericSmall` roles, and the palettes for things
-  the scheme has no roles for — `plateColors`, `celebration`, `quest` and `medal`. The workout
-  screen is not one of them: its header and rest dock are drawn on the page in the scheme's own
-  pairs.
+  the scheme has no roles for — `plateColors`, `celebration`, `quest`, `medal` and `sprite`.
+  The workout screen is not one of them: its header and rest dock are drawn on the page in the
+  scheme's own pairs.
 
   `plateColors` is an *ordinal* ramp — the heaviest size on the user's rack is the accent and
   each lighter one steps down through the neutrals — rather than the competition colour code,
