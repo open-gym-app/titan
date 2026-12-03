@@ -97,9 +97,22 @@ class CollectedItemDaoTest : RoomTestBase() {
             dao.insert(drop(DUMBBELL_CHARM, SESSION_FINISHED, acquiredAt = 2_000))
             dao.insert(drop(PET_EGG, NEW_GYM_EXPLORED, acquiredAt = 3_000))
 
-            val newest = dao.observeRecent(limit = 2).first()
+            val newest = dao.observeRecent(limit = 2, excluding = emptyList()).first()
 
             assertEquals(listOf(3_000L, 2_000L), newest.map { it.acquiredAt })
+        }
+
+    @Test
+    fun `excluded collectibles are skipped and leave the limit to the rest`() =
+        runBlocking {
+            dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 1_000))
+            dao.insert(drop(DUMBBELL_CHARM, SESSION_FINISHED, acquiredAt = 2_000))
+            dao.insert(drop("steak", SESSION_FINISHED, acquiredAt = 2_000))
+            dao.insert(drop("rice", SESSION_FINISHED, acquiredAt = 2_000))
+
+            val newest = dao.observeRecent(limit = 2, excluding = listOf("steak", "rice")).first()
+
+            assertEquals(listOf(DUMBBELL_CHARM, PET_EGG), newest.map { it.collectibleId })
         }
 
     @Test
@@ -112,7 +125,7 @@ class CollectedItemDaoTest : RoomTestBase() {
     fun `the flow reports a drop written under it`() =
         runBlocking {
             // What a quest log open while a session finishes behind it depends on.
-            dao.observeRecent(PLENTY).test {
+            dao.observeRecent(PLENTY, excluding = emptyList()).test {
                 assertTrue(awaitItem().isEmpty())
 
                 dao.insert(drop(PET_EGG, NEW_GYM_EXPLORED, acquiredAt = 1_000))
@@ -122,7 +135,7 @@ class CollectedItemDaoTest : RoomTestBase() {
             }
         }
 
-    private suspend fun recent(): List<CollectedItemEntity> = dao.observeRecent(PLENTY).first()
+    private suspend fun recent(): List<CollectedItemEntity> = dao.observeRecent(PLENTY, excluding = emptyList()).first()
 
     private fun drop(
         collectibleId: String,

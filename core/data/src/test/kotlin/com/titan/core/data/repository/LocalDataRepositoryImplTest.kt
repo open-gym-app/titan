@@ -291,7 +291,7 @@ class LocalDataRepositoryImplTest {
             repository.deleteAll()
 
             assertEquals(0, db.petDao().count())
-            assertTrue(db.collectedItemDao().observeRecent(limit = 10).first().isEmpty())
+            assertTrue(db.collectedItemDao().observeRecent(limit = 10, excluding = emptyList()).first().isEmpty())
         }
 
     @Test

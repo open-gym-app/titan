@@ -37,6 +37,9 @@ class LootRollUseCaseTest {
             dropTable = DropTableEvaluator(SequencedRandomSource(numbers.toList()), listOf(ONLY_COLLECTIBLE)),
             collectedItemRepository = inventory,
             gamificationRepository = gamification,
+            // No titan, so no food: this suite is about the trophy roll and its claim.
+            petRepository = FakePetRepository(),
+            sessionRepository = FakeSessionRepository(),
         )
 
     private val rollLoot = rolling(0, 0)

@@ -36,7 +36,8 @@ class CollectedItemRepositoryImpl @Inject constructor(private val collectedItemD
      */
     override fun observeRecent(limit: Int): Flow<List<CollectedItem>> {
         require(limit >= 1) { "a recent-drops read must ask for at least one, was $limit" }
-        return collectedItemDao.observeRecent(limit).map { rows -> rows.map(CollectedItemEntity::toDomain) }
+        return collectedItemDao.observeRecent(limit, excluding = FOOD_IDS)
+            .map { rows -> rows.map(CollectedItemEntity::toDomain) }
     }
 
     override suspend fun find(id: Long): CollectedItem? = collectedItemDao.find(id)?.toDomain()
@@ -49,14 +50,21 @@ class CollectedItemRepositoryImpl @Inject constructor(private val collectedItemD
         collectibleId: String,
         source: String,
         acquiredAt: Instant,
+        sessionId: Long?,
     ) {
         collectedItemDao.insert(
             CollectedItemEntity(
                 collectibleId = collectibleId,
                 source = source,
                 acquiredAt = acquiredAt.toEpochMilli(),
+                sessionId = sessionId,
             ),
         )
+    }
+
+    private companion object {
+        /** The ids [observeRecent] leaves out: food is eaten, so it is not loot to show off. */
+        val FOOD_IDS: List<String> = Collectibles.FOOD.map { it.id }
     }
 }
 

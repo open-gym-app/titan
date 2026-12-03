@@ -161,6 +161,8 @@ class BackupIdempotencyTest : RoomTestBase() {
                 dropTable = DropTableEvaluator(RandomSource { 0 }, listOf(ONLY_DROP)),
                 collectedItemRepository = collectedItems,
                 gamificationRepository = gamification,
+                petRepository = pets,
+                sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(
                 sessionRepository = sessions,
