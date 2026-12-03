@@ -8,15 +8,11 @@ import com.titan.core.data.db.dao.BodyMeasurementDao
 import com.titan.core.data.db.dao.CollectedItemDao
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.MuscleGroupDao
-import com.titan.core.data.db.dao.PantryDao
 import com.titan.core.data.db.dao.PersonalRecordDao
-import com.titan.core.data.db.dao.PetDao
-import com.titan.core.data.db.dao.PetStateDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
 import com.titan.core.data.db.dao.SessionLootClaimDao
-import com.titan.core.data.db.dao.SessionPetClaimDao
 import com.titan.core.data.db.dao.SessionXpClaimDao
 import com.titan.core.data.db.dao.TagDao
 import com.titan.core.data.db.dao.UserProgressDao
@@ -44,8 +40,6 @@ import javax.inject.Singleton
  */
 const val DATABASE_NAME = "titan.db"
 
-// One provider per DAO, so the count grows with the schema.
-@Suppress("TooManyFunctions")
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -126,20 +120,4 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideProgressPhotoDao(db: TitanDatabase): ProgressPhotoDao = db.progressPhotoDao()
-
-    @Provides
-    @Singleton
-    fun providePetDao(db: TitanDatabase): PetDao = db.petDao()
-
-    @Provides
-    @Singleton
-    fun providePetStateDao(db: TitanDatabase): PetStateDao = db.petStateDao()
-
-    @Provides
-    @Singleton
-    fun providePantryDao(db: TitanDatabase): PantryDao = db.pantryDao()
-
-    @Provides
-    @Singleton
-    fun provideSessionPetClaimDao(db: TitanDatabase): SessionPetClaimDao = db.sessionPetClaimDao()
 }

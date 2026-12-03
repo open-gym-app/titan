@@ -271,6 +271,27 @@ interface WorkoutSetDao {
     )
     fun getTotalsBySession(): Flow<List<SessionTotalsRow>>
 
+    /**
+     * The distance of every completed set in a session closed out by [atMillis], inclusive:
+     * [getTotalsBySession]'s `total_distance`, summed over the sessions
+     * [WorkoutSessionDao.countFinishedBy] counts.
+     *
+     * One pass over the history, so its callers run it once per finished session and once per
+     * restore, never once per workout a history import replays — the import keeps a running
+     * total instead. `TOTAL` rather than `SUM` because it cannot overflow, and the `CAST` of a
+     * real past `Long.MAX_VALUE` saturates there instead of throwing.
+     */
+    @Query(
+        """
+        SELECT CAST(TOTAL(COALESCE(ws.distance, 0)) AS INTEGER)
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN workout_session s ON se.session_id = s.id
+        WHERE ws.is_completed = 1 AND s.is_in_progress = 0 AND s.completed_at <= :atMillis
+        """,
+    )
+    suspend fun getDistanceFinishedBy(atMillis: Long): Long
+
     @Query(
         """
         SELECT ws.* FROM workout_set ws
