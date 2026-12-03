@@ -158,8 +158,9 @@ abstract class TitanDatabase : RoomDatabase() {
         /**
          * Version 2: the Titans milestone's tables, added once for the whole milestone.
          *
-         * Additive only — new tables, and an index on `collected_item` for the unhatched-eggs
-         * read — so every row a version 1 install holds is where it was afterwards. The
+         * Additive only — new tables, plus a nullable `session_id` column and two indexes on
+         * `collected_item` — so every row a version 1 install holds is where it was afterwards,
+         * a drop from before the upgrade reading back with no session. The
          * statements are the ones Room generates for the entities (`schemas/2.json`), which
          * `DatabaseMigrationTest` holds this to.
          *
@@ -171,65 +172,66 @@ abstract class TitanDatabase : RoomDatabase() {
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `pet` (
-                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        `species_id` TEXT NOT NULL,
-                        `hatched_from_item_id` INTEGER NOT NULL,
-                        `hatched_at` INTEGER NOT NULL,
-                        `xp` INTEGER NOT NULL,
-                        `strength` INTEGER NOT NULL,
-                        `endurance` INTEGER NOT NULL,
-                        `mobility` INTEGER NOT NULL,
-                        `nickname` TEXT,
-                        `is_active` INTEGER NOT NULL,
-                        FOREIGN KEY(`hatched_from_item_id`) REFERENCES `collected_item`(`id`)
-                            ON UPDATE NO ACTION ON DELETE RESTRICT
-                    )
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_pet_hatched_from_item_id` " +
-                        "ON `pet` (`hatched_from_item_id`)",
-                )
-                db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
-                        "ON `collected_item` (`collectible_id`, `acquired_at`)",
-                )
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `pet_state` (
-                        `pet_id` INTEGER NOT NULL,
-                        `fuel` INTEGER NOT NULL,
-                        `energy` INTEGER NOT NULL,
-                        `spirit` INTEGER NOT NULL,
-                        `activity` TEXT NOT NULL,
-                        `activity_started_at` INTEGER NOT NULL,
-                        `activity_ends_at` INTEGER,
-                        `resume_activity` TEXT,
-                        `updated_at` INTEGER NOT NULL,
-                        PRIMARY KEY(`pet_id`),
-                        FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
-                    )
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `session_pet_claim` (
-                        `session_id` INTEGER NOT NULL,
-                        PRIMARY KEY(`session_id`),
-                        FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)
-                            ON UPDATE NO ACTION ON DELETE CASCADE
-                    )
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    "INSERT INTO `session_pet_claim` (`session_id`) " +
-                        "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
-                )
+                MIGRATION_1_2_STATEMENTS.forEach(db::execSQL)
             }
         }
+
+        /**
+         * What [MIGRATION_1_2] runs, in order. One change to a version 1 table, and an additive
+         * one: `collected_item` gains a nullable column, so every drop already held reads back
+         * with no session, and two indexes. Everything else is a new table, except the last
+         * statement, which spends the pet claim of every session already finished.
+         */
+        private val MIGRATION_1_2_STATEMENTS: List<String> = listOf(
+            """
+                        CREATE TABLE IF NOT EXISTS `pet` (
+                            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            `species_id` TEXT NOT NULL,
+                            `hatched_from_item_id` INTEGER NOT NULL,
+                            `hatched_at` INTEGER NOT NULL,
+                            `xp` INTEGER NOT NULL,
+                            `strength` INTEGER NOT NULL,
+                            `endurance` INTEGER NOT NULL,
+                            `mobility` INTEGER NOT NULL,
+                            `nickname` TEXT,
+                            `is_active` INTEGER NOT NULL,
+                            FOREIGN KEY(`hatched_from_item_id`) REFERENCES `collected_item`(`id`)
+                                ON UPDATE NO ACTION ON DELETE RESTRICT
+                        )
+            """.trimIndent(),
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_pet_hatched_from_item_id` " +
+                "ON `pet` (`hatched_from_item_id`)",
+            "ALTER TABLE `collected_item` ADD COLUMN `session_id` INTEGER " +
+                "REFERENCES `workout_session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+            "CREATE INDEX IF NOT EXISTS `index_collected_item_session_id` ON `collected_item` (`session_id`)",
+            "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
+                "ON `collected_item` (`collectible_id`, `acquired_at`)",
+            """
+                        CREATE TABLE IF NOT EXISTS `pet_state` (
+                            `pet_id` INTEGER NOT NULL,
+                            `fuel` INTEGER NOT NULL,
+                            `energy` INTEGER NOT NULL,
+                            `spirit` INTEGER NOT NULL,
+                            `activity` TEXT NOT NULL,
+                            `activity_started_at` INTEGER NOT NULL,
+                            `activity_ends_at` INTEGER,
+                            `resume_activity` TEXT,
+                            `updated_at` INTEGER NOT NULL,
+                            PRIMARY KEY(`pet_id`),
+                            FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                        )
+            """.trimIndent(),
+            """
+                        CREATE TABLE IF NOT EXISTS `session_pet_claim` (
+                            `session_id` INTEGER NOT NULL,
+                            PRIMARY KEY(`session_id`),
+                            FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)
+                                ON UPDATE NO ACTION ON DELETE CASCADE
+                        )
+            """.trimIndent(),
+            "INSERT INTO `session_pet_claim` (`session_id`) " +
+                "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
+        )
 
         /**
          * Every version bump beyond 1 must add its `Migration` here and a matching

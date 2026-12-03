@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.gamification.DropTableEvaluator
+import com.titan.core.domain.gamification.FoodDrop
 import com.titan.core.domain.model.FitnessLevel
 import com.titan.core.domain.model.TrainingGoal
 import com.titan.core.domain.random.RandomSource
@@ -14,6 +15,7 @@ import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
+import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
@@ -92,6 +94,8 @@ class DemoDatasetTest {
     @Inject lateinit var gamification: GamificationRepository
 
     @Inject lateinit var collectedItems: CollectedItemRepository
+
+    @Inject lateinit var pets: PetRepository
 
     @Inject lateinit var detectPersonalRecords: PrDetectionUseCase
 
@@ -179,9 +183,9 @@ class DemoDatasetTest {
         }
 
     /**
-     * The production cascade, with loot rolled from [random] rather than from the system's
-     * source — the one engine in it that draws at random, and the one thing standing between
-     * the generator and a reproducible file.
+     * The production cascade, with loot and food rolled from [random] rather than from the
+     * system's source — the two engines in it that draw at random, and the one thing standing
+     * between the generator and a reproducible file.
      */
     private fun pipeline(random: Random) =
         SessionCompletionPipeline(
@@ -193,6 +197,9 @@ class DemoDatasetTest {
                 dropTable = DropTableEvaluator(random = RandomSource { bound -> random.nextInt(bound) }),
                 collectedItemRepository = collectedItems,
                 gamificationRepository = gamification,
+                petRepository = pets,
+                sessionRepository = sessions,
+                foodDrop = FoodDrop(RandomSource { bound -> random.nextInt(bound) }),
             ),
             growPet = growPet,
             sessionRepository = sessions,

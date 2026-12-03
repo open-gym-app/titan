@@ -36,9 +36,23 @@ interface CollectedItemDao {
      *
      * Bounded by [limit] rather than returning the whole inventory: this table grows for the
      * life of an install, and its one reader draws a recent-drops section.
+     *
+     * [excluding] names collectibles the read skips, and the limit counts only what is left, so a
+     * session's food does not crowd its trophy out of the newest few. The `acquired_at` index
+     * still serves the order; the rows it skips are the handful earned beside the ones it keeps.
      */
-    @Query("SELECT * FROM collected_item ORDER BY acquired_at DESC, id DESC LIMIT :limit")
-    fun observeRecent(limit: Int): Flow<List<CollectedItemEntity>>
+    @Query(
+        """
+        SELECT * FROM collected_item
+        WHERE collectible_id NOT IN (:excluding)
+        ORDER BY acquired_at DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeRecent(
+        limit: Int,
+        excluding: List<String>,
+    ): Flow<List<CollectedItemEntity>>
 
     @Query("SELECT * FROM collected_item WHERE id = :id")
     suspend fun find(id: Long): CollectedItemEntity?
