@@ -99,7 +99,7 @@ fun TitanBottomBar(
  * The one size every tab label is drawn at: the largest, no bigger than the eyebrow's own, at
  * which the *widest* of them still fits a tab with [LABEL_SIDE_PADDING] to spare on each side.
  *
- * One size for all four rather than each label shrinking to fit itself, because a bar whose
+ * One size for all five rather than each label shrinking to fit itself, because a bar whose
  * `SESSIONS` is set smaller than its `HOME` reads as a mistake. The size is found by measuring,
  * so it is the eyebrow's own 10sp wherever the labels already fit — every phone at the default
  * font, in every locale — and only comes down when a large font or a long translation leaves no

@@ -1,5 +1,6 @@
 package com.titan.app.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -38,6 +39,15 @@ class TitanAppState(val navController: NavHostController) {
         @Composable get() = ShellChrome.of(
             navController.currentBackStackEntryAsState().value?.destination,
         )
+
+    /**
+     * Opens [uri]: a tab's own link by switching to that tab, any other link over the tabs with
+     * [NavHostController.openDeepLink].
+     */
+    fun openDeepLink(uri: Uri) {
+        val tab = TopLevelDestination.entries.firstOrNull { it.deepLink != null && it.deepLink == uri.toString() }
+        if (tab != null) navigateToTopLevelDestination(tab) else navController.openDeepLink(uri)
+    }
 
     /**
      * Switch tabs, preserving what each one had on its stack.
