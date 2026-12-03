@@ -118,6 +118,8 @@ class HistoryImportStack(
                 dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
                 collectedItemRepository = CollectedItemRepositoryImpl(collectedItemDao = db.collectedItemDao()),
                 gamificationRepository = gamification,
+                petRepository = PetRepositoryImpl(db.petDao()),
+                sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(
                 sessionRepository = sessions,
