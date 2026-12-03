@@ -34,6 +34,8 @@ sealed interface TitanTabUiState {
      *   condition (rest) or is nearly over.
      * @property alert the one vital to flag, if any.
      * @property lastEffect what the last feed did, shown as a chip until the next action.
+     * @property place where to draw the titan: where its activity happens, else its home.
+     * @property home the place the user made its home, if any.
      * @property places every place, owned or not.
      */
     data class Titan(
@@ -52,6 +54,8 @@ sealed interface TitanTabUiState {
         val pantry: List<PantryEntry>,
         val gear: List<GearEntry>,
         val places: List<Pair<TitanPlace, Boolean>>,
+        val place: TitanPlace? = null,
+        val home: TitanPlace? = null,
         val lastEffect: FeedEffect? = null,
         val rename: RenameState? = null,
     ) : TitanTabUiState
@@ -73,6 +77,9 @@ sealed interface TitanTabEvent {
     data class SelectTab(val tab: SuppliesTab) : TitanTabEvent
     data class Feed(val foodId: String) : TitanTabEvent
     data class ToggleGear(val gearKey: String) : TitanTabEvent
+
+    /** Makes a place home, or, tapped on the current home, leaves it. */
+    data class ToggleHome(val placeKey: String) : TitanTabEvent
     data class Hatch(val collectedItemId: Long) : TitanTabEvent
     data object StartRename : TitanTabEvent
     data class EditRename(val draft: String) : TitanTabEvent

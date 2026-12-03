@@ -42,7 +42,9 @@
     <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Gagnée en s’entraînant : chaque séance terminée en rapporte. Touchez un aliment pour nourrir %1$s.</string>
     <string name="titan_hint_gear">L’équipement est esthétique : il change l’apparence de %1$s, jamais sa force. Il se débloque avec votre entraînement.</string>
-    <string name="titan_hint_habitat">Les lieux débloquent des activités. Séries, distance et combats en ouvrent de nouveaux.</string>
+    <string name="titan_hint_habitat">Choisissez un lieu où vit %1$s : il y est dessiné quand il ne s’entraîne pas ailleurs. Séries, distance et combats ouvrent de nouveaux lieux.</string>
+    <string name="titan_place_home">Maison</string>
+    <string name="titan_place_move_in">Emménager</string>
     <string name="titan_gear_wear">Porter</string>
     <string name="titan_none_title">Pas encore de titan</string>
     <string name="titan_none_body">Un titan est un compagnon qui grandit avec votre entraînement. Un œuf tombe parfois à la fin d’une séance.</string>

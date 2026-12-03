@@ -29,7 +29,7 @@ class WearGearUseCase(
         if (petRepository.observeAll().first().none { it.id == petId }) return WearResult.NotFound
         if (!gear.isOwned(unlockRepository.observeUnlocked().first())) return WearResult.Locked(gear.condition)
 
-        val replaced = loadoutRepository.wear(petId, gear.slot, gear.key)?.let(Gear::byKey)
+        val replaced = loadoutRepository.wear(petId, gear.slot.key, gear.key)?.let(Gear::byKey)
         return WearResult.Worn(replaced = replaced?.takeIf { it != gear })
     }
 

@@ -19,6 +19,7 @@ import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
 import com.titan.core.domain.usecase.ChooseActivityUseCase
+import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
@@ -224,4 +225,11 @@ object GamificationUseCaseModule {
         unlockRepository: UnlockRepository,
         loadoutRepository: LoadoutRepository,
     ): WearGearUseCase = WearGearUseCase(petRepository, unlockRepository, loadoutRepository)
+
+    @Provides
+    fun provideChooseHomeUseCase(
+        petRepository: PetRepository,
+        unlockRepository: UnlockRepository,
+        loadoutRepository: LoadoutRepository,
+    ): ChooseHomeUseCase = ChooseHomeUseCase(petRepository, unlockRepository, loadoutRepository)
 }

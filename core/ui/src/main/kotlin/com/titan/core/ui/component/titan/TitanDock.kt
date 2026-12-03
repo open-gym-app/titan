@@ -69,8 +69,8 @@ import kotlin.math.roundToInt
  *
  * @param header the `NAME · LVL n` line, as given (it is drawn uppercase).
  * @param status what the titan is doing, in words.
- * @param place where the titan is, drawn behind it: the place its activity happens. Null, for an
- *   activity that happens anywhere, draws no backdrop.
+ * @param place where the titan is, drawn behind it: the place its activity happens, or, for one
+ *   that happens anywhere, its home. Null draws no backdrop.
  * @param alert the one vital to flag, if any.
  */
 @Composable
@@ -142,7 +142,7 @@ fun TitanDock(
     }
 }
 
-/** The stage: the place, if the activity has one, the titan, and the water when it swims. Clipped to the strip. */
+/** The stage: the place, if there is one, the titan, and the water when it swims. Clipped to the strip. */
 @Composable
 private fun DockStage(
     activity: TitanActivity,

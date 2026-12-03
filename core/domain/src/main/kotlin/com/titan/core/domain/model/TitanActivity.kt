@@ -13,6 +13,10 @@ import kotlin.time.Duration.Companion.minutes
  * nothing — [enables] is derived from [TitanActivity.place], so giving one an activity is a line
  * in that table.
  *
+ * Any owned place can also be the titan's **home**: the backdrop it is drawn against when what it
+ * is doing happens nowhere in particular (idling, resting, eating). It is stored in the pet's
+ * loadout under [HOME_SLOT]; see [drawnAt].
+ *
  * @property key the stable id a stored unlock names. Pinned by a test.
  */
 enum class TitanPlace(
@@ -39,8 +43,29 @@ enum class TitanPlace(
         /** The places every titan has from hatch. */
         val STARTING: Set<TitanPlace> = entries.filter { it.condition == UnlockCondition.FromHatch }.toSet()
 
+        /**
+         * The loadout slot a pet's home is stored in. Not a [GearSlot]: no gear goes there, and a
+         * gear key is never a place key, so reading worn gear by slot passes over it.
+         */
+        const val HOME_SLOT: String = "home"
+
         /** The places a set of stored unlock keys and the starting ones add up to. */
         fun owned(unlocked: Set<String>): Set<TitanPlace> = STARTING + entries.filter { it.key in unlocked }
+
+        /** The place [key] names, or null for one this build does not know. */
+        fun byKey(key: String): TitanPlace? = entries.firstOrNull { it.key == key }
+
+        /** The home a pet's [loadout] names, or null when it has none this build knows. */
+        fun homeIn(loadout: Map<String, String>): TitanPlace? = loadout[HOME_SLOT]?.let(::byKey)
+
+        /**
+         * Where to draw a titan doing [activity]: where that activity happens, or, for one that
+         * happens anywhere, the home its [loadout] names. Null draws no backdrop.
+         */
+        fun drawnAt(
+            activity: TitanActivity,
+            loadout: Map<String, String>,
+        ): TitanPlace? = activity.place ?: homeIn(loadout)
     }
 }
 
@@ -147,6 +172,22 @@ sealed interface ChooseActivityResult {
 
     /** There is no such pet. */
     data object NotFound : ChooseActivityResult
+}
+
+/** The answer to making a place the titan's home. Every answer is returned, none thrown. */
+sealed interface HomeResult {
+
+    /** Done: [place] is home now. Choosing the current home again is done and changes nothing. */
+    data class Chosen(val place: TitanPlace) : HomeResult
+
+    /** Not owned yet: it unlocks on [needs]. */
+    data class Locked(val needs: UnlockCondition) : HomeResult
+
+    /** There is no such place. */
+    data object NotPlace : HomeResult
+
+    /** There is no such pet. */
+    data object NotFound : HomeResult
 }
 
 /**

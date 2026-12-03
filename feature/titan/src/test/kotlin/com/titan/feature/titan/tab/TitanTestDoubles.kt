@@ -3,7 +3,6 @@ package com.titan.feature.titan.tab
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.TitanRules
 import com.titan.core.domain.model.CollectedItem
-import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
@@ -141,11 +140,11 @@ class FakeLoadout : LoadoutRepository {
 
     override suspend fun wear(
         petId: Long,
-        slot: GearSlot,
-        gearKey: String,
+        slotKey: String,
+        key: String,
     ): String? {
-        val before = rows.value[slot.key]
-        rows.value += slot.key to gearKey
+        val before = rows.value[slotKey]
+        rows.value += slotKey to key
         return before
     }
 
