@@ -1,13 +1,17 @@
 package com.titan.core.data.repository
 
+import android.database.sqlite.SQLiteConstraintException
 import com.titan.core.data.db.dao.PetDao
+import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.mapper.toDomain
 import com.titan.core.domain.gamification.PetNickname
 import com.titan.core.domain.gamification.PetNicknameResult
+import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.repository.PetRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 import javax.inject.Inject
 
 class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRepository {
@@ -35,5 +39,37 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
             "a nickname reaches the store already validated and trimmed"
         }
         return petDao.rename(id, nickname) > 0
+    }
+
+    /**
+     * Active only if the row is the flagged one with the lowest id: the same degrade the observed
+     * reads apply, from the row and the active id read together.
+     */
+    override suspend fun findByEgg(collectedItemId: Long): Pet? =
+        petDao.findByEggWithActiveId(collectedItemId)?.let { (row, activeId) ->
+            row.toDomain(isActive = row.isActive && row.id == activeId)
+        }
+
+    override suspend fun hatch(
+        collectedItemId: Long,
+        speciesId: String,
+        hatchedAt: Instant,
+    ): HatchedPet {
+        val isNew = try {
+            petDao.hatch(
+                PetEntity(
+                    speciesId = speciesId,
+                    hatchedFromItemId = collectedItemId,
+                    hatchedAt = hatchedAt.toEpochMilli(),
+                ),
+            )
+            true
+        } catch (_: SQLiteConstraintException) {
+            // The unique index on the egg, lost to a racing call — or the foreign key, for a row
+            // that is not there. The read below tells the two apart.
+            false
+        }
+        val pet = checkNotNull(findByEgg(collectedItemId)) { "drop row $collectedItemId hatched nothing" }
+        return HatchedPet(pet = pet, isNew = isNew)
     }
 }
