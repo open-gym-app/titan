@@ -62,7 +62,9 @@ import java.time.Instant
  * [SessionCompletionPipeline] — the same call `FinishSessionUseCase` makes at the end of a
  * workout — with the moment it finished. So its records are detected by the same rules, its XP is
  * paid by the same economy, its week counts towards the streak, and its quests and achievements
- * are completed into the periods it was trained in. No source's own records or points are read:
+ * are completed into the periods it was trained in. The one step it does not pay is the pet's:
+ * an imported workout spends its pet claim and grows nothing, because the pet was not there for
+ * training done in another app ([GrowPetUseCase]). No source's own records or points are read:
  * an app that exports records and one that does not end up with the same records here, because
  * both are derived from the sets.
  *
@@ -79,9 +81,9 @@ import java.time.Instant
  * judged against a history that was missing the imported part, so they are forgotten
  * ([HistoryImportRepository.forgetRecordsOfSessionsFinishedFrom]) from the earliest imported
  * workout on, and those sessions are replayed too, interleaved with the imported ones in finishing
- * order. Their XP and loot are already claimed and their streak week already counted, so the
- * replay re-derives their records and changes nothing else about them — which is the
- * pipeline's re-entry contract doing exactly what it was built for.
+ * order. Their XP, loot and pet growth are already claimed and their streak week already
+ * counted, so the replay re-derives their records and changes nothing else about them — which
+ * is the pipeline's re-entry contract doing exactly what it was built for.
  *
  * Two things a replay cannot rewrite in that case, and does not try to: the streak only advances
  * from the last session counted, so imported weeks older than it do not join a streak; and an
@@ -328,7 +330,10 @@ class ImportHistoryUseCase(
             when (entry) {
                 is Replay.Imported -> {
                     val sessionId = insert(entry.workout)
-                    tally.add(completeSession(sessionId, Instant.ofEpochMilli(entry.finishedAt)), imported = true)
+                    tally.add(
+                        completeSession(sessionId, Instant.ofEpochMilli(entry.finishedAt), growsPet = false),
+                        imported = true,
+                    )
                     progressInTransaction(
                         HistoryImportProgress.Writing(workoutsWritten = ++written, workoutsTotal = workouts.size),
                     )
