@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -270,7 +271,11 @@ private fun StageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(spriteModifier)
-                    .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small),
+                    // Clipped: the habitat's floor runs a sprite pixel past the right edge and is
+                    // drawn square, so unclipped it would spill into the card's padding and over
+                    // the rounded corners.
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.background),
             ) {
                 // Behind the titan, sized to the same box so its floor meets the sprite's feet.
                 state.place?.let { TitanHabitat(place = it, modifier = Modifier.fillMaxSize()) }
@@ -480,7 +485,8 @@ private fun PlaceTile(
         },
         container = energy.container,
         content = energy.content,
-        onClick = { if (owned) onEvent(TitanTabEvent.ToggleHome(place.key)) },
+        // The home is always tappable, so a restored home the user does not own can still be left.
+        onClick = { if (owned || home) onEvent(TitanTabEvent.ToggleHome(place.key)) },
         modifier = modifier,
     )
 }
