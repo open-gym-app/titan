@@ -140,10 +140,21 @@ class ImportFromHealthConnectUseCaseTest {
         }
 
     @Test
-    fun `a record starting with a logged session of another activity is imported`() =
+    fun `a record starting with a logged session is skipped whatever another app called it`() =
         runTest {
+            // Titan calls this STRENGTH_TRAINING; the app that wrote the record said WEIGHTLIFTING.
             logged(createdAt = anHourAgo, disciplines = listOf(Discipline.STRENGTH))
+            record(id = "hevy-1", activity = WorkoutActivity.WEIGHTLIFTING)
+
+            assertEquals(HealthConnectImport(imported = 0, skipped = 1), import().getOrThrow())
+        }
+
+    @Test
+    fun `a record starting with an earlier import of another activity is imported`() =
+        runTest {
             record(id = "run-1", activity = WorkoutActivity.RUNNING)
+            import()
+            record(id = "ride-1", activity = WorkoutActivity.BIKING)
 
             assertEquals(1, import().getOrThrow().imported)
         }

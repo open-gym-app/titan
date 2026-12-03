@@ -306,6 +306,33 @@ class ImportHistoryUseCaseTest {
         }
 
     @Test
+    fun `a workout replaces the Health Connect session that started with it, sets and all`() =
+        runBlocking {
+            val fromHealthConnect = sessions.insert(finished(day = 5).copy(healthConnectId = "hevy-1"))
+
+            val report = import(ImportedHistory(workouts = listOf(workout(day = 5)))).report()
+
+            assertEquals(1, report.workoutsImported)
+            assertEquals(0, report.skipped.duplicateWorkouts)
+            val stored = sessions.getAll().first()
+            assertTrue("the empty row is still there", stored.none { it.id == fromHealthConnect })
+            val replacement = stored.single()
+            assertEquals(5 * DAY, replacement.createdAt)
+            assertNull(replacement.healthConnectId)
+            assertEquals(2, sessions.getSetsForSession(replacement.id).first().size)
+        }
+
+    @Test
+    fun `a Health Connect session no workout starts with is kept`() =
+        runBlocking {
+            val fromHealthConnect = sessions.insert(finished(day = 6).copy(healthConnectId = "run-1"))
+
+            import(ImportedHistory(workouts = listOf(workout(day = 5))))
+
+            assertTrue(sessions.getAll().first().any { it.id == fromHealthConnect })
+        }
+
+    @Test
     fun `a workout's calories and rating are written on its session`() =
         runBlocking {
             import(ImportedHistory(workouts = listOf(workout(day = 1).copy(calories = 520, rating = 4))))

@@ -54,8 +54,19 @@ import java.time.Instant
  * The backup restore ([ImportUseCase]) replaces the database with a file, because a backup *is*
  * the user's Titan data. This is the opposite: the file is a second history, and the user's own
  * stays. Nothing on the device is deleted except records the replay is about to derive again —
- * see below — and a workout already on the device is recognised and not written twice, so
+ * see below — and sessions imported from Health Connect that a workout in the file stands in for,
+ * see the next section. A workout already on the device is recognised and not written twice, so
  * importing the same file twice is harmless. [ImportPlanner] says how duplicates are recognised.
+ *
+ * ### A workout already pulled from Health Connect
+ *
+ * A session imported from Health Connect is a type, a title and two times, with no exercises and
+ * no sets (see [WorkoutSession.healthConnectId]). When the app that wrote it there exports the
+ * same workout to a file, the file is the better copy of it. So such a session is left out of
+ * the duplicate check, and one that started at the same millisecond as a workout the import
+ * writes is deleted in the same transaction: the workout replaces it, with its sets, records and
+ * XP, rather than being skipped as already on the device. Kept beside it instead, the empty row
+ * would be a second entry for one workout that the history offers no way to remove.
  *
  * ### Indistinguishable from a logged history
  *
@@ -214,7 +225,8 @@ class ImportHistoryUseCase(
         return ImportBaseline(
             exercises = exerciseRepository.getAll().first(),
             muscleGroups = exerciseRepository.getMuscleGroups().first(),
-            sessionStarts = sessions.mapTo(HashSet(), WorkoutSession::createdAt),
+            // Not a Health Connect session's: a workout starting with one replaces it. See the class doc.
+            sessionStarts = sessions.filterNot(WorkoutSession::isImported).mapTo(HashSet(), WorkoutSession::createdAt),
             measurementTimes = bodyMeasurementRepository.getAll().first().mapTo(HashSet()) { it.createdAt },
             templates = templateRepository.getAll().first().map { template ->
                 ExistingTemplate(
@@ -291,6 +303,11 @@ class ImportHistoryUseCase(
                 },
             )
         }
+
+        val replacedStarts = plan.workouts.mapTo(HashSet(), PlannedWorkout::startedAt)
+        existingSessions
+            .filter { it.isImported && it.createdAt in replacedStarts }
+            .forEach { sessionRepository.delete(it.id) }
 
         val tally = ProgressionTally()
         replay(plan.workouts, existingSessions, tally) { workout -> insert(workout) { it.resolvedId() } }
