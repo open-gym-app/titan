@@ -13,13 +13,15 @@ package com.titan.core.domain.model
  * [com.titan.core.domain.gamification.DropRates] do not move because a new entry joined the
  * pool.
  *
- * ### What a collectible *does* is nothing, deliberately
+ * ### What a collectible *does* lives outside it, deliberately
  *
- * There is no effect, no consumption and no "equipped" flag, because there is no mechanic yet
- * for one to feed. A collectible that hatches, or that buys something, is a feature line of its
- * own — see #107, which says so — and the shape here is what keeps that a later addition rather
- * than a rewrite: the drop foundation stores *that* a thing was pulled, and anything the thing
- * does is a property added to this class when something reads it.
+ * There is no effect, no consumption and no "equipped" flag here. A collectible that does
+ * something is a feature line of its own — see #107, which says so — and the shape here is what
+ * keeps that an addition rather than a rewrite: the drop foundation stores *that* a thing was
+ * pulled, and the mechanic that reads it names the entry it acts on. The one mechanic so far is
+ * the hatch: [com.titan.core.domain.usecase.HatchEggUseCase] turns a
+ * [com.titan.core.domain.gamification.Collectibles.PET_EGG] drop into a pet, and leaves the drop
+ * row as it was.
  *
  * ### No display name
  *

@@ -26,7 +26,8 @@ import androidx.room.PrimaryKey
  * ### At most one active pet, held above the table
  *
  * Room's `@Index` cannot express a partial unique index, so "one row with `is_active = 1`" is
- * kept by `PetDao.makeActive`'s transaction and every read degrades to the lowest flagged id.
+ * kept by two transactions — `PetDao.makeActive`, and `PetDao.hatch`, which flags a new pet only
+ * when no other is flagged — and every read degrades to the lowest flagged id.
  */
 @Entity(
     tableName = "pet",
