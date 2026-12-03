@@ -1,0 +1,25 @@
+package com.titan.core.domain.gamification
+
+import com.titan.core.domain.model.TitanPlace
+import com.titan.core.domain.model.UnlockCondition
+import com.titan.core.domain.model.UnlockProgress
+import com.titan.core.domain.model.Unlockable
+
+/**
+ * Everything that unlocks with the user's training, and which of it a given progress has earned.
+ *
+ * The titan's places, and nothing else. Every unlockable's key shares one stored table, so no
+ * two may collide — a test holds that.
+ */
+object Unlocks {
+
+    /** Every unlockable this build knows about. */
+    val ALL: List<Unlockable> = TitanPlace.entries
+
+    /**
+     * What [progress] has earned that is worth storing: met, and not owned from hatch (those are
+     * always owned and never written).
+     */
+    fun earned(progress: UnlockProgress): List<Unlockable> =
+        ALL.filter { it.condition != UnlockCondition.FromHatch && it.condition.isMetBy(progress) }
+}

@@ -98,6 +98,19 @@ interface SessionRepository {
     fun getTotals(): Flow<Map<Long, SessionTotals>>
 
     /**
+     * The ground covered by the completed sets of every session closed out by [atMillis],
+     * inclusive, in centimetres. Zero for an empty history, never negative.
+     *
+     * "Closed out" is [countFinishedBy]'s: `is_in_progress = 0` with a `completed_at` no later
+     * than [atMillis]. As of a moment for the same reason, too: an imported history is replayed
+     * among the device's own sessions, and a 2023 workout must not unlock what the user's 2025
+     * runs earned. One sum in the store rather than a fold over [getTotals], which groups the
+     * whole history by session. A history import does not call it per workout: it reads it once
+     * and keeps a running total through its replay.
+     */
+    suspend fun getDistanceFinishedBy(atMillis: Long): Long
+
+    /**
      * How many sessions the user had finished by [atMillis] — closed out, not merely started —
      * counting one that finished at that very millisecond.
      *

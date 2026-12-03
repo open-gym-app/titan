@@ -231,7 +231,7 @@ object BackupValidator {
 
     /**
      * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
-     * demand: `pet`, `pet_feed`, `food_seen` and `pet_state`.
+     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock` and `pet_state`.
      *
      * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
      * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
@@ -251,6 +251,7 @@ object BackupValidator {
                 document.petFeed.map { it.petId },
             )
             ?: unique(BackupTable.FOOD_SEEN, "collectible_id", document.foodSeen.map { it.collectibleId })
+            ?: unique(BackupTable.PET_UNLOCK, "key", document.petUnlock.map { it.key })
             ?: unique(BackupTable.PET_STATE, "pet_id", document.petState.map { it.petId })
             ?: references(
                 PET_STATE_TO_PET,
@@ -308,6 +309,7 @@ object BackupValidator {
             Column(BackupTable.COLLECTED_ITEM, "acquired_at") { document.collectedItem.map { it.acquiredAt } },
             Column(BackupTable.PET, "hatched_at") { document.pet.map { it.hatchedAt } },
             Column(BackupTable.PET_FEED, "fed_at") { document.petFeed.map { it.fedAt } },
+            Column(BackupTable.PET_UNLOCK, "unlocked_at") { document.petUnlock.map { it.unlockedAt } },
             Column(BackupTable.PET_STATE, "activity_started_at") { document.petState.map { it.activityStartedAt } },
             Column(BackupTable.PET_STATE, "activity_ends_at") { document.petState.map { it.activityEndsAt } },
             Column(BackupTable.PET_STATE, "updated_at") { document.petState.map { it.updatedAt } },
@@ -351,6 +353,7 @@ object BackupValidator {
             TextColumn(BackupTable.ACHIEVEMENT, "achievement_id") { document.achievement.map { it.achievementId } },
             TextColumn(BackupTable.QUEST_COMPLETION, "quest_id") { document.questCompletion.map { it.questId } },
             TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
+            TextColumn(BackupTable.PET_UNLOCK, "key") { document.petUnlock.map { it.key } },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {

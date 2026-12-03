@@ -16,6 +16,7 @@ import com.titan.core.data.db.dao.PantryDao
 import com.titan.core.data.db.dao.PersonalRecordDao
 import com.titan.core.data.db.dao.PetDao
 import com.titan.core.data.db.dao.PetStateDao
+import com.titan.core.data.db.dao.PetUnlockDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
@@ -39,6 +40,7 @@ import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetFeedEntity
 import com.titan.core.data.db.entity.PetStateEntity
+import com.titan.core.data.db.entity.PetUnlockEntity
 import com.titan.core.data.db.entity.ProgressPhotoEntity
 import com.titan.core.data.db.entity.QuestCompletionEntity
 import com.titan.core.data.db.entity.SessionExerciseEntity
@@ -52,6 +54,7 @@ import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
+import com.titan.core.domain.time.Clock
 
 @Database(
     entities = [
@@ -79,6 +82,7 @@ import com.titan.core.data.db.entity.WorkoutTemplateEntity
         PetStateEntity::class,
         PetFeedEntity::class,
         FoodSeenEntity::class,
+        PetUnlockEntity::class,
         SessionPetClaimEntity::class,
     ],
     version = 2,
@@ -108,6 +112,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun petDao(): PetDao
     abstract fun petStateDao(): PetStateDao
     abstract fun pantryDao(): PantryDao
+    abstract fun petUnlockDao(): PetUnlockDao
     abstract fun sessionPetClaimDao(): SessionPetClaimDao
 
     /**
@@ -170,15 +175,19 @@ abstract class TitanDatabase : RoomDatabase() {
          * statements are the ones Room generates for the entities (`schemas/2.json`), which
          * `DatabaseMigrationTest` holds this to.
          *
-         * The one row it writes is a `session_pet_claim` for every session already finished.
+         * The statements write one kind of row: a `session_pet_claim` for every session already finished.
          * Those sessions were finished before any pet existed, so their claim is spent the way
          * `GrowPetUseCase` spends one with no pet to pay: without it, a later re-entry of their
          * cascade (a history import replaying them, a recovery pass) would bill the first pet
          * hatched for the whole of the history before it.
+         *
+         * Then it stores what the install's training has already unlocked for the titan, stamped
+         * with the moment of the upgrade — see [PetUnlockBackfill].
          */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 MIGRATION_1_2_STATEMENTS.forEach(db::execSQL)
+                PetUnlockBackfill.run(db, now = Clock.SYSTEM.nowMillis())
             }
         }
 
@@ -249,6 +258,8 @@ abstract class TitanDatabase : RoomDatabase() {
                                 ON UPDATE NO ACTION ON DELETE CASCADE
                         )
             """.trimIndent(),
+            "CREATE TABLE IF NOT EXISTS `pet_unlock` " +
+                "(`key` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, PRIMARY KEY(`key`))",
             "INSERT INTO `session_pet_claim` (`session_id`) " +
                 "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
         )
