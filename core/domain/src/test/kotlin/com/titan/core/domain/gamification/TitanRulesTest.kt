@@ -307,6 +307,78 @@ class TitanRulesTest {
         assertNull(result.state.endsAt)
     }
 
+    // ─── A stored state read back ───────────────────────────────────────────────────────
+
+    @Test
+    fun `a state from the future is taken back to the hatch`() {
+        val future = TitanState(TitanVitals(50, 50, 50), TitanActivity.WALK, 9_000, 9_500, null, updatedAt = 9_000)
+
+        val repaired = TitanRules.repaired(future, hatchedAt = 500, now = 1_000)
+
+        assertEquals(500L, repaired.startedAt)
+        assertEquals(500L, repaired.updatedAt)
+        assertEquals("an end within the activity's length of the new start is kept", 9_500L, repaired.endsAt)
+    }
+
+    @Test
+    fun `a state from the future is not frozen at each read's own moment`() {
+        val ahead = START + 100 * DAY
+        val future = TitanState(TitanVitals(80, 50, 80), TitanActivity.WALK, ahead, ahead, null, ahead)
+        fun readAt(now: Long) =
+            TitanRules.advance(TitanRules.repaired(future, hatchedAt = START, now), to = now, seed = 1)
+
+        val first = readAt(START + HOUR)
+
+        assertTrue("the walk began at the hatch, not at the read", first.startedAt < START + HOUR)
+        assertEquals(
+            "a later read is the earlier one carried forward",
+            TitanRules.advance(first, to = START + DAY, seed = 1),
+            readAt(START + DAY),
+        )
+    }
+
+    @Test
+    fun `a hatch from the future reads as a long absence`() {
+        val future = TitanState(TitanVitals(80, 50, 80), TitanActivity.IDLE, 2_000, null, null, 2_000)
+
+        assertEquals(0L, TitanRules.repaired(future, hatchedAt = 3_000, now = 1_000).updatedAt)
+        assertEquals(TitanRules.starting(0), TitanRules.repaired(null, hatchedAt = 3_000, now = 1_000))
+    }
+
+    @Test
+    fun `no stored state starts from the hatch`() {
+        assertEquals(TitanRules.starting(START), TitanRules.repaired(null, hatchedAt = START, now = START + HOUR))
+    }
+
+    @Test
+    fun `an end far past the activity's own length is held to it`() {
+        val frozen = TitanState(TitanVitals(50, 50, 50), TitanActivity.RUN, 0, Long.MAX_VALUE / 2, null, 0)
+
+        assertEquals(
+            TitanActivity.RUN.duration!!.inWholeMilliseconds,
+            TitanRules.repaired(frozen, hatchedAt = 0, now = 1_000).endsAt,
+        )
+    }
+
+    @Test
+    fun `a timed activity with no end gets one, and rest keeps none`() {
+        val noEnd = TitanState(TitanVitals(50, 50, 50), TitanActivity.TRAIN, 0, null, null, 0)
+        val resting = noEnd.copy(activity = TitanActivity.REST, endsAt = 5_000)
+
+        assertEquals(
+            TitanActivity.TRAIN.duration!!.inWholeMilliseconds,
+            TitanRules.repaired(noEnd, hatchedAt = 0, now = 1).endsAt,
+        )
+        assertNull(TitanRules.repaired(resting, hatchedAt = 0, now = 1).endsAt)
+    }
+
+    @Test
+    fun `a state that is already sound is left as it is`() {
+        val sound = TitanRules.starting(START)
+
+        assertEquals(sound, TitanRules.repaired(sound, hatchedAt = START, now = START + HOUR))
+    }
+
     // ─── Power and storage keys ─────────────────────────────────────────────────────────
 
     @Test

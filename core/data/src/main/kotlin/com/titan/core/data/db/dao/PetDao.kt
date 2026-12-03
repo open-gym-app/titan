@@ -6,6 +6,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.titan.core.data.db.entity.PetEntity
+import com.titan.core.data.db.entity.PetStateEntity
+import com.titan.core.data.mapper.toEntity
+import com.titan.core.domain.gamification.TitanRules
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -36,7 +39,15 @@ interface PetDao {
      * One transaction, so two hatches cannot both see no active pet and both come out active.
      */
     @Transaction
-    suspend fun hatch(pet: PetEntity): Long = insert(pet.copy(isActive = activeId() == null))
+    suspend fun hatch(pet: PetEntity): Long {
+        val id = insert(pet.copy(isActive = activeId() == null))
+        insertState(TitanRules.starting(pet.hatchedAt).toEntity(id))
+        return id
+    }
+
+    /** The starting state, written in the hatch's own transaction. */
+    @Insert
+    suspend fun insertState(state: PetStateEntity)
 
     /**
      * The pet hatched from [collectedItemId], with [activeId] as it stood when that row was read.
@@ -47,6 +58,12 @@ interface PetDao {
     @Transaction
     suspend fun findByEggWithActiveId(collectedItemId: Long): Pair<PetEntity, Long?>? =
         findByEgg(collectedItemId)?.let { it to activeId() }
+
+    @Query("SELECT * FROM pet WHERE id = :id")
+    fun observeById(id: Long): Flow<PetEntity?>
+
+    @Query("SELECT * FROM pet WHERE id = :id")
+    suspend fun find(id: Long): PetEntity?
 
     /** The lowest flagged id, or null with no active pet. */
     @Query("SELECT MIN(id) FROM pet WHERE is_active = 1")
