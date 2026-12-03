@@ -34,9 +34,11 @@ import kotlinx.serialization.Serializable
  * having it: a document written by a build that laid the tables out differently is *refused*,
  * not misread. `ExportFormat` does that literally — it reads the version with the rest of the
  * document left as raw JSON — for the reason `ActiveSessionFormat` does the same with a draft.
- * A Room migration ladder upgrades a database *file*; it has never had anything to say about a
- * JSON document, so nothing here up-converts and a reader accepts its own version only. See
- * docs/export-schema.md for the version history and the compatibility rule.
+ * A Room migration ladder upgrades a database *file* and has nothing to say about a JSON
+ * document, so a document's versions have their own up-converters in
+ * [com.titan.core.domain.backup.SchemaUpgrade]. A reader accepts its own version and the older
+ * ones listed there, and refuses everything else. See docs/export-schema.md for the version
+ * history and the compatibility rule.
  *
  * [exportedAt] is epoch milliseconds UTC, like every other timestamp in the schema.
  * [appVersion] is diagnostic only: nothing reads it, nothing branches on it, and a document
@@ -68,6 +70,7 @@ data class ExportDocument(
     @SerialName("achievement") val achievement: List<AchievementRow> = emptyList(),
     @SerialName("quest_completion") val questCompletion: List<QuestCompletionRow> = emptyList(),
     @SerialName("collected_item") val collectedItem: List<CollectedItemRow> = emptyList(),
+    @SerialName("pet") val pet: List<PetRow> = emptyList(),
 ) {
 
     /**
@@ -99,6 +102,7 @@ data class ExportDocument(
             BackupTable.ACHIEVEMENT -> achievement
             BackupTable.QUEST_COMPLETION -> questCompletion
             BackupTable.COLLECTED_ITEM -> collectedItem
+            BackupTable.PET -> pet
         }
 
     /** How many rows the whole document holds, across every table. What a progress bar divides by. */
@@ -107,16 +111,19 @@ data class ExportDocument(
     companion object {
 
         /**
-         * The version stamped into every document written and demanded of every document read.
+         * The version stamped into every document written, and the newest a reader accepts.
          *
          * Bump it when a change would make an existing file restore into something other than
          * what was exported: a table added or dropped, a column renamed or retyped, a unit
          * changed. Adding a *nullable* column does not need a bump — it reads back as null on
          * an older file, which is what the row would have held. Every bump owes a row in
          * docs/export-schema.md's version-history table and, if older files are to keep
-         * restoring, an up-converter listed there; until one is written, a reader refuses
-         * every version but its own, older ones included.
+         * restoring, an up-converter listed there. A reader refuses every older version that
+         * has no converter.
+         *
+         * Version 2 added the `pet` table. A version 1 file still restores, through
+         * [com.titan.core.domain.backup.SchemaUpgrade].
          */
-        const val SCHEMA_VERSION: Int = 1
+        const val SCHEMA_VERSION: Int = 2
     }
 }

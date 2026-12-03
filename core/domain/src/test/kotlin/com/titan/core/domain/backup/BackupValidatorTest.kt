@@ -24,7 +24,7 @@ import org.junit.Test
 /**
  * Every foreign key in the schema, broken one at a time.
  *
- * Sixteen edges and one `CHECK`, each with a test that takes the valid fixture and breaks
+ * Seventeen edges and one `CHECK`, each with a test that takes the valid fixture and breaks
  * exactly that one thing — so a failure names the edge rather than "the document is invalid".
  * The uniqueness half lives in [BackupValidatorUniquenessTest].
  */
@@ -265,6 +265,15 @@ class BackupValidatorTest {
         }
 
         assertNamesEdge(document, "session_loot_claim.session_id")
+    }
+
+    @Test
+    fun `a pet naming an egg the document does not hold is refused`() {
+        val document = sampleDocument().let {
+            it.copy(pet = it.pet.map { pet -> if (pet.id == 2L) pet.copy(hatchedFromItemId = 99) else pet })
+        }
+
+        assertNamesEdge(document, "pet.hatched_from_item_id")
     }
 
     @Test
@@ -509,6 +518,25 @@ class BackupValidatorUniquenessTest {
         }
 
         assertNamesClash(document, "session_xp_claim holds two rows with the same session_id")
+    }
+
+    /** An egg hatches once: the unique index would refuse the second pet, after the wipe. */
+    @Test
+    fun `two pets hatched from one egg are refused`() {
+        val document = sampleDocument().let {
+            it.copy(pet = it.pet.map { pet -> pet.copy(hatchedFromItemId = 3) })
+        }
+
+        assertNamesClash(document, "pet holds two rows with the same hatched_from_item_id")
+    }
+
+    @Test
+    fun `two pets with one id are refused`() {
+        val document = sampleDocument().let {
+            it.copy(pet = it.pet.map { pet -> pet.copy(id = 1) })
+        }
+
+        assertNamesClash(document, "pet holds two rows with the same id")
     }
 
     /** The inventory is a bag: two rows naming one collectible are two things the user holds. */

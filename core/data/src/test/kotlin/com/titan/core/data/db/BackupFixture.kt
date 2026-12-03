@@ -3,6 +3,7 @@ package com.titan.core.data.db
 import com.titan.core.data.db.entity.AchievementEntity
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
+import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.QuestCompletionEntity
 import com.titan.core.data.db.entity.SessionLootClaimEntity
 import com.titan.core.data.db.entity.SessionXpClaimEntity
@@ -11,11 +12,11 @@ import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.domain.backup.model.BackupTable
 
 /**
- * Seeds **every one of the nineteen tables** through the backup DAO, so a round trip has
+ * Seeds **every one of the twenty tables** through the backup DAO, so a round trip has
  * something to lose in each of them.
  *
  * A fixture that left three tables empty would let an export that silently dropped them pass
- * every assertion about the sixteen it did carry — and the tables most likely to be forgotten
+ * every assertion about the seventeen it did carry — and the tables most likely to be forgotten
  * are exactly the ones no screen reads: the two claim tables, `quest_completion`,
  * `exercise_tag`. [BackupRoundTripTest] asserts against [BackupTable.entries] rather than
  * against a list written here, so a table added to the schema and not seeded here fails rather
@@ -198,7 +199,11 @@ private suspend fun TitanDatabase.seedProgressAndSpoils() {
     dao.insertQuestCompletions(
         listOf(QuestCompletionEntity(questId = "weekly_volume", periodStart = STARTED_AT, completedAt = FINISHED_AT)),
     )
-    dao.insertCollectedItems(
+    seedPets()
+}
+
+private suspend fun TitanDatabase.seedPets() {
+    backupDao().insertCollectedItems(
         listOf(
             CollectedItemEntity(
                 id = 1,
@@ -214,6 +219,38 @@ private suspend fun TitanDatabase.seedProgressAndSpoils() {
                 source = "session_finished",
                 acquiredAt = FINISHED_AT,
             ),
+            // Two eggs, each hatched below.
+            CollectedItemEntity(
+                id = 3,
+                collectibleId = "pet_egg",
+                source = "session_finished",
+                acquiredAt = FINISHED_AT,
+            ),
+            CollectedItemEntity(
+                id = 4,
+                collectibleId = "pet_egg",
+                source = "session_finished",
+                acquiredAt = FINISHED_AT,
+            ),
+        ),
+    )
+    backupDao().insertPets(
+        listOf(
+            PetEntity(
+                id = 1,
+                speciesId = "iron_cub",
+                hatchedFromItemId = 3,
+                hatchedAt = FINISHED_AT,
+                xp = 240,
+                strength = 12,
+                endurance = 3,
+                mobility = 1,
+                nickname = "Brick",
+                isActive = true,
+            ),
+            // A species this build has never heard of: a pet from a newer version, which has to
+            // survive the round trip unchanged.
+            PetEntity(id = 2, speciesId = "from_a_newer_version", hatchedFromItemId = 4, hatchedAt = FINISHED_AT),
         ),
     )
 }

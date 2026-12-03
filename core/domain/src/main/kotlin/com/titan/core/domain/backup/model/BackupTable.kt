@@ -13,18 +13,19 @@ package com.titan.core.domain.backup.model
  * iterates. Reordering two entries is a schema decision, not a tidy-up; `BackupTableTest`
  * pins the order against the referential actions table so that it cannot be done by accident.
  *
- * The three tables that point at nothing — `user_progress`, `achievement` and
- * `collected_item` — could go anywhere and are placed last, beside `quest_completion`, so the
- * gamification group reads together.
+ * The two tables that neither point at anything nor are pointed at — `user_progress` and
+ * `achievement` — could go anywhere and are placed last, beside `quest_completion`, so the
+ * gamification group reads together. `collected_item` points at nothing either, but `pet` points
+ * at it, so it has to come before `pet`, which closes the list.
  *
  * ### The name is the format
  *
  * [tableName] is both the SQLite table and the top-level JSON key its rows are written under,
- * and the two are deliberately the same string: a reader with the export in one hand and
- * `core/data/schemas/…/1.json` in the other should not have to translate. `ExportSchemaTest`
- * asserts that this enum lists exactly the tables `TitanDatabase` declares, so a table added
- * to the schema and not to an export fails a test rather than silently dropping out of every
- * backup taken afterwards.
+ * and the two are deliberately the same string: a reader with the export in one hand and the
+ * current `core/data/schemas/…/<version>.json` in the other should not have to translate.
+ * `ExportSchemaTest` asserts that this enum lists exactly the tables `TitanDatabase` declares,
+ * so a table added to the schema and not to an export fails a test rather than silently dropping
+ * out of every backup taken afterwards.
  */
 enum class BackupTable(val tableName: String) {
 
@@ -81,8 +82,14 @@ enum class BackupTable(val tableName: String) {
     /** Points at nothing. */
     QUEST_COMPLETION("quest_completion"),
 
-    /** Points at nothing. */
+    /**
+     * Points at nothing, and is pointed at: `pet` names the egg it hatched from. Its place before
+     * `pet` is load-bearing.
+     */
     COLLECTED_ITEM("collected_item"),
+
+    /** Needs `collected_item`: a pet names the drop row of the egg it hatched from. */
+    PET("pet"),
     ;
 
     companion object {
