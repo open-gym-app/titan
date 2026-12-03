@@ -19,7 +19,12 @@ class SchemaUpgradeTest {
 
     @Test
     fun `a version 1 document keeps every row it held and gains the version stamp`() {
-        val versionOne = sampleDocument().copy(schemaVersion = 1, sessionPetClaim = emptyList(), pet = emptyList())
+        val versionOne = sampleDocument().copy(
+            schemaVersion = 1,
+            sessionPetClaim = emptyList(),
+            pet = emptyList(),
+            petState = emptyList(),
+        )
 
         val upgraded = SchemaUpgrade.toCurrent(versionOne)
 
@@ -56,6 +61,7 @@ class SchemaUpgradeTest {
 
         assertTrue(upgraded.pet.isEmpty())
         assertTrue(upgraded.sessionPetClaim.none { it.sessionId == running })
+        assertTrue(upgraded.petState.isEmpty())
     }
 
     @Test

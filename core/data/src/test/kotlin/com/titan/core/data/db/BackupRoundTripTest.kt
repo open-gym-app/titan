@@ -287,9 +287,9 @@ class BackupRoundTripTest : RoomTestBase() {
 
     /**
      * A file written before the Titans milestone: version 1, and none of the keys version 2 added.
-     * Everything it held comes back, there is no pet, and every finished session has its pet
-     * growth spent — the fixture's one finished session is the one its pet claim names, so that
-     * table comes back as it was too.
+     * Everything it held comes back, there is no pet or pet state, and every finished session has
+     * its pet growth spent — the fixture's one finished session is the one its pet claim names, so
+     * that table comes back as it was too.
      */
     @Test
     fun `a version 1 export restores on this build`() =
@@ -308,10 +308,11 @@ class BackupRoundTripTest : RoomTestBase() {
                 "expected the restore to complete, was ${progress.last()}",
                 progress.last() is ImportProgress.Complete,
             )
-            BackupTable.entries.filter { it != BackupTable.PET }.forEach { table ->
+            BackupTable.entries.filter { it != BackupTable.PET && it != BackupTable.PET_STATE }.forEach { table ->
                 assertEquals("${table.tableName} did not restore", before.getValue(table), db.dumpTable(table))
             }
             assertTrue(db.dumpTable(BackupTable.PET).isEmpty())
+            assertTrue(db.dumpTable(BackupTable.PET_STATE).isEmpty())
             assertTrue(
                 "the fixture stopped claiming its session",
                 db.dumpTable(BackupTable.SESSION_PET_CLAIM).isNotEmpty(),
@@ -469,7 +470,7 @@ class BackupRoundTripTest : RoomTestBase() {
         const val APP_VERSION = "1.0-debug"
 
         /** The tables version 2 added, which a version 1 file has no key for. */
-        val VERSION_TWO_TABLES = setOf("pet", "session_pet_claim")
+        val VERSION_TWO_TABLES = setOf("pet", "pet_state", "session_pet_claim")
         val json = Json {
             encodeDefaults = true
             explicitNulls = true
