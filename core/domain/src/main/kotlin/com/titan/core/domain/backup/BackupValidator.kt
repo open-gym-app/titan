@@ -231,7 +231,7 @@ object BackupValidator {
 
     /**
      * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
-     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock` and `pet_state`.
+     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock`, `pet_loadout` and `pet_state`.
      *
      * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
      * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
@@ -252,6 +252,12 @@ object BackupValidator {
             )
             ?: unique(BackupTable.FOOD_SEEN, "collectible_id", document.foodSeen.map { it.collectibleId })
             ?: unique(BackupTable.PET_UNLOCK, "key", document.petUnlock.map { it.key })
+            ?: unique(BackupTable.PET_LOADOUT, "(pet_id, slot)", document.petLoadout.map { it.petId to it.slot })
+            ?: references(
+                PET_LOADOUT_TO_PET,
+                document.pet.mapTo(mutableSetOf()) { it.id },
+                document.petLoadout.map { it.petId },
+            )
             ?: unique(BackupTable.PET_STATE, "pet_id", document.petState.map { it.petId })
             ?: references(
                 PET_STATE_TO_PET,
@@ -354,6 +360,7 @@ object BackupValidator {
             TextColumn(BackupTable.QUEST_COMPLETION, "quest_id") { document.questCompletion.map { it.questId } },
             TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
             TextColumn(BackupTable.PET_UNLOCK, "key") { document.petUnlock.map { it.key } },
+            TextColumn(BackupTable.PET_LOADOUT, "slot") { document.petLoadout.map { it.slot } },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }
             if (row < 0) {
@@ -561,6 +568,8 @@ object BackupValidator {
         ForeignKey(BackupTable.PET_FEED, "collected_item_id", BackupTable.COLLECTED_ITEM)
     private val PET_FEED_TO_PET =
         ForeignKey(BackupTable.PET_FEED, "pet_id", BackupTable.PET)
+    private val PET_LOADOUT_TO_PET =
+        ForeignKey(BackupTable.PET_LOADOUT, "pet_id", BackupTable.PET)
     private val PET_STATE_TO_PET =
         ForeignKey(BackupTable.PET_STATE, "pet_id", BackupTable.PET)
     private val PET_TO_COLLECTED_ITEM =
