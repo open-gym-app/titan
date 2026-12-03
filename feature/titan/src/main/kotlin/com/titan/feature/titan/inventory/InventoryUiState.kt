@@ -19,7 +19,7 @@ sealed interface InventoryUiState {
      *
      * @property name the nickname, or null to show the species' name.
      * @property place where to draw the titan: where its activity happens, else its home.
-     * @property fuelLow whether fuel is the vital to flag, drawn in the accent.
+     * @property fuelLow whether fuel is low, drawn in the accent.
      * @property pantry every food, stocked first.
      * @property gear every piece, owned first.
      * @property places every place, owned first.

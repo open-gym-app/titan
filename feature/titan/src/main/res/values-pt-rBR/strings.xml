@@ -43,6 +43,7 @@
     <string name="titan_feed_description">Dar %1$s</string>
     <string name="titan_wear_description">Usar %1$s</string>
     <string name="titan_home_description">Mudar-se para %1$s</string>
+    <string name="titan_inventory_food_spoken">%1$s +%2$d, %3$s</string>
     <string name="titan_tab_food">Comida</string>
     <string name="titan_tab_gear">Equipamento</string>
     <string name="titan_tab_habitat">Habitat</string>

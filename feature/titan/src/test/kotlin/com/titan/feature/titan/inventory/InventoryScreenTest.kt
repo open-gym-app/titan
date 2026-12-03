@@ -52,6 +52,13 @@ class InventoryScreenTest {
     }
 
     @Test
+    fun `a food near full fuel offers only what it would add`() {
+        show(previewInventory().copy(fuel = 80, fuelLow = false))
+
+        composeTestRule.onNodeWithContentDescription("Steak, Fuel +20, 1 left").assertExists()
+    }
+
+    @Test
     fun `at full fuel there is nothing to feed`() {
         show(previewInventory().copy(fuel = 100, fuelLow = false))
 
@@ -62,7 +69,8 @@ class InventoryScreenTest {
     fun `worn gear reads as selected, wearing sends the toggle, and locked gear reads its need`() {
         show(previewInventory(SuppliesTab.GEAR))
 
-        composeTestRule.onNodeWithContentDescription("Wear Headband").assertIsSelected()
+        // Worn, it reads the word drawn on it: a tap takes it off, so "Wear" would be the wrong action.
+        composeTestRule.onNodeWithContentDescription("Headband, Worn").assertIsSelected()
         row("Wear Crown").assertIsNotSelected().performClick()
         row("Chalk, Level 20").assertExists()
         composeTestRule.onNodeWithContentDescription("Wear Chalk").assertDoesNotExist()
@@ -75,10 +83,24 @@ class InventoryScreenTest {
         show(previewInventory(SuppliesTab.HABITAT))
 
         composeTestRule.onNodeWithContentDescription("Track, Walk · Run").assertExists()
-        row("Move in to Ring").assertIsSelected()
+        row("Ring, Home").assertIsSelected()
         row("Move in to Pool").performClick()
 
         assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("pool")), events)
+    }
+
+    @Test
+    fun `a home the titan does not own can still be left`() {
+        val state = previewInventory(SuppliesTab.HABITAT)
+        show(
+            state.copy(
+                places = state.places.map { it.copy(owned = it.place.key == "ring", home = it.place.key == "sauna") },
+            ),
+        )
+
+        row("Sauna, Home").assertIsSelected().performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("sauna")), events)
     }
 
     @Test

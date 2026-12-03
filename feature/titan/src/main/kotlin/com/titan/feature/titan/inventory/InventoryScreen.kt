@@ -178,7 +178,8 @@ private fun FoodRow(
     onEvent: (InventoryEvent) -> Unit,
 ) {
     val name = foodLabel(entry.food.id)
-    val gain = entry.food.fuel ?: 0
+    // What a feed would add now, not the food's nominal value: fuel stops at the maximum.
+    val gain = minOf(entry.food.fuel ?: 0, TitanVitals.MAX - fuel)
     val detail: String
     val spoken: String
     if (entry.count == 0) {
@@ -234,7 +235,8 @@ private fun GearRow(
             Toggle(
                 selected = entry.worn,
                 label = stringResource(if (entry.worn) UiR.string.titan_item_worn else R.string.titan_gear_wear),
-                description = stringResource(R.string.titan_wear_description, name),
+                name = name,
+                offer = stringResource(R.string.titan_wear_description, name),
                 onClick = { onEvent(InventoryEvent.ToggleGear(entry.gear.key)) },
             )
         }
@@ -262,11 +264,13 @@ private fun PlaceRow(
         detail,
         faint = !entry.owned,
     ) {
-        if (entry.owned) {
+        // The home keeps its toggle even when not owned, so a restored home can still be left.
+        if (entry.owned || entry.home) {
             Toggle(
                 selected = entry.home,
                 label = stringResource(if (entry.home) R.string.titan_place_home else R.string.titan_place_move_in),
-                description = stringResource(R.string.titan_home_description, name),
+                name = name,
+                offer = stringResource(R.string.titan_home_description, name),
                 onClick = { onEvent(InventoryEvent.ToggleHome(entry.place.key)) },
             )
         }
@@ -276,14 +280,24 @@ private fun PlaceRow(
 /**
  * A two-state action: selected is a check and a filled chip, so the state is read in its shape
  * and by TalkBack as "selected", never by colour alone.
+ *
+ * Unselected, it speaks [offer], the action a tap takes. Selected, it speaks [name] and the drawn
+ * [label]: a tap there undoes the choice, so an offer to make it again would name the wrong
+ * action, and the spoken name has to contain the word on the chip for Voice Access to reach it.
  */
 @Composable
 private fun Toggle(
     selected: Boolean,
     label: String,
-    description: String,
+    name: String,
+    offer: String,
     onClick: () -> Unit,
 ) {
+    val description = if (selected) {
+        listOf(name, label).joinToString(stringResource(UiR.string.spoken_separator))
+    } else {
+        offer
+    }
     FilterChip(
         selected = selected,
         onClick = onClick,

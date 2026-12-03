@@ -46,8 +46,8 @@
     <string name="titan_home_description">Move in to %1$s</string>
     <!-- A food row's line: the fuel it restores and how many are left. -->
     <string name="titan_inventory_food_detail" translatable="false">+%1$d · ×%2$d</string>
-    <!-- The same line spoken: "Fuel +40, 1 left". The vital and the count are translated. -->
-    <string name="titan_inventory_food_spoken" translatable="false">%1$s +%2$d, %3$s</string>
+    <!-- The same line spoken: "Fuel +40, 1 left". -->
+    <string name="titan_inventory_food_spoken">%1$s +%2$d, %3$s</string>
     <string name="titan_tab_food">Food</string>
     <string name="titan_tab_gear">Gear</string>
     <string name="titan_tab_habitat">Habitat</string>
