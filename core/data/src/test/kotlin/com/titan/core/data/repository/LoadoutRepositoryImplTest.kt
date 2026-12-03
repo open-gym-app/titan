@@ -26,8 +26,8 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val pet = hatch()
 
-            loadout.wear(pet, GearSlot.HEAD, "headband")
-            loadout.wear(pet, GearSlot.HEAD, "crown")
+            loadout.wear(pet, GearSlot.HEAD.key, "headband")
+            loadout.wear(pet, GearSlot.HEAD.key, "crown")
 
             assertEquals(mapOf("head" to "crown"), loadout.observeLoadout(pet).first())
             assertThrows(SQLiteConstraintException::class.java) {
@@ -51,7 +51,7 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
     fun `deleting a pet frees what it wore`() =
         runBlocking {
             val pet = hatch()
-            loadout.wear(pet, GearSlot.HEAD, "headband")
+            loadout.wear(pet, GearSlot.HEAD.key, "headband")
 
             db.openHelper.writableDatabase.execSQL("DELETE FROM pet WHERE id = $pet")
 
@@ -74,7 +74,7 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
 
             loadout.observeLoadout(pet).test {
                 assertEquals(emptyMap<String, String>(), awaitItem())
-                loadout.wear(pet, GearSlot.FACE, "shades")
+                loadout.wear(pet, GearSlot.FACE.key, "shades")
                 assertEquals(mapOf("face" to "shades"), awaitItem())
                 loadout.takeOff(pet, "face")
                 assertEquals(emptyMap<String, String>(), awaitItem())

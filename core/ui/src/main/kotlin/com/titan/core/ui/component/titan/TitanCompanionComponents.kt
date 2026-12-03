@@ -167,6 +167,12 @@ enum class TitanItemState {
     /** On the titan: a 2 dp ink rule along the top, like the tab marker. */
     WORN,
 
+    /**
+     * Picked, and not something worn — the titan's home. Drawn and selected like [WORN]; what it
+     * was picked as is the tile's detail to say, so no state word is added.
+     */
+    CHOSEN,
+
     /** None held, or not unlocked: dashed, faint, still listed, and does nothing when tapped. */
     EMPTY,
 }
@@ -214,7 +220,7 @@ fun TitanItemTile(
             .heightIn(min = MIN_TOUCH_TARGET)
             .clearAndSetSemantics {
                 contentDescription = spoken
-                if (state == TitanItemState.WORN) selected = true
+                if (state == TitanItemState.WORN || state == TitanItemState.CHOSEN) selected = true
                 if (action != null) {
                     role = Role.Button
                     if (faint) disabled()
@@ -245,7 +251,7 @@ fun TitanItemTile(
 
                     else -> drawRoundRect(outline, cornerRadius = radius, style = Stroke(HAIRLINE_WIDTH.toPx()))
                 }
-                if (state == TitanItemState.WORN) {
+                if (state == TitanItemState.WORN || state == TitanItemState.CHOSEN) {
                     drawRect(
                         rule,
                         topLeft = Offset(14.dp.toPx(), 0f),
