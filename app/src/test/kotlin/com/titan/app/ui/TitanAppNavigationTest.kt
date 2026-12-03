@@ -474,6 +474,25 @@ class TitanAppNavigationTest {
     }
 
     @Test
+    fun `a second tap on a back arrow during the exit does not leave the screen below`() {
+        composeTestRule.onNodeWithContentDescription(TAB_LIBRARY).performClick()
+        composeTestRule.onNodeWithContentDescription(SETTINGS_ACTION).performClick()
+        composeTestRule.onNodeWithText(SETTINGS_GROUP_APPEARANCE).assertIsDisplayed()
+
+        // The clock is stopped so the second tap lands where a double tap puts it: after the
+        // first pop, while settings is still animating out over the Library tab. Unguarded, it
+        // pops Library too and lands on Home.
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithContentDescription(BACK).performClick()
+        composeTestRule.mainClock.advanceTimeBy(MID_TRANSITION_MILLIS)
+        composeTestRule.onNodeWithContentDescription(BACK).performClick()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription(TAB_LIBRARY).assertIsSelected()
+    }
+
+    @Test
     fun `the settings action opens settings outside the tab scaffold`() {
         composeTestRule.onNodeWithContentDescription(SETTINGS_ACTION).performClick()
 
