@@ -10,6 +10,11 @@ import java.time.Instant
 /**
  * The pets the user has hatched — *titans*, on screen.
  *
+ * ### Released pets are gone from every read but [findByEgg]
+ *
+ * A pet the user lets go ([release]) is kept as a row, so the egg it hatched from stays spent, and
+ * is otherwise as good as deleted: [observeAll], [observeActive] and [count] pass over it.
+ *
  * ### One active pet at most, and the read does not trust that
  *
  * The store cannot express "at most one row flagged active" as a constraint, so [setActive] holds
@@ -56,7 +61,22 @@ interface PetRepository {
         nickname: String?,
     ): Boolean
 
-    /** The pet hatched from drop row [collectedItemId], or null if that row has hatched nothing. */
+    /**
+     * Lets pet [id] go, for good: it leaves every read, its loadout is emptied and, if it was the
+     * active pet, the oldest pet still kept becomes active. The gear it wore stays the user's to
+     * put on another pet; the egg it hatched from stays spent.
+     *
+     * @return false, having changed nothing, if no kept pet has that id.
+     */
+    suspend fun release(
+        id: Long,
+        at: Instant,
+    ): Boolean
+
+    /**
+     * The pet hatched from drop row [collectedItemId], released or not, or null if that row has
+     * hatched nothing.
+     */
     suspend fun findByEgg(collectedItemId: Long): Pet?
 
     /**

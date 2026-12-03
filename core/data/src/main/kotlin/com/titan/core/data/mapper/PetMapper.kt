@@ -57,6 +57,7 @@ fun PetEntity.toRow(): PetRow =
         mobility = mobility,
         nickname = nickname,
         isActive = isActive,
+        releasedAt = releasedAt,
     )
 
 fun PetRow.toEntity(): PetEntity =
@@ -71,4 +72,5 @@ fun PetRow.toEntity(): PetEntity =
         mobility = mobility,
         nickname = nickname,
         isActive = isActive,
+        releasedAt = releasedAt,
     ).repaired()

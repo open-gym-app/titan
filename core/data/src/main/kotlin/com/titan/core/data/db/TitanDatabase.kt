@@ -214,6 +214,7 @@ abstract class TitanDatabase : RoomDatabase() {
                             `mobility` INTEGER NOT NULL,
                             `nickname` TEXT,
                             `is_active` INTEGER NOT NULL,
+                            `released_at` INTEGER,
                             FOREIGN KEY(`hatched_from_item_id`) REFERENCES `collected_item`(`id`)
                                 ON UPDATE NO ACTION ON DELETE RESTRICT
                         )

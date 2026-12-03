@@ -22,6 +22,7 @@ import com.titan.core.ui.component.ICON_TILE_SIZE
 import com.titan.core.ui.component.IconTile
 import com.titan.core.ui.component.TitanBadge
 import com.titan.core.ui.component.TitanCard
+import com.titan.core.ui.component.label
 import com.titan.core.ui.format.formatDayAndMonth
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R

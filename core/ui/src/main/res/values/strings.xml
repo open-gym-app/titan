@@ -720,4 +720,13 @@
         <item quantity="other">%1$d min left</item>
     </plurals>
 
+    <!-- The rarity bands, shared by the quest log's loot and the titans. Ordered commonest
+         first in the domain; the words carry the band. "Unknown" is the band of a drop or a
+         species with no catalogue entry behind it. -->
+    <string name="rarity_common">Common</string>
+    <string name="rarity_uncommon">Uncommon</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_epic">Epic</string>
+    <string name="rarity_legendary">Legendary</string>
+    <string name="rarity_unknown">Unknown</string>
 </resources>

@@ -5,6 +5,10 @@ import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.PetEntity
+import com.titan.core.data.db.entity.PetUnlockEntity
+import com.titan.core.data.mapper.toEntity
+import com.titan.core.data.mapper.toRow
+import com.titan.core.domain.gamification.TitanRules
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetStats
@@ -26,7 +30,7 @@ import java.time.Instant
  * The pet store against a real Room database: the two rules the table holds on its own, the one
  * the repository holds for it, and the degraded read.
  *
- * Nothing in production inserts a pet yet, so every pet here goes in through the DAO.
+ * Every pet here goes in through the DAO, so each test writes exactly the rows it reads.
  */
 class PetRepositoryImplTest : RoomTestBase() {
 
@@ -268,6 +272,65 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(100L, pet.xp)
             assertEquals(20, pet.stats.strength)
         }
+
+    // ─── Release ────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `releasing the active pet hands the flag to the oldest one kept, and its egg stays spent`() =
+        runBlocking {
+            val firstEgg = egg()
+            val first = dao.insert(pet(firstEgg, isActive = true))
+            val second = dao.insert(pet(egg()))
+
+            assertTrue(repository.release(first, Instant.ofEpochMilli(5_000)))
+
+            assertEquals(listOf(second), repository.observeAll().first().map { it.id })
+            assertEquals(second, repository.observeActive().first()?.id)
+            assertEquals(1, repository.count())
+            // Still the egg's pet, so the egg is not offered again.
+            assertEquals(first, repository.findByEgg(firstEgg)?.id)
+            assertEquals(5_000L, dao.findByEgg(firstEgg)?.releasedAt)
+            assertTrue(db.collectedItemDao().observeUnhatched("pet_egg").first().isEmpty())
+        }
+
+    @Test
+    fun `a released pet's gear goes back to the user and its vitals go with it`() =
+        runBlocking {
+            val id = dao.insert(pet(egg(), isActive = true))
+            dao.insertState(TitanRules.starting(2_000).toEntity(id))
+            LoadoutRepositoryImpl(db.loadoutDao()).wear(id, "head", "crown")
+            db.petUnlockDao().insertOrIgnore(listOf(PetUnlockEntity("cape", unlockedAt = 1_000)))
+
+            repository.release(id, Instant.ofEpochMilli(5_000))
+
+            assertTrue(db.loadoutDao().observe(id).first().isEmpty())
+            assertNull(db.petStateDao().observe(id).first())
+            assertEquals(listOf("cape"), db.petUnlockDao().observeKeys().first())
+            assertNull(repository.observeActive().first())
+        }
+
+    @Test
+    fun `a pet released, or never there, is not released again, made active, grown or renamed`() =
+        runBlocking {
+            val egg = egg()
+            val id = dao.insert(pet(egg, isActive = true))
+            repository.release(id, Instant.ofEpochMilli(5_000))
+
+            assertFalse(repository.release(id, Instant.ofEpochMilli(6_000)))
+            assertFalse(repository.release(404, Instant.ofEpochMilli(6_000)))
+            assertFalse(repository.setActive(id))
+            assertNull(repository.grow(PetGain(xp = 10, stats = PetStats.ZERO)))
+            assertFalse(repository.rename(id, "Ghost"))
+            assertNull(dao.find(id))
+            assertEquals(5_000L, dao.findByEgg(egg)?.releasedAt)
+        }
+
+    @Test
+    fun `a released pet survives the backup round trip as released`() {
+        val row = pet(eggId = 3).copy(id = 9, releasedAt = 5_000)
+
+        assertEquals(row, row.toRow().toEntity())
+    }
 
     private suspend fun egg(): Long =
         db.collectedItemDao().insert(

@@ -325,13 +325,6 @@
     <string name="collectible_iron_crown">Couronne de fer</string>
     <string name="collectible_unknown">Trouvaille inconnue</string>
 
-    <string name="rarity_common">Commun</string>
-    <string name="rarity_uncommon">Peu commun</string>
-    <string name="rarity_rare">Rare</string>
-    <string name="rarity_epic">Épique</string>
-    <string name="rarity_legendary">Légendaire</string>
-    <string name="rarity_unknown">Inconnue</string>
-
     <string name="drop_source_session_finished">Séance terminée</string>
     <string name="drop_source_unknown">Trouvaille antérieure</string>
 

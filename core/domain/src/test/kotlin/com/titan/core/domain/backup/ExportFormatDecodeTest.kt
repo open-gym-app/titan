@@ -155,6 +155,19 @@ class ExportFormatDecodeTest {
             assertEquals(document.bodyMeasurement.first().chest, first.chest)
         }
 
+    /** The same tolerance for pets: a file from before a pet could be released reads every one as kept. */
+    @Test
+    fun `a pet from before release restores as kept`() =
+        runTest {
+            val document = sampleDocument()
+            val older = stream(document).replace(""","released_at":null""", "")
+
+            val decoded = (ExportFormat.decode(source(older)) as ExportFormat.Decoded.Success).document
+
+            assertEquals(document.pet, decoded.pet)
+            assertEquals(listOf(null, null), decoded.pet.map { it.releasedAt })
+        }
+
     /**
      * The same tolerance for the cardio figures: a file from before sets gained a climb and steps,
      * and sessions calories and a rating, restores with all four null.
