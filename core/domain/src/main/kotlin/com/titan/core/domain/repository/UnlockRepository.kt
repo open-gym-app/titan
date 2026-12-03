@@ -3,7 +3,7 @@ package com.titan.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 
 /**
- * What the user has unlocked for the titan — places now, gear later — kept once earned.
+ * What the user has unlocked for the titan, places and gear, kept once earned.
  *
  * A key this build does not know (a newer build's unlock, restored) is kept and returned like
  * any other; the readers that look keys up ignore what they cannot name.

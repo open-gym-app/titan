@@ -7,6 +7,7 @@ import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.MuscleGroupRow
 import com.titan.core.domain.backup.model.PersonalRecordRow
+import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.SessionExerciseRow
 import com.titan.core.domain.backup.model.SessionLootClaimRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
@@ -278,6 +279,15 @@ class BackupValidatorTest {
     }
 
     @Test
+    fun `a loadout row naming a pet the document does not hold is refused`() {
+        val document = sampleDocument().let {
+            it.copy(petLoadout = it.petLoadout + PetLoadoutRow(petId = 99, slot = "head", gear = "headband"))
+        }
+
+        assertNamesEdge(document, "pet_loadout.pet_id")
+    }
+
+    @Test
     fun `a pet claim naming a missing session is refused`() {
         val document = sampleDocument().let {
             it.copy(sessionPetClaim = it.sessionPetClaim + SessionPetClaimRow(sessionId = 99))
@@ -546,6 +556,15 @@ class BackupValidatorUniquenessTest {
         }
 
         assertNamesClash(document, "pet_state holds two rows with the same pet_id")
+    }
+
+    @Test
+    fun `two pieces in one slot of one pet are refused`() {
+        val document = sampleDocument().let {
+            it.copy(petLoadout = it.petLoadout + PetLoadoutRow(petId = 1, slot = "head", gear = "crown"))
+        }
+
+        assertNamesClash(document, "pet_loadout holds two rows with the same (pet_id, slot)")
     }
 
     @Test

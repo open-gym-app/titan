@@ -47,6 +47,7 @@ internal fun versionOneFixture(): MigrationFixture {
             val unlocks = db.dump("pet_unlock", listOf("key", "unlocked_at"))
             assertEquals(listOf("sauna"), unlocks.map { it[0] })
             assertTrue(unlocks.single()[1]!!.toLong() >= upgradedFrom)
+            assertEquals(emptyList<List<String?>>(), db.dump("pet_loadout"))
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
             db.execSQL(
