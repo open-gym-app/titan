@@ -433,6 +433,7 @@ class ExportFormatDecodeTest {
             sessionPetClaim = emptyList(),
             pet = emptyList(),
             petState = emptyList(),
+            petLoadout = emptyList(),
             petFeed = emptyList(),
             foodSeen = emptyList(),
             petUnlock = emptyList(),
@@ -449,6 +450,7 @@ class ExportFormatDecodeTest {
                     petState = emptyList(),
                     petFeed = emptyList(),
                     foodSeen = emptyList(),
+                    petLoadout = emptyList(),
                     petUnlock = emptyList(),
                 ),
             ),
@@ -467,6 +469,7 @@ class ExportFormatDecodeTest {
                 sampleDocument().copy(
                     pet = emptyList(),
                     petState = emptyList(),
+                    petLoadout = emptyList(),
                     petFeed = emptyList(),
                     foodSeen = emptyList(),
                     petUnlock = emptyList(),

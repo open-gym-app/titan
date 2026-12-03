@@ -48,6 +48,7 @@ internal object SchemaUpgrade {
                     .map { SessionPetClaimRow(sessionId = it.id) },
                 pet = emptyList(),
                 petState = emptyList(),
+                petLoadout = emptyList(),
                 petFeed = emptyList(),
                 foodSeen = emptyList(),
                 petUnlock = emptyList(),

@@ -47,6 +47,7 @@ here that is not a change to those tests is a change nobody made.
   "collected_item":        [ … ],
   "pet":                   [ … ],
   "pet_state":             [ … ],
+  "pet_loadout":           [ … ],
   "pet_feed":              [ … ],
   "food_seen":             [ … ],
   "pet_unlock":            [ … ]
@@ -248,7 +249,7 @@ holds one, and `BackupValidatorRangeTest` pins each range at both of its edges.
 | `workout_set.set_number`, `template_set.set_number` | `1` and up | Sets are numbered from 1; a set numbered 0 is one no screen can show as "set 0 of 3" |
 | `workout_set.rpe` | `null`, or `10` to `100` | The scale is RPE 1 to 10 in tenths, and it does not move |
 | `workout_session.is_in_progress` | `1` on at most one row | The app holds one session in progress at a time and an export only ever carries the one it had. A second restored one stayed open for good: resume picks one, and the other is never finished or counted |
-| The text columns a primary key or unique index covers: `muscle_group.name`, `tag.name`, `exercise.name`, `.equipment_type`, `.machine_brand`, `achievement.achievement_id`, `quest_completion.quest_id`, `food_seen.collectible_id`, `pet_unlock.key` | Well-formed text: no unpaired surrogate, which JSON can spell as a `\ud800` escape | The validator compares keys as the decoded strings and SQLite's index compares the UTF-8 it stores. SQLite's conversion pairs a lone high surrogate with whatever character follows it, so two names that differ in the file can be one name in the table: they passed the check and failed the insert, after the drafts had been cleared. Well-formed text encodes one to one, so the two comparisons agree. Text no index covers is not refused |
+| The text columns a primary key or unique index covers: `muscle_group.name`, `tag.name`, `exercise.name`, `.equipment_type`, `.machine_brand`, `achievement.achievement_id`, `quest_completion.quest_id`, `food_seen.collectible_id`, `pet_unlock.key`, `pet_loadout.slot` | Well-formed text: no unpaired surrogate, which JSON can spell as a `\ud800` escape | The validator compares keys as the decoded strings and SQLite's index compares the UTF-8 it stores. SQLite's conversion pairs a lone high surrogate with whatever character follows it, so two names that differ in the file can be one name in the table: they passed the check and failed the insert, after the drafts had been cleared. Well-formed text encodes one to one, so the two comparisons agree. Text no index covers is not refused |
 
 ### What is repaired rather than refused
 
@@ -311,7 +312,7 @@ every other one.**
 | `schema_version` | Shipped in | Changes |
 | --- | --- | --- |
 | 1 | the 1.0.0 release candidates | Initial format: 19 tables, plus `preferences` |
-| 2 | unreleased | The Titans milestone: adds `pet`, `pet_state`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, and the nullable `collected_item.session_id`, which a version 1 file restores as `null`. **Reads version 1** through `SchemaUpgrade`: `session_pet_claim` holds a claim for every finished session (they were finished before any pet existed), the other new arrays are empty, and anything a version 1 file claims under a key its version never had is dropped |
+| 2 | unreleased | The Titans milestone: adds `pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, and the nullable `collected_item.session_id`, which a version 1 file restores as `null`. **Reads version 1** through `SchemaUpgrade`: `session_pet_claim` holds a claim for every finished session (they were finished before any pet existed), the other new arrays are empty, and anything a version 1 file claims under a key its version never had is dropped |
 
 Version 1 has been amended once in place, while unreleased, in a way the rule below would
 otherwise call a bump: the streak moved from sessions to weeks, `user_progress` gained
@@ -395,7 +396,7 @@ names the file in the provider's words, stripped of control and direction-overri
 
 ```sh
 jq empty export.json                                    # it parses
-jq 'keys_unsorted' export.json                          # the envelope, then the 25 tables
+jq 'keys_unsorted' export.json                          # the envelope, then the 26 tables
 jq '.workout_set | length' export.json                  # how many sets it carries
 jq '.schema_version' export.json                        # which reader will accept it
 jq '.workout_set[0] | keys_unsorted' export.json         # a row's columns, in the table's order
