@@ -87,6 +87,21 @@ class TitanDockViewModelTest {
             }
         }
 
+    @Test
+    fun `an activity that happens anywhere is drawn at home`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(BRICK)
+            titans.states.value = mapOf(BRICK.id to TitanRules.starting(NOW).copy(activity = TitanActivity.REST))
+            loadout.rows.value = mapOf("home" to "sauna")
+
+            viewModel().uiState.test {
+                var state = awaitItem()
+                while (state !is TitanDockUiState.Shown) state = awaitItem()
+                assertEquals(TitanPlace.SAUNA, state.place)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
     private companion object {
         const val NOW = 1_788_603_600_000L
         val BRICK = Pet(

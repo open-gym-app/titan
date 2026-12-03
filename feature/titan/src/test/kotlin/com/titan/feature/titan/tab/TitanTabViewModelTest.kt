@@ -8,7 +8,9 @@ import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.domain.model.TitanPlace
 import com.titan.core.domain.usecase.ChooseActivityUseCase
+import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
@@ -54,6 +56,7 @@ class TitanTabViewModelTest {
             loadoutRepository = loadout,
             collectedItemRepository = eggs,
             chooseActivity = ChooseActivityUseCase(titans),
+            chooseHome = ChooseHomeUseCase(pets, unlocks, loadout),
             feed = FeedUseCase(pantry, titans),
             hatchEgg = HatchEggUseCase(eggs, pets, random = { 0 }, clock = { NOW }),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
@@ -137,6 +140,44 @@ class TitanTabViewModelTest {
                 awaitUntil<TitanTabUiState.Titan> { it.head == "headband" }
                 vm.onEvent(TitanTabEvent.ToggleGear("headband"))
                 awaitUntil<TitanTabUiState.Titan> { it.head == null }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `tapping an owned place makes it home and draws the idle titan there, tapping it again leaves`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertNull(awaitUntil<TitanTabUiState.Titan>().place)
+                vm.onEvent(TitanTabEvent.ToggleHome("ring"))
+                val home = awaitUntil<TitanTabUiState.Titan> { it.home == TitanPlace.RING }
+                assertEquals(TitanPlace.RING, home.place)
+
+                // A run happens on the track, wherever home is.
+                vm.onEvent(TitanTabEvent.Choose(TitanActivity.RUN))
+                awaitUntil<TitanTabUiState.Titan> { it.place == TitanPlace.TRACK && it.home == TitanPlace.RING }
+
+                vm.onEvent(TitanTabEvent.ToggleHome("ring"))
+                awaitUntil<TitanTabUiState.Titan> { it.home == null }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a locked place cannot be made home`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            val vm = viewModel()
+
+            vm.uiState.test {
+                awaitUntil<TitanTabUiState.Titan>()
+                vm.onEvent(TitanTabEvent.ToggleHome("summit"))
+                vm.onEvent(TitanTabEvent.ToggleHome("pool"))
+                awaitUntil<TitanTabUiState.Titan> { it.home == TitanPlace.POOL }
+                assertEquals(mapOf("home" to "pool"), loadout.rows.value)
                 cancelAndIgnoreRemainingEvents()
             }
         }

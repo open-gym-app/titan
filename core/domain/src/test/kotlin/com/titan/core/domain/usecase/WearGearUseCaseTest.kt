@@ -1,13 +1,8 @@
 package com.titan.core.domain.usecase
 
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.WearResult
-import com.titan.core.domain.repository.LoadoutRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,7 +12,7 @@ class WearGearUseCaseTest {
 
     private val pets = FakePetRepository()
     private val unlocks = FakeUnlockRepository()
-    private val loadout = FakeLoadout()
+    private val loadout = FakeLoadoutRepository()
     private val gear = WearGearUseCase(pets, unlocks, loadout)
 
     @Test
@@ -110,39 +105,4 @@ class WearGearUseCaseTest {
 
     private suspend fun hatch(): Long =
         pets.hatch(collectedItemId = 1, speciesId = "iron_cub", hatchedAt = Instant.EPOCH).pet.id
-
-    private class FakeLoadout : LoadoutRepository {
-
-        private val rows = MutableStateFlow<Map<Long, Map<String, String>>>(emptyMap())
-
-        fun of(petId: Long): Map<String, String> = rows.value[petId].orEmpty()
-
-        override fun observeLoadout(petId: Long): Flow<Map<String, String>> = rows.map { it[petId].orEmpty() }
-
-        override suspend fun wear(
-            petId: Long,
-            slot: GearSlot,
-            gearKey: String,
-        ): String? {
-            val before = of(petId)[slot.key]
-            rows.value += petId to (of(petId) + (slot.key to gearKey))
-            return before
-        }
-
-        /** A row as a restore writes it, past the slot check [wear] makes. */
-        fun restore(
-            petId: Long,
-            slotKey: String,
-            gearKey: String,
-        ) {
-            rows.value += petId to (of(petId) + (slotKey to gearKey))
-        }
-
-        override suspend fun takeOff(
-            petId: Long,
-            slotKey: String,
-        ) {
-            rows.value += petId to (of(petId) - slotKey)
-        }
-    }
 }

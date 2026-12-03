@@ -23,6 +23,7 @@ import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanStateRepository
 import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.usecase.ChooseActivityUseCase
+import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
@@ -65,6 +66,7 @@ class TitanTabViewModel @Inject constructor(
     private val loadoutRepository: LoadoutRepository,
     private val collectedItemRepository: CollectedItemRepository,
     private val chooseActivity: ChooseActivityUseCase,
+    private val chooseHome: ChooseHomeUseCase,
     private val feed: FeedUseCase,
     private val hatchEgg: HatchEggUseCase,
     private val wearGear: WearGearUseCase,
@@ -102,6 +104,11 @@ class TitanTabViewModel @Inject constructor(
             is TitanTabEvent.ToggleGear -> act { petId ->
                 val worn = loadoutRepository.observeLoadout(petId).first().containsValue(event.gearKey)
                 if (worn) wearGear.takeOff(petId, event.gearKey) else wearGear.wear(petId, event.gearKey)
+            }
+
+            is TitanTabEvent.ToggleHome -> act { petId ->
+                val home = TitanPlace.homeIn(loadoutRepository.observeLoadout(petId).first())
+                if (home?.key == event.placeKey) chooseHome.leave(petId) else chooseHome(petId, event.placeKey)
             }
 
             is TitanTabEvent.Hatch -> viewModelScope.launch {
@@ -209,6 +216,8 @@ class TitanTabViewModel @Inject constructor(
                 .map { GearEntry(it, owned = it.isOwned(unlocked), worn = loadout[it.slot.key] == it.key) }
                 .sortedByDescending { it.owned },
             places = TitanPlace.entries.map { it to (it in owned) }.sortedByDescending { it.second },
+            place = TitanPlace.drawnAt(state.activity, loadout),
+            home = TitanPlace.homeIn(loadout),
             lastEffect = chrome.effect,
             rename = chrome.rename,
         )

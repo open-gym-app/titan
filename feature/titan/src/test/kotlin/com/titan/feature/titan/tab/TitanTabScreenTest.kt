@@ -3,6 +3,7 @@ package com.titan.feature.titan.tab
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -104,6 +105,17 @@ class TitanTabScreenTest {
         composeTestRule.onRoot().performTouchInput { swipeUp(startY = bottom - 1f, endY = top) }
 
         stage.assertHeightIsEqualTo(96.dp)
+    }
+
+    @Test
+    fun `an owned place is made home, the home reads as selected, and a locked one does nothing`() {
+        show(previewTitan(SuppliesTab.HABITAT))
+
+        composeTestRule.onNodeWithContentDescription("Ring, Home").performScrollTo().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Pool, Move in").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Sauna", substring = true).performScrollTo().performClick()
+
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleHome("pool")), events)
     }
 
     @Test
