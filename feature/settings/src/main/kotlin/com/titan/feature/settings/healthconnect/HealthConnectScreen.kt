@@ -49,11 +49,11 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.PreferenceGroup
-import com.titan.core.ui.component.PreferenceInfoRow
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
-import com.titan.feature.settings.healthconnect.component.HealthConnectBodyGroup
+import com.titan.feature.settings.healthconnect.component.BodyGroup
+import com.titan.feature.settings.healthconnect.component.WorkoutsGroup
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
@@ -104,9 +104,9 @@ fun HealthConnectRoute(
  *
  * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
  * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
- * dialog may not come back. Connected, it says what is shared and offers an import, for workouts and
- * for weight and body fat each, and then the two ways out. Where Health Connect is missing or too
- * old, it is the way to install or update it instead.
+ * dialog may not come back. Connected, it says what is shared and offers an import, for workouts —
+ * with their calories — and for weight and body fat each, and then the two ways out. Where Health
+ * Connect is missing or too old, it is the way to install or update it instead.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.
@@ -172,8 +172,8 @@ fun HealthConnectScreen(
                 state.granted == null -> Unit
 
                 state.isConnected -> {
-                    WorkoutsGroup(state = state, onEvent = onEvent)
-                    HealthConnectBodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    WorkoutsGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    BodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
                     AccessGroup(canDisconnect = state.canDisconnect, onEvent = onEvent, onManageAccess = onManageAccess)
                 }
 
@@ -230,53 +230,6 @@ private fun ConnectGroup(
             label = stringResource(R.string.health_connect_connect),
             supporting = stringResource(R.string.health_connect_connect_detail),
             onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-        )
-    }
-}
-
-/**
- * What is shared and what can be brought in, each saying what is missing when its half of the
- * grant is — a user can allow writing and not reading, and the row that cannot work says why
- * rather than disappearing.
- *
- * With neither half allowed, the line about writing asks for them, through the rationale and the
- * dialog, as the body group's does for its figures: "Connect" is not drawn once anything is
- * granted, and a user who connected for their weight alone would otherwise have no way to it here
- * but "Manage access".
- */
-@Composable
-private fun WorkoutsGroup(
-    state: HealthConnectUiState,
-    onEvent: (HealthConnectEvent) -> Unit,
-) {
-    PreferenceGroup(title = stringResource(R.string.health_connect_group_workouts)) {
-        if (state.canWriteExercise) {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_on),
-                supporting = stringResource(R.string.health_connect_write_on_detail),
-            )
-        } else if (state.lacksExerciseAccess) {
-            PreferenceRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_connect_detail),
-                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-            )
-        } else {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_write_off_detail),
-            )
-        }
-        HairlineDivider()
-        PreferenceRow(
-            label = stringResource(R.string.health_connect_import),
-            supporting = when {
-                state.isImporting -> stringResource(R.string.health_connect_importing)
-                state.canReadExercise -> stringResource(R.string.health_connect_import_detail)
-                else -> stringResource(R.string.health_connect_import_blocked_detail)
-            },
-            enabled = state.canReadExercise && !state.isImporting,
-            onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
         )
     }
 }
@@ -525,6 +478,39 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
+@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectWithoutCaloriesPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectCaloriesRefusedPreview() {
+    TitanTheme(theme = ThemePreference.DARK) {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+                caloriesRefused = true,
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
 @Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {
@@ -555,7 +541,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 1800, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2000, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

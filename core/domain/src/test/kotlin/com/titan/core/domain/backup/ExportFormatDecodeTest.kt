@@ -186,6 +186,29 @@ class ExportFormatDecodeTest {
             assertEquals(document.workoutSet.size, decoded.workoutSet.size)
         }
 
+    /**
+     * The same tolerance for the source of a session's calories: a file from before it was kept
+     * reads every figure back with no source, which the app reads as unknown and never as an
+     * estimate. A name this build does not know is carried through as it is, for the mapper to
+     * read as unknown.
+     */
+    @Test
+    fun `a session from before the calorie source restores with it unknown`() =
+        runTest {
+            val document = sampleDocument()
+            assertEquals("ESTIMATE", document.workoutSession.first().caloriesSource)
+            val older = stream(document).replace(Regex(",\"calories_source\":(null|\"[A-Z]+\")"), "")
+            val newer = stream(document).replace("\"calories_source\":\"ESTIMATE\"", "\"calories_source\":\"WATCH\"")
+
+            val decodedOlder = (ExportFormat.decode(source(older)) as ExportFormat.Decoded.Success).document
+            val decodedNewer = (ExportFormat.decode(source(newer)) as ExportFormat.Decoded.Success).document
+
+            assertTrue(decodedOlder.workoutSession.all { it.caloriesSource == null })
+            assertEquals(document.workoutSession.map { it.calories }, decodedOlder.workoutSession.map { it.calories })
+            assertEquals("WATCH", decodedNewer.workoutSession.first().caloriesSource)
+            assertEquals(null, BackupValidator.validate(decodedNewer))
+        }
+
     /** A table left out of a document at this version reads back empty rather than failing. */
     @Test
     fun `a missing table reads back as no rows`() {

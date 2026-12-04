@@ -28,6 +28,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  * @param bodyRefused [refused]'s counterpart for a screen already connected: the last request,
  *   asked for the body figures, came back with none of them. The body group then adds the way to
  *   Health Connect's settings above the row that asks again, for the same reason.
+ * @param caloriesRefused the same for the calories: the last request, made while connected without
+ *   them, came back without them. The calories row then points at Health Connect's settings.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
@@ -49,6 +51,7 @@ data class HealthConnectUiState(
     val permissionRequest: Boolean = false,
     val refused: Boolean = false,
     val bodyRefused: Boolean = false,
+    val caloriesRefused: Boolean = false,
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
@@ -62,6 +65,16 @@ data class HealthConnectUiState(
     val canWriteExercise: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.WRITE_EXERCISE)
 
     val canReadExercise: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.READ_EXERCISE)
+
+    val canWriteCalories: Boolean
+        get() = granted.orEmpty().contains(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+
+    /**
+     * Connected, without the calories — what every user who connected before Titan could share
+     * them is left with. "Connect" is not drawn once anything is granted, so the calories row is
+     * where they are asked, as the body group is for the body figures.
+     */
+    val lacksCaloriesAccess: Boolean get() = isConnected && !canWriteCalories
 
     /** The body figures whose write is granted: weight, body fat, both or neither. */
     val writableBody: Set<HealthConnectBodyMetric>

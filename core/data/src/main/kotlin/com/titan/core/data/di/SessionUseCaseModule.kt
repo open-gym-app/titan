@@ -307,10 +307,15 @@ object SessionUseCaseModule {
         healthConnectSync: HealthConnectSyncScheduler,
     ): RenameSessionUseCase = RenameSessionUseCase(sessionRepository, healthConnectSync)
 
-    /** Calories and the rating, from the recap — no state check, for the rename's reason. */
+    /**
+     * Calories and the rating, from the recap — no state check, for the rename's reason, and a
+     * changed figure queues the Health Connect rewrite the rename does.
+     */
     @Provides
-    fun provideRecordSessionEffortUseCase(sessionRepository: SessionRepository): RecordSessionEffortUseCase =
-        RecordSessionEffortUseCase(sessionRepository)
+    fun provideRecordSessionEffortUseCase(
+        sessionRepository: SessionRepository,
+        healthConnectSync: HealthConnectSyncScheduler,
+    ): RecordSessionEffortUseCase = RecordSessionEffortUseCase(sessionRepository, healthConnectSync)
 
     @Provides
     fun provideLogSetUseCase(

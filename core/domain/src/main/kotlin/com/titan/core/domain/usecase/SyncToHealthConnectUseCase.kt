@@ -3,22 +3,25 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
+import com.titan.core.domain.validation.SessionEffortValidator
 import kotlinx.coroutines.CancellationException
 
 /**
- * Writes one finished session to Health Connect as an `ExerciseSessionRecord`.
+ * Writes one finished session to Health Connect as an `ExerciseSessionRecord`, with its calories
+ * beside it as a `TotalCaloriesBurnedRecord`.
  *
  * Run from a queued background job (see [com.titan.core.domain.healthconnect.HealthConnectSyncScheduler]),
- * which is asked for by every place a session's record goes out of date: [FinishSessionUseCase]
+ * which is asked for by every place a session's records go out of date: [FinishSessionUseCase]
  * when a workout is closed out, whichever way it was closed — the workout screen's END or the
- * idle nudge's "Finish now" — and [RenameSessionUseCase] and the recap's note when what the
- * record says changes afterwards. It can be called again for the same session at any time: the
- * record is keyed by the session, so a second write replaces the first rather than adding a
- * copy.
+ * idle nudge's "Finish now" — and [RenameSessionUseCase], the recap's note and
+ * [RecordSessionEffortUseCase]'s calories when what the records say changes afterwards. It can be
+ * called again for the same session at any time: the records are keyed by the session, so a
+ * second write replaces the first rather than adding a copy.
  *
  * ### The version is the time of the write
  *
@@ -39,9 +42,25 @@ import kotlinx.coroutines.CancellationException
  * for a weight or a rep count, and a segment per exercise would be a timeline Titan never
  * recorded — sets are logged when they are done, not timed from a start.
  *
+ * ### The calories go with the session, and only with it
+ *
+ * When the session record is written and [HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED] is
+ * granted, the session's calories are written over the same span and under the same version, so
+ * the two records always describe one workout and a rewrite replaces both. A session with no
+ * figure — never estimated, or cleared on the recap — has its calories record removed instead:
+ * the job does not know whether an earlier write left one, and removing a record that is not
+ * there is no error. A figure outside [SessionEffortValidator]'s bounds, which only a restored
+ * file can carry, is treated as none, since Health Connect refuses an energy below zero and the
+ * app would not have accepted it either.
+ *
+ * Without the calories permission the session is still written, and its calories are left
+ * alone. Without the exercise permission nothing is written at all, so Health Connect never
+ * holds a figure for a workout it does not have. The session goes first for the same reason: a
+ * calories write that fails comes back as a failure to retry, and the retry writes both again.
+ *
  * ### What is not written
  *
- * - A session imported *from* Health Connect. It is already there, under the id of the app that
+ * - A session imported *from* Health Connect, nor its calories. It is already there, under the id of the app that
  *   recorded it, and writing it back would put the same workout in twice.
  * - A session still in progress, or one that does not exist. Neither is a failure: there is
  *   nothing to write yet, or any more.
@@ -79,7 +98,8 @@ class SyncToHealthConnectUseCase(
     }
 
     private suspend fun write(sessionId: Long): Result<HealthConnectSyncOutcome> {
-        if (HealthConnectAccess.WRITE_EXERCISE !in healthConnect.grantedAccess()) {
+        val granted = healthConnect.grantedAccess()
+        if (HealthConnectAccess.WRITE_EXERCISE !in granted) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE))
         }
 
@@ -90,34 +110,58 @@ class SyncToHealthConnectUseCase(
 
         // Non-null for a finished row — `getFinished` reads only those.
         val completedAt = checkNotNull(session.completedAt) { "finished session $sessionId has no completed_at" }
+        val version = clock.nowMillis().coerceAtLeast(session.updatedAt)
+        // At least a second long. Health Connect refuses a session that ends where it starts, and
+        // a backwards clock adjustment mid-workout can leave a finish stamped before its start —
+        // `FinishSessionUseCase` clamps the duration it reports for the same reason. The workout
+        // happened; a second-long record of it is closer to the truth than no record at all.
+        val endedAt = completedAt.coerceAtLeast(session.createdAt + MIN_DURATION_MILLIS)
         healthConnect.writeSession(
             sessionId = session.id,
-            version = clock.nowMillis().coerceAtLeast(session.updatedAt),
+            version = version,
             session = HealthConnectSession(
                 startedAt = session.createdAt,
-                // At least a second long. Health Connect refuses a session that ends where it
-                // starts, and a backwards clock adjustment mid-workout can leave a finish stamped
-                // before its start — `FinishSessionUseCase` clamps the duration it reports for
-                // the same reason. The workout happened; a second-long record of it is closer to
-                // the truth than no record at all.
-                endedAt = completedAt.coerceAtLeast(session.createdAt + MIN_DURATION_MILLIS),
+                endedAt = endedAt,
                 activity = finished.activity,
                 title = session.name,
                 notes = session.notes,
             ),
         )
+
+        if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
+            val kilocalories = session.calories?.takeIf { it in CALORIES }
+            if (kilocalories == null) {
+                healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
+            } else {
+                healthConnect.writeCalories(
+                    sessionId = session.id,
+                    version = version,
+                    calories = HealthConnectCalories(
+                        startedAt = session.createdAt,
+                        endedAt = endedAt,
+                        kilocalories = kilocalories,
+                        source = session.caloriesSource,
+                    ),
+                )
+            }
+        }
         return Result.success(HealthConnectSyncOutcome.WRITTEN)
     }
 
     private companion object {
         const val MIN_DURATION_MILLIS = 1_000L
+
+        val CALORIES = SessionEffortValidator.CALORIES_MIN..SessionEffortValidator.CALORIES_MAX
     }
 }
 
 /** What [SyncToHealthConnectUseCase] did with a session it was allowed to look at. */
 enum class HealthConnectSyncOutcome {
 
-    /** Written, or rewritten over an earlier write of the same session. */
+    /**
+     * Written, or rewritten over an earlier write of the same session — with its calories, or
+     * their record removed, when that is granted too.
+     */
     WRITTEN,
 
     /** Still in progress, or gone. Nothing to write. */

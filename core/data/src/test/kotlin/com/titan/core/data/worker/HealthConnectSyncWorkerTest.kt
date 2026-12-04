@@ -14,6 +14,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.WorkoutSession
@@ -145,6 +146,22 @@ class HealthConnectSyncWorkerTest {
             startedFrom: Long,
             startedUntil: Long,
         ): List<HealthConnectRecord> = error("the sync never reads")
+
+        override suspend fun writeCalories(
+            sessionId: Long,
+            version: Long,
+            calories: HealthConnectCalories,
+        ) {
+            failure?.let { throw it }
+        }
+
+        // The session has no calories, so a sync with every permission removes their record.
+        override suspend fun deleteCalories(
+            sessionId: Long,
+            startedAt: Long,
+        ) {
+            failure?.let { throw it }
+        }
 
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
             error("the session sync never writes a body reading")

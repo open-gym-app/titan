@@ -1,6 +1,6 @@
 # Politique de confidentialité de Titan
 
-*En vigueur le 3 décembre 2026. Également disponible en [English](PRIVACY.md), [español](PRIVACY.es.md) et [português (Brasil)](PRIVACY.pt-BR.md). En cas de divergence, la version anglaise fait foi.*
+*En vigueur le 4 décembre 2026. Également disponible en [English](PRIVACY.md), [español](PRIVACY.es.md) et [português (Brasil)](PRIVACY.pt-BR.md). En cas de divergence, la version anglaise fait foi.*
 
 Titan est un carnet d’entraînement pour Android. Il est gratuit, open source et développé
 par des bénévoles. Cette politique couvre l’application Titan (`app.titan.gym`) telle
@@ -70,7 +70,8 @@ ni utilisées à des fins publicitaires, et ne sont partagées qu’avec Santé 
 téléphone, si vous le connectez, comme décrit ci-dessous.
 
 **Santé Connect (Health Connect).** Titan peut échanger des séances, votre poids et votre masse
-grasse avec Santé Connect, le stockage de santé d’Android situé sur votre téléphone,
+grasse avec Santé Connect, et y écrire les calories brûlées pendant vos séances. Santé Connect
+est le stockage de santé d’Android situé sur votre téléphone,
 qu’utilisent aussi d’autres applis de sport. L’échange est désactivé tant que vous ne le
 connectez pas dans Paramètres › Données & confidentialité › Santé Connect et ne l’autorisez pas
 dans la fenêtre de Santé Connect, et vous pouvez le déconnecter à tout moment, là ou dans Santé
@@ -79,6 +80,11 @@ Connect. Une fois connecté :
 - Quand vous terminez une séance, Titan l’écrit dans Santé Connect comme une session
   d’activité physique : son type, son début et sa fin, son nom et ses notes. Vos séries, charges
   et répétitions ne sont pas écrites.
+- Si cette séance a des calories, l’estimation de Titan ou le chiffre que vous avez saisi, Titan
+  les écrit à côté de la session en calories totales brûlées, sur la même durée. Quand vous
+  modifiez ce chiffre sous Effort dans le récapitulatif de la séance, Titan le remplace, et quand
+  vous l’effacez, Titan le retire. Titan n’écrit jamais de calories pour une séance importée
+  depuis Santé Connect, et n’y lit pas de calories.
 - Quand vous choisissez **Importer les 30 derniers jours** sous Séances, Titan lit les séances
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
@@ -92,7 +98,7 @@ Connect. Une fois connecté :
 
 Chacun de ces échanges demande sa propre autorisation, que vous accordez ou refusez dans la
 fenêtre de Santé Connect. Titan ne lit et n’écrit que des sessions d’activité physique, le poids
-et la masse grasse. Il ne lit ni n’écrit votre fréquence cardiaque ni aucune autre donnée de
+et la masse grasse, et n’écrit en plus que les calories totales brûlées. Il ne lit ni n’écrit votre fréquence cardiaque ni aucune autre donnée de
 Santé Connect. Santé
 Connect se trouve sur votre téléphone : rien de tout cela n’en sort. Les données que Titan lit
 dans Santé Connect ne servent qu’à vous montrer votre propre historique, et ne sont jamais
@@ -153,6 +159,7 @@ qui ne se règle que dans les paramètres d’Android.
 | `RECEIVE_BOOT_COMPLETED` | Pour reprogrammer vos rappels et la sauvegarde hebdomadaire après un redémarrage du téléphone. |
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Pour importer des séances depuis Santé Connect et y écrire celles que vous terminez, comme décrit dans § Données de santé. Santé Connect vous le demande d’abord, et aucune n’est accordée si vous ne le connectez pas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Pour importer le poids et la masse grasse depuis Santé Connect et y écrire ceux que vous notez, comme décrit dans § Données de santé. Accordées de la même manière que les deux précédentes. |
+| `health.WRITE_TOTAL_CALORIES_BURNED` | Pour écrire dans Santé Connect les calories des séances que vous terminez, à côté d’elles, comme décrit dans § Données de santé. Accordée de la même manière que les précédentes. |
 | `VIBRATE` | Pour vibrer à la fin d’un repos. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Pour qu’un import depuis une autre application continue, avec une notification, pendant que vous faites autre chose. « Data sync » est le nom qu’Android donne à ce type de tâche : aucune des deux ne donne accès au réseau, et rien n’est envoyé. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Ajoutées par la bibliothèque de planification de tâches d’Android (WorkManager), qui exécute la sauvegarde hebdomadaire et l’import. Aucune ne donne accès au réseau. |

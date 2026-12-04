@@ -606,6 +606,7 @@ class SessionSummaryViewModel @Inject constructor(
             notes = session.notes,
             rating = session.rating,
             calories = session.calories,
+            caloriesEstimated = session.isCaloriesEstimate,
             isLoading = false,
         )
     }

@@ -227,6 +227,7 @@ private fun sampleSessions() =
             rating = 5,
             createdAt = STARTED_AT,
             updatedAt = FINISHED_AT,
+            caloriesSource = "ESTIMATE",
         ),
         WorkoutSessionRow(id = 2, lastActiveAt = STARTED_AT, createdAt = STARTED_AT, updatedAt = STARTED_AT),
     )

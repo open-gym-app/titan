@@ -1,6 +1,7 @@
 package com.titan.core.data.mapper
 
 import com.titan.core.data.db.entity.WorkoutSessionEntity
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import javax.inject.Inject
@@ -10,7 +11,8 @@ import javax.inject.Inject
  *
  * An activity name this build does not know reads back as null, as every enum column does (see
  * [decodeEnum]). For an imported session that only loses the label the duplicate check compares:
- * the row is still imported, because [WorkoutSession.healthConnectId] is what says so.
+ * the row is still imported, because [WorkoutSession.healthConnectId] is what says so. A calorie
+ * source it does not know reads back as unknown, which is what a row from before the marker holds.
  */
 class SessionMapper @Inject constructor() {
 
@@ -29,6 +31,7 @@ class SessionMapper @Inject constructor() {
             updatedAt = entity.updatedAt,
             healthConnectId = entity.healthConnectId,
             healthConnectActivity = decodeEnum<WorkoutActivity>(entity.healthConnectActivity),
+            caloriesSource = decodeEnum<CalorieSource>(entity.caloriesSource),
         )
 
     fun toEntity(session: WorkoutSession): WorkoutSessionEntity =
@@ -46,5 +49,6 @@ class SessionMapper @Inject constructor() {
             updatedAt = session.updatedAt,
             healthConnectId = session.healthConnectId,
             healthConnectActivity = session.healthConnectActivity?.name,
+            caloriesSource = session.caloriesSource?.name,
         )
 }

@@ -8,6 +8,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -41,6 +42,17 @@ class AvailabilityOnlyHealthConnect(
 
     override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) =
         error("the body screen queues its writes")
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) = error("the body screen never writes calories")
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) = error("the body screen never deletes calories")
 
     override suspend fun readBodyReadings(
         metric: HealthConnectBodyMetric,

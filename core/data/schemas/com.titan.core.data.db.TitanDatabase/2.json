@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "f6e16685a7c6e1fd28d908ff349f15c0",
+    "identityHash": "5e95f5ef735f84c7e71c69974f9fbd29",
     "entities": [
       {
         "tableName": "exercise",
@@ -584,7 +584,7 @@
       },
       {
         "tableName": "workout_session",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `health_connect_id` TEXT, `health_connect_activity` TEXT, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `health_connect_id` TEXT, `health_connect_activity` TEXT, `calories_source` TEXT, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -655,6 +655,11 @@
           {
             "fieldPath": "healthConnectActivity",
             "columnName": "health_connect_activity",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "caloriesSource",
+            "columnName": "calories_source",
             "affinity": "TEXT"
           }
         ],
@@ -1981,7 +1986,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f6e16685a7c6e1fd28d908ff349f15c0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5e95f5ef735f84c7e71c69974f9fbd29')"
     ]
   }
 }
