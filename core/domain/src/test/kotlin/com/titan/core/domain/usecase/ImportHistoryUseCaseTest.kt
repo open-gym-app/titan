@@ -22,6 +22,7 @@ import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.importer.TooManySetsException
 import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
@@ -378,6 +379,16 @@ class ImportHistoryUseCaseTest {
 
             val session = sessions.getAll().first().single()
             assertEquals(520 to 4, session.calories to session.rating)
+            // The other app's figure, not an estimate the recap should label as Titan's.
+            assertEquals(CalorieSource.IMPORT, session.caloriesSource)
+        }
+
+    @Test
+    fun `a workout with no calories has no calorie source`() =
+        runBlocking {
+            import(ImportedHistory(workouts = listOf(workout(day = 1))))
+
+            assertNull(sessions.getAll().first().single().caloriesSource)
         }
 
     @Test

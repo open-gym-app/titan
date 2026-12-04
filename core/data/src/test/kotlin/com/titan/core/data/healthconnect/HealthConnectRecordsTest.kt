@@ -4,11 +4,14 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Percentage
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +68,43 @@ class HealthConnectRecordsTest {
         assertEquals("titan-session-42-$start", metadata.clientRecordId)
         assertEquals(7L, metadata.clientRecordVersion)
         assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, metadata.recordingMethod)
+    }
+
+    @Test
+    fun `calories are written over the session's span, in kilocalories, under an id of their own`() {
+        val calories = HealthConnectCalories(
+            startedAt = start,
+            endedAt = start + 3_600_000L,
+            kilocalories = 412,
+            source = CalorieSource.ESTIMATE,
+        )
+
+        val record = calories.toRecord(sessionId = 42L, version = 7L, zone = paris)
+
+        assertEquals(Instant.ofEpochMilli(start), record.startTime)
+        assertEquals(Instant.ofEpochMilli(start + 3_600_000L), record.endTime)
+        assertEquals(ZoneOffset.ofHours(2), record.startZoneOffset)
+        assertEquals(ZoneOffset.ofHours(2), record.endZoneOffset)
+        assertEquals(Energy.kilocalories(412.0), record.energy)
+        assertEquals("titan-calories-42-$start", record.metadata.clientRecordId)
+        assertEquals(caloriesClientRecordIdFor(42L, start), record.metadata.clientRecordId)
+        assertNotEquals(session.toRecord(42L, 7L, paris).metadata.clientRecordId, record.metadata.clientRecordId)
+        assertEquals(7L, record.metadata.clientRecordVersion)
+    }
+
+    @Test
+    fun `typed calories are a manual entry, and every other figure says its method is unknown`() {
+        // An estimate is worked out, not measured: `activelyRecorded` would claim the phone measured it.
+        fun methodOf(source: CalorieSource?) =
+            HealthConnectCalories(start, start + 3_600_000L, kilocalories = 412, source = source)
+                .toRecord(sessionId = 42L, version = 7L, zone = paris)
+                .metadata
+                .recordingMethod
+
+        assertEquals(Metadata.RECORDING_METHOD_MANUAL_ENTRY, methodOf(CalorieSource.USER))
+        assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(CalorieSource.ESTIMATE))
+        assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(CalorieSource.IMPORT))
+        assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(null))
     }
 
     @Test

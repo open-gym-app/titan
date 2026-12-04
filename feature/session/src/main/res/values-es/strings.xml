@@ -199,6 +199,8 @@
     <string name="summary_calories_value">%1$s kcal</string>
     <string name="summary_calories_empty">Sin registrar</string>
     <string name="summary_calories_description">%1$s, %2$s</string>
+    <string name="summary_calories_estimate">Estimación</string>
+    <string name="summary_calories_estimate_description">%1$s, estimación, %2$s</string>
     <string name="summary_calories_edit">Editar calorías</string>
     <string name="summary_calories_label">Calorías (kcal)</string>
     <string name="summary_effort_save">Guardar</string>

@@ -10,6 +10,10 @@ package com.titan.core.domain.model
  *   finished, if the user has not given a figure by then — see
  *   [com.titan.core.domain.stats.CalorieEstimate] — and replaced by whatever the user or their
  *   watch reports on the recap. Null for a session with nothing to estimate from.
+ * @property caloriesSource where [calories] came from: an estimate, the user, or an imported
+ *   file. Null when there is no figure, and also for a figure stored before the marker existed,
+ *   which is unknown rather than an estimate — see [CalorieSource]. Set by whatever writes the
+ *   figure, and cleared with it.
  * @property rating how the workout went as a whole, from 1 (rough) to 5 (great). A figure for
  *   the session rather than for any set, which is what RPE already is; null until the user gives
  *   one. Both are bounded by `SessionEffortValidator`, not by the schema.
@@ -41,7 +45,11 @@ data class WorkoutSession(
     val updatedAt: Long,
     val healthConnectId: String? = null,
     val healthConnectActivity: WorkoutActivity? = null,
+    val caloriesSource: CalorieSource? = null,
 ) {
+
+    /** Whether [calories] is [CalorieSource.ESTIMATE]'s figure, which the recap labels as one. */
+    val isCaloriesEstimate: Boolean get() = calories != null && caloriesSource == CalorieSource.ESTIMATE
 
     /** Whether this session came from Health Connect rather than being logged here. */
     val isImported: Boolean get() = healthConnectId != null

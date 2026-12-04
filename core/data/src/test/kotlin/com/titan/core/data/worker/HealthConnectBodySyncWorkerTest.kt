@@ -13,6 +13,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.BodyMeasurement
@@ -138,6 +139,17 @@ class HealthConnectBodySyncWorkerTest {
         ) {
             failure?.let { throw it }
         }
+
+        override suspend fun writeCalories(
+            sessionId: Long,
+            version: Long,
+            calories: HealthConnectCalories,
+        ) = error("the body sync never writes calories")
+
+        override suspend fun deleteCalories(
+            sessionId: Long,
+            startedAt: Long,
+        ) = error("the body sync never deletes calories")
 
         override suspend fun readBodyReadings(
             metric: HealthConnectBodyMetric,

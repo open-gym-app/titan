@@ -83,6 +83,12 @@ data class SessionSummaryUiState(
     val isSavingNotes: Boolean = false,
     val rating: Int? = null,
     val calories: Int? = null,
+    /**
+     * Whether [calories] is Titan's estimate, which the card labels as one. False for a figure the
+     * user typed, one read from a file, and one stored before the app kept track — an unknown
+     * figure is not called a guess, since it may be the user's.
+     */
+    val caloriesEstimated: Boolean = false,
     /** The calories being typed, or null when that row is not being edited. */
     val caloriesDraft: String? = null,
     val isSavingEffort: Boolean = false,

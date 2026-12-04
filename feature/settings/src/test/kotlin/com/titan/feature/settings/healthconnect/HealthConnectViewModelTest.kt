@@ -256,6 +256,83 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a user connected before the calories is asked for them, through the rationale`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.isConnected)
+        assertTrue(viewModel.uiState.value.lacksCaloriesAccess)
+        assertFalse(viewModel.uiState.value.canWriteCalories)
+
+        // The calories row raises what "Connect" raises: the rationale first, never the dialog.
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        assertTrue(viewModel.uiState.value.rationaleOpen)
+        assertFalse(viewModel.uiState.value.permissionRequest)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        viewModel.onEvent(HealthConnectEvent.PermissionRequestLaunched)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("calories")))
+
+        assertTrue(viewModel.uiState.value.canWriteCalories)
+        assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+    }
+
+    @Test
+    fun `a calories request that comes back without them is remembered as refused`() {
+        val workoutsAndBody = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED
+        healthConnect.granted = workoutsAndBody
+        val savedState = SavedStateHandle()
+        val viewModel = viewModel(savedState)
+
+        // Everything already granted is reported again; the calories are not among it.
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertTrue(viewModel.uiState.value.caloriesRefused)
+        assertFalse(viewModel.uiState.value.refused)
+        assertFalse(viewModel.uiState.value.bodyRefused)
+        assertTrue(viewModel(savedState).uiState.value.caloriesRefused)
+    }
+
+    @Test
+    fun `the calories allowed in Health Connect's settings after a refusal clear it`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+        assertTrue(viewModel.uiState.value.caloriesRefused)
+
+        healthConnect.granted =
+            setOf(HealthConnectAccess.WRITE_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+        assertTrue(viewModel.uiState.value.canWriteCalories)
+    }
+
+    @Test
+    fun `a request with the calories already allowed is not judged as a calories request`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+    }
+
+    @Test
+    fun `a first request is not a calories request, so a refusal there is the first refusal`() {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        assertTrue(viewModel.uiState.value.refused)
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+        assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
+    }
+
+    @Test
     fun `a dialog that cannot be opened is said, and the one-shot is cleared`() {
         val viewModel = viewModel()
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)

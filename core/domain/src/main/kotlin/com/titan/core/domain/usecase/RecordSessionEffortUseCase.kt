@@ -1,9 +1,12 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.validation.SessionEffortValidator
 import com.titan.core.domain.validation.ValidationResult
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sets — or clears — what a workout burned and how the user rates it.
@@ -22,10 +25,30 @@ import com.titan.core.domain.validation.ValidationResult
  * being edited, and a restore writes rows without validating them, so checking both would let an
  * out-of-bounds calorie count from a backup refuse every star the user tapped afterwards.
  *
+ * ### A changed figure is the user's
+ *
+ * Calories that change are stored as [CalorieSource.USER], so the recap stops calling them an
+ * estimate, and cleared calories take their source with them. Calories handed back unchanged —
+ * a star tapped, or the field saved as it was opened — keep the source they had: an estimate the
+ * user did not touch is still an estimate.
+ *
+ * ### And goes to Health Connect
+ *
+ * A finished session's calories are written to Health Connect beside its session record, so a
+ * change to them asks [healthConnectSync] to write the records again — which replaces the figure,
+ * or removes it when it was cleared. A change to the rating alone asks for nothing: Health Connect
+ * holds no rating. A session still running is left alone, as [RenameSessionUseCase] leaves it.
+ *
  * `updatedAt` is left where it is, for the reason [RenameSessionUseCase] gives: neither figure is
  * a change to what was performed.
+ *
+ * @param healthConnectSync what queues the rewrite, or **null** to queue nothing. The app always
+ *   passes one; null is for the tests of the figures themselves.
  */
-class RecordSessionEffortUseCase(private val sessionRepository: SessionRepository) {
+class RecordSessionEffortUseCase(
+    private val sessionRepository: SessionRepository,
+    private val healthConnectSync: HealthConnectSyncScheduler? = null,
+) {
 
     /**
      * Fails with [SessionError.SessionNotFound] for an id that no longer resolves, and with
@@ -44,8 +67,22 @@ class RecordSessionEffortUseCase(private val sessionRepository: SessionRepositor
             rating = rating.takeUnless { it == session.rating },
         )
         if (verdict is ValidationResult.Invalid) return Result.failure(SessionError.EffortRejected(verdict.reason))
-        if (session.calories == calories && session.rating == rating) return Result.success(Unit)
+        val caloriesChanged = session.calories != calories
+        if (!caloriesChanged && session.rating == rating) return Result.success(Unit)
 
-        return runCatching { sessionRepository.update(session.copy(calories = calories, rating = rating)) }
+        val source = if (caloriesChanged) calories?.let { CalorieSource.USER } else session.caloriesSource
+        return runCatching {
+            sessionRepository.update(session.copy(calories = calories, caloriesSource = source, rating = rating))
+        }.onFailure { failure ->
+            // A cancellation is not a failed save: a caller whose scope has gone must not be told
+            // the call came back.
+            if (failure is CancellationException) throw failure
+        }.onSuccess {
+            // Best-effort: the figure is saved, and a queue that refused the request leaves the old
+            // one in Health Connect rather than a save that did not happen.
+            if (caloriesChanged && session.completedAt != null) {
+                runCatching { healthConnectSync?.requestSync(sessionId) }
+            }
+        }
     }
 }

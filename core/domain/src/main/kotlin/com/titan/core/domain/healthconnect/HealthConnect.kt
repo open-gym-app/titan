@@ -1,10 +1,11 @@
 package com.titan.core.domain.healthconnect
 
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 
 /**
  * Android's Health Connect, as far as Titan uses it: exercise sessions, body weight and body fat,
- * each written and read.
+ * each written and read, and the total calories a workout burned, written beside its session.
  *
  * An interface here and an implementation in `:core:data` for the reason every platform service
  * in the domain is one (compare [com.titan.core.domain.notification.NotificationPermission]):
@@ -15,9 +16,9 @@ import com.titan.core.domain.model.WorkoutActivity
  * ### There is no "sync on" switch besides the permission
  *
  * Whether finished sessions are written is whether [HealthConnectAccess.WRITE_EXERCISE] is
- * granted, and nothing else — and the same holds for a weight or a body fat and its own
- * permission. A preference beside it would be a second answer to the same question, and the two
- * disagree the moment the user revokes access in Health Connect's own settings — which they
+ * granted, and nothing else — and the same holds for a workout's calories, a weight or a body fat
+ * and its own permission. A preference beside it would be a second answer to the same question,
+ * and the two disagree the moment the user revokes access in Health Connect's own settings — which they
  * can, at any time, without this app hearing about it. So every operation asks [grantedAccess]
  * at the moment it runs, and disconnecting is [revokeAccess] — or, where [canRevokeAccess] is
  * false, turning the permissions off in Health Connect.
@@ -36,7 +37,7 @@ interface HealthConnect {
      */
     val permissions: Set<String>
 
-    /** Which of the six this app holds right now. Empty when Health Connect is not available. */
+    /** Which of the seven this app holds right now. Empty when Health Connect is not available. */
     suspend fun grantedAccess(): Set<HealthConnectAccess>
 
     /**
@@ -57,6 +58,34 @@ interface HealthConnect {
         sessionId: Long,
         version: Long,
         session: HealthConnectSession,
+    )
+
+    /**
+     * Writes, or rewrites, the `TotalCaloriesBurnedRecord` of one Titan session, over the same
+     * span as its session record.
+     *
+     * Keyed by [sessionId] and the session's start, as [writeSession] is and for its reason, under
+     * an id of its own: a rewrite with a higher [version] replaces the record rather than adding a
+     * second figure for one workout, which other apps would sum into the day's total.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    )
+
+    /**
+     * Removes the record [writeCalories] wrote for this session, if there is one — a figure the
+     * user cleared. An id with nothing behind it is no error, and deletes nothing.
+     *
+     * @param startedAt the session's start, the other half of the record's key.
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
     )
 
     /**
@@ -171,6 +200,18 @@ enum class HealthConnectAccess {
 
     /** Write body fat — the other half of what the body sync can use. */
     WRITE_BODY_FAT,
+
+    /**
+     * Write total calories burned — what [com.titan.core.domain.usecase.SyncToHealthConnectUseCase]
+     * needs to send a workout's calories beside it. Its own switch, so it can be refused while the
+     * workouts themselves are shared; on its own it writes nothing, since a figure is only ever
+     * written with the session it belongs to.
+     *
+     * Total and not active calories, because the figure Titan holds is gross: the estimate counts
+     * what the body would have burned at rest over the same time, and a figure the user typed can
+     * be either. Writing it as active would overstate the workout.
+     */
+    WRITE_TOTAL_CALORIES_BURNED,
 }
 
 /**
@@ -247,6 +288,29 @@ data class HealthConnectSession(
 ) {
     init {
         require(endedAt > startedAt) { "a session must end after it starts, was $startedAt..$endedAt" }
+    }
+}
+
+/**
+ * What one workout burned, in the shape of a `TotalCaloriesBurnedRecord`: a span and an energy.
+ *
+ * @property startedAt epoch milliseconds, the start of the session record it goes with.
+ * @property endedAt epoch milliseconds, the end of that record, strictly after [startedAt] for
+ *   [HealthConnectSession]'s reason.
+ * @property kilocalories the figure, in [com.titan.core.domain.model.WorkoutSession.calories]'s
+ *   unit.
+ * @property source where the figure came from, so a figure the user typed can be written as one
+ *   and an estimate is not passed off as entered. Null when unknown.
+ */
+data class HealthConnectCalories(
+    val startedAt: Long,
+    val endedAt: Long,
+    val kilocalories: Int,
+    val source: CalorieSource?,
+) {
+    init {
+        require(endedAt > startedAt) { "a span must end after it starts, was $startedAt..$endedAt" }
+        require(kilocalories > 0) { "nothing to write: $kilocalories kcal" }
     }
 }
 

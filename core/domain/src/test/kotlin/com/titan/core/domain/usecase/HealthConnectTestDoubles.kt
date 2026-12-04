@@ -6,6 +6,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
@@ -40,6 +41,15 @@ class FakeHealthConnect(
     /** Every [deleteBodyReading] call, in order. */
     val bodyDeletes = mutableListOf<BodyDelete>()
 
+    /** Every [writeCalories] call, in order. */
+    val caloriesWrites = mutableListOf<CaloriesWrite>()
+
+    /** Every [deleteCalories] call, as `sessionId to startedAt`, in order. */
+    val caloriesDeletes = mutableListOf<Pair<Long, Long>>()
+
+    /** Thrown from [writeCalories] alone, when set: a session written and its calories refused. */
+    var caloriesFailure: Throwable? = null
+
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
 
@@ -66,6 +76,23 @@ class FakeHealthConnect(
     ) {
         failure?.let { throw it }
         bodyDeletes += BodyDelete(measurementId, measuredAt, metric)
+    }
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) {
+        (failure ?: caloriesFailure)?.let { throw it }
+        caloriesWrites += CaloriesWrite(sessionId, version, calories)
+    }
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        failure?.let { throw it }
+        caloriesDeletes += sessionId to startedAt
     }
 
     override suspend fun readBodyReadings(
@@ -118,6 +145,12 @@ class FakeHealthConnect(
         val measurementId: Long,
         val version: Long,
         val reading: HealthConnectBodyReading,
+    )
+
+    data class CaloriesWrite(
+        val sessionId: Long,
+        val version: Long,
+        val calories: HealthConnectCalories,
     )
 
     data class BodyDelete(

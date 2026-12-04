@@ -1,6 +1,6 @@
 # Política de privacidade do Titan
 
-*Em vigor desde 3 de dezembro de 2026. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
+*Em vigor desde 4 de dezembro de 2026. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
 
 O Titan é um diário de treino para Android. Ele é gratuito, de código aberto e feito por
 voluntários. Esta política cobre o app Titan (`app.titan.gym`) como publicado no Google
@@ -65,7 +65,8 @@ dados de saúde nunca são transmitidos, vendidos nem usados para publicidade, e
 compartilhados com o Conexão Saúde no seu celular, se você conectar, como descrito abaixo.
 
 **Conexão Saúde (Health Connect).** O Titan pode trocar treinos, seu peso e sua gordura
-corporal com o Conexão Saúde, o armazenamento de saúde do Android que fica no seu celular e que
+corporal com o Conexão Saúde, e gravar nele as calorias que seus treinos queimaram. O Conexão
+Saúde é o armazenamento de saúde do Android que fica no seu celular e que
 outros apps de exercício também usam. Isso fica desativado até você conectar em Configurações ›
 Dados e privacidade › Conexão Saúde e permitir na janela do próprio Conexão Saúde, e você pode
 desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
@@ -73,6 +74,11 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 - Quando você termina um treino, o Titan o grava no Conexão Saúde como uma sessão de exercício:
   o tipo, quando começou e terminou, o nome e as notas. Suas séries, cargas e repetições não são
   gravadas.
+- Se esse treino tem calorias, a estimativa do Titan ou o número que você informou, o Titan as
+  grava ao lado da sessão como total de calorias queimadas, no mesmo intervalo. Quando você muda
+  o número em Esforço, no resumo do treino, o Titan o substitui, e quando você o apaga, o Titan o
+  retira. O Titan nunca grava calorias de um treino que importou do Conexão Saúde, e não lê
+  calorias do Conexão Saúde.
 - Quando você escolhe **Importar os últimos 30 dias** em Treinos, o Titan lê as sessões de
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
@@ -84,7 +90,8 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
   30 dias e os adiciona às suas medidas.
 
 Cada uma dessas trocas precisa da própria permissão, que você concede ou recusa na janela do
-Conexão Saúde. O Titan só lê e grava sessões de exercício, peso e gordura corporal. Ele não lê
+Conexão Saúde. O Titan só lê e grava sessões de exercício, peso e gordura corporal, e só grava
+além disso o total de calorias queimadas. Ele não lê
 nem grava sua frequência cardíaca nem qualquer outro dado do Conexão Saúde. O Conexão Saúde
 fica no seu celular, então nada disso sai dele. Os dados que o Titan lê do Conexão Saúde são
 usados só para mostrar a você o seu próprio histórico, e nunca são transmitidos, vendidos,
@@ -143,6 +150,7 @@ somente nas configurações do Android.
 | `RECEIVE_BOOT_COMPLETED` | Para agendar de novo os lembretes e o backup semanal depois que o celular reinicia. |
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar treinos do Conexão Saúde e gravar nele os que você termina, como descrito em § Dados de saúde. O Conexão Saúde pergunta a você antes, e nenhuma é concedida se você não conectar. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar peso e gordura corporal do Conexão Saúde e gravar nele os que você registra, como descrito em § Dados de saúde. Concedidas da mesma forma que as duas anteriores. |
+| `health.WRITE_TOTAL_CALORIES_BURNED` | Para gravar no Conexão Saúde as calorias dos treinos que você termina, ao lado deles, como descrito em § Dados de saúde. Concedida da mesma forma que as anteriores. |
 | `VIBRATE` | Para vibrar no fim de um descanso. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Para manter em andamento uma importação de outro app, com uma notificação, enquanto você faz outra coisa. "Data sync" é o nome que o Android dá a esse tipo de tarefa: nenhuma das duas dá acesso à rede, e nada é enviado. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Adicionadas pela biblioteca de agendamento de tarefas do Android (WorkManager), que executa o backup semanal e a importação. Nenhuma dá acesso à rede. |

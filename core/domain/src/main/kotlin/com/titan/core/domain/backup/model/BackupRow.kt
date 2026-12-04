@@ -143,6 +143,10 @@ data class TemplateSetRow(
  * [healthConnectId] and [healthConnectActivity] are nullable for the reason every column added to
  * this format after its first version is: a file from before #54 has neither, and reads back as a
  * history with nothing imported from Health Connect, which is what it was.
+ *
+ * [caloriesSource] is a `CalorieSource` name, or null. A file from before #357 has none, and its
+ * calories read back with no source, which the app reads as unknown — never as an estimate. A name
+ * this build does not know reads back the same way, and is not refused (see `BackupValidator`).
  */
 @Serializable
 data class WorkoutSessionRow(
@@ -159,6 +163,7 @@ data class WorkoutSessionRow(
     @SerialName("updated_at") val updatedAt: Long,
     @SerialName("health_connect_id") val healthConnectId: String? = null,
     @SerialName("health_connect_activity") val healthConnectActivity: String? = null,
+    @SerialName("calories_source") val caloriesSource: String? = null,
 ) : BackupRow
 
 /** A row of `session_exercise`. */

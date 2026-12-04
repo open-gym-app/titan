@@ -56,9 +56,11 @@ import com.titan.core.domain.model.WorkoutSet
  * Not checked: every invariant docs/PERSISTENCE.md says lives in the domain rather than the
  * schema — `SetValidator`'s value bounds, dense set numbering, the superset rules,
  * `BodyMeasurementValidator`'s all-null rule, and whether an enum-like column holds a name this
- * build recognises. Those are not skipped out of laziness. A backup is *the user's own data
- * coming back*, and PERSISTENCE.md is explicit that a row naming a collectible or an
- * achievement from a newer version is a record rather than a corruption, which a restore must
+ * build recognises — `workout_session.calories_source` among them, which is not checked against
+ * its `calories` either: a figure with no source reads back as one of unknown origin, and a source
+ * with no figure as no figure at all. Those are not skipped out of laziness. A backup is *the
+ * user's own data coming back*, and PERSISTENCE.md is explicit that a row naming a collectible or
+ * an achievement from a newer version is a record rather than a corruption, which a restore must
  * preserve. Refusing a file because a set carries a weight this build's `SetValidator` would
  * not accept would make an export unrestorable on the very build that wrote it, the day a bound
  * moved. The readers degrade on such a value instead — see docs/export-schema.md, which states
