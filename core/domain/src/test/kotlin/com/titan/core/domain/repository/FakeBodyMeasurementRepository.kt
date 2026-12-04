@@ -1,5 +1,6 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,8 +21,11 @@ class FakeBodyMeasurementRepository(
     private val entries = MutableStateFlow(initial)
     private var nextId = (initial.maxOfOrNull(BodyMeasurement::id) ?: 0L) + 1
 
-    /** Every batch [insertAll] was handed. */
+    /** Every non-empty batch of new entries [saveHealthConnectImport] was handed. */
     val insertBatches = mutableListOf<List<BodyMeasurement>>()
+
+    /** The Health Connect records the imports dealt with, by id, to when they were measured. */
+    val importedRecords = mutableMapOf<String, Long>()
 
     val all: List<BodyMeasurement> get() = entries.value
 
@@ -48,9 +52,20 @@ class FakeBodyMeasurementRepository(
         return id
     }
 
-    override suspend fun insertAll(measurements: List<BodyMeasurement>) {
-        insertBatches += measurements
-        measurements.forEach { insert(it) }
+    override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> =
+        importedRecords.filterValues { it >= measuredFrom }.keys.toSet()
+
+    override suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    ) {
+        if (added.isNotEmpty()) insertBatches += added
+        added.forEach { insert(it) }
+        completed.forEach { update(it) }
+        records.forEach { importedRecords.putIfAbsent(it.id, it.reading.measuredAt) }
+        importedRecords.values.removeAll { it < forgetBefore }
     }
 
     override suspend fun update(measurement: BodyMeasurement) {

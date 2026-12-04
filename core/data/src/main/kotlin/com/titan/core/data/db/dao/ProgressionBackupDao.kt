@@ -39,4 +39,8 @@ interface ProgressionBackupDao {
 
     @Query("DELETE FROM body_measurement")
     suspend fun deleteBodyMeasurements()
+
+    // Not a backup table — see `HealthConnectBodyImportEntity` — but a restore still empties it.
+    @Query("DELETE FROM health_connect_body_import")
+    suspend fun deleteHealthConnectBodyImports()
 }

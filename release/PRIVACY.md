@@ -74,8 +74,9 @@ connected:
   written.
 - When you choose **Import the last 30 days** under Workouts, Titan reads the exercise sessions
   other apps saved in Health Connect over the last 30 days and adds them to your history.
-- When you log, edit or delete a body measurement, Titan writes its weight and body fat to
-  Health Connect, or removes them, with the time you measured them. Your other measurements
+- When you log, edit or delete a body measurement, or import one from another app's export
+  file, Titan writes its weight and body fat to Health Connect, or removes them, with the time
+  you measured them. Your other measurements
   (chest, waist, arm, thigh) and your notes are not written.
 - When you choose **Import the last 30 days** under Weight and body fat, Titan reads the
   weights and body fat readings other apps saved in Health Connect over the last 30 days and

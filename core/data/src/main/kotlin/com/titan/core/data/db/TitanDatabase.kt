@@ -36,6 +36,7 @@ import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.FoodSeenEntity
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.entity.PetEntity
@@ -87,6 +88,7 @@ import com.titan.core.domain.time.Clock
         FoodSeenEntity::class,
         PetUnlockEntity::class,
         SessionPetClaimEntity::class,
+        HealthConnectBodyImportEntity::class,
     ],
     version = 2,
     exportSchema = true,
@@ -275,6 +277,8 @@ abstract class TitanDatabase : RoomDatabase() {
             """.trimIndent(),
             "CREATE TABLE IF NOT EXISTS `pet_unlock` " +
                 "(`key` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            "CREATE TABLE IF NOT EXISTS `health_connect_body_import` " +
+                "(`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, PRIMARY KEY(`record_id`))",
             "CREATE TABLE IF NOT EXISTS `pet_loadout` (`pet_id` INTEGER NOT NULL, `slot` TEXT NOT NULL, " +
                 "`gear` TEXT NOT NULL, PRIMARY KEY(`pet_id`, `slot`), FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",

@@ -190,8 +190,10 @@ class ExportSchemaTest : RoomTestBase() {
         /**
          * Tables the format leaves out, deliberately. `progress_photo` names images that never
          * leave the phone — not in an export, not in Android's own backup — so its rows would be
-         * names of files the file does not carry. See `ProgressPhoto`.
+         * names of files the file does not carry. See `ProgressPhoto`. `health_connect_body_import`
+         * names records in this phone's Health Connect, which a restore clears rather than
+         * carries. See `HealthConnectBodyImportEntity`.
          */
-        val NOT_EXPORTED = setOf("progress_photo")
+        val NOT_EXPORTED = setOf("progress_photo", "health_connect_body_import")
     }
 }

@@ -361,9 +361,10 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     }
 
     /**
-     * The Health Connect import's comparison set: a month of sessions by start, then the
-     * disciplines of what was done in them. Not a screen's read, but it runs while the user
-     * watches the import button, and the second query fans out over every session the first found.
+     * The Health Connect imports' comparison sets: a month of sessions by start, then the
+     * disciplines of what was done in them, and a month of body measurements by when they were
+     * taken. Not a screen's read, but each runs while the user watches an import button, and the
+     * second query fans out over every session the first found.
      */
     private suspend fun assertHealthConnectImportQueriesFast() {
         val month = WorkoutHistoryFixture.sessionCreatedAt(30)
@@ -374,6 +375,32 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         assertUnder("getPerformedDisciplines over a month of sessions", STRESS_BUDGET_MS) {
             db.workoutSessionDao().getPerformedDisciplines(monthOfSessions)
         }
+
+        seedBodyMeasurements(STRESS_SCALE.sessionCount)
+        assertUnder("getMeasuredBetween over a one-month range", STRESS_BUDGET_MS) {
+            db.bodyMeasurementDao().getMeasuredBetween(0, 30 * DAY_MILLIS)
+        }
+    }
+
+    /**
+     * One weigh-in a day for as many days as the history has sessions — far more than anybody
+     * logs, so a month read off it has a long table to find its range in.
+     */
+    private fun seedBodyMeasurements(count: Int) {
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        try {
+            for (i in 1..count) {
+                sql.execSQL(
+                    "INSERT INTO body_measurement (id, weight, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(i, 80_000_000L, i * DAY_MILLIS, i * DAY_MILLIS),
+                )
+            }
+            sql.setTransactionSuccessful()
+        } finally {
+            sql.endTransaction()
+        }
+        assertEquals(count, countRows("body_measurement"))
     }
 
     /**

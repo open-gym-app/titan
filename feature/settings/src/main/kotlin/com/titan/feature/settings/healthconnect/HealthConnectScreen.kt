@@ -161,7 +161,7 @@ fun HealthConnectScreen(
 
                 state.isConnected -> {
                     WorkoutsGroup(state = state, onEvent = onEvent)
-                    BodyGroup(state = state, onEvent = onEvent)
+                    BodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
                     AccessGroup(canDisconnect = state.canDisconnect, onEvent = onEvent, onManageAccess = onManageAccess)
                 }
 
@@ -242,27 +242,24 @@ private fun WorkoutsGroup(
  * The body measurements' half, in [WorkoutsGroup]'s shape. Weight and body fat are two switches
  * in Health Connect's dialog, so the line about writing says which of them is shared when only
  * one is, and what to allow for the other.
+ *
+ * With neither figure allowed either way, that line is where they are asked for — through the
+ * rationale and the dialog, as "Connect" does, or after a refusal through Health Connect's
+ * settings, as [ConnectGroup] does. A user who connected for workouts alone would otherwise have
+ * no way to it on this screen but "Manage access".
  */
 @Composable
 private fun BodyGroup(
     state: HealthConnectUiState,
     onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
 ) {
     PreferenceGroup(title = stringResource(R.string.health_connect_group_body)) {
-        val writable = state.writableBody
-        val (label, supporting) = when {
-            writable.size == HealthConnectBodyMetric.entries.size ->
-                R.string.health_connect_body_write_on to R.string.health_connect_body_write_on_detail
-
-            HealthConnectBodyMetric.WEIGHT in writable ->
-                R.string.health_connect_body_write_weight to R.string.health_connect_body_write_weight_detail
-
-            HealthConnectBodyMetric.BODY_FAT in writable ->
-                R.string.health_connect_body_write_body_fat to R.string.health_connect_body_write_body_fat_detail
-
-            else -> R.string.health_connect_body_write_off to R.string.health_connect_body_write_off_detail
+        if (state.lacksBodyAccess) {
+            BodyAccessRow(refused = state.bodyRefused, onEvent = onEvent, onManageAccess = onManageAccess)
+        } else {
+            BodyWriteRow(writable = state.writableBody)
         }
-        PreferenceInfoRow(label = stringResource(label), supporting = stringResource(supporting))
         HairlineDivider()
         PreferenceRow(
             label = stringResource(R.string.health_connect_import),
@@ -275,6 +272,46 @@ private fun BodyGroup(
             onClick = { onEvent(HealthConnectEvent.BodyImportRequested) },
         )
     }
+}
+
+@Composable
+private fun BodyAccessRow(
+    refused: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    if (refused) {
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_body_write_off),
+            supporting = stringResource(R.string.health_connect_body_write_off_detail),
+            external = true,
+            onClick = onManageAccess,
+        )
+    } else {
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_body_write_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    }
+}
+
+/** Which of the body figures are shared, and what to allow for the rest. */
+@Composable
+private fun BodyWriteRow(writable: Set<HealthConnectBodyMetric>) {
+    val (label, supporting) = when {
+        writable.size == HealthConnectBodyMetric.entries.size ->
+            R.string.health_connect_body_write_on to R.string.health_connect_body_write_on_detail
+
+        HealthConnectBodyMetric.WEIGHT in writable ->
+            R.string.health_connect_body_write_weight to R.string.health_connect_body_write_weight_detail
+
+        HealthConnectBodyMetric.BODY_FAT in writable ->
+            R.string.health_connect_body_write_body_fat to R.string.health_connect_body_write_body_fat_detail
+
+        else -> R.string.health_connect_body_write_off to R.string.health_connect_body_write_off_detail
+    }
+    PreferenceInfoRow(label = stringResource(label), supporting = stringResource(supporting))
 }
 
 /**
@@ -477,6 +514,21 @@ fun HealthConnectDisconnectInSettingsPreview() {
     TitanTheme {
         HealthConnectScreen(
             state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet(), canDisconnect = false),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectWorkoutsOnlyPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE),
+            ),
             onEvent = {},
             onBack = {},
             onManageAccess = {},

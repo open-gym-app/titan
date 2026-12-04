@@ -82,8 +82,9 @@ Connect. Une fois connecté :
 - Quand vous choisissez **Importer les 30 derniers jours** sous Séances, Titan lit les séances
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
-- Quand vous notez, modifiez ou supprimez une mesure, Titan écrit son poids et sa masse grasse
-  dans Santé Connect, ou les en retire, avec le moment où vous l’avez prise. Vos autres
+- Quand vous notez, modifiez ou supprimez une mesure, ou en importez une depuis le fichier
+  d’export d’une autre appli, Titan écrit son poids et sa masse grasse dans Santé Connect, ou
+  les en retire, avec le moment où vous l’avez prise. Vos autres
   mensurations (poitrine, taille, bras, cuisse) et vos notes ne sont pas écrites.
 - Quand vous choisissez **Importer les 30 derniers jours** sous Poids et masse grasse, Titan lit
   les poids et les mesures de masse grasse que d’autres applis ont enregistrés dans Santé Connect

@@ -2,6 +2,9 @@ package com.titan.core.data.repository
 
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.mapper.BodyMeasurementMapper
+import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
+import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -175,17 +178,69 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `insertAll stores every entry`() =
+    fun `a Health Connect import stores its entries, its completions and its records`() =
         runBlocking {
-            repository.insertAll(
-                listOf(
+            val earlier = repository.insert(
+                BodyMeasurement(weight = 80_000_000, createdAt = 50, updatedAt = 50, fromHealthConnect = true),
+            )
+
+            repository.saveHealthConnectImport(
+                added = listOf(
                     BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100, fromHealthConnect = true),
                     BodyMeasurement(bodyFat = 150, createdAt = 200, updatedAt = 200, fromHealthConnect = true),
                 ),
+                completed = listOf(
+                    BodyMeasurement(
+                        id = earlier,
+                        weight = 80_000_000,
+                        bodyFat = 170,
+                        createdAt = 50,
+                        updatedAt = 300,
+                        fromHealthConnect = true,
+                    ),
+                ),
+                records = listOf(bodyRecord("w-1", 100), bodyRecord("f-1", 200), bodyRecord("f-0", 50)),
+                forgetBefore = 0,
             )
 
             val all = repository.getAll().first()
-            assertEquals(listOf(200L, 100L), all.map { it.createdAt })
+            assertEquals(listOf(200L, 100L, 50L), all.map { it.createdAt })
             assertTrue(all.all { it.fromHealthConnect })
+            assertEquals(170, repository.get(earlier)?.bodyFat)
+            assertEquals(setOf("w-1", "f-1", "f-0"), repository.getImportedRecordIds(measuredFrom = 0))
         }
+
+    @Test
+    fun `imported records outlive their entries and leave with the window`() =
+        runBlocking {
+            repository.saveHealthConnectImport(
+                added = listOf(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100)),
+                completed = emptyList(),
+                records = listOf(bodyRecord("old", 100), bodyRecord("recent", 500)),
+                forgetBefore = 0,
+            )
+            repository.delete(repository.getAll().first().single().id)
+
+            assertEquals(setOf("old", "recent"), repository.getImportedRecordIds(measuredFrom = 0))
+            assertEquals(setOf("recent"), repository.getImportedRecordIds(measuredFrom = 200))
+
+            // A record dealt with again keeps its row; the one now out of the window goes.
+            repository.saveHealthConnectImport(
+                added = emptyList(),
+                completed = emptyList(),
+                records = listOf(bodyRecord("recent", 500)),
+                forgetBefore = 200,
+            )
+
+            assertEquals(setOf("recent"), repository.getImportedRecordIds(measuredFrom = 0))
+        }
+
+    private fun bodyRecord(
+        id: String,
+        measuredAt: Long,
+    ) = HealthConnectBodyRecord(
+        id = id,
+        reading = HealthConnectBodyReading(HealthConnectBodyMetric.WEIGHT, measuredAt = measuredAt, value = 80_000_000),
+        writtenByThisApp = false,
+    )
 }
