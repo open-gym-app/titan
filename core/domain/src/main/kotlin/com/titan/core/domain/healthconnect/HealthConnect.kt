@@ -16,12 +16,13 @@ import com.titan.core.domain.model.WorkoutActivity
  * ### There is no "sync on" switch besides the permission
  *
  * Whether finished sessions are written is whether [HealthConnectAccess.WRITE_EXERCISE] is
- * granted, and nothing else — and the same holds for a workout's calories, a weight or a body fat
- * and its own permission. A preference beside it would be a second answer to the same question,
- * and the two disagree the moment the user revokes access in Health Connect's own settings — which they
- * can, at any time, without this app hearing about it. So every operation asks [grantedAccess]
- * at the moment it runs, and disconnecting is [revokeAccess] — or, where [canRevokeAccess] is
- * false, turning the permissions off in Health Connect.
+ * granted, and nothing else — and the same holds for a weight or a body fat and its own
+ * permission, and for a workout's calories and theirs together with the session's, since a figure
+ * is only written with its workout. A preference beside it would be a second answer to the same
+ * question, and the two disagree the moment the user revokes access in Health Connect's own
+ * settings — which they can, at any time, without this app hearing about it. So every operation
+ * asks [grantedAccess] at the moment it runs, and disconnecting is [revokeAccess] — or, where
+ * [canRevokeAccess] is false, turning the permissions off in Health Connect.
  */
 interface HealthConnect {
 

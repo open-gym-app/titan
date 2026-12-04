@@ -322,6 +322,22 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `an answer Health Connect vanished under is not judged once it is back`() {
+        // The provider went away between the dialog's answer and the read of the grant: there was
+        // nothing to judge then, and the answer must not be judged on a later resume either.
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED
+        val viewModel = viewModel()
+        healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+
+        healthConnect.availability = HealthConnectAvailability.AVAILABLE
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertTrue(viewModel.uiState.value.lacksCaloriesAccess)
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+    }
+
+    @Test
     fun `a first request is not a calories request, so a refusal there is the first refusal`() {
         val viewModel = viewModel()
 

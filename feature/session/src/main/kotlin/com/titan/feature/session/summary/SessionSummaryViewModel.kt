@@ -383,7 +383,11 @@ class SessionSummaryViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                sessionRepository.update(session.copy(notes = text.trim().ifEmpty { null }))
+                // Over the row as it stands, not as [loaded] last drew it: an effort save that
+                // landed a moment ago is not on screen yet, and writing the drawn copy back would
+                // put the old calories, their source and the old rating back with the note.
+                val current = sessionRepository.getById(session.id).first() ?: session
+                sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
                 if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 // Closed on success only. The re-read from Room is what draws the new note;
                 // nothing is copied into local state to be kept in step with it.

@@ -440,6 +440,21 @@ fun HealthConnectCaloriesRefusedPreview() {
     }
 }
 
+@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectCaloriesWithoutWorkoutsPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED),
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+        )
+    }
+}
+
 @Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {

@@ -509,6 +509,7 @@
     <string name="health_connect_calories_on_detail">Les calories de chaque séance sont écrites avec elle, en calories totales brûlées</string>
     <string name="health_connect_calories_off">Les calories ne sont pas partagées</string>
     <string name="health_connect_calories_off_detail">Autorisez Titan à écrire les calories totales brûlées dans Santé Connect pour les partager</string>
+    <string name="health_connect_calories_without_workouts_detail">Les calories accompagnent leur séance : autorisez Titan à écrire l’activité physique dans Santé Connect pour les partager</string>
     <string name="health_connect_import">Importer les 30 derniers jours</string>
     <string name="health_connect_import_detail">Les séances enregistrées par d’autres applis. Chacune n’arrive qu’une fois, sans séries.</string>
     <string name="health_connect_import_blocked_detail">Autorisez Titan à lire l’activité physique dans Santé Connect pour importer</string>
@@ -531,7 +532,7 @@
     <string name="health_connect_request_failed">Impossible d’ouvrir Santé Connect.</string>
     <string name="health_connect_unavailable">Santé Connect n’est pas disponible sur ce téléphone.</string>
     <string name="health_connect_rationale_title">Avant que Santé Connect ne vous le demande</string>
-    <string name="health_connect_rationale_body">Titan demande cinq choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos séries ni vos charges.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan ou saisies par vous, sur la même durée que la séance.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, seulement quand vous les importez.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
+    <string name="health_connect_rationale_body">Titan demande cinq choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos séries ni vos charges.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan, ou saisies ou importées par vous, sur la même durée que la séance.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, seulement quand vous les importez.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
     <string name="health_connect_rationale_continue">Continuer</string>
     <string name="health_connect_rationale_cancel">Plus tard</string>
     <string name="health_connect_privacy_title">Titan et Santé Connect</string>
