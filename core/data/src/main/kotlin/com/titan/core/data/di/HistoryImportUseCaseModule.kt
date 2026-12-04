@@ -1,6 +1,7 @@
 package com.titan.core.data.di
 
 import com.titan.core.domain.backup.BackupLock
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.HistoryImportRepository
@@ -43,6 +44,7 @@ object HistoryImportUseCaseModule {
         progressPhotoRepository: ProgressPhotoRepository,
         completeSession: SessionCompletionPipeline,
         clock: Clock,
+        healthConnectBodySync: HealthConnectBodySyncScheduler,
     ): ImportHistoryUseCase =
         ImportHistoryUseCase(
             historyImportRepository = historyImportRepository,
@@ -55,5 +57,6 @@ object HistoryImportUseCaseModule {
             clock = clock,
             backupLock = BackupLock.SHARED,
             sessionLock = SessionLifecycleLock.SHARED,
+            healthConnectBodySync = healthConnectBodySync,
         )
 }

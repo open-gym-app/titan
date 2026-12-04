@@ -6,7 +6,8 @@ package com.titan.core.domain.healthconnect
  * interface's reasons: a save should not wait on another app's provider, and the write has to
  * outlive the screen that asked for it.
  *
- * Asked for whenever an entry is logged, edited, deleted or put back. What it ends in is
+ * Asked for whenever an entry is logged, edited, deleted or put back, and for each entry a file
+ * import stores. What it ends in is
  * [com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase]'s decision when the work runs:
  * a write of each figure the entry holds, a removal of each it no longer does, or nothing at all
  * where nothing is granted.

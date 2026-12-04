@@ -204,6 +204,58 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a user connected for workouts alone is asked for the body figures`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE)
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.lacksBodyAccess)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("weight")))
+
+        assertFalse(viewModel.uiState.value.lacksBodyAccess)
+        assertFalse(viewModel.uiState.value.bodyRefused)
+    }
+
+    @Test
+    fun `a body request that grants neither figure is remembered as refused`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE)
+        val savedState = SavedStateHandle()
+        val viewModel = viewModel(savedState)
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+        // The resume that follows the dialog starts a read of its own; the refusal still holds.
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertTrue(viewModel.uiState.value.bodyRefused)
+        assertTrue(viewModel(savedState).uiState.value.bodyRefused)
+    }
+
+    @Test
+    fun `a body figure allowed after a body refusal clears it`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE)
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_WEIGHT)
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(viewModel.uiState.value.bodyRefused)
+        assertFalse(viewModel.uiState.value.lacksBodyAccess)
+    }
+
+    @Test
+    fun `a request with a body figure already allowed is not judged as a body request`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE, HealthConnectAccess.WRITE_WEIGHT)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        assertFalse(viewModel.uiState.value.bodyRefused)
+        assertFalse(viewModel.uiState.value.lacksBodyAccess)
+    }
+
+    @Test
     fun `a dialog that cannot be opened is said, and the one-shot is cleared`() {
         val viewModel = viewModel()
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
@@ -465,7 +517,7 @@ class HealthConnectViewModelTest {
         writtenByThisApp = false,
     )
 
-    /** The body history, keeping what the import handed it; [gate] holds an insert open when set. */
+    /** The body history, keeping what the import handed it; [gate] holds a save open when set. */
     private class RecordingMeasurements : BodyMeasurementRepository {
         val inserted = mutableListOf<BodyMeasurement>()
         var batches = 0
@@ -484,10 +536,17 @@ class HealthConnectViewModelTest {
 
         override suspend fun insert(measurement: BodyMeasurement): Long = error("the import inserts in one batch")
 
-        override suspend fun insertAll(measurements: List<BodyMeasurement>) {
+        override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> = emptySet()
+
+        override suspend fun saveHealthConnectImport(
+            added: List<BodyMeasurement>,
+            completed: List<BodyMeasurement>,
+            records: List<HealthConnectBodyRecord>,
+            forgetBefore: Long,
+        ) {
             batches++
             gate?.await()
-            inserted += measurements
+            inserted += added
         }
 
         override suspend fun update(measurement: BodyMeasurement) = error("the import never edits")

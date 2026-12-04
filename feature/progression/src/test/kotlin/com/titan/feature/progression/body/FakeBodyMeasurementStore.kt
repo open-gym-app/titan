@@ -1,5 +1,6 @@
 package com.titan.feature.progression.body
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -51,8 +52,16 @@ class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : B
     ): List<BodyMeasurement> =
         entries.value.filter { it.createdAt in measuredFrom until measuredUntil }.sortedWith(NEWEST_FIRST.reversed())
 
-    override suspend fun insertAll(measurements: List<BodyMeasurement>) {
-        measurements.forEach { insert(it) }
+    override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> = emptySet()
+
+    override suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    ) {
+        added.forEach { insert(it) }
+        completed.forEach { update(it) }
     }
 
     override suspend fun insert(measurement: BodyMeasurement): Long {

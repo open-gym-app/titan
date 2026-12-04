@@ -1,5 +1,6 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.Flow
 
@@ -53,10 +54,26 @@ interface BodyMeasurementRepository {
     suspend fun insert(measurement: BodyMeasurement): Long
 
     /**
-     * Stores several new entries in one transaction — all of them or, on a failure, none, so an
-     * import that breaks halfway leaves nothing behind for the next one to skip as a duplicate.
+     * The ids of the Health Connect records an earlier import dealt with, among those measured
+     * from [measuredFrom] on — what lets the import skip a reading the user has since deleted.
      */
-    suspend fun insertAll(measurements: List<BodyMeasurement>)
+    suspend fun getImportedRecordIds(measuredFrom: Long): Set<String>
+
+    /**
+     * Stores what one Health Connect import did, in one transaction: [added] as new entries,
+     * [completed] over the earlier imported entries they replace, and every one of [records] as
+     * dealt with, so no later import takes it again whatever becomes of its entry. Records
+     * measured before [forgetBefore] are forgotten in the same pass: no import reads that far back.
+     *
+     * All of it or, on a failure, none: an import that broke halfway leaves nothing behind for the
+     * next one to skip.
+     */
+    suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    )
 
     /**
      * Overwrites the entry with [BodyMeasurement.id], in full.

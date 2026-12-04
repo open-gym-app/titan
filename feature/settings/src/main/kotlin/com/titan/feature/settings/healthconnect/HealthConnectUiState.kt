@@ -25,6 +25,9 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   first, the second, or a dialog the user only backed out of, so the screen adds the way to
  *   Health Connect's own settings — the one way forward that works in every case — above the
  *   "Connect" that still works in the first and the last.
+ * @param bodyRefused [refused]'s counterpart for a screen already connected: the last request,
+ *   asked for the body figures, came back with none of them. The body row then points at Health
+ *   Connect's settings, for the same reason.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
@@ -41,6 +44,7 @@ data class HealthConnectUiState(
     val rationaleOpen: Boolean = false,
     val permissionRequest: Boolean = false,
     val refused: Boolean = false,
+    val bodyRefused: Boolean = false,
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
@@ -60,6 +64,17 @@ data class HealthConnectUiState(
 
     /** Whether either body figure can be read — the import brings in whichever is allowed. */
     val canReadBody: Boolean get() = HealthConnectBodyMetric.entries.any { it.readAccess in granted.orEmpty() }
+
+    /**
+     * Connected, with not one of the body figures allowed either way — what a user who connected
+     * for workouts before Titan could share a weight is left with. "Connect" is not drawn once
+     * anything is granted, so the body group is where they are asked.
+     */
+    val lacksBodyAccess: Boolean
+        get() = isConnected && HealthConnectBodyMetric.entries.none { it.isGrantedIn(granted.orEmpty()) }
+
+    private fun HealthConnectBodyMetric.isGrantedIn(granted: Set<HealthConnectAccess>): Boolean =
+        readAccess in granted || writeAccess in granted
 }
 
 /** The outcomes worth a snackbar. */

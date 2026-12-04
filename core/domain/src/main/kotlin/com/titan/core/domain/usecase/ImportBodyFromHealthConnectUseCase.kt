@@ -29,17 +29,26 @@ import kotlin.time.Duration.Companion.days
  * import already made an entry for is added to that entry. Every imported entry is marked
  * [BodyMeasurement.fromHealthConnect], so the sync never writes it back.
  *
+ * ### Each record once, whatever the user does with it
+ *
+ * The id of every record an import deals with — brought in, or passed over as a duplicate — is
+ * kept beside the entries, in the same transaction ([BodyMeasurementRepository.saveHealthConnectImport]),
+ * and a later import skips it. Deleting an imported entry, clearing a figure from it or moving it
+ * to another time is the user's word on that reading, and the next import does not undo it. The
+ * ids are kept for as long as a record can be read again: those measured before the window are
+ * dropped by the import that leaves them behind.
+ *
  * ### What is skipped
  *
  * A record is not imported when it is:
  *
  * 1. **Titan's own.** [SyncBodyToHealthConnectUseCase] wrote it from an entry in the history.
- * 2. **A duplicate by timestamp.** An entry already in the history — logged here or imported
- *    before — was measured at the same instant and holds the same figure. This is what makes a
- *    second import of the same month add nothing, with no record id stored to compare: an
- *    imported entry keeps the record's timestamp as its own. Records within one import are
- *    checked against each other the same way, so two apps that wrote one weigh-in bring it in once.
- * 3. **Out of bounds.** A figure [BodyMeasurementValidator] would refuse from the form — a weight
+ * 2. **Already dealt with.** An earlier import kept its id, as above.
+ * 3. **A duplicate by timestamp.** An entry already in the history — logged here or imported
+ *    before — was measured at the same instant and holds the same figure. Records within one
+ *    import are checked against each other the same way, so two apps that wrote one weigh-in
+ *    bring it in once.
+ * 4. **Out of bounds.** A figure [BodyMeasurementValidator] would refuse from the form — a weight
  *    of zero, a body fat past 100% — is not brought in through the back door either.
  *
  * Exact to the millisecond, as the session import is, and for the same reason: a looser match
@@ -92,6 +101,7 @@ class ImportBodyFromHealthConnectUseCase(
             )
         }
         val local = measurements.getMeasuredBetween(measuredFrom = from, measuredUntil = now + 1)
+        val known = measurements.getImportedRecordIds(measuredFrom = from)
 
         val seen = HashSet<DuplicateKey>()
         local.forEach { entry ->
@@ -100,13 +110,12 @@ class ImportBodyFromHealthConnectUseCase(
             }
         }
 
-        val fresh = records
+        // Every record this import deals with, and so keeps the id of: a duplicate as much as a
+        // reading brought in, or deleting the entry would let the duplicate in on the next run.
+        val dealtWith = records
+            .filter { !it.writtenByThisApp && it.isInBounds() && it.id !in known }
             .sortedBy { it.reading.measuredAt }
-            .filter { record ->
-                !record.writtenByThisApp &&
-                    record.isInBounds() &&
-                    seen.add(DuplicateKey(record.reading.measuredAt, record.reading.metric))
-            }
+        val fresh = dealtWith.filter { seen.add(DuplicateKey(it.reading.measuredAt, it.reading.metric)) }
 
         // An instant an earlier import already made an entry for — when only one figure could be
         // read then, or the second record was written after it ran — gets the new figure on that
@@ -118,13 +127,17 @@ class ImportBodyFromHealthConnectUseCase(
             .entries
             .partition { it.key in importedAt }
 
-        // The inserts first, in their one transaction. A completion that fails after them is
-        // retried by the next import, which still finds its figure missing from the entry.
+        // Saved even when nothing is fresh: the duplicates' ids are kept, and the ids that have
+        // left the window are dropped.
         val entries = adding.map { (measuredAt, readings) -> readings.toEntry(measuredAt, now) }
-        if (entries.isNotEmpty()) measurements.insertAll(entries)
-        completing.forEach { (measuredAt, readings) ->
-            measurements.update(importedAt.getValue(measuredAt).completedWith(readings, now))
-        }
+        measurements.saveHealthConnectImport(
+            added = entries,
+            completed = completing.map { (measuredAt, readings) ->
+                importedAt.getValue(measuredAt).completedWith(readings, now)
+            },
+            records = dealtWith,
+            forgetBefore = from,
+        )
         return Result.success(
             HealthConnectBodyImport(
                 imported = entries.size + completing.size,
@@ -189,7 +202,8 @@ class ImportBodyFromHealthConnectUseCase(
  *
  * @property imported entries added to the history — one per instant, which can hold a weight and
  *   a body fat both — plus earlier imported entries given a figure they lacked.
- * @property skipped records read and not added: Titan's own, duplicates, or out of bounds.
+ * @property skipped records read and not added: Titan's own, already dealt with, duplicates, or
+ *   out of bounds.
  */
 data class HealthConnectBodyImport(
     val imported: Int,

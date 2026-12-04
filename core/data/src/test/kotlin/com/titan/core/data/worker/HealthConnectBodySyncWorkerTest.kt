@@ -174,7 +174,14 @@ class HealthConnectBodySyncWorkerTest {
 
         override suspend fun insert(measurement: BodyMeasurement): Long = error("the sync never writes the history")
 
-        override suspend fun insertAll(measurements: List<BodyMeasurement>) = error("the sync never imports")
+        override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> = error("the sync never imports")
+
+        override suspend fun saveHealthConnectImport(
+            added: List<BodyMeasurement>,
+            completed: List<BodyMeasurement>,
+            records: List<HealthConnectBodyRecord>,
+            forgetBefore: Long,
+        ) = error("the sync never imports")
 
         override suspend fun update(measurement: BodyMeasurement) = error("the sync never writes the history")
 

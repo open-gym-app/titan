@@ -143,6 +143,67 @@ class ImportBodyFromHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `an imported entry the user deleted is not imported again`() =
+        runTest {
+            weight(value = 8_500_000L)
+            bodyFat()
+            import()
+            measurements.delete(measurements.all.single().id)
+
+            assertEquals(HealthConnectBodyImport(imported = 0, skipped = 2), import().getOrThrow())
+            assertTrue(measurements.all.isEmpty())
+        }
+
+    @Test
+    fun `a figure the user cleared from an imported entry is not put back`() =
+        runTest {
+            weight()
+            bodyFat()
+            import()
+            measurements.update(measurements.all.single().copy(weight = null))
+
+            assertEquals(HealthConnectBodyImport(imported = 0, skipped = 2), import().getOrThrow())
+            assertNull(measurements.all.single().weight)
+        }
+
+    @Test
+    fun `an imported entry the user moved to another time is not imported again`() =
+        runTest {
+            weight()
+            import()
+            measurements.update(measurements.all.single().copy(createdAt = yesterday))
+
+            assertEquals(HealthConnectBodyImport(imported = 0, skipped = 1), import().getOrThrow())
+            assertEquals(listOf(yesterday), measurements.all.map { it.createdAt })
+        }
+
+    @Test
+    fun `a duplicate of an imported weigh-in stays out once the entry is deleted`() =
+        runTest {
+            weight(value = 80_000_000L)
+            weight(value = 80_100_000L)
+            import()
+            measurements.delete(measurements.all.single().id)
+
+            assertEquals(HealthConnectBodyImport(imported = 0, skipped = 2), import().getOrThrow())
+            assertTrue(measurements.all.isEmpty())
+        }
+
+    @Test
+    fun `records that have left the window are forgotten`() =
+        runTest {
+            val old = weight(measuredAt = now - 29.days.inWholeMilliseconds)
+            val recent = weight(measuredAt = yesterday)
+            import()
+            clock.now = now + 2.days.inWholeMilliseconds
+
+            import()
+
+            assertEquals(setOf(recent.id), measurements.importedRecords.keys)
+            assertTrue(old.id !in measurements.importedRecords)
+        }
+
+    @Test
     fun `a figure out of the form's bounds is skipped`() =
         runTest {
             weight(value = 0L)

@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.importer.ExerciseRef
 import com.titan.core.domain.importer.ExistingTemplate
 import com.titan.core.domain.importer.HistoryImportError
@@ -20,6 +21,7 @@ import com.titan.core.domain.importer.ParseOutcome
 import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.importer.PlannedWorkout
 import com.titan.core.domain.importer.parseSafely
+import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.SessionProgression
@@ -133,6 +135,12 @@ import java.time.Instant
  * session finishes between the counters the replay reads and the rows it writes. A workout in
  * progress is left alone and finishes normally afterwards.
  *
+ * The body measurements' Health Connect passes are asked for after the commit too, one per entry
+ * stored, as the body screen asks for one per entry saved: an imported weigh-in is the user's own
+ * history from then on, written to Health Connect as one logged here is, and asking before the
+ * commit could run a pass that finds no row and has nothing to write. Whether anything is written
+ * is the pass's decision, by what is granted when it runs.
+ *
  * Parsing happens before the locks, so a large file does not hold up a backup while it is being
  * read. Planning cannot: it is judged against what the device holds, and that has to be read
  * inside the transaction the plan is written in, or a write landing between the two would be one
@@ -160,6 +168,7 @@ class ImportHistoryUseCase(
     private val sessionLock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
     private val maxSourceBytes: Long = MAX_SOURCE_BYTES,
     private val maxSets: Int = MAX_IMPORT_SETS,
+    private val healthConnectBodySync: HealthConnectBodySyncScheduler? = null,
 ) {
 
     /** Parses [source] with [parser] and imports what it holds. */
@@ -193,7 +202,7 @@ class ImportHistoryUseCase(
         if (history.setCount > maxSets) return failed(HistoryImportError.TooManySets(maxSets))
         return try {
             backupLock.exclusively {
-                val (plan, report) = sessionLock.withTransition {
+                val (plan, written) = sessionLock.withTransition {
                     historyImportRepository.atomically {
                         val sessions = sessionRepository.getAll().first()
                         val plan = ImportPlanner.plan(history, baseline(sessions))
@@ -203,7 +212,8 @@ class ImportHistoryUseCase(
                 // After the commit, outside the transaction and the session lock but still under
                 // the backup lock: see the class doc. A photo that will not store is counted, not
                 // fatal — the history it came with is already in.
-                storePhotos(plan.photos, report)
+                written.measurements.forEach { healthConnectBodySync?.requestSync(it.id, it.createdAt) }
+                storePhotos(plan.photos, written.report)
             }.let(HistoryImportProgress::Complete)
         } catch (failure: CancellationException) {
             throw failure
@@ -271,12 +281,13 @@ class ImportHistoryUseCase(
     }
 
     /**
-     * Writes [plan] and replays its workouts among [existingSessions], answering with what landed.
+     * Writes [plan] and replays its workouts among [existingSessions], answering with what landed
+     * and the measurements as stored, with their ids.
      */
     private suspend fun ProducerScope<HistoryImportProgress>.write(
         plan: ImportPlan,
         existingSessions: List<WorkoutSession>,
-    ): HistoryImportReport {
+    ): Written {
         val exerciseIds = plan.newExercises.map { new ->
             exerciseRepository.insert(
                 exercise = new.exercise,
@@ -289,7 +300,7 @@ class ImportHistoryUseCase(
                 is ExerciseRef.New -> exerciseIds[index]
             }
 
-        plan.measurements.forEach { bodyMeasurementRepository.insert(it) }
+        val measurements = plan.measurements.map { it.copy(id = bodyMeasurementRepository.insert(it)) }
         plan.templates.forEach { template ->
             templateRepository.insert(
                 template = WorkoutTemplate(name = template.name),
@@ -312,19 +323,22 @@ class ImportHistoryUseCase(
         val tally = ProgressionTally()
         replay(plan.workouts, existingSessions, tally) { workout -> insert(workout) { it.resolvedId() } }
 
-        return HistoryImportReport(
-            workoutsImported = plan.workouts.size,
-            setsImported = plan.setCount,
-            exercisesMatched = plan.matchedExercises,
-            exercisesCreated = plan.newExercises.size,
-            templatesImported = plan.templates.size,
-            measurementsImported = plan.measurements.size,
-            skipped = plan.skipped,
-            recordsSet = tally.records,
-            xpEarned = tally.xp,
-            achievementsUnlocked = tally.achievements,
-            questsCompleted = tally.quests,
-            collectiblesFound = tally.collectibles,
+        return Written(
+            report = HistoryImportReport(
+                workoutsImported = plan.workouts.size,
+                setsImported = plan.setCount,
+                exercisesMatched = plan.matchedExercises,
+                exercisesCreated = plan.newExercises.size,
+                templatesImported = plan.templates.size,
+                measurementsImported = plan.measurements.size,
+                skipped = plan.skipped,
+                recordsSet = tally.records,
+                xpEarned = tally.xp,
+                achievementsUnlocked = tally.achievements,
+                questsCompleted = tally.quests,
+                collectiblesFound = tally.collectibles,
+            ),
+            measurements = measurements,
         )
     }
 
@@ -479,6 +493,15 @@ class ImportHistoryUseCase(
             override val startedAt get() = session.createdAt
         }
     }
+
+    /**
+     * What [write] stored: the report, and the measurements with the ids the store gave them, for
+     * the Health Connect passes asked for once the transaction has committed.
+     */
+    private data class Written(
+        val report: HistoryImportReport,
+        val measurements: List<BodyMeasurement>,
+    )
 
     /**
      * The replay's earnings, summed across every pipeline run.
