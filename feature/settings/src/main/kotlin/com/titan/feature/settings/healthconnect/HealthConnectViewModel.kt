@@ -158,9 +158,11 @@ class HealthConnectViewModel @Inject constructor(
         val availability = healthConnect.availabilityOrUnsupported()
         state.update { it.copy(availability = availability) }
         if (availability != HealthConnectAvailability.AVAILABLE) {
-            // No grant to judge an answer by, and a read that lands after a reinstall must not
-            // take this one's answer for its own.
+            // Nothing is granted with no provider, so the answer the dialog gave has nothing left
+            // to be judged against — and kept, a resume once Health Connect is back would judge
+            // it then, and call a request nobody made since a refusal.
             awaitingBodyAnswer = false
+            awaitingCaloriesAnswer = false
             state.update { it.copy(granted = emptySet()) }
             return
         }
@@ -303,10 +305,10 @@ class HealthConnectViewModel @Inject constructor(
 
     /**
      * What survives a process death: whether the rationale was up, and whether the last request
-     * was refused — the first one, or one asked for the body figures or the calories. Not the one-shot —
-     * re-launching the system dialog unasked on the way back in is what the notification prompt is
-     * careful never to do either — and not the grant, which is read again on the resume that
-     * follows a restore.
+     * was refused — the first one, or one asked for the body figures or the calories. Not the
+     * one-shot — re-launching the system dialog unasked on the way back in is what the
+     * notification prompt is careful never to do either — and not the grant, which is read again
+     * on the resume that follows a restore.
      */
     @Serializable
     private data class ScreenState(

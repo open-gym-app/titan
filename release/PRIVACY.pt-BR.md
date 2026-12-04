@@ -74,7 +74,7 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 - Quando você termina um treino, o Titan o grava no Conexão Saúde como uma sessão de exercício:
   o tipo, quando começou e terminou, o nome e as notas. Suas séries, cargas e repetições não são
   gravadas.
-- Se esse treino tem calorias, a estimativa do Titan ou o número que você informou, o Titan as
+- Se esse treino tem calorias, a estimativa do Titan ou o número que você informou ou importou, o Titan as
   grava ao lado da sessão como total de calorias queimadas, no mesmo intervalo. Quando você muda
   o número em Esforço, no resumo do treino, o Titan o substitui, e quando você o apaga, o Titan o
   retira. O Titan nunca grava calorias de um treino que importou do Conexão Saúde, e não lê

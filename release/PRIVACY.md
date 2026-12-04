@@ -73,7 +73,7 @@ connected:
 - When you finish a workout, Titan writes it to Health Connect as an exercise session: its
   type, when it started and ended, its name and its notes. Your sets, weights and reps are not
   written.
-- If that workout has a calorie figure, Titan's estimate or the one you entered, Titan writes it
+- If that workout has a calorie figure, Titan's estimate or one you entered or imported, Titan writes it
   beside the session as total calories burned, over the same time. When you change the figure
   under Effort on the workout's summary, Titan replaces it, and when you clear it, Titan removes
   it. Titan never writes calories for a workout it imported from Health Connect, and does not

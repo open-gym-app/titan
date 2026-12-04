@@ -51,6 +51,7 @@ internal fun WorkoutsGroup(
         HairlineDivider()
         CaloriesRow(
             canWrite = state.canWriteCalories,
+            canWriteExercise = state.canWriteExercise,
             refused = state.caloriesRefused,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
@@ -73,18 +74,27 @@ internal fun WorkoutsGroup(
  * Whether each workout's calories go with it. Not granted, the row asks — through the rationale and
  * the dialog, or after a refusal through Health Connect's settings, since its dialog will not come
  * back.
+ *
+ * Granted without the exercise write, the calories are not shared either, since a figure is only
+ * ever written with its workout, and the row says so rather than claiming they are.
  */
 @Composable
 private fun CaloriesRow(
     canWrite: Boolean,
+    canWriteExercise: Boolean,
     refused: Boolean,
     onEvent: (HealthConnectEvent) -> Unit,
     onManageAccess: () -> Unit,
 ) {
     when {
-        canWrite -> PreferenceInfoRow(
+        canWrite && canWriteExercise -> PreferenceInfoRow(
             label = stringResource(R.string.health_connect_calories_on),
             supporting = stringResource(R.string.health_connect_calories_on_detail),
+        )
+
+        canWrite -> PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_calories_without_workouts_detail),
         )
 
         refused -> PreferenceRow(

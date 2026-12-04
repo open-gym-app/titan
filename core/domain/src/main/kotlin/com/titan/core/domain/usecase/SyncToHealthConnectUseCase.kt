@@ -60,8 +60,8 @@ import kotlinx.coroutines.CancellationException
  *
  * ### What is not written
  *
- * - A session imported *from* Health Connect, nor its calories. It is already there, under the id of the app that
- *   recorded it, and writing it back would put the same workout in twice.
+ * - A session imported *from* Health Connect, nor its calories. It is already there, under the
+ *   id of the app that recorded it, and writing it back would put the same workout in twice.
  * - A session still in progress, or one that does not exist. Neither is a failure: there is
  *   nothing to write yet, or any more.
  *

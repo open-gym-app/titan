@@ -80,7 +80,7 @@ Connect. Une fois connecté :
 - Quand vous terminez une séance, Titan l’écrit dans Santé Connect comme une session
   d’activité physique : son type, son début et sa fin, son nom et ses notes. Vos séries, charges
   et répétitions ne sont pas écrites.
-- Si cette séance a des calories, l’estimation de Titan ou le chiffre que vous avez saisi, Titan
+- Si cette séance a des calories, l’estimation de Titan ou le chiffre que vous avez saisi ou importé, Titan
   les écrit à côté de la session en calories totales brûlées, sur la même durée. Quand vous
   modifiez ce chiffre sous Effort dans le récapitulatif de la séance, Titan le remplace, et quand
   vous l’effacez, Titan le retire. Titan n’écrit jamais de calories pour une séance importée

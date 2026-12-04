@@ -75,7 +75,7 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
 - Cuando terminas un entrenamiento, Titan lo escribe en Health Connect como una sesión de
   ejercicio: su tipo, cuándo empezó y terminó, su nombre y sus notas. Tus series, pesos y
   repeticiones no se escriben.
-- Si ese entrenamiento tiene calorías, la estimación de Titan o la cifra que introdujiste, Titan
+- Si ese entrenamiento tiene calorías, la estimación de Titan o la cifra que introdujiste o importaste, Titan
   las escribe junto a la sesión como calorías totales quemadas, en el mismo intervalo. Cuando
   cambias la cifra en Esfuerzo, en el resumen del entrenamiento, Titan la reemplaza, y cuando la
   borras, Titan la retira. Titan nunca escribe calorías de un entrenamiento que importó de Health
