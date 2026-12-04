@@ -36,6 +36,7 @@ import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.FoodSeenEntity
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.entity.PetEntity
@@ -87,6 +88,7 @@ import com.titan.core.domain.time.Clock
         FoodSeenEntity::class,
         PetUnlockEntity::class,
         SessionPetClaimEntity::class,
+        HealthConnectBodyImportEntity::class,
     ],
     version = 2,
     exportSchema = true,
@@ -174,10 +176,11 @@ abstract class TitanDatabase : RoomDatabase() {
          * Version 2: the Titans milestone's tables, added once for the whole milestone.
          *
          * Additive only — new tables, plus a nullable `session_id` column and two indexes on
-         * `collected_item`, and the two nullable Health Connect columns and their unique index on
-         * `workout_session` — so every row a version 1 install holds is where it was afterwards,
-         * a drop from before the upgrade reading back with no session and a session with no
-         * Health Connect record. The statements are the ones Room generates for the entities
+         * `collected_item`, the two nullable Health Connect columns and their unique index on
+         * `workout_session`, and a `from_health_connect` flag on `body_measurement` that defaults to
+         * 0 — so every row a version 1 install holds is where it was afterwards, a drop from before
+         * the upgrade reading back with no session, a session with no Health Connect record and a
+         * measurement logged by hand. The statements are the ones Room generates for the entities
          * (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
          *
          * The statements write one kind of row: a `session_pet_claim` for every session already finished.
@@ -197,11 +200,12 @@ abstract class TitanDatabase : RoomDatabase() {
         }
 
         /**
-         * What [MIGRATION_1_2] runs, in order. Two changes to version 1 tables, both additive:
+         * What [MIGRATION_1_2] runs, in order. Three changes to version 1 tables, all additive:
          * `collected_item` gains a nullable column, so every drop already held reads back with no
          * session, and two indexes; `workout_session` gains the two nullable columns of a session
          * imported from Health Connect, and a unique index over the record id, which every row
-         * already held passes with its NULL. Everything else is a new table, except the last
+         * already held passes with its NULL; `body_measurement` gains the flag of an entry imported
+         * from Health Connect, 0 on every entry already held. Everything else is a new table, except the last
          * statement, which spends the pet claim of every session already finished.
          */
         private val MIGRATION_1_2_STATEMENTS: List<String> = listOf(
@@ -233,6 +237,7 @@ abstract class TitanDatabase : RoomDatabase() {
             "ALTER TABLE `workout_session` ADD COLUMN `health_connect_activity` TEXT",
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_workout_session_health_connect_id` " +
                 "ON `workout_session` (`health_connect_id`)",
+            "ALTER TABLE `body_measurement` ADD COLUMN `from_health_connect` INTEGER NOT NULL DEFAULT 0",
             """
                         CREATE TABLE IF NOT EXISTS `pet_state` (
                             `pet_id` INTEGER NOT NULL,
@@ -272,6 +277,8 @@ abstract class TitanDatabase : RoomDatabase() {
             """.trimIndent(),
             "CREATE TABLE IF NOT EXISTS `pet_unlock` " +
                 "(`key` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            "CREATE TABLE IF NOT EXISTS `health_connect_body_import` " +
+                "(`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, PRIMARY KEY(`record_id`))",
             "CREATE TABLE IF NOT EXISTS `pet_loadout` (`pet_id` INTEGER NOT NULL, `slot` TEXT NOT NULL, " +
                 "`gear` TEXT NOT NULL, PRIMARY KEY(`pet_id`, `slot`), FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",

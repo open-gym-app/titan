@@ -3,6 +3,7 @@ package com.titan.feature.settings.healthconnect
 import androidx.compose.runtime.Immutable
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 
 /**
  * Everything the Health Connect screen draws, as one value.
@@ -22,11 +23,16 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
  *   showing its dialog after two refusals, and an empty answer does not say whether this was the
  *   first or the second, so the screen points at Health Connect's own settings — the one way
  *   forward that works either way — instead of offering a button that may do nothing.
+ * @param bodyRefused [refused]'s counterpart for a screen already connected: the last request,
+ *   asked for the body figures, came back with none of them. The body row then points at Health
+ *   Connect's settings, for the same reason.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
- * @param isImporting an import is running; the row is inert until it ends.
- * @param message a sentence to show once, cleared by [HealthConnectEvent.MessageShown].
+ * @param isImporting the workout import is running; its row is inert until it ends.
+ * @param isImportingBody the body import is running; its row is inert until it ends.
+ * @param message a sentence to show once. [HealthConnectEvent.MessageShown] replaces it with the
+ *   next one waiting, or clears it.
  */
 @Immutable
 data class HealthConnectUiState(
@@ -36,24 +42,47 @@ data class HealthConnectUiState(
     val rationaleOpen: Boolean = false,
     val permissionRequest: Boolean = false,
     val refused: Boolean = false,
+    val bodyRefused: Boolean = false,
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
+    val isImportingBody: Boolean = false,
     val message: HealthConnectMessage? = null,
 ) {
 
     /** Whether the user has allowed anything at all — the line between the two layouts. */
     val isConnected: Boolean get() = !granted.isNullOrEmpty()
 
-    val canWrite: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.WRITE)
+    val canWriteExercise: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.WRITE_EXERCISE)
 
-    val canRead: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.READ)
+    val canReadExercise: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.READ_EXERCISE)
+
+    /** The body figures whose write is granted: weight, body fat, both or neither. */
+    val writableBody: Set<HealthConnectBodyMetric>
+        get() = HealthConnectBodyMetric.entries.filterTo(mutableSetOf()) { it.writeAccess in granted.orEmpty() }
+
+    /** Whether either body figure can be read — the import brings in whichever is allowed. */
+    val canReadBody: Boolean get() = HealthConnectBodyMetric.entries.any { it.readAccess in granted.orEmpty() }
+
+    /**
+     * Connected, with not one of the body figures allowed either way — what a user who connected
+     * for workouts before Titan could share a weight is left with. "Connect" is not drawn once
+     * anything is granted, so the body group is where they are asked.
+     */
+    val lacksBodyAccess: Boolean
+        get() = isConnected && HealthConnectBodyMetric.entries.none { it.isGrantedIn(granted.orEmpty()) }
+
+    private fun HealthConnectBodyMetric.isGrantedIn(granted: Set<HealthConnectAccess>): Boolean =
+        readAccess in granted || writeAccess in granted
 }
 
 /** The outcomes worth a snackbar. */
 sealed interface HealthConnectMessage {
 
-    /** An import finished; [count] sessions were new. Zero is said too, as "nothing new". */
+    /** A workout import finished; [count] sessions were new. Zero is said too, as "nothing new". */
     data class Imported(val count: Int) : HealthConnectMessage
+
+    /** A body import finished; [count] entries were new. Zero is said too. */
+    data class ImportedMeasurements(val count: Int) : HealthConnectMessage
 
     data object ImportFailed : HealthConnectMessage
 

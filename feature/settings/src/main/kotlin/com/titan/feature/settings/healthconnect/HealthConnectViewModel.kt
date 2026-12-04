@@ -4,9 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.healthconnect.HealthConnect
-import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.availabilityOrUnsupported
+import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
 import com.titan.core.ui.state.savedScreenState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,14 +22,15 @@ import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
 /**
- * The Health Connect screen: what is granted, the conversation that grants it, and the import.
+ * The Health Connect screen: what is granted, the conversation that grants it, and the two
+ * imports — workouts, and weight and body fat.
  *
  * ### The rationale comes first, every time
  *
  * "Connect" opens an explanation of what will be read and written, and only its "Continue"
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
- * who has not been told that Titan writes the type and the times of a workout and not its sets
- * is being asked to grant something they cannot judge — and Health Connect stops showing its
+ * who has not been told that Titan writes the type and the times of a workout and not its sets,
+ * or a weight and not a waist, is being asked to grant something they cannot judge — and Health Connect stops showing its
  * dialog after the second refusal, so an unexplained first ask is one of only two chances.
  *
  * ### Nothing is cached
@@ -42,6 +44,7 @@ class HealthConnectViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val healthConnect: HealthConnect,
     private val importFromHealthConnect: ImportFromHealthConnectUseCase,
+    private val importBodyFromHealthConnect: ImportBodyFromHealthConnectUseCase,
 ) : ViewModel() {
 
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
@@ -52,6 +55,7 @@ class HealthConnectViewModel @Inject constructor(
             permissions = healthConnect.permissions,
             rationaleOpen = screenState.value.rationaleOpen,
             refused = screenState.value.refused,
+            bodyRefused = screenState.value.bodyRefused,
             canDisconnect = healthConnect.canRevokeAccess,
         ),
     )
@@ -60,12 +64,29 @@ class HealthConnectViewModel @Inject constructor(
 
     private var importJob: Job? = null
 
+    private var bodyImportJob: Job? = null
+
+    /**
+     * Messages waiting behind [HealthConnectUiState.message]. The two imports run side by side
+     * and the screen only collects while it is started, so both can finish while the user is in
+     * Health Connect's settings; one slot would keep only the last of them.
+     */
+    private val pendingMessages = ArrayDeque<HealthConnectMessage>()
+
     /**
      * The grant read in flight. One at a time, the newest winning: a resume, a dialog's answer
      * and a disconnect can each ask within the same moment, and an older answer landing last
      * would draw a grant that is no longer true.
      */
     private var recheckJob: Job? = null
+
+    /**
+     * Whether the dialog that last answered was asked for the body figures by a screen already
+     * connected without them. A field rather than an argument to [recheck]: the resume that
+     * follows the dialog starts a read of its own, which cancels the one the answer started, and
+     * whichever read lands has to judge the answer.
+     */
+    private var awaitingBodyAnswer = false
 
     fun onEvent(event: HealthConnectEvent) {
         when (event) {
@@ -82,16 +103,20 @@ class HealthConnectViewModel @Inject constructor(
 
             HealthConnectEvent.PermissionRequestLaunched -> state.update { it.copy(permissionRequest = false) }
 
-            HealthConnectEvent.PermissionRequestFailed ->
-                state.update { it.copy(permissionRequest = false, message = HealthConnectMessage.RequestFailed) }
+            HealthConnectEvent.PermissionRequestFailed -> {
+                state.update { it.copy(permissionRequest = false) }
+                post(HealthConnectMessage.RequestFailed)
+            }
 
             is HealthConnectEvent.PermissionResult -> onPermissionResult(event.granted)
 
-            HealthConnectEvent.ImportRequested -> import()
+            HealthConnectEvent.WorkoutsImportRequested -> import()
+
+            HealthConnectEvent.BodyImportRequested -> importBody()
 
             HealthConnectEvent.DisconnectRequested -> disconnect()
 
-            HealthConnectEvent.MessageShown -> state.update { it.copy(message = null) }
+            HealthConnectEvent.MessageShown -> state.update { it.copy(message = pendingMessages.removeFirstOrNull()) }
         }
     }
 
@@ -101,9 +126,12 @@ class HealthConnectViewModel @Inject constructor(
      * Read back from Health Connect rather than taken from [granted]: the dialog reports what it
      * granted *this time*, and a user who had allowed writing before and now allowed reading has
      * both. A request that came back empty is remembered as a refusal, so the screen can point at
-     * Health Connect's settings instead of at a dialog that may no longer appear.
+     * Health Connect's settings instead of at a dialog that may no longer appear. A request made
+     * from the body group is judged by the grant read back: it was refused if neither body figure
+     * is in it.
      */
     private fun onPermissionResult(granted: Set<String>) {
+        if (state.value.lacksBodyAccess) awaitingBodyAnswer = true
         val refused = granted.isEmpty()
         screenState.update { it.copy(refused = refused) }
         state.update { it.copy(refused = refused) }
@@ -128,24 +156,28 @@ class HealthConnectViewModel @Inject constructor(
                 // behind a grant would fail the same way, and "Connect" is the one that can fix it.
                 emptySet()
             }
+            val judgesBodyAnswer = awaitingBodyAnswer
+            awaitingBodyAnswer = false
             state.update { current ->
                 // A grant clears an earlier refusal — the user went to Health Connect's settings
                 // and allowed it there.
-                current.copy(granted = granted, refused = current.refused && granted.isEmpty())
+                val next = current.copy(granted = granted, refused = current.refused && granted.isEmpty())
+                next.copy(bodyRefused = (current.bodyRefused || judgesBodyAnswer) && next.lacksBodyAccess)
             }
-            if (granted.isNotEmpty()) screenState.update { it.copy(refused = false) }
+            val bodyRefused = state.value.bodyRefused
+            screenState.update { it.copy(refused = it.refused && granted.isEmpty(), bodyRefused = bodyRefused) }
         }
     }
 
     /**
-     * Runs the import, one at a time.
+     * Runs the workout import, one at a time.
      *
      * A double tap would otherwise start two that read the same month and race to store it. The
-     * unique index would keep the history right, but the second snackbar would say "nothing new"
-     * over the first one's count.
+     * unique index would keep the history right, but the first one's count would be followed by a
+     * "nothing new" that reads as if it took the count back.
      */
     private fun import() {
-        if (importJob?.isActive == true || HealthConnectAccess.READ !in state.value.granted.orEmpty()) return
+        if (importJob?.isActive == true || !state.value.canReadExercise) return
         state.update { it.copy(isImporting = true) }
         importJob = viewModelScope.launch {
             val result = importFromHealthConnect()
@@ -153,10 +185,32 @@ class HealthConnectViewModel @Inject constructor(
                 onSuccess = { HealthConnectMessage.Imported(it.imported) },
                 onFailure = { HealthConnectMessage.ImportFailed },
             )
-            state.update { it.copy(isImporting = false, message = message) }
+            state.update { it.copy(isImporting = false) }
+            post(message)
             // A refusal means the grant or the provider changed under the screen — read access
             // taken back in Health Connect's settings, or the app uninstalled — so what it draws
             // is read again rather than left offering an import that will fail the same way.
+            if (result.exceptionOrNull() is HealthConnectError) recheck()
+        }
+    }
+
+    /**
+     * Runs the body import, one at a time, for [import]'s reasons — and more so here: nothing
+     * unique in the table holds a weigh-in once, so two imports racing each other would both read
+     * it as new before either stored it, and store it twice. Separate from the workout import,
+     * which can run beside it.
+     */
+    private fun importBody() {
+        if (bodyImportJob?.isActive == true || !state.value.canReadBody) return
+        state.update { it.copy(isImportingBody = true) }
+        bodyImportJob = viewModelScope.launch {
+            val result = importBodyFromHealthConnect()
+            val message = result.fold(
+                onSuccess = { HealthConnectMessage.ImportedMeasurements(it.imported) },
+                onFailure = { HealthConnectMessage.ImportFailed },
+            )
+            state.update { it.copy(isImportingBody = false) }
+            post(message)
             if (result.exceptionOrNull() is HealthConnectError) recheck()
         }
     }
@@ -177,8 +231,23 @@ class HealthConnectViewModel @Inject constructor(
             } catch (_: Throwable) {
                 true
             }
-            if (failed) state.update { it.copy(message = HealthConnectMessage.DisconnectFailed) }
+            if (failed) post(HealthConnectMessage.DisconnectFailed)
             recheck()
+        }
+    }
+
+    /**
+     * Shows [message] now if nothing is waiting to be shown, or queues it behind what is.
+     *
+     * A message equal to one already waiting is dropped: the same sentence twice says nothing the
+     * first did not, and the screen only shows a message it has not just shown, so an equal one
+     * moved up by [HealthConnectEvent.MessageShown] would sit in the slot forever.
+     */
+    private fun post(message: HealthConnectMessage) {
+        val current = state.value.message
+        when {
+            current == null -> state.update { it.copy(message = message) }
+            current != message && message !in pendingMessages -> pendingMessages.addLast(message)
         }
     }
 
@@ -189,26 +258,15 @@ class HealthConnectViewModel @Inject constructor(
 
     /**
      * What survives a process death: whether the rationale was up, and whether the last request
-     * was refused. Not the one-shot — re-launching the system dialog unasked on the way back in
-     * is what the notification prompt is careful never to do either — and not the grant, which is
-     * read again on the resume that follows a restore.
+     * was refused — the first one, or one asked for the body figures. Not the one-shot —
+     * re-launching the system dialog unasked on the way back in is what the notification prompt is
+     * careful never to do either — and not the grant, which is read again on the resume that
+     * follows a restore.
      */
     @Serializable
     private data class ScreenState(
         val rationaleOpen: Boolean = false,
         val refused: Boolean = false,
+        val bodyRefused: Boolean = false,
     )
 }
-
-/**
- * [HealthConnect.availability], with a status check that throws read as "not on this phone".
- *
- * The check asks the package manager, which can throw; the use cases catch that into their
- * `Result`, and a screen that crashed on it instead would be the one place it surfaced.
- */
-internal fun HealthConnect.availabilityOrUnsupported(): HealthConnectAvailability =
-    try {
-        availability()
-    } catch (_: RuntimeException) {
-        HealthConnectAvailability.UNSUPPORTED
-    }

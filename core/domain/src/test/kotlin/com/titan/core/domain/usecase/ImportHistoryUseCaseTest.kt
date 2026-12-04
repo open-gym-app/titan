@@ -35,7 +35,7 @@ import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.random.RandomSource
-import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.FakeBodyMeasurementRepository
 import com.titan.core.domain.repository.HistoryImportRepository
 import com.titan.core.domain.repository.PhotoSource
 import com.titan.core.domain.repository.ProgressPhotoRepository
@@ -123,6 +123,9 @@ class ImportHistoryUseCaseTest {
 
     private val backupLock = BackupLock()
 
+    /** Every Health Connect body pass asked for, as (measurement id, measured at). */
+    private val bodySyncRequests = mutableListOf<Pair<Long, Long>>()
+
     private fun useCase(
         maxSourceBytes: Long = 1_000,
         maxSets: Int = MAX_IMPORT_SETS,
@@ -139,6 +142,7 @@ class ImportHistoryUseCaseTest {
         sessionLock = SessionLifecycleLock(),
         maxSourceBytes = maxSourceBytes,
         maxSets = maxSets,
+        healthConnectBodySync = { id, measuredAt -> bodySyncRequests += id to measuredAt },
     )
 
     private val bench = ImportedExercise(name = "bench press")
@@ -233,6 +237,41 @@ class ImportHistoryUseCaseTest {
             assertEquals(0, report.exercisesMatched)
             assertEquals(1, report.templatesImported)
             assertEquals(1, report.measurementsImported)
+        }
+
+    @Test
+    fun `each measurement stored asks for its Health Connect pass, as a logged one does`() =
+        runBlocking {
+            import(
+                ImportedHistory(
+                    bodyMeasurements = listOf(
+                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
+                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                    ),
+                ),
+            )
+
+            val stored = measurements.getAll().first()
+            assertEquals(stored.map { it.id to it.createdAt }.toSet(), bodySyncRequests.toSet())
+            assertEquals(2, bodySyncRequests.size)
+        }
+
+    @Test
+    fun `an import that does not land asks for no Health Connect pass`() =
+        runBlocking {
+            // The measurement is written before the replay that fails, so a pass asked for at
+            // the write would name a row the rollback takes away.
+            gamification.streakFailure = IllegalStateException("streak refused")
+
+            val progress = import(
+                ImportedHistory(
+                    workouts = listOf(workout(day = 1)),
+                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                ),
+            )
+
+            assertTrue(progress.last() is HistoryImportProgress.Failed)
+            assertTrue(bodySyncRequests.isEmpty())
         }
 
     @Test
@@ -674,32 +713,6 @@ private class FakeHistoryImportRepository : HistoryImportRepository {
     override suspend fun forgetRecordsOfSessionsFinishedFrom(finishedAt: Long): Int {
         forgottenFrom = finishedAt
         return 0
-    }
-}
-
-/** The body measurement history, in memory, newest first as the contract orders it. */
-private class FakeBodyMeasurementRepository : BodyMeasurementRepository {
-
-    private val entries = MutableStateFlow<List<BodyMeasurement>>(emptyList())
-    private var nextId = 1L
-
-    override fun getAll(): Flow<List<BodyMeasurement>> =
-        entries.map { all -> all.sortedByDescending(BodyMeasurement::createdAt) }
-
-    override fun getLatest(): Flow<BodyMeasurement?> = getAll().map { it.firstOrNull() }
-
-    override suspend fun insert(measurement: BodyMeasurement): Long {
-        val id = nextId++
-        entries.value += measurement.copy(id = id)
-        return id
-    }
-
-    override suspend fun update(measurement: BodyMeasurement) {
-        entries.value = entries.value.map { if (it.id == measurement.id) measurement else it }
-    }
-
-    override suspend fun delete(id: Long) {
-        entries.value = entries.value.filterNot { it.id == id }
     }
 }
 

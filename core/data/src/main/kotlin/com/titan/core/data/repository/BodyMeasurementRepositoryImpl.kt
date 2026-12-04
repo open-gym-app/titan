@@ -1,7 +1,9 @@
 package com.titan.core.data.repository
 
 import com.titan.core.data.db.dao.BodyMeasurementDao
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,8 +28,34 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     override fun getLatest(): Flow<BodyMeasurement?> =
         bodyMeasurementDao.getLatest().map { row -> row?.let(bodyMeasurementMapper::toDomain) }
 
+    override suspend fun get(id: Long): BodyMeasurement? =
+        bodyMeasurementDao.get(id)?.let(bodyMeasurementMapper::toDomain)
+
+    override suspend fun getMeasuredBetween(
+        measuredFrom: Long,
+        measuredUntil: Long,
+    ): List<BodyMeasurement> =
+        bodyMeasurementDao.getMeasuredBetween(measuredFrom, measuredUntil).map(bodyMeasurementMapper::toDomain)
+
     override suspend fun insert(measurement: BodyMeasurement): Long =
         bodyMeasurementDao.insert(bodyMeasurementMapper.toEntity(measurement))
+
+    override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> =
+        bodyMeasurementDao.getImportedRecordIds(measuredFrom).toSet()
+
+    override suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    ) {
+        bodyMeasurementDao.saveHealthConnectImport(
+            added = added.map(bodyMeasurementMapper::toEntity),
+            completed = completed.map(bodyMeasurementMapper::toEntity),
+            records = records.map { HealthConnectBodyImportEntity(it.id, it.reading.measuredAt) },
+            forgetBefore = forgetBefore,
+        )
+    }
 
     override suspend fun update(measurement: BodyMeasurement) {
         bodyMeasurementDao.update(bodyMeasurementMapper.toEntity(measurement))

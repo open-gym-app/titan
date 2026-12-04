@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "493dffd6b64f6f608f4b3331b73c5c0a",
+    "identityHash": "c0c1940ed8316d8c34fc4620e1b2ecf1",
     "entities": [
       {
         "tableName": "exercise",
@@ -1135,7 +1135,7 @@
       },
       {
         "tableName": "body_measurement",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `weight` INTEGER, `neck` INTEGER, `shoulders` INTEGER, `chest` INTEGER, `waist` INTEGER, `hips` INTEGER, `arm` INTEGER, `forearm` INTEGER, `thigh` INTEGER, `calf` INTEGER, `body_fat` INTEGER, `notes` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `weight` INTEGER, `neck` INTEGER, `shoulders` INTEGER, `chest` INTEGER, `waist` INTEGER, `hips` INTEGER, `arm` INTEGER, `forearm` INTEGER, `thigh` INTEGER, `calf` INTEGER, `body_fat` INTEGER, `notes` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `from_health_connect` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -1214,6 +1214,13 @@
             "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "fromHealthConnect",
+            "columnName": "from_health_connect",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -1940,11 +1947,35 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "health_connect_body_import",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, PRIMARY KEY(`record_id`))",
+        "fields": [
+          {
+            "fieldPath": "recordId",
+            "columnName": "record_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "measuredAt",
+            "columnName": "measured_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "record_id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '493dffd6b64f6f608f4b3331b73c5c0a')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c0c1940ed8316d8c34fc4620e1b2ecf1')"
     ]
   }
 }
