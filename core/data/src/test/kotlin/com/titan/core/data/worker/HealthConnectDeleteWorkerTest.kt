@@ -16,6 +16,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
@@ -187,6 +188,11 @@ class HealthConnectDeleteWorkerTest {
             startedFrom: Long,
             startedUntil: Long,
         ): List<HealthConnectRecord> = error("a delete never reads")
+
+        override suspend fun readCalories(
+            from: Long,
+            until: Long,
+        ): List<HealthConnectCaloriesRecord> = error("a delete never reads")
 
         override suspend fun writeCalories(
             sessionId: Long,

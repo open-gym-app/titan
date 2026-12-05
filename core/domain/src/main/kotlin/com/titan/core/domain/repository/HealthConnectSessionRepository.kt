@@ -5,7 +5,8 @@ import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 
 /**
- * The local history, as the Health Connect sync needs to see it.
+ * The local history, as the Health Connect sync and its two readers need to see it — and the one
+ * write a reader makes to a session it did not import, its calories.
  *
  * A repository of its own rather than more methods on [SessionRepository], because what it
  * answers is narrow: a finished session together with the disciplines of what was done in it,
@@ -62,6 +63,26 @@ interface HealthConnectSessionRepository {
      * @return how many of [sessions] were inserted.
      */
     suspend fun insertImported(sessions: List<WorkoutSession>): Int
+
+    /**
+     * Stores [kilocalories], read from Health Connect, as the calories of the finished session
+     * [sessionId], marked [com.titan.core.domain.model.CalorieSource.HEALTH_CONNECT] — unless what
+     * the row holds is a figure a measurement must not replace
+     * ([WorkoutSession.acceptsMeasuredCalories]).
+     *
+     * The check and the write are one statement rather than a read the caller makes first. The
+     * figure is read while the recap is on screen, and the user can save their own on it in the
+     * time the read takes: a check made before the read would let the measurement land on top of
+     * what they typed. `updated_at` is left alone, for the reason `RecordSessionEffortUseCase`
+     * leaves it: the calories are not a change to what was performed.
+     *
+     * @return whether the figure was stored: false for a session that is gone, still in progress,
+     *   or holding a figure that stays.
+     */
+    suspend fun storeMeasuredCalories(
+        sessionId: Long,
+        kilocalories: Int,
+    ): Boolean
 }
 
 /**

@@ -5,7 +5,8 @@ package com.titan.core.domain.healthconnect
  * else.
  *
  * The callers are the places a session's records go out of date — the finish that closes it
- * out, a rename, a note, a change to its calories, the delete that removes it — and none of them
+ * out, a rename, a note, a change to its calories (typed, or read from another app), the delete
+ * that removes it — and none of them
  * should wait on Health Connect. It is a call into another app's provider: on Android 13 and
  * below that can mean starting the provider's process from cold, and on every version it begins
  * with a call to read the grant, which most users, who never connected Health Connect, answer

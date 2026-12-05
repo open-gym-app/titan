@@ -13,6 +13,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
@@ -23,8 +24,9 @@ import kotlin.math.roundToLong
 
 /*
  * The domain's [HealthConnectSession] to an `ExerciseSessionRecord` and back, its
- * [HealthConnectCalories] to a `TotalCaloriesBurnedRecord`, and its [HealthConnectBodyReading] to a
- * `WeightRecord` or a `BodyFatRecord` and back.
+ * [HealthConnectCalories] to a `TotalCaloriesBurnedRecord` and such a record back as a
+ * [HealthConnectCaloriesRecord], and its [HealthConnectBodyReading] to a `WeightRecord` or a
+ * `BodyFatRecord` and back.
  *
  * Top-level functions with no client behind them, so the mapping is tested on the JVM and the
  * instrumented test only has to prove the provider stores what these build.
@@ -208,8 +210,9 @@ internal fun caloriesClientRecordIdFor(
  * measured it, which `activelyRecorded` would.
  *
  * The phone is named as the device only for a figure that came from it: one the user typed into
- * it, or one it worked out. A figure read from another app's export may have come from a watch,
- * and one of unknown origin from anywhere, so neither names a device rather than a wrong one.
+ * it, or one it worked out. A figure read from another app's export, or from another app's record
+ * in Health Connect, may have come from a watch, and one of unknown origin from anywhere, so none
+ * of them names a device rather than a wrong one.
  */
 internal fun HealthConnectCalories.toRecord(
     sessionId: Long,
@@ -221,7 +224,7 @@ internal fun HealthConnectCalories.toRecord(
     val clientRecordId = caloriesClientRecordIdFor(sessionId, startedAt)
     val device = when (source) {
         CalorieSource.USER, CalorieSource.ESTIMATE -> Device(type = Device.TYPE_PHONE)
-        CalorieSource.IMPORT, null -> null
+        CalorieSource.IMPORT, CalorieSource.HEALTH_CONNECT, null -> null
     }
     return TotalCaloriesBurnedRecord(
         startTime = start,
@@ -242,6 +245,23 @@ internal fun HealthConnectCalories.toRecord(
 }
 
 private const val CALORIES_RECORD_PREFIX = "titan-calories-"
+
+/**
+ * A `TotalCaloriesBurnedRecord` read back, whoever wrote it, with the energy left as the fraction
+ * Health Connect holds — the domain rounds once, after cutting a record to the session's span.
+ *
+ * @param ownPackage this app's package name, as for an exercise session: a record whose data
+ *   origin is this package is Titan's own, and never a measurement to read back.
+ */
+internal fun TotalCaloriesBurnedRecord.toDomain(ownPackage: String): HealthConnectCaloriesRecord =
+    HealthConnectCaloriesRecord(
+        startedAt = startTime.toEpochMilli(),
+        // Held after the start at millisecond precision, for the exercise session's reason.
+        endedAt = endTime.toEpochMilli().coerceAtLeast(startTime.toEpochMilli() + 1),
+        kilocalories = energy.inKilocalories,
+        origin = metadata.dataOrigin.packageName,
+        writtenByThisApp = metadata.dataOrigin.packageName == ownPackage,
+    )
 
 /**
  * The client record id one figure of a Titan body measurement is written under.

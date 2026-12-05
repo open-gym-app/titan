@@ -6,6 +6,7 @@ import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.SessionStats
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.ui.component.MuscleContribution
+import com.titan.feature.session.summary.component.CaloriesLabel
 
 /**
  * Everything the session recap draws, as one value.
@@ -88,11 +89,11 @@ data class SessionSummaryUiState(
     val rating: Int? = null,
     val calories: Int? = null,
     /**
-     * Whether [calories] is Titan's estimate, which the card labels as one. False for a figure the
-     * user typed, one read from a file, and one stored before the app kept track — an unknown
-     * figure is not called a guess, since it may be the user's.
+     * What the card says beside [calories]: that it is Titan's estimate, or that it was read from
+     * Health Connect. Null for a figure the user typed, one read from a file, and one stored before
+     * the app kept track — an unknown figure is not called a guess, since it may be the user's.
      */
-    val caloriesEstimated: Boolean = false,
+    val caloriesLabel: CaloriesLabel? = null,
     /** The calories being typed, or null when that row is not being edited. */
     val caloriesDraft: String? = null,
     val isSavingEffort: Boolean = false,

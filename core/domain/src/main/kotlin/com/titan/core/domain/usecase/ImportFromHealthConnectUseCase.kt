@@ -3,8 +3,11 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectRecord
+import com.titan.core.domain.healthconnect.MeasuredCalories
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -18,6 +21,20 @@ import kotlin.time.Duration.Companion.days
  *
  * Each becomes a finished session with no exercises and no sets — see
  * [WorkoutSession.healthConnectId] for what that row is and what it does not earn.
+ *
+ * ### With the calories its app recorded
+ *
+ * Where [HealthConnectAccess.READ_TOTAL_CALORIES_BURNED] is granted, each session comes in with
+ * the calories recorded over its span, marked [CalorieSource.HEALTH_CONNECT]: the figure of the
+ * app whose records fit the workout best, which for a session imported from Health Connect is the
+ * app that recorded it, if that app wrote one (see [MeasuredCalories]). Titan's own records are
+ * not read back, and two apps' figures are never added together. One read covers every session
+ * of the import, rather than one read per session.
+ *
+ * The calories are a second read, and a refusal there is not a reason to leave the workouts out:
+ * without the permission, or when the read fails, the sessions come in without a figure.
+ * [ReadSessionFromHealthConnectUseCase] fills one in when the session's recap is opened — as it
+ * does for a session imported before its app had synced its calories.
  *
  * ### Thirty days
  *
@@ -86,7 +103,8 @@ class ImportFromHealthConnectUseCase(
     }
 
     private suspend fun import(): Result<HealthConnectImport> {
-        if (HealthConnectAccess.READ_EXERCISE !in healthConnect.grantedAccess()) {
+        val granted = healthConnect.grantedAccess()
+        if (HealthConnectAccess.READ_EXERCISE !in granted) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.READ_EXERCISE))
         }
 
@@ -122,12 +140,39 @@ class ImportFromHealthConnectUseCase(
                     seen.add(DuplicateKey(record.session.startedAt, record.session.activity))
             }
 
-        val inserted = if (fresh.isEmpty()) 0 else sessions.insertImported(fresh.map { it.toSession(now) })
+        if (fresh.isEmpty()) return Result.success(HealthConnectImport(imported = 0, skipped = records.size))
+
+        val calories = if (HealthConnectAccess.READ_TOTAL_CALORIES_BURNED in granted) {
+            readCalories(from = fresh.first().session.startedAt, until = fresh.maxOf { it.session.endedAt })
+        } else {
+            emptyList()
+        }
+        val inserted = sessions.insertImported(fresh.map { it.toSession(now, calories) })
         return Result.success(HealthConnectImport(imported = inserted, skipped = records.size - inserted))
     }
 
-    private fun HealthConnectRecord.toSession(now: Long): WorkoutSession =
-        WorkoutSession(
+    /**
+     * Every calories record over the sessions being imported, or none when they cannot be read —
+     * see "With the calories its app recorded" for why a failure here does not fail the import.
+     */
+    private suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> =
+        try {
+            healthConnect.readCalories(from = from, until = until)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+    private fun HealthConnectRecord.toSession(
+        now: Long,
+        calories: List<HealthConnectCaloriesRecord>,
+    ): WorkoutSession {
+        val measured = MeasuredCalories.of(calories, startedAt = session.startedAt, endedAt = session.endedAt)
+        return WorkoutSession(
             // Normalised as every other name is: Health Connect allows a blank title, and a blank
             // name here would stop the history drawing the date-derived one.
             name = WorkoutSession.normalizeName(session.title),
@@ -139,7 +184,10 @@ class ImportFromHealthConnectUseCase(
             updatedAt = now,
             healthConnectId = id,
             healthConnectActivity = session.activity,
+            calories = measured,
+            caloriesSource = measured?.let { CalorieSource.HEALTH_CONNECT },
         )
+    }
 
     private data class DuplicateKey(
         val startedAt: Long,

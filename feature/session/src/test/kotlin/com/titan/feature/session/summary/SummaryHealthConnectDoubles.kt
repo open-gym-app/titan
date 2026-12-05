@@ -1,0 +1,126 @@
+package com.titan.feature.session.summary
+
+import com.titan.core.domain.healthconnect.HealthConnect
+import com.titan.core.domain.healthconnect.HealthConnectAccess
+import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectRecord
+import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.repository.FinishedSessionActivity
+import com.titan.core.domain.repository.HealthConnectSessionRepository
+
+/**
+ * Health Connect as the recap reads it when it opens: the calories other apps recorded, and
+ * nothing else. Everything the recap never asks of it fails, so a test that reaches it says so.
+ */
+class FakeSummaryHealthConnect(
+    var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+    var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet(),
+) : HealthConnect {
+
+    /** What [readCalories] returns, whatever the window. */
+    val caloriesRecords = mutableListOf<HealthConnectCaloriesRecord>()
+
+    /** How many times [readCalories] was asked. */
+    var caloriesReads = 0
+        private set
+
+    override fun availability(): HealthConnectAvailability = availability
+
+    override val permissions: Set<String> = emptySet()
+
+    override suspend fun grantedAccess(): Set<HealthConnectAccess> =
+        if (availability == HealthConnectAvailability.AVAILABLE) granted else emptySet()
+
+    override suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> {
+        caloriesReads++
+        return caloriesRecords.toList()
+    }
+
+    override suspend fun writeSession(
+        sessionId: Long,
+        version: Long,
+        session: HealthConnectSession,
+    ) = unsupported()
+
+    override suspend fun deleteSession(
+        sessionId: Long,
+        startedAt: Long,
+    ) = unsupported()
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) = unsupported()
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) = unsupported()
+
+    override suspend fun readSessions(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): List<HealthConnectRecord> = unsupported()
+
+    override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) = unsupported()
+
+    override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) = unsupported()
+
+    override suspend fun readBodyReadings(
+        metric: HealthConnectBodyMetric,
+        measuredFrom: Long,
+        measuredUntil: Long,
+    ): List<HealthConnectBodyRecord> = unsupported()
+
+    override val canRevokeAccess: Boolean = false
+
+    override suspend fun revokeAccess() = unsupported()
+
+    private fun unsupported(): Nothing = error("the recap only reads calories from Health Connect")
+}
+
+/**
+ * The local side of the recap's read, over the same [FakeSummarySessionStore] the screen draws
+ * from — so a figure stored here reaches the screen the way Room's re-read would carry it.
+ */
+class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStore) : HealthConnectSessionRepository {
+
+    override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
+        store.stored(sessionId)
+            ?.takeIf { !it.isInProgress && it.completedAt != null }
+            ?.let { FinishedSessionActivity(it, emptyList()) }
+
+    override suspend fun storeMeasuredCalories(
+        sessionId: Long,
+        kilocalories: Int,
+    ): Boolean {
+        val session = store.stored(sessionId)?.takeIf { it.completedAt != null && it.acceptsMeasuredCalories }
+            ?: return false
+        store.update(session.copy(calories = kilocalories, caloriesSource = CalorieSource.HEALTH_CONNECT))
+        return true
+    }
+
+    override suspend fun getFinishedStartedBetween(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): List<WorkoutSession> = error("the recap never imports")
+
+    override suspend fun getDeletedImportIds(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): Set<String> = error("the recap never imports")
+
+    override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the recap never imports")
+}

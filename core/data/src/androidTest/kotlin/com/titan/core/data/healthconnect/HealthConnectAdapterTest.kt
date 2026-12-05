@@ -227,6 +227,21 @@ class HealthConnectAdapterTest {
         }
 
     @Test
+    fun calories_titan_wrote_are_read_back_as_its_own_from_a_range_they_overlap() =
+        runBlocking {
+            adapter.writeCalories(sessionId, version = 1L, calories = calories(kilocalories = 412))
+
+            // A range that starts inside the record still finds it: the read matches overlaps.
+            val read = adapter.readCalories(start + 60_000L, start + 120_000L)
+                .filter { it.startedAt == start && it.writtenByThisApp }
+
+            assertEquals(1, read.size)
+            assertEquals(412.0, read.single().kilocalories, 0.5)
+            assertEquals(context.packageName, read.single().origin)
+            adapter.deleteCalories(sessionId, start)
+        }
+
+    @Test
     fun a_deleted_session_is_gone_and_a_session_never_written_deletes_without_error() =
         runBlocking {
             adapter.writeSession(sessionId, version = 1L, session = session(title = "Push day"))

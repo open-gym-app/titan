@@ -5,6 +5,7 @@ import com.titan.core.data.db.dao.NOT_INSERTED
 import com.titan.core.data.db.dao.WorkoutSessionDao
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -13,7 +14,8 @@ import javax.inject.Inject
 
 /**
  * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
- * disciplines of a single session and one read of the imports the user deleted.
+ * disciplines of a single session and one read of the imports the user deleted — and the
+ * conditional write that stores a figure read from Health Connect.
  *
  * The disciplines come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, the session would come back once per exercise
@@ -50,5 +52,22 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
     override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
         require(sessions.all(WorkoutSession::isImported)) { "only sessions read from Health Connect are imported" }
         return sessionDao.insertImported(sessions.map(sessionMapper::toEntity)).count { it != NOT_INSERTED }
+    }
+
+    override suspend fun storeMeasuredCalories(
+        sessionId: Long,
+        kilocalories: Int,
+    ): Boolean =
+        sessionDao.storeMeasuredCalories(
+            id = sessionId,
+            kilocalories = kilocalories,
+            source = CalorieSource.HEALTH_CONNECT.name,
+            replaceable = REPLACEABLE_SOURCES,
+            cleared = CalorieSource.USER.name,
+        ) > 0
+
+    private companion object {
+        /** The sources a measurement takes the place of — see `WorkoutSession.acceptsMeasuredCalories`. */
+        val REPLACEABLE_SOURCES = listOf(CalorieSource.ESTIMATE.name, CalorieSource.HEALTH_CONNECT.name)
     }
 }

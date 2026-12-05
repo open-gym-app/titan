@@ -23,18 +23,19 @@ import javax.inject.Inject
 
 /**
  * The Health Connect screen: what is granted, the conversation that grants it — including, for a
- * user already connected, the calories and body figures they have not been asked for — and the two
- * imports, workouts and weight and body fat.
+ * user already connected, the calories (shared or read) and body figures they have not been asked
+ * for — and the two imports, workouts and weight and body fat.
  *
  * ### The rationale comes first, every time
  *
  * "Connect" opens an explanation of what will be read and written, and only its "Continue"
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
  * who has not been told that Titan writes the type and the times of a workout and not its sets,
- * its calories as total rather than active, or a weight and not a waist, is being asked to grant
+ * its calories as total rather than active, that a watch's calories replace its estimate, or a
+ * weight and not a waist, is being asked to grant
  * something they cannot judge — and Health Connect stops showing its dialog after the second
  * refusal, so an unexplained first ask is one of only two chances. The body row and the calories
- * row, which ask a user already connected for what they have not granted, go through the same
+ * rows, which ask a user already connected for what they have not granted, go through the same
  * explanation.
  *
  * ### Nothing is cached
@@ -96,7 +97,7 @@ class HealthConnectViewModel @Inject constructor(
      */
     private var awaitingBodyAnswer = false
 
-    /** [awaitingBodyAnswer], for a dialog asked while connected without the calories. */
+    /** [awaitingBodyAnswer], for a dialog asked while connected without writing or reading the calories. */
     private var awaitingCaloriesAnswer = false
 
     fun onEvent(event: HealthConnectEvent) {
@@ -140,9 +141,10 @@ class HealthConnectViewModel @Inject constructor(
      * Health Connect's settings beside a dialog that may no longer appear — beside, not instead,
      * because backing out of the dialog comes back empty too, and the dialog will still show. A
      * request made from the body group is judged by the grant read back: it was refused if neither
-     * body figure is in it. One made while connected without the calories is judged the same way,
-     * by whether the calories are in it — the dialog asks for everything at once, so a user who
-     * lacked both can allow one and refuse the other.
+     * body figure is in it. One made while connected without writing or reading the calories is
+     * judged the same way, by whether both are in it now — the dialog asks for everything at once,
+     * so a user who lacked several can allow one and refuse another, and the row still missing its
+     * permission points at Health Connect's settings while the other says it is on.
      */
     private fun onPermissionResult(granted: Set<String>) {
         if (state.value.lacksBodyAccess) awaitingBodyAnswer = true
