@@ -9,17 +9,19 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * Health Connect as the recap reads it when it opens: the calories other apps recorded, and
- * nothing else. Everything the recap never asks of it fails, so a test that reaches it says so.
+ * Health Connect as the recap reads it when it opens: the calories and the heart rate other apps
+ * recorded, and nothing else. Everything the recap never asks of it fails, so a test that reaches it says so.
  */
 class FakeSummaryHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
@@ -35,6 +37,12 @@ class FakeSummaryHealthConnect(
 
     /** When set, [readCalories] waits on it before answering, so a test can act mid-read. */
     var readGate: CompletableDeferred<Unit>? = null
+    /** What [readHeartRate] returns, whatever the window: null for nothing recorded. */
+    var heartRate: HealthConnectHeartRate? = null
+
+    /** How many times [readHeartRate] was asked. */
+    var heartRateReads = 0
+        private set
 
     override fun availability(): HealthConnectAvailability = availability
 
@@ -50,6 +58,14 @@ class FakeSummaryHealthConnect(
         caloriesReads++
         readGate?.await()
         return caloriesRecords.toList()
+    }
+
+    override suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate? {
+        heartRateReads++
+        return heartRate
     }
 
     override suspend fun writeSession(
@@ -93,7 +109,7 @@ class FakeSummaryHealthConnect(
 
     override suspend fun revokeAccess() = unsupported()
 
-    private fun unsupported(): Nothing = error("the recap only reads calories from Health Connect")
+    private fun unsupported(): Nothing = error("the recap only reads calories and heart rate from Health Connect")
 }
 
 /**
@@ -115,6 +131,15 @@ class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStor
             ?.takeIf { !it.isInProgress && it.completedAt != null && it.acceptsMeasuredCalories }
             ?: return false
         store.update(session.copy(calories = kilocalories, caloriesSource = CalorieSource.HEALTH_CONNECT))
+        return true
+    }
+
+    override suspend fun storeHeartRate(
+        sessionId: Long,
+        heartRate: SessionHeartRate,
+    ): Boolean {
+        val session = store.stored(sessionId)?.takeIf { it.completedAt != null } ?: return false
+        store.update(session.copy(heartRateAvg = heartRate.average, heartRateMax = heartRate.max))
         return true
     }
 

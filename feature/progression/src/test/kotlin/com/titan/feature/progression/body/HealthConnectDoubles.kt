@@ -10,6 +10,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -42,6 +43,11 @@ class AvailabilityOnlyHealthConnect(
         from: Long,
         until: Long,
     ): List<HealthConnectCaloriesRecord> = error("the body screen never reads")
+
+    override suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate? = error("the body screen never reads")
 
     override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
         error("the body screen queues its writes")

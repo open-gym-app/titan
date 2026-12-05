@@ -38,10 +38,14 @@ class SessionMappersTest {
             createdAt = 1_700_000_000_000,
             updatedAt = 1_700_000_100_000,
             caloriesSource = CalorieSource.ESTIMATE,
+            heartRateAvg = 138,
+            heartRateMax = 171,
         )
         val mapper = SessionMapper()
 
         assertEquals("ESTIMATE", mapper.toEntity(session).caloriesSource)
+        assertEquals(138, mapper.toEntity(session).heartRateAvg)
+        assertEquals(171, mapper.toEntity(session).heartRateMax)
         assertEquals(session, mapper.toDomain(mapper.toEntity(session)))
     }
 

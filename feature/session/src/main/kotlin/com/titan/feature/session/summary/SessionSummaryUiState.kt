@@ -96,6 +96,13 @@ data class SessionSummaryUiState(
     val caloriesLabel: CaloriesLabel? = null,
     /** The calories being typed, or null when that row is not being edited. */
     val caloriesDraft: String? = null,
+    /**
+     * The average heart rate over the workout, in beats per minute, as read from Health Connect.
+     * Null when none was recorded, and the card then draws no row for it.
+     */
+    val heartRateAvg: Int? = null,
+    /** The highest heart rate over the workout, in beats per minute, beside [heartRateAvg]. */
+    val heartRateMax: Int? = null,
     val isSavingEffort: Boolean = false,
     val templateName: String? = null,
     val templateCategory: TemplateCategory? = null,

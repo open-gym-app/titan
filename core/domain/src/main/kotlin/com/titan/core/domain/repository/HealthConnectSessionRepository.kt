@@ -1,12 +1,13 @@
 package com.titan.core.domain.repository
 
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 
 /**
- * The local history, as the Health Connect sync and its two readers need to see it — and the one
- * write a reader makes to a session it did not import, its calories.
+ * The local history, as the Health Connect sync and its two readers need to see it — and the two
+ * writes a reader makes to a session it did not import, its calories and its heart rate.
  *
  * A repository of its own rather than more methods on [SessionRepository], because what it
  * answers is narrow: a finished session together with the disciplines of what was done in it,
@@ -82,6 +83,22 @@ interface HealthConnectSessionRepository {
     suspend fun storeMeasuredCalories(
         sessionId: Long,
         kilocalories: Int,
+    ): Boolean
+
+    /**
+     * Stores [heartRate], read from Health Connect, as the heart rate of the finished session
+     * [sessionId], in place of whatever the row held.
+     *
+     * Unconditional, unlike [storeMeasuredCalories]: nothing but a read of Health Connect ever
+     * writes these two columns — the user cannot type them — so there is no figure of the user's
+     * for a later read to overrule, only an earlier read the watch has since completed.
+     * `updated_at` is left alone, as the calories leave it.
+     *
+     * @return whether the figure was stored: false for a session that is gone or still in progress.
+     */
+    suspend fun storeHeartRate(
+        sessionId: Long,
+        heartRate: SessionHeartRate,
     ): Boolean
 }
 

@@ -18,8 +18,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The two rules `BackupValidator` holds that are about a document's shape rather than a range or
- * a key: one session in progress, and text a unique index can compare the way this check does.
+ * The three rules `BackupValidator` holds that are about a document's shape rather than a range or
+ * a key: one session in progress, text a unique index can compare the way this check does, and a
+ * session's average heart rate no higher than its highest.
  *
  * Both were audit findings under #48 (#257). The SQLite half of the second one — that two such
  * names really do collide on insert — is `HostileBackupTest`'s, over a real database.
@@ -133,6 +134,31 @@ class BackupValidatorShapeTest {
         }
 
         assertNull(BackupValidator.validate(document))
+    }
+
+    @Test
+    fun `a session whose average heart rate is above its highest is refused`() {
+        val document = sampleDocument().let { doc ->
+            doc.copy(workoutSession = doc.workoutSession.map { it.copy(heartRateAvg = 172, heartRateMax = 171) })
+        }
+
+        val violation = assertViolation(document)
+
+        assertTrue(violation.reason, violation.reason.contains("heart_rate_avg of 172"))
+        assertTrue(violation.reason, violation.reason.contains("heart_rate_max of 171"))
+    }
+
+    @Test
+    fun `an average equal to the highest, or either alone, is fine`() {
+        listOf(171 to 171, 138 to null, null to 171).forEach { (average, max) ->
+            val document = sampleDocument().let { doc ->
+                doc.copy(
+                    workoutSession = doc.workoutSession.map { it.copy(heartRateAvg = average, heartRateMax = max) },
+                )
+            }
+
+            assertNull("$average / $max", BackupValidator.validate(document))
+        }
     }
 
     private fun ExportDocument.withFirstExercise(edit: (ExerciseRow) -> ExerciseRow) =

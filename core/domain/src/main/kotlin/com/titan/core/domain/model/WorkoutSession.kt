@@ -32,6 +32,14 @@ package com.titan.core.domain.model
  *   for one logged in Titan, whose activity is worked out from its exercises instead
  *   ([WorkoutActivity.of]). Stored because an imported session has no exercises to work it out
  *   from, and the import's duplicate check compares it.
+ * @property heartRateAvg the average heart rate over the session, in beats per minute, read from
+ *   what a watch or another app recorded in Health Connect over the session's span — see
+ *   [com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase]. Null when nothing was
+ *   recorded, or never read. On the session rather than its sets, because a set has no start time
+ *   to read a span from; `WorkoutSet.heartRateAvg` is a figure an imported file gave instead.
+ * @property heartRateMax the highest heart rate over the same span, in beats per minute, beside
+ *   [heartRateAvg]: both come from one read, and neither is ever typed. See [SessionHeartRate] for
+ *   their bounds.
  */
 data class WorkoutSession(
     val id: Long = 0,
@@ -48,6 +56,8 @@ data class WorkoutSession(
     val healthConnectId: String? = null,
     val healthConnectActivity: WorkoutActivity? = null,
     val caloriesSource: CalorieSource? = null,
+    val heartRateAvg: Int? = null,
+    val heartRateMax: Int? = null,
 ) {
 
     /** Whether [calories] is [CalorieSource.ESTIMATE]'s figure, which the recap labels as one. */

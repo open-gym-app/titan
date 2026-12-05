@@ -1,12 +1,14 @@
 package com.titan.core.domain.healthconnect
 
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 
 /**
  * Android's Health Connect, as far as Titan uses it: exercise sessions, body weight and body fat,
- * each written and read, and the total calories a workout burned, written beside its session and
- * read back from the other apps that measured it.
+ * each written and read, the total calories a workout burned, written beside its session and
+ * read back from the other apps that measured it, and the heart rate other apps recorded during a
+ * workout, read only.
  *
  * An interface here and an implementation in `:core:data` for the reason every platform service
  * in the domain is one (compare [com.titan.core.domain.notification.NotificationPermission]):
@@ -39,7 +41,7 @@ interface HealthConnect {
      */
     val permissions: Set<String>
 
-    /** Which of the eight this app holds right now. Empty when Health Connect is not available. */
+    /** Which of the nine this app holds right now. Empty when Health Connect is not available. */
     suspend fun grantedAccess(): Set<HealthConnectAccess>
 
     /**
@@ -129,6 +131,25 @@ interface HealthConnect {
         from: Long,
         until: Long,
     ): List<HealthConnectCaloriesRecord>
+
+    /**
+     * The average and the highest heart rate recorded over `[from, until)`, by every app together,
+     * or **null** when nothing was recorded there.
+     *
+     * Health Connect's aggregate over `HeartRateRecord`s rather than the samples themselves: a
+     * watch writes a sample every few seconds, and an hour's workout is a thousand of them to page
+     * through for two numbers the provider works out where they are stored. Unlike the calories
+     * ([MeasuredCalories]), the aggregate is safe to take as it is. It has no record of this app's
+     * to leave out — Titan writes no heart rate — and two apps measuring one workout do not add up
+     * to a wrong figure: an average over both sets of samples, and the higher of their highest, are
+     * still a heart rate the user's heart reached.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate?
 
     /**
      * Every exercise session record that starts in `[startedFrom, startedUntil)`, from every app,
@@ -272,6 +293,17 @@ enum class HealthConnectAccess {
      * counts its active calories inside its total.
      */
     READ_TOTAL_CALORIES_BURNED,
+
+    /**
+     * Read heart rate — what [com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase]
+     * and [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase] need to keep a workout's
+     * average and highest heart rate, from what a watch recorded while it ran.
+     *
+     * Read only. Titan measures no heart rate, so it has none to write, and asks for no write
+     * permission it would never use. Its own switch, as every type is: refused, every workout keeps
+     * everything else it has, and simply shows no heart rate.
+     */
+    READ_HEART_RATE,
 }
 
 /**
@@ -436,6 +468,26 @@ data class HealthConnectCaloriesRecord(
     init {
         require(endedAt > startedAt) { "a span must end after it starts, was $startedAt..$endedAt" }
     }
+}
+
+/**
+ * Health Connect's aggregate of `HeartRateRecord`s over one span, as it hands it over: whole beats
+ * per minute, unchecked.
+ *
+ * @property averageBpm the average over every sample in the span.
+ * @property maxBpm the highest sample in the span.
+ */
+data class HealthConnectHeartRate(
+    val averageBpm: Long,
+    val maxBpm: Long,
+) {
+
+    /**
+     * The figures as a session stores them, or null when they cannot be a heart rate — see
+     * [SessionHeartRate.of]. Another app's record is not something Titan vouches for, so it is
+     * held to the same bounds a backup is.
+     */
+    val forSession: SessionHeartRate? get() = SessionHeartRate.of(averageBpm = averageBpm, maxBpm = maxBpm)
 }
 
 /**

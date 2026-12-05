@@ -22,7 +22,7 @@ Titan keeps the following on your device so that it can work as a training log:
 
 | What | Examples |
 | --- | --- |
-| Workouts | sessions, exercises, sets, weights, reps, distances, times, elevation, steps, effort (RPE), rest times, calories, your rating of the workout, heart rate (only if a file you import contains it), notes |
+| Workouts | sessions, exercises, sets, weights, reps, distances, times, elevation, steps, effort (RPE), rest times, calories, your rating of the workout, heart rate (only if a file you import contains it, or you allow Titan to read it from Health Connect), notes |
 | Your exercise library and templates | custom exercises, notes on exercises, saved workout templates |
 | Body data | body weight, body fat percentage, body measurements (waist, arms, and so on), progress photos |
 | Progress | personal records, experience points, level, streaks, quests, achievements, collected items |
@@ -58,13 +58,16 @@ can delete each one in the app.
 Body weight, body fat, body measurements, progress photos, calories and heart rate are
 health data. Titan uses them for two purposes only: to show you your own entries and trends,
 and, with your body weight, to estimate the calories a workout burned. Titan does not
-measure heart rate: it keeps it only if a file you import contains it, and only includes it
-in your own backups, without showing it or using it for anything else. Health data is never
+measure heart rate. It keeps the heart rate a file you import contains, and only includes it
+in your own backups, without showing it or using it for anything else. If you allow it, it
+reads the average and highest heart rate other apps saved in Health Connect during a workout,
+shows them on that workout's summary and includes them in your backups. Health data is never
 transmitted, sold, or used for advertising, and never shared except with Health Connect on
 your phone, if you connect it, as described below.
 
 **Health Connect.** Titan can exchange workouts, body weight, body fat and the calories your
-workouts burned with Health Connect. Health Connect is Android's on-device health
+workouts burned with Health Connect, and read the heart rate other apps recorded during your
+workouts. Health Connect is Android's on-device health
 store, which other fitness apps on your phone also use. It is off
 until you connect it in Settings › Data & privacy › Health Connect and allow it in Health
 Connect's own dialog, and you can disconnect it there, or in Health Connect, at any time. Once
@@ -85,6 +88,10 @@ connected:
   replaces a figure you entered or cleared, or one you imported from a file. For a workout
   imported from Health Connect, Titan also reads its exercise session again when you open its
   summary, to take the figure of the app that recorded it.
+- At the same times, Titan reads the average and highest heart rate that other apps, such as
+  your watch, saved in Health Connect during that workout, and shows them on the workout's
+  summary. A later read with more of your watch's samples replaces them. Titan never writes
+  heart rate to Health Connect.
 - When you choose **Import the last 30 days** under Workouts, Titan reads the exercise sessions
   other apps saved in Health Connect over the last 30 days and adds them to your history.
 - When you delete a workout from your history, Titan removes the exercise session and the
@@ -100,8 +107,9 @@ connected:
   adds them to your body measurements.
 
 Each of these needs its own permission, which you grant or refuse in Health Connect's dialog.
-Titan reads and writes exercise sessions, weight, body fat and total calories burned, and nothing
-else. It does not read or write your heart rate or any other Health Connect data. Health Connect is on your phone, so
+Titan reads and writes exercise sessions, weight, body fat and total calories burned, reads heart
+rate, and nothing else. It does not write your heart rate, and does not read or write any other
+Health Connect data. Health Connect is on your phone, so
 none of this sends anything off it. Data Titan reads from Health Connect is used only to show
 you your own history, and is never transmitted, sold, shared, or used for advertising. What
 Titan writes to Health Connect can be read there by the other apps you have allowed to, under
@@ -157,6 +165,7 @@ the progress of an import, which is in Android's settings only.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | To import workouts from Health Connect, to know which app recorded one you imported, and to write the ones you finish to it, as described in § Health data. Health Connect asks you first, and neither is granted unless you connect it. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | To import body weight and body fat from Health Connect and to write the ones you log to it, as described in § Health data. Granted the same way as the two above. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | To write the calories of the workouts you finish to Health Connect beside them, and to read the calories other apps recorded during your workouts, as described in § Health data. Granted the same way as the ones above. |
+| `health.READ_HEART_RATE` | To read the average and highest heart rate other apps recorded during your workouts and show them on the workout's summary, as described in § Health data. Read only: Titan writes no heart rate. Granted the same way as the ones above, and refusing it leaves the others as they are. |
 | `VIBRATE` | To buzz when a rest period ends. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | To keep an import from another app running, with a notification, while you do something else. "Data sync" is Android's name for this kind of work: neither grants network access, and nothing is sent. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Added by Android's job scheduler library (WorkManager), which runs the weekly backup and the import. Neither grants network access. |
