@@ -527,4 +527,44 @@ class ReadSessionFromHealthConnectUseCaseTest {
             assertEquals(failure, read(7L).exceptionOrNull())
             assertEquals(120, stored()?.heartRateAvg)
         }
+
+    @Test
+    fun `a calories read that fails still leaves the heart rate read and stored`() =
+        runTest {
+            finished()
+            watchHeartRate()
+            val failure = IllegalStateException("quota spent paging calories")
+            healthConnect.caloriesReadFailure = failure
+
+            assertEquals(failure, read(7L).exceptionOrNull())
+            assertEquals(480, stored()?.calories)
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(171, stored()?.heartRateMax)
+        }
+
+    @Test
+    fun `when both reads fail the first comes back with the second suppressed in it`() =
+        runTest {
+            finished()
+            val caloriesFailure = IllegalStateException("calories refused")
+            val heartRateFailure = IllegalStateException("heart rate refused")
+            healthConnect.caloriesReadFailure = caloriesFailure
+            healthConnect.heartRateReadFailure = heartRateFailure
+
+            val thrown = read(7L).exceptionOrNull()
+
+            assertEquals(caloriesFailure, thrown)
+            assertEquals(listOf<Throwable>(heartRateFailure), thrown?.suppressed?.toList())
+        }
+
+    @Test
+    fun `a cancellation during the heart rate read is rethrown rather than reported`() =
+        runTest {
+            finished()
+            healthConnect.heartRateReadFailure = CancellationException("the recap went away")
+
+            val thrown = runCatching { read(7L) }.exceptionOrNull()
+
+            assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
+        }
 }
