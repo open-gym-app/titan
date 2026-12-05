@@ -403,12 +403,16 @@ data class HealthConnectCaloriesRecord(
  * A session read back from Health Connect.
  *
  * @property id Health Connect's own id for the record, unique across every app that writes there.
+ * @property origin the package name of the app that wrote it, opaque as
+ *   [HealthConnectCaloriesRecord.origin] is: compared with a calories record's, so a session
+ *   imported from here takes the calories of the app that recorded it ([MeasuredCalories]).
  * @property writtenByThisApp whether Titan is the app that wrote it — which makes it a copy of a
  *   session already in the local history, and never something to import.
  */
 data class HealthConnectRecord(
     val id: String,
     val session: HealthConnectSession,
+    val origin: String,
     val writtenByThisApp: Boolean,
 )
 

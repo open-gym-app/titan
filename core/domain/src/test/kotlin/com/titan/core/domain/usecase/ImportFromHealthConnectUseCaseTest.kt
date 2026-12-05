@@ -37,6 +37,7 @@ class ImportFromHealthConnectUseCaseTest {
         activity: WorkoutActivity = WorkoutActivity.RUNNING,
         title: String? = "Morning run",
         notes: String? = null,
+        origin: String = "com.watch",
         writtenByThisApp: Boolean = false,
     ) = HealthConnectRecord(
         id = id,
@@ -47,6 +48,7 @@ class ImportFromHealthConnectUseCaseTest {
             title = title,
             notes = notes,
         ),
+        origin = origin,
         writtenByThisApp = writtenByThisApp,
     ).also { healthConnect.records += it }
 
@@ -267,13 +269,30 @@ class ImportFromHealthConnectUseCaseTest {
     @Test
     fun `two apps' figures for one imported workout are not added together`() =
         runTest {
-            record(id = "run-1")
+            record(id = "run-1", origin = "com.runner")
             calories(kilocalories = 310.0, origin = "com.watch")
             calories(kilocalories = 290.0, origin = "com.phone")
 
             import()
 
+            // Neither app recorded the session, so the fit decides — a tie, which the package
+            // name breaks — and the two are never summed.
             assertEquals(290, sessions.imported.single().calories)
+        }
+
+    @Test
+    fun `the app that recorded the session gives its figure over one that fits the span better`() =
+        runTest {
+            // The watch recorded the run, and its calories from a minute before it to a minute
+            // before its end; the phone's figure covers the run exactly.
+            record(id = "run-1", origin = "com.watch")
+            calories(startedAt = anHourAgo - 60_000L, kilocalories = 310.0, origin = "com.watch")
+            calories(kilocalories = 290.0, origin = "com.phone")
+
+            import()
+
+            // 310 kcal over 30 minutes, 29 of them the run's.
+            assertEquals(300, sessions.imported.single().calories)
         }
 
     @Test

@@ -196,7 +196,7 @@ does not ask about it further:
 - Photos: progress photos, re-encoded without the camera's metadata.
 
 **Health Connect.** Exercise sessions with their calories, weights and body fat written to Health
-Connect, and the sessions, weights and body fat read from it, move between two stores on the same phone, at the user's request, through a
+Connect, and the sessions, weights, body fat and other apps' workout calories read from it, move between two stores on the same phone, at the user's request, through a
 permission they granted in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
 unchanged. Confirm that reading against Play's current Data safety guidance on Health Connect
 when the form is submitted: it is the one answer here that depends on Play's interpretation

@@ -59,6 +59,20 @@ class RecordSessionEffortUseCaseTest {
         }
 
     @Test
+    fun `a star that keeps the calories leaves a figure stored since the caller read the row`() =
+        runTest {
+            // The recap still showed the estimate when Health Connect's figure landed.
+            val id = finished(calories = 548, caloriesSource = CalorieSource.HEALTH_CONNECT)
+
+            recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
+
+            assertEquals(548, stored(id)?.calories)
+            assertEquals(CalorieSource.HEALTH_CONNECT, stored(id)?.caloriesSource)
+            assertEquals(4, stored(id)?.rating)
+            assertTrue(healthConnectSync.requested.isEmpty())
+        }
+
+    @Test
     fun `the timestamps are left alone, as a rename leaves them`() =
         runTest {
             val id = finished()

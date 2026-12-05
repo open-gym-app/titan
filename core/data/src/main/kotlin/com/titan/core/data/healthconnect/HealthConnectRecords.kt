@@ -101,6 +101,7 @@ internal fun ExerciseSessionRecord.toDomain(ownPackage: String): HealthConnectRe
             title = title,
             notes = notes,
         ),
+        origin = metadata.dataOrigin.packageName,
         writtenByThisApp = metadata.dataOrigin.packageName == ownPackage,
     )
 

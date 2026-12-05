@@ -508,6 +508,7 @@ class SessionSummaryViewModelTest {
             val healthConnect = FakeSummaryHealthConnect().apply { caloriesRecords += watchCalories(512.0) }
 
             val viewModel = viewModel(store = store, historical = true, healthConnect = healthConnect)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
 
             assertEquals(512, viewModel.uiState.value.calories)
             assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
@@ -523,6 +524,7 @@ class SessionSummaryViewModelTest {
             val healthConnect = FakeSummaryHealthConnect().apply { caloriesRecords += watchCalories(512.0) }
 
             val viewModel = viewModel(store = store, healthConnect = healthConnect)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
 
             assertEquals(450, viewModel.uiState.value.calories)
             assertNull(viewModel.uiState.value.caloriesLabel)
@@ -541,11 +543,34 @@ class SessionSummaryViewModelTest {
 
             listOf(missing, refused).forEach { healthConnect ->
                 val viewModel = viewModel(store = effortStore(session), healthConnect = healthConnect)
+                viewModel.onEvent(SessionSummaryEvent.ScreenShown)
 
                 assertEquals(400, viewModel.uiState.value.calories)
                 assertEquals(CaloriesLabel.ESTIMATE, viewModel.uiState.value.caloriesLabel)
                 assertEquals(0, healthConnect.caloriesReads)
             }
+        }
+
+    @Test
+    fun `a watch that syncs while the recap is open is read when the user comes back to it`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect()
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            // Nothing is read until the screen starts.
+            assertEquals(0, healthConnect.caloriesReads)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+            assertEquals(1, healthConnect.caloriesReads)
+            assertEquals(400, viewModel.uiState.value.calories)
+
+            // The user switches to the watch's app, which syncs, and comes back.
+            healthConnect.caloriesRecords += watchCalories(512.0)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(2, healthConnect.caloriesReads)
+            assertEquals(512, viewModel.uiState.value.calories)
+            assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
         }
 
     /** Another app's figure over the whole of [finishedSession]'s span. */

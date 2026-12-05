@@ -46,8 +46,8 @@ enum class CalorieSource {
      * Its own value rather than [IMPORT], because it behaves differently in two ways. It is never
      * written back to Health Connect: it is there already, under the app that measured it, and a
      * copy under Titan's name would be the same energy twice in the day's total. And it is read
-     * again each time the recap opens, since a watch can sync more of a workout later; a figure
-     * from a file is final.
+     * again each time the recap comes on screen, since a watch can sync more of a workout later;
+     * a figure from a file is final.
      */
     HEALTH_CONNECT,
 }

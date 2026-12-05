@@ -157,6 +157,8 @@ class HealthConnectRecordsTest {
 
         assertTrue(record.toDomain(ownPackage = origin).writtenByThisApp)
         assertFalse(record.toDomain(ownPackage = "$origin.other").writtenByThisApp)
+        // Carried whoever wrote it, for the import to match a calories record's app against.
+        assertEquals(origin, record.toDomain(ownPackage = "$origin.other").origin)
     }
 
     @Test
