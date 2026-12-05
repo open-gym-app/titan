@@ -67,10 +67,11 @@ import kotlinx.coroutines.CancellationException
  *
  * [HealthConnectError.Unavailable] comes back in the [Result], as from every Health Connect use
  * case, and anything the provider or the database throws comes back there too, except a
- * cancellation. The recap drops all of them: what it shows is the session as stored. A failure
- * ends the run where it happens, so a provider that fails the calories read leaves the heart rate
- * unread too — what fails one call into it mostly fails the next — until the recap next comes on
- * screen.
+ * cancellation. The recap drops all of them: what it shows is the session as stored. Each kind of
+ * data is still read when another failed — a calories read that fails, say on a quota spent paging
+ * records, leaves the heart rate's single aggregate to run and be stored, as the import lets each
+ * fail on its own — and the first failure comes back once both have run, any later one suppressed
+ * in it.
  */
 class ReadSessionFromHealthConnectUseCase(
     private val healthConnect: HealthConnect,
@@ -102,11 +103,29 @@ class ReadSessionFromHealthConnectUseCase(
                 calories = CaloriesRead.NOT_FINISHED,
                 heartRate = HeartRateRead.NOT_FINISHED,
             )
-        return HealthConnectSessionRead(
-            calories = readCalories(session, granted),
-            heartRate = readHeartRate(session, granted),
-        )
+        val failures = mutableListOf<Throwable>()
+        val calories = attempt(failures) { readCalories(session, granted) }
+        val heartRate = attempt(failures) { readHeartRate(session, granted) }
+        failures.firstOrNull()?.let { first ->
+            failures.drop(1).forEach(first::addSuppressed)
+            throw first
+        }
+        return HealthConnectSessionRead(calories = checkNotNull(calories), heartRate = checkNotNull(heartRate))
     }
+
+    /**
+     * [read]'s answer, or null with its failure added to [failures] — anything but a cancellation,
+     * which goes on its way. See "Refusals".
+     */
+    private inline fun <T : Any> attempt(
+        failures: MutableList<Throwable>,
+        read: () -> T,
+    ): T? =
+        runCatching(read).getOrElse { failure ->
+            if (failure is CancellationException) throw failure
+            failures += failure
+            null
+        }
 
     private suspend fun readHeartRate(
         session: WorkoutSession,

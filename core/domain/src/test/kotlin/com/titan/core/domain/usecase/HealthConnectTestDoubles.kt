@@ -66,7 +66,10 @@ class FakeHealthConnect(
      */
     val heartRates = mutableMapOf<LongRange, HealthConnectHeartRate>()
 
-    /** Every window [readHeartRate] was asked for, as `from until`, failed reads included. */
+    /**
+     * Every window [readHeartRate] was asked for, as `from until`, reads [heartRateReadFailure]
+     * failed included; one [failure] refused is not counted, as with [caloriesReads].
+     */
     val heartRateReads = mutableListOf<LongRange>()
 
     /** Thrown from [readHeartRate] alone, when set: everything else read and the heart rate refused. */

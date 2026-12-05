@@ -19,7 +19,8 @@ import com.titan.core.domain.repository.HealthConnectSessionRepository
 
 /**
  * Health Connect as the recap reads it when it opens: the calories and the heart rate other apps
- * recorded, and nothing else. Everything the recap never asks of it fails, so a test that reaches it says so.
+ * recorded, and nothing else. Everything the recap never asks of it fails, so a test that reaches
+ * it says so.
  */
 class FakeSummaryHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
