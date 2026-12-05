@@ -209,6 +209,27 @@ class ExportFormatDecodeTest {
             assertEquals(null, BackupValidator.validate(decodedNewer))
         }
 
+    /**
+     * A file from before a session kept its heart rate restores every session without one, and
+     * one written since carries the figures through.
+     */
+    @Test
+    fun `a session from before the heart rate restores without one`() =
+        runTest {
+            val document = sampleDocument()
+            assertEquals(138, document.workoutSession.first().heartRateAvg)
+            val written = stream(document)
+            val older = written.replace(Regex(",\"heart_rate_(avg|max)\":(null|\\d+)(?=[,}])"), "")
+
+            val decoded = (ExportFormat.decode(source(written)) as ExportFormat.Decoded.Success).document
+            val decodedOlder = (ExportFormat.decode(source(older)) as ExportFormat.Decoded.Success).document
+
+            assertEquals(138, decoded.workoutSession.first().heartRateAvg)
+            assertEquals(171, decoded.workoutSession.first().heartRateMax)
+            assertTrue(decodedOlder.workoutSession.all { it.heartRateAvg == null && it.heartRateMax == null })
+            assertEquals(null, BackupValidator.validate(decodedOlder))
+        }
+
     /** A table left out of a document at this version reads back empty rather than failing. */
     @Test
     fun `a missing table reads back as no rows`() {

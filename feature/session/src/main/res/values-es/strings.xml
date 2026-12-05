@@ -203,6 +203,10 @@
     <string name="summary_calories_estimate_description">%1$s, estimación, %2$s</string>
     <string name="summary_calories_health_connect">Health Connect</string>
     <string name="summary_calories_health_connect_description">%1$s, de Health Connect, %2$s</string>
+    <string name="summary_heart_rate_average">Frecuencia cardíaca media</string>
+    <string name="summary_heart_rate_max">Frecuencia cardíaca máxima</string>
+    <string name="summary_heart_rate_value">%1$s ppm</string>
+    <string name="summary_heart_rate_description">%1$s, %2$s</string>
     <string name="summary_calories_edit">Editar calorías</string>
     <string name="summary_calories_label">Calorías (kcal)</string>
     <string name="summary_effort_save">Guardar</string>

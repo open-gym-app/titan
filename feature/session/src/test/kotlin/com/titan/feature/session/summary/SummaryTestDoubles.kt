@@ -142,7 +142,9 @@ class FakeSummarySessionStore(
     ): List<Long> = unsupported()
 
     override suspend fun delete(id: Long) = unsupported()
-    override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
+
+    /** Just the block, as the domain `FakeSessionRepository` runs it: the note's read and write. */
+    override suspend fun <T> atomically(block: suspend () -> T): T = block()
 
     private fun unsupported(): Nothing =
         throw UnsupportedOperationException("the recap reads one session and writes its note")

@@ -13,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Reads what other apps recorded in Health Connect during one finished session, and keeps it on
- * the session where it improves on what is there. Today that is the calories.
+ * the session where it improves on what is there: the calories, and the heart rate.
  *
  * ### When the recap comes on screen
  *
@@ -28,9 +28,9 @@ import kotlinx.coroutines.CancellationException
  *
  * The session is looked up once and each kind of data is read under its own permission, as
  * [HealthConnectAccess] gives each its own switch: one the user refused leaves the others to run,
- * and comes back in [HealthConnectSessionRead] as [CaloriesRead.NOT_PERMITTED] rather than as a
- * failure of the whole read. Another kind of data read on the recap is another field
- * there and another step here.
+ * and comes back in [HealthConnectSessionRead] as [CaloriesRead.NOT_PERMITTED] or
+ * [HeartRateRead.NOT_PERMITTED] rather than as a failure of the whole read. Another kind of data
+ * read on the recap is another field there and another step here.
  *
  * ### The calories
  *
@@ -51,11 +51,27 @@ import kotlinx.coroutines.CancellationException
  *
  * No figure, a refused permission, or no Health Connect at all leave the calories as they are.
  *
+ * ### The heart rate
+ *
+ * The average and the highest heart rate recorded over the session's span, from Health Connect's
+ * aggregate ([HealthConnect.readHeartRate], which says why the aggregate can be taken as it is).
+ * A figure read replaces the one stored, if it differs: nothing else writes these two columns and
+ * the user cannot edit them, so the only figure there to replace is an earlier read, made before
+ * the watch had synced all of the workout. A read that finds nothing leaves a stored figure where
+ * it is rather than clearing it. Health Connect lets Titan read only the last thirty days, so a
+ * workout opened from further back in the history finds nothing however much was recorded, and
+ * an app that removed its samples has not unmeasured the workout. Nothing goes back to Health
+ * Connect: the samples are there already, and Titan writes no heart rate.
+ *
  * ### Refusals
  *
  * [HealthConnectError.Unavailable] comes back in the [Result], as from every Health Connect use
  * case, and anything the provider or the database throws comes back there too, except a
- * cancellation. The recap drops all of them: what it shows is the session as stored.
+ * cancellation. The recap drops all of them: what it shows is the session as stored. Each kind of
+ * data is still read when another failed — a calories read that fails, say on a quota spent paging
+ * records, leaves the heart rate's single aggregate to run and be stored, as the import lets each
+ * fail on its own — and the first failure comes back once both have run, any later one suppressed
+ * in it.
  */
 class ReadSessionFromHealthConnectUseCase(
     private val healthConnect: HealthConnect,
@@ -83,8 +99,62 @@ class ReadSessionFromHealthConnectUseCase(
     private suspend fun read(sessionId: Long): HealthConnectSessionRead {
         val granted = healthConnect.grantedAccess()
         val session = sessions.getFinished(sessionId)?.session
-            ?: return HealthConnectSessionRead(calories = CaloriesRead.NOT_FINISHED)
-        return HealthConnectSessionRead(calories = readCalories(session, granted))
+            ?: return HealthConnectSessionRead(
+                calories = CaloriesRead.NOT_FINISHED,
+                heartRate = HeartRateRead.NOT_FINISHED,
+            )
+        val failures = mutableListOf<Throwable>()
+        val calories = attempt(failures) { readCalories(session, granted) }
+        val heartRate = attempt(failures) { readHeartRate(session, granted) }
+        failures.firstOrNull()?.let { first ->
+            failures.drop(1).forEach(first::addSuppressed)
+            throw first
+        }
+        return HealthConnectSessionRead(calories = checkNotNull(calories), heartRate = checkNotNull(heartRate))
+    }
+
+    /**
+     * [read]'s answer, or null with its failure added to [failures] — anything but a cancellation,
+     * which goes on its way. See "Refusals".
+     */
+    private inline fun <T : Any> attempt(
+        failures: MutableList<Throwable>,
+        read: () -> T,
+    ): T? =
+        runCatching(read).getOrElse { failure ->
+            if (failure is CancellationException) throw failure
+            failures += failure
+            null
+        }
+
+    private suspend fun readHeartRate(
+        session: WorkoutSession,
+        granted: Set<HealthConnectAccess>,
+    ): HeartRateRead {
+        if (HealthConnectAccess.READ_HEART_RATE !in granted) return HeartRateRead.NOT_PERMITTED
+
+        val endedAt = session.spanEnd()
+        val figure = healthConnect.readHeartRate(from = session.createdAt, until = endedAt)?.forSession
+        return when {
+            figure == null -> HeartRateRead.NOT_FOUND
+
+            figure.average == session.heartRateAvg && figure.max == session.heartRateMax -> HeartRateRead.UNCHANGED
+
+            // The row went, or was reopened, while this read.
+            !sessions.storeHeartRate(session.id, figure) -> HeartRateRead.NOT_FINISHED
+
+            else -> HeartRateRead.STORED
+        }
+    }
+
+    /**
+     * The end of the span a finished [session] is read over: its finish, held after its start, so
+     * a finish a backwards clock stamped before the start still has a span to read over.
+     */
+    private fun WorkoutSession.spanEnd(): Long {
+        // Non-null for a finished row — `getFinished` reads only those.
+        val completedAt = checkNotNull(completedAt) { "finished session $id has no completed_at" }
+        return completedAt.coerceAtLeast(createdAt + 1)
     }
 
     private suspend fun readCalories(
@@ -94,10 +164,7 @@ class ReadSessionFromHealthConnectUseCase(
         if (HealthConnectAccess.READ_TOTAL_CALORIES_BURNED !in granted) return CaloriesRead.NOT_PERMITTED
         if (!session.acceptsMeasuredCalories) return CaloriesRead.KEPT
 
-        // Non-null for a finished row — `getFinished` reads only those. Held after the start, so a
-        // finish a backwards clock stamped before it still has a span to read over.
-        val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
-        val endedAt = completedAt.coerceAtLeast(session.createdAt + 1)
+        val endedAt = session.spanEnd()
         val records = healthConnect.readCalories(from = session.createdAt, until = endedAt)
         val figure = MeasuredCalories.of(
             records,
@@ -145,7 +212,10 @@ class ReadSessionFromHealthConnectUseCase(
 /**
  * What one run of [ReadSessionFromHealthConnectUseCase] did, one field per kind of data it reads.
  */
-data class HealthConnectSessionRead(val calories: CaloriesRead)
+data class HealthConnectSessionRead(
+    val calories: CaloriesRead,
+    val heartRate: HeartRateRead,
+)
 
 /** What [ReadSessionFromHealthConnectUseCase] did with a session's calories. */
 enum class CaloriesRead {
@@ -166,5 +236,24 @@ enum class CaloriesRead {
     NOT_PERMITTED,
 
     /** The session is still in progress, or gone. Not read. */
+    NOT_FINISHED,
+}
+
+/** What [ReadSessionFromHealthConnectUseCase] did with a session's heart rate. */
+enum class HeartRateRead {
+
+    /** The figures recorded over the session are now its own, in place of any read before. */
+    STORED,
+
+    /** The figures recorded over the session are the ones already stored. Nothing written. */
+    UNCHANGED,
+
+    /** Nothing was recorded over the session, or nothing that can be a heart rate. Nothing written. */
+    NOT_FOUND,
+
+    /** [HealthConnectAccess.READ_HEART_RATE] is not granted. Not read. */
+    NOT_PERMITTED,
+
+    /** The session is still in progress, or gone. Not read, or not stored. */
     NOT_FINISHED,
 }

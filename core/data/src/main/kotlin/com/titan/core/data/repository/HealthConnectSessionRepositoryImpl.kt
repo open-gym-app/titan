@@ -8,6 +8,7 @@ import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.decodeEnum
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -15,8 +16,8 @@ import javax.inject.Inject
 
 /**
  * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
- * disciplines and one read of the imports the user deleted — and the conditional write that stores
- * a figure read from Health Connect.
+ * disciplines and one read of the imports the user deleted — and the two writes that store what a
+ * read of Health Connect found: the calories, conditionally, and the heart rate.
  *
  * The disciplines come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, every session would come back once per exercise
@@ -57,6 +58,11 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
             replaceable = REPLACEABLE_SOURCES,
             cleared = CalorieSource.USER.name,
         ) > 0
+
+    override suspend fun storeHeartRate(
+        sessionId: Long,
+        heartRate: SessionHeartRate,
+    ): Boolean = sessionDao.storeHeartRate(id = sessionId, averageBpm = heartRate.average, maxBpm = heartRate.max) > 0
 
     private suspend fun withDisciplines(rows: List<WorkoutSessionEntity>): List<FinishedSessionActivity> {
         // An imported session has no exercises to look up, so it is not asked about.

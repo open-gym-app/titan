@@ -8,6 +8,7 @@ import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.MeasuredCalories
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -35,6 +36,16 @@ import kotlin.time.Duration.Companion.days
  * without the permission, or when the read fails, the sessions come in without a figure.
  * [ReadSessionFromHealthConnectUseCase] fills one in when the session's recap is opened — as it
  * does for a session imported before its app had synced its calories.
+ *
+ * ### And its heart rate
+ *
+ * Where [HealthConnectAccess.READ_HEART_RATE] is granted, each session also comes in with the
+ * average and highest heart rate recorded over its span ([HealthConnect.readHeartRate]). That is
+ * one aggregate per session rather than one read for all of them: each session has its own span,
+ * and Health Connect works the figures out where the samples are, so a month of them is never
+ * paged through. As with the calories, a refusal leaves the workouts to come in without it, and so
+ * does a failure — the first read that fails ends the rest, since what failed one call into the
+ * provider mostly fails the next — and the recap fills it in later.
  *
  * ### Thirty days
  *
@@ -143,7 +154,8 @@ class ImportFromHealthConnectUseCase(
         } else {
             emptyList()
         }
-        val inserted = sessions.insertImported(fresh.map { it.toSession(now, calories) })
+        val heartRates = if (HealthConnectAccess.READ_HEART_RATE in granted) readHeartRates(fresh) else emptyMap()
+        val inserted = sessions.insertImported(fresh.map { it.toSession(now, calories, heartRates[it.id]) })
         return Result.success(HealthConnectImport(imported = inserted, skipped = records.size - inserted))
     }
 
@@ -163,9 +175,29 @@ class ImportFromHealthConnectUseCase(
             emptyList()
         }
 
+    /**
+     * The heart rate recorded over each of [records], by record id, for those that have one — and
+     * none past the first read that fails. See "And its heart rate".
+     */
+    private suspend fun readHeartRates(records: List<HealthConnectRecord>): Map<String, SessionHeartRate> {
+        val heartRates = HashMap<String, SessionHeartRate>()
+        for (record in records) {
+            val read = try {
+                healthConnect.readHeartRate(from = record.session.startedAt, until = record.session.endedAt)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                break
+            }
+            read?.forSession?.let { heartRates[record.id] = it }
+        }
+        return heartRates
+    }
+
     private fun HealthConnectRecord.toSession(
         now: Long,
         calories: List<HealthConnectCaloriesRecord>,
+        heartRate: SessionHeartRate?,
     ): WorkoutSession {
         val measured = MeasuredCalories.of(
             calories,
@@ -187,6 +219,8 @@ class ImportFromHealthConnectUseCase(
             healthConnectActivity = session.activity,
             calories = measured,
             caloriesSource = measured?.let { CalorieSource.HEALTH_CONNECT },
+            heartRateAvg = heartRate?.average,
+            heartRateMax = heartRate?.max,
         )
     }
 

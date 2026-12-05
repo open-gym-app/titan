@@ -41,7 +41,8 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 
 /**
- * How the workout went, as a whole: a 1–5 star rating and the calories it burned.
+ * How the workout went, as a whole: a 1–5 star rating, the calories it burned and, when a watch
+ * recorded it, its heart rate.
  *
  * ### Two figures, two ways of entering them
  *
@@ -69,8 +70,20 @@ import com.titan.feature.session.R
  * Nothing else is labelled: a figure typed in, read from a file, or stored before the app kept
  * track of where figures came from is shown as it is.
  *
+ * ### Heart rate, only when there is one
+ *
+ * The average and the highest heart rate are read from Health Connect, never typed, so they have
+ * no pencil and no empty state: a workout with no heart rate recorded draws neither row, rather
+ * than a "Not recorded" that would offer nothing to do about it. The rating and the calories keep
+ * theirs because the user can fill them in. Each figure is its own row, named in full, so the
+ * two never have to share a line with a label beside them at 360dp; and they carry no "Health
+ * Connect" label as a measured calorie figure does, because a heart rate has no other source to be
+ * told apart from.
+ *
  * @param caloriesLabel what to say beside [calories] about where it came from, or null for nothing.
  * @param caloriesDraft the text being typed, or null when the calories row is not being edited.
+ * @param heartRateAvg the average heart rate in beats per minute, or null to draw no row for it.
+ * @param heartRateMax the highest heart rate in beats per minute, or null to draw no row for it.
  */
 @Composable
 fun EffortCard(
@@ -78,6 +91,8 @@ fun EffortCard(
     calories: Int?,
     caloriesLabel: CaloriesLabel?,
     caloriesDraft: String?,
+    heartRateAvg: Int?,
+    heartRateMax: Int?,
     isSaving: Boolean,
     onRate: (Int) -> Unit,
     onEditCalories: () -> Unit,
@@ -99,6 +114,14 @@ fun EffortCard(
                 onSave = onSaveCalories,
                 onCancel = onCancelCalories,
             )
+        }
+        heartRateAvg?.let { bpm ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HeartRateRow(name = stringResource(R.string.summary_heart_rate_average), bpm = bpm)
+        }
+        heartRateMax?.let { bpm ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HeartRateRow(name = stringResource(R.string.summary_heart_rate_max), bpm = bpm)
         }
     }
 }
@@ -254,6 +277,36 @@ private fun CaloriesReadRow(
     }
 }
 
+/** One heart rate figure, read-only: its name and the figure, read out together. */
+@Composable
+private fun HeartRateRow(
+    name: String,
+    bpm: Int,
+) {
+    val value = stringResource(R.string.summary_heart_rate_value, formatCount(bpm))
+    val spoken = stringResource(R.string.summary_heart_rate_description, name, value)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = spoken }
+            .padding(TitanTheme.spacing.card),
+        horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = TitanTheme.typography.numeric,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun CaloriesEditor(
     draft: String,
@@ -305,7 +358,7 @@ private fun CaloriesEditor(
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────
 
-@Preview(name = "Effort card", widthDp = 360, heightDp = 800)
+@Preview(name = "Effort card", widthDp = 360, heightDp = 960)
 @Composable
 fun EffortCardPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
@@ -313,7 +366,7 @@ fun EffortCardPreview() {
     }
 }
 
-@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 800)
+@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 960)
 @Composable
 fun EffortCardDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -331,7 +384,14 @@ private fun EffortCatalogue() {
     ) {
         PreviewEffortCard(rating = 4, calories = 520, draft = null, label = CaloriesLabel.ESTIMATE)
         PreviewEffortCard(rating = 5, calories = 610, draft = null)
-        PreviewEffortCard(rating = 3, calories = 548, draft = null, label = CaloriesLabel.HEALTH_CONNECT)
+        PreviewEffortCard(
+            rating = 3,
+            calories = 548,
+            draft = null,
+            label = CaloriesLabel.HEALTH_CONNECT,
+            heartRateAvg = 142,
+            heartRateMax = 171,
+        )
         PreviewEffortCard(rating = null, calories = null, draft = null)
         PreviewEffortCard(rating = 2, calories = 520, draft = "61O")
     }
@@ -343,12 +403,16 @@ private fun PreviewEffortCard(
     calories: Int?,
     draft: String?,
     label: CaloriesLabel? = null,
+    heartRateAvg: Int? = null,
+    heartRateMax: Int? = null,
 ) {
     EffortCard(
         rating = rating,
         calories = calories,
         caloriesLabel = label,
         caloriesDraft = draft,
+        heartRateAvg = heartRateAvg,
+        heartRateMax = heartRateMax,
         isSaving = false,
         onRate = {},
         onEditCalories = {},

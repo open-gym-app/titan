@@ -15,6 +15,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.BodyMeasurement
@@ -128,6 +129,11 @@ class HealthConnectBodySyncWorkerTest {
             from: Long,
             until: Long,
         ): List<HealthConnectCaloriesRecord> = error("the sync never reads")
+
+        override suspend fun readHeartRate(
+            from: Long,
+            until: Long,
+        ): HealthConnectHeartRate? = error("the sync never reads")
 
         override suspend fun writeBodyReading(
             measurementId: Long,

@@ -6,9 +6,11 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.BodyMeasurementRepository
@@ -356,6 +358,77 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a user connected before the heart rate is asked for it, through the rationale`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+        val viewModel = viewModel()
+
+        assertFalse(viewModel.uiState.value.canReadHeartRate)
+        assertTrue(viewModel.uiState.value.lacksHeartRateAccess)
+        // Everything else is as it was: the calories are not asked for again.
+        assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        assertTrue(viewModel.uiState.value.rationaleOpen)
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        viewModel.onEvent(HealthConnectEvent.PermissionRequestLaunched)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("heart rate")))
+
+        assertTrue(viewModel.uiState.value.canReadHeartRate)
+        assertFalse(viewModel.uiState.value.lacksHeartRateAccess)
+        assertFalse(viewModel.uiState.value.heartRateRefused)
+    }
+
+    @Test
+    fun `a heart rate request that comes back without it is remembered as refused, and nothing else is`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+
+        assertTrue(viewModel.uiState.value.heartRateRefused)
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+        assertFalse(viewModel.uiState.value.bodyRefused)
+        assertFalse(viewModel.uiState.value.refused)
+        assertTrue(viewModel.uiState.value.canReadCalories)
+    }
+
+    @Test
+    fun `the heart rate allowed in Health Connect's settings after a refusal clears it`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+        assertTrue(viewModel.uiState.value.heartRateRefused)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(viewModel.uiState.value.heartRateRefused)
+        assertTrue(viewModel.uiState.value.canReadHeartRate)
+    }
+
+    @Test
+    fun `a heart rate refusal survives a process death`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+        val handle = SavedStateHandle()
+        viewModel(handle).onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+
+        val restored = viewModel(handle.afterProcessDeath())
+
+        assertTrue(restored.uiState.value.heartRateRefused)
+    }
+
+    @Test
+    fun `a request with the heart rate already allowed is not judged as a heart rate request`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_HEART_RATE)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        assertFalse(viewModel.uiState.value.heartRateRefused)
+    }
+
+    @Test
     fun `an answer Health Connect vanished under is not judged once it is back`() {
         // The provider went away between the dialog's answer and the read of the grant: there was
         // nothing to judge then, and the answer must not be judged on a later resume either.
@@ -407,6 +480,20 @@ class HealthConnectViewModelTest {
         assertEquals(HealthConnectMessage.Imported(2), viewModel.uiState.value.message)
         assertFalse(viewModel.uiState.value.isImporting)
         assertEquals(2, sessions.inserted.size)
+    }
+
+    @Test
+    fun `an import with the heart rate allowed brings each workout in with it`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.READ_HEART_RATE)
+        healthConnect.records += record("run-1")
+        healthConnect.heartRate = HealthConnectHeartRate(averageBpm = 148L, maxBpm = 176L)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.WorkoutsImportRequested)
+
+        assertEquals(HealthConnectMessage.Imported(1), viewModel.uiState.value.message)
+        assertEquals(148, sessions.inserted.single().heartRateAvg)
+        assertEquals(176, sessions.inserted.single().heartRateMax)
     }
 
     @Test
@@ -685,6 +772,11 @@ class HealthConnectViewModelTest {
             sessionId: Long,
             kilocalories: Int,
         ): Boolean = error("the screen's import stores calories with the sessions it inserts")
+
+        override suspend fun storeHeartRate(
+            sessionId: Long,
+            heartRate: SessionHeartRate,
+        ): Boolean = error("the screen's import stores the heart rate with the sessions it inserts")
     }
 }
 

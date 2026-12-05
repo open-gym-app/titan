@@ -252,6 +252,27 @@ class SessionSummaryScreenTest {
         composeTestRule.onNode(empty).assertIsDisplayed()
     }
 
+    @Test
+    fun `a heart rate read from a watch is drawn as its average and its highest`() {
+        setContent(previewState().copy(heartRateAvg = 142, heartRateMax = 171))
+
+        val average = hasContentDescription("Average heart rate, 142 bpm")
+        scrollTo(average)
+        composeTestRule.onNode(average).assertIsDisplayed()
+        val highest = hasContentDescription("Highest heart rate, 171 bpm")
+        scrollTo(highest)
+        composeTestRule.onNode(highest).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a session with no heart rate draws no row for it, not an empty one`() {
+        setContent(previewState().copy(heartRateAvg = null, heartRateMax = null))
+
+        scrollTo(hasContentDescription("Calories", substring = true))
+        composeTestRule.onAllNodes(hasContentDescription("heart rate", substring = true)).assertCountEquals(0)
+        composeTestRule.onAllNodes(hasText("heart rate", substring = true)).assertCountEquals(0)
+    }
+
     // ─── Save as template ───────────────────────────────────────────────────────────────
 
     @Test

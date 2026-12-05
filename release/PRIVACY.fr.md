@@ -24,7 +24,7 @@ Titan conserve sur votre appareil ce dont un carnet d’entraînement a besoin :
 
 | Quoi | Exemples |
 | --- | --- |
-| Séances | séances, exercices, séries, charges, répétitions, distances, durées, dénivelé, pas, effort (RPE), temps de repos, calories, votre note de la séance, fréquence cardiaque (seulement si un fichier que vous importez la contient), notes |
+| Séances | séances, exercices, séries, charges, répétitions, distances, durées, dénivelé, pas, effort (RPE), temps de repos, calories, votre note de la séance, fréquence cardiaque (seulement si un fichier que vous importez la contient, ou si vous autorisez Titan à la lire dans Santé Connect), notes |
 | Votre bibliothèque et vos modèles | exercices personnalisés, notes sur les exercices, modèles de séance |
 | Données corporelles | poids, masse grasse, mensurations (tour de taille, bras, etc.), photos de progression |
 | Progression | records, points d’expérience, niveau, enchaînements, quêtes, succès, objets obtenus |
@@ -63,14 +63,17 @@ moyen de les envoyer où que ce soit. Vous pouvez supprimer chacune d’elles da
 Le poids, la masse grasse, les mensurations, les photos de progression, les calories et la
 fréquence cardiaque sont des données de santé. Titan ne s’en sert que pour deux choses : vous
 montrer vos propres mesures et leur évolution et, avec votre poids, estimer les calories
-dépensées pendant une séance. Titan ne mesure pas la fréquence cardiaque : il ne la conserve
-que si un fichier que vous importez la contient, ne l’affiche pas et ne s’en sert pour rien
-d’autre que vos propres sauvegardes. Les données de santé ne sont jamais transmises, vendues
+dépensées pendant une séance. Titan ne mesure pas la fréquence cardiaque. Il conserve celle
+que contient un fichier que vous importez, ne l’affiche pas et ne s’en sert pour rien d’autre
+que vos propres sauvegardes. Si vous l’y autorisez, il lit la fréquence cardiaque moyenne et
+maximale que d’autres applis ont enregistrées dans Santé Connect pendant une séance, les
+affiche dans le récapitulatif de cette séance et les inclut dans vos sauvegardes. Les données de santé ne sont jamais transmises, vendues
 ni utilisées à des fins publicitaires, et ne sont partagées qu’avec Santé Connect sur votre
 téléphone, si vous le connectez, comme décrit ci-dessous.
 
 **Santé Connect (Health Connect).** Titan peut échanger des séances, votre poids, votre masse
-grasse et les calories brûlées pendant vos séances avec Santé Connect. Santé Connect
+grasse et les calories brûlées pendant vos séances avec Santé Connect, et y lire la fréquence
+cardiaque que d’autres applis ont enregistrée pendant vos séances. Santé Connect
 est le stockage de santé d’Android situé sur votre téléphone,
 qu’utilisent aussi d’autres applis de sport. L’échange est désactivé tant que vous ne le
 connectez pas dans Paramètres › Données & confidentialité › Santé Connect et ne l’autorisez pas
@@ -91,6 +94,10 @@ Connect. Une fois connecté :
   deux, et ne relit jamais le sien. Ce chiffre remplace l’estimation de Titan et est indiqué
   comme venant de Santé Connect ; il ne remplace jamais un chiffre que vous avez saisi ou effacé,
   ni un chiffre importé depuis un fichier.
+- Aux mêmes moments, Titan lit la fréquence cardiaque moyenne et maximale que d’autres applis,
+  comme votre montre, ont enregistrées dans Santé Connect pendant cette séance, et les affiche
+  dans le récapitulatif de la séance. Une lecture ultérieure, avec davantage de mesures de votre
+  montre, les remplace. Titan n’écrit jamais de fréquence cardiaque dans Santé Connect.
 - Quand vous choisissez **Importer les 30 derniers jours** sous Séances, Titan lit les séances
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
@@ -109,8 +116,8 @@ Connect. Une fois connecté :
 
 Chacun de ces échanges demande sa propre autorisation, que vous accordez ou refusez dans la
 fenêtre de Santé Connect. Titan ne lit et n’écrit que des sessions d’activité physique, le poids,
-la masse grasse et les calories totales brûlées. Il ne lit ni n’écrit votre fréquence cardiaque ni aucune autre donnée de
-Santé Connect. Santé
+la masse grasse et les calories totales brûlées, et ne fait que lire la fréquence cardiaque. Il
+n’écrit pas votre fréquence cardiaque, et ne lit ni n’écrit aucune autre donnée de Santé Connect. Santé
 Connect se trouve sur votre téléphone : rien de tout cela n’en sort. Les données que Titan lit
 dans Santé Connect ne servent qu’à vous montrer votre propre historique, et ne sont jamais
 transmises, vendues, partagées ni utilisées à des fins publicitaires. Ce que Titan écrit dans
@@ -171,6 +178,7 @@ qui ne se règle que dans les paramètres d’Android.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Pour importer des séances depuis Santé Connect et y écrire celles que vous terminez, comme décrit dans § Données de santé. Santé Connect vous le demande d’abord, et aucune n’est accordée si vous ne le connectez pas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Pour importer le poids et la masse grasse depuis Santé Connect et y écrire ceux que vous notez, comme décrit dans § Données de santé. Accordées de la même manière que les deux précédentes. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Pour écrire dans Santé Connect les calories des séances que vous terminez, à côté d’elles, et lire les calories que d’autres applis ont enregistrées pendant vos séances, comme décrit dans § Données de santé. Accordées de la même manière que les précédentes. |
+| `health.READ_HEART_RATE` | Pour lire la fréquence cardiaque moyenne et maximale que d’autres applis ont enregistrées pendant vos séances et l’afficher dans le récapitulatif de la séance, comme décrit dans § Données de santé. En lecture seule : Titan n’écrit aucune fréquence cardiaque. Accordée de la même manière que les précédentes, et la refuser laisse les autres telles quelles. |
 | `VIBRATE` | Pour vibrer à la fin d’un repos. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Pour qu’un import depuis une autre application continue, avec une notification, pendant que vous faites autre chose. « Data sync » est le nom qu’Android donne à ce type de tâche : aucune des deux ne donne accès au réseau, et rien n’est envoyé. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Ajoutées par la bibliothèque de planification de tâches d’Android (WorkManager), qui exécute la sauvegarde hebdomadaire et l’import. Aucune ne donne accès au réseau. |

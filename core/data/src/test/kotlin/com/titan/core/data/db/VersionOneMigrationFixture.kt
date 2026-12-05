@@ -120,13 +120,24 @@ private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
  * The columns version 1 tables gained, null (or, for the flag, 0) on every row they already held.
  *
  * The finished session's calories were stored before anything said where a figure came from, so
- * they are kept and their source is unknown: not claimed as an estimate.
+ * they are kept and their source is unknown: not claimed as an estimate. No session has a heart
+ * rate: version 1 never read one.
  */
 private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
     assertEquals(listOf(listOf<String?>(null), listOf<String?>(null)), dump("collected_item", listOf("session_id")))
     assertEquals(
-        listOf(listOf<String?>(null, null, "320", null), listOf<String?>(null, null, null, null)),
-        dump("workout_session", listOf("health_connect_id", "health_connect_activity", "calories", "calories_source")),
+        listOf(listOf<String?>(null, null, "320", null, null, null), List<String?>(6) { null }),
+        dump(
+            "workout_session",
+            listOf(
+                "health_connect_id",
+                "health_connect_activity",
+                "calories",
+                "calories_source",
+                "heart_rate_avg",
+                "heart_rate_max",
+            ),
+        ),
     )
     assertEquals(listOf(listOf<String?>("0")), dump("body_measurement", listOf("from_health_connect")))
 }

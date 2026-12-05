@@ -103,7 +103,8 @@ fun HealthConnectRoute(
  * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
  * conversation — or, after a refusal, the way to Health Connect's settings, since its dialog will
  * not come back. Connected, it says what is shared and offers an import, for workouts — with their
- * calories, shared and read back — and for weight and body fat each, and then the two ways out.
+ * calories, shared and read back, and their heart rate, read — and for weight and body fat each,
+ * and then the two ways out.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.
@@ -350,12 +351,6 @@ private fun Context.startHealthConnectSettings() {
     }
 }
 
-/** The two calories permissions, which a user who connected before Titan asked for them lacks. */
-private val CALORIES_ACCESS = setOf(
-    HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
-    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
-)
-
 /** `HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS`, an API 34 constant. */
 private const val ACTION_MANAGE_HEALTH_PERMISSIONS = "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS"
 
@@ -415,52 +410,6 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectWithoutCaloriesPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - CALORIES_ACCESS,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - connected before calories were read", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectWithoutCaloriesReadPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectCaloriesRefusedPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - CALORIES_ACCESS,
-                caloriesRefused = true,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-        )
-    }
-}
-
 @Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectCaloriesWithoutWorkoutsPreview() {
@@ -504,7 +453,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2300, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2600, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

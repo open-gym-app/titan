@@ -6,9 +6,11 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.titan.core.domain.healthconnect.HealthConnect
@@ -19,6 +21,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,6 +73,8 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
                 HealthConnectAccess.READ_TOTAL_CALORIES_BURNED -> HealthPermission.getReadPermission(
                     TotalCaloriesBurnedRecord::class,
                 )
+
+                HealthConnectAccess.READ_HEART_RATE -> HealthPermission.getReadPermission(HeartRateRecord::class)
             }
         }
 
@@ -142,6 +147,22 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         // The filter matches a record that overlaps the range, which is the contract: a figure
         // that began before the session and runs into it is part of what another app measured.
         return readAll(TotalCaloriesBurnedRecord::class, from, until).map { it.toDomain(ownPackage) }
+    }
+
+    override suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate? {
+        // Every app's samples together, with no origin filter: Titan writes no heart rate, so
+        // there is nothing of its own to leave out. A sample is counted when it falls in the
+        // range, whichever record holds it.
+        val result = client.aggregate(
+            AggregateRequest(
+                metrics = setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX),
+                timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(from), Instant.ofEpochMilli(until)),
+            ),
+        )
+        return heartRateOf(averageBpm = result[HeartRateRecord.BPM_AVG], maxBpm = result[HeartRateRecord.BPM_MAX])
     }
 
     override suspend fun readSessions(

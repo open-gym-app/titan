@@ -14,6 +14,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
@@ -25,8 +26,8 @@ import kotlin.math.roundToLong
 /*
  * The domain's [HealthConnectSession] to an `ExerciseSessionRecord` and back, its
  * [HealthConnectCalories] to a `TotalCaloriesBurnedRecord` and such a record back as a
- * [HealthConnectCaloriesRecord], and its [HealthConnectBodyReading] to a `WeightRecord` or a
- * `BodyFatRecord` and back.
+ * [HealthConnectCaloriesRecord], its [HealthConnectBodyReading] to a `WeightRecord` or a
+ * `BodyFatRecord` and back, and the heart rate aggregate as a [HealthConnectHeartRate].
  *
  * Top-level functions with no client behind them, so the mapping is tested on the JVM and the
  * instrumented test only has to prove the provider stores what these build.
@@ -256,6 +257,18 @@ internal fun TotalCaloriesBurnedRecord.toDomain(ownPackage: String): HealthConne
         origin = metadata.dataOrigin.packageName,
         writtenByThisApp = metadata.dataOrigin.packageName == ownPackage,
     )
+
+/**
+ * The two figures of a heart rate aggregate as one reading, or **null** unless both are there.
+ *
+ * The provider leaves a metric out of its result when no sample fell in the range, and fills both
+ * from the same samples otherwise, so one without the other is not a heart rate anyone measured.
+ */
+internal fun heartRateOf(
+    averageBpm: Long?,
+    maxBpm: Long?,
+): HealthConnectHeartRate? =
+    if (averageBpm == null || maxBpm == null) null else HealthConnectHeartRate(averageBpm = averageBpm, maxBpm = maxBpm)
 
 /**
  * The client record id one figure of a Titan body measurement is written under.

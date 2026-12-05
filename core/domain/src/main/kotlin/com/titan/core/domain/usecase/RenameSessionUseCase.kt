@@ -61,23 +61,30 @@ class RenameSessionUseCase(
         sessionId: Long,
         name: String?,
     ): Result<String?> {
-        val session = sessionRepository.loadSession(sessionId)
-            .getOrElse { return Result.failure(it) }
-
         val normalized = WorkoutSession.normalizeName(name)
-        if (normalized == session.name) return Result.success(normalized)
-
-        return runCatching {
-            sessionRepository.update(session.copy(name = normalized))
-            normalized
-        }.onFailure { failure ->
+        // One transaction from the read to the write, because the write is the whole row: a
+        // figure the recap's Health Connect read stores in between would otherwise be written
+        // back over with the row as it was read. The store is single-writer, so that read's own
+        // write waits for this one to commit.
+        val renamed = runCatching {
+            sessionRepository.atomically {
+                sessionRepository.loadSession(sessionId).map { session ->
+                    if (normalized != session.name) sessionRepository.update(session.copy(name = normalized))
+                    // Whether the record in Health Connect has a title to catch up with.
+                    normalized != session.name && session.completedAt != null
+                }
+            }
+        }.getOrElse { failure ->
             // A cancellation is not a failed rename: a caller whose scope has gone must not be
             // told the call came back.
             if (failure is CancellationException) throw failure
-        }.onSuccess {
+            return Result.failure(failure)
+        }
+        return renamed.map { needsSync ->
             // Best-effort: the rename is saved, and a queue that refused the request leaves an
             // old title in Health Connect rather than a rename that did not happen.
-            if (session.completedAt != null) runCatching { healthConnectSync?.requestSync(sessionId) }
+            if (needsSync) runCatching { healthConnectSync?.requestSync(sessionId) }
+            normalized
         }
     }
 }
