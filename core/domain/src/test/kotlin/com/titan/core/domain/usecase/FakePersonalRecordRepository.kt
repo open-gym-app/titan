@@ -75,6 +75,11 @@ class FakePersonalRecordRepository : PersonalRecordRepository {
         return gone
     }
 
+    /** Puts back a row [forget] took, as it was, id included. */
+    fun restore(record: PersonalRecord) {
+        records.value += record
+    }
+
     /**
      * Puts [record] on file without going through [insertIfBetter], for a test that wants a
      * history rather than to exercise the detection rule — the quest board reading a period's

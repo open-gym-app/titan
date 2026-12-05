@@ -3,6 +3,8 @@ package com.titan.core.data.repository
 import androidx.room.withTransaction
 import com.titan.core.data.db.TitanDatabase
 import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
+import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.SessionDeletionRepository
 import javax.inject.Inject
@@ -38,13 +40,54 @@ class SessionDeletionRepositoryImpl @Inject constructor(private val database: Ti
         }
     }
 
-    override suspend fun forgetRecords(
-        exerciseIds: Set<Long>,
-        finishedAt: Long,
-    ): Int = database.personalRecordDao().deleteForExercisesOfSessionsFinishedFrom(exerciseIds.toList(), finishedAt)
+    override suspend fun getRecordTypes(sessionId: Long): Map<Long, Set<PrType>> =
+        database.sessionDeletionDao().getBySessionOnce(sessionId)
+            .mapNotNull { record -> decodeEnum<PrType>(record.prType)?.let { record.exerciseId to it } }
+            .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+            .mapValues { (_, types) -> types.toSet() }
 
-    override suspend fun getFinishedWithExercisesFrom(
+    override suspend fun getNextRecordFinish(
+        exerciseId: Long,
+        type: PrType,
+        after: Long,
+    ): Long? = database.sessionDeletionDao().getFirstFinishWithRecordAfter(exerciseId, type.name, after)
+
+    /**
+     * In a transaction of its own, joined to [atomically]'s when called inside it, so the records
+     * held aside are never missing from a committed state. Nothing is held aside for a stretch
+     * that runs to the end of the history, since nothing finished after it.
+     */
+    override suspend fun replayRecords(
         exerciseIds: Set<Long>,
-        finishedAt: Long,
-    ): List<Long> = database.workoutSessionDao().getFinishedWithExercisesFrom(exerciseIds.toList(), finishedAt)
+        finishedFrom: Long,
+        finishedUntil: Long,
+        replay: suspend () -> Unit,
+    ) {
+        val ids = exerciseIds.toList()
+        val dao = database.sessionDeletionDao()
+        database.withTransaction {
+            dao.deleteForExercisesOfSessionsFinishedBetween(ids, finishedFrom, finishedUntil)
+            val later = if (finishedUntil == Long.MAX_VALUE) {
+                emptyList()
+            } else {
+                dao.getForExercisesOfSessionsFinishedBetween(ids, finishedUntil + 1, Long.MAX_VALUE)
+            }
+            if (later.isNotEmpty()) {
+                dao.deleteForExercisesOfSessionsFinishedBetween(ids, finishedUntil + 1, Long.MAX_VALUE)
+            }
+            replay()
+            if (later.isNotEmpty()) dao.insertAll(later)
+        }
+    }
+
+    override suspend fun getFinishedWithExercisesBetween(
+        exerciseIds: Set<Long>,
+        finishedFrom: Long,
+        finishedUntil: Long,
+    ): List<Long> =
+        database.sessionDeletionDao().getFinishedWithExercisesBetween(
+            exerciseIds.toList(),
+            finishedFrom,
+            finishedUntil,
+        )
 }

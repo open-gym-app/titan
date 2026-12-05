@@ -297,6 +297,5 @@ class ImportBodyFromHealthConnectUseCaseTest {
             healthConnect.failure = CancellationException("left the screen")
 
             import()
-            Unit
         }
 }

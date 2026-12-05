@@ -89,6 +89,20 @@ class SyncToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a session deleted before a failed calories write still has its session record removed`() =
+        runTest {
+            // A retry would find no row, and could not name the record the first write made.
+            val row = finished(calories = 300)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.caloriesFailure = IllegalStateException("quota exceeded")
+
+            val outcome = sync(7L).getOrThrow()
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, outcome)
+            assertEquals(listOf("write-session 7", "delete-calories 7", "delete-session 7"), healthConnect.calls)
+        }
+
+    @Test
     fun `a session deleted mid-write without the calories permission has its session record removed alone`() =
         runTest {
             val row = finished(calories = 300)

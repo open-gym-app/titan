@@ -49,26 +49,6 @@ interface PersonalRecordDao {
     suspend fun deleteForSessionsFinishedFrom(finishedAt: Long): Int
 
     /**
-     * [deleteForSessionsFinishedFrom], narrowed to the records of [exerciseIds] — see
-     * `SessionDeletionRepository.forgetRecords` for the one caller, the delete of a finished
-     * session, which derives again only the records of the exercises the session held.
-     */
-    @Query(
-        """
-        DELETE FROM personal_record WHERE exercise_id IN (:exerciseIds) AND workout_set_id IN (
-            SELECT ws.id FROM workout_set ws
-            JOIN session_exercise se ON se.id = ws.session_exercise_id
-            JOIN workout_session s ON s.id = se.session_id
-            WHERE s.is_in_progress = 0 AND s.completed_at >= :finishedAt
-        )
-        """,
-    )
-    suspend fun deleteForExercisesOfSessionsFinishedFrom(
-        exerciseIds: List<Long>,
-        finishedAt: Long,
-    ): Int
-
-    /**
      * Writes [record] under [exerciseId]/[prType], but only if [isBetter] accepts the row
      * [getLatestByTypeOnce] currently returns for that exercise and type — evaluated and
      * acted on inside one transaction, so a second call for the same exercise and type
