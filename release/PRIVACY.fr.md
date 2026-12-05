@@ -72,8 +72,9 @@ ni utilisées à des fins publicitaires, et ne sont partagées qu’avec Santé 
 téléphone, si vous le connectez, comme décrit ci-dessous.
 
 **Santé Connect (Health Connect).** Titan peut échanger des séances, votre poids, votre masse
-grasse et les calories brûlées pendant vos séances avec Santé Connect, et y lire la fréquence
-cardiaque que d’autres applis ont enregistrée pendant vos séances. Santé Connect
+grasse et les calories brûlées pendant vos séances avec Santé Connect, y écrire la distance, le
+dénivelé positif et les pas de votre cardio, et y lire la fréquence cardiaque que d’autres
+applis ont enregistrée pendant vos séances. Santé Connect
 est le stockage de santé d’Android situé sur votre téléphone,
 qu’utilisent aussi d’autres applis de sport. L’échange est désactivé tant que vous ne le
 connectez pas dans Paramètres › Données & confidentialité › Santé Connect et ne l’autorisez pas
@@ -81,13 +82,19 @@ dans la fenêtre de Santé Connect, et vous pouvez le déconnecter à tout momen
 Connect. Une fois connecté :
 
 - Quand vous terminez une séance, Titan l’écrit dans Santé Connect comme une session
-  d’activité physique : son type, son début et sa fin, son nom et ses notes. Vos séries, charges
-  et répétitions ne sont pas écrites.
+  d’activité physique : son type, son début et sa fin, son nom et ses notes. Vos charges et
+  répétitions ne sont pas écrites.
 - Si cette séance a des calories, l’estimation de Titan ou le chiffre que vous avez saisi ou importé, Titan
   les écrit à côté de la session en calories totales brûlées, sur la même durée. Quand vous
   modifiez ce chiffre sous Effort dans le récapitulatif de la séance, Titan le remplace, et quand
   vous l’effacez, Titan le retire. Titan n’écrit jamais de calories pour une séance importée
   depuis Santé Connect, ni un chiffre qu’il y a lu.
+- Pour chaque série de cardio de cette séance qui a une durée, Titan écrit la distance, le
+  dénivelé positif et les pas que vous avez notés, chacun sur la durée de la série, à côté de la
+  session. Pour les remplacer ou les retirer plus tard, Titan ne relit que ceux qu’il a écrits
+  lui-même. Là où votre téléphone ou votre montre a compté les mêmes minutes, les totaux de Santé
+  Connect gardent le chiffre d’une seule appli, selon l’ordre que vous donnez à vos applis dans
+  Santé Connect, plutôt que de les additionner.
 - Quand vous ouvrez le récapitulatif d’une séance, et quand vous importez des séances, Titan lit
   les calories totales brûlées que d’autres applis, comme votre montre, ont enregistrées dans
   Santé Connect pendant cette séance. Il retient le chiffre d’une seule appli, jamais la somme de
@@ -104,7 +111,8 @@ Connect. Une fois connecté :
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
 - Quand vous supprimez une séance de votre historique, Titan retire de Santé Connect la séance
-  d’exercice et les calories qu’il y avait écrites pour elle. Une séance que Titan a importée de
+  d’exercice, les calories, la distance, le dénivelé positif et les pas qu’il y avait écrits pour
+  elle. Une séance que Titan a importée de
   Santé Connect est retirée de votre historique uniquement : elle reste dans Santé Connect, et
   Titan conserve son identifiant Santé Connect, sur votre téléphone et dans vos sauvegardes, pour
   que la prochaine importation ne la ramène pas.
@@ -118,8 +126,10 @@ Connect. Une fois connecté :
 
 Chacun de ces échanges demande sa propre autorisation, que vous accordez ou refusez dans la
 fenêtre de Santé Connect. Titan ne lit et n’écrit que des sessions d’activité physique, le poids,
-la masse grasse et les calories totales brûlées, et ne fait que lire la fréquence cardiaque. Il
-n’écrit pas votre fréquence cardiaque, et ne lit ni n’écrit aucune autre donnée de Santé Connect. Santé
+la masse grasse et les calories totales brûlées, ne fait qu’écrire la distance, le dénivelé
+positif et les pas, et ne fait que lire la fréquence cardiaque. Il n’écrit pas votre fréquence
+cardiaque, ne lit pas la distance, le dénivelé ni les pas des autres applis, et ne lit ni
+n’écrit aucune autre donnée de Santé Connect. Santé
 Connect se trouve sur votre téléphone : rien de tout cela n’en sort. Les données que Titan lit
 dans Santé Connect ne servent qu’à vous montrer votre propre historique, et ne sont jamais
 transmises, vendues, partagées ni utilisées à des fins publicitaires. Ce que Titan écrit dans
@@ -180,6 +190,7 @@ qui ne se règle que dans les paramètres d’Android.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Pour importer des séances depuis Santé Connect, savoir quelle appli a enregistré une séance importée, et y écrire celles que vous terminez, comme décrit dans § Données de santé. Santé Connect vous le demande d’abord, et aucune n’est accordée si vous ne le connectez pas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Pour importer le poids et la masse grasse depuis Santé Connect et y écrire ceux que vous notez, comme décrit dans § Données de santé. Accordées de la même manière que les deux précédentes. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Pour écrire dans Santé Connect les calories des séances que vous terminez, à côté d’elles, et lire les calories que d’autres applis ont enregistrées pendant vos séances, comme décrit dans § Données de santé. Accordées de la même manière que les précédentes. |
+| `health.WRITE_DISTANCE`, `health.WRITE_ELEVATION_GAINED`, `health.WRITE_STEPS` | Pour écrire dans Santé Connect, à côté des séances que vous terminez, la distance, le dénivelé positif et les pas de chacune de leurs séries de cardio, comme décrit dans § Données de santé. En écriture seule : Titan ne relit que ce qu’il a écrit. Accordées de la même manière que les précédentes, et chacune peut être refusée seule. |
 | `health.READ_HEART_RATE` | Pour lire la fréquence cardiaque moyenne et maximale que d’autres applis ont enregistrées pendant vos séances et l’afficher dans le récapitulatif de la séance, comme décrit dans § Données de santé. En lecture seule : Titan n’écrit aucune fréquence cardiaque. Accordée de la même manière que les précédentes, et la refuser laisse les autres telles quelles. |
 | `VIBRATE` | Pour vibrer à la fin d’un repos. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Pour qu’un import depuis une autre application continue, avec une notification, pendant que vous faites autre chose. « Data sync » est le nom qu’Android donne à ce type de tâche : aucune des deux ne donne accès au réseau, et rien n’est envoyé. |

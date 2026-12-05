@@ -5,15 +5,19 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -482,5 +486,239 @@ class SyncToHealthConnectUseCaseTest {
             val thrown = runCatching { sync(7L) }.exceptionOrNull()
 
             assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
+        }
+
+    // --- cardio sets' distance, elevation and steps -----------------------------------------
+
+    /** A completed cardio set of session 7, ticked at [completedAt] after [duration] seconds. */
+    private fun cardioSet(
+        id: Long,
+        completedAt: Long = 2_800_000L,
+        duration: Long? = 1_500L,
+        distance: Long? = 500_000L,
+        elevationGain: Long? = 4_200L,
+        steps: Int? = 6_100,
+        isCompleted: Boolean = true,
+    ) = WorkoutSet(
+        id = id,
+        sessionExerciseId = 1L,
+        setNumber = id.toInt(),
+        duration = duration,
+        distance = distance,
+        elevationGain = elevationGain,
+        steps = steps,
+        completedAt = completedAt,
+        isCompleted = isCompleted,
+        createdAt = completedAt,
+        updatedAt = completedAt,
+    )
+
+    private fun stored(metric: HealthConnectSetMetric): List<HealthConnectSetFigure> =
+        healthConnect.setFigures.filter { it.figure.metric == metric }.map { it.figure }
+
+    @Test
+    fun `a run's distance, climb and steps are written over the set's own span, under the session's version`() =
+        runTest {
+            finished(exercises = listOf(ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING)))
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            // Ticked at 2,800,000 after 1,500 s: it ran from 1,300,000.
+            val write = healthConnect.setFigureWrites.single()
+            assertEquals(7L, write.sessionId)
+            assertEquals(1_000_000L, write.sessionStartedAt)
+            assertEquals(4_700_000L, write.version)
+            assertEquals(
+                listOf(
+                    HealthConnectSetFigure(70L, HealthConnectSetMetric.DISTANCE, 1_300_000L, 2_800_000L, 500_000L),
+                    HealthConnectSetFigure(
+                        70L,
+                        HealthConnectSetMetric.ELEVATION_GAINED,
+                        1_300_000L,
+                        2_800_000L,
+                        4_200L,
+                    ),
+                    HealthConnectSetFigure(70L, HealthConnectSetMetric.STEPS, 1_300_000L, 2_800_000L, 6_100L),
+                ),
+                write.figures,
+            )
+            assertEquals(
+                listOf("write-session 7", "write-set-figures 7"),
+                healthConnect.calls.filter { it.startsWith("write") },
+            )
+        }
+
+    @Test
+    fun `the sets' records are looked for over the session's span`() =
+        runTest {
+            finished()
+
+            sync(7L).getOrThrow()
+
+            assertEquals(
+                HealthConnectSetMetric.entries.map { it to (1_000_000L until 4_600_000L) },
+                healthConnect.setFigureReads,
+            )
+        }
+
+    @Test
+    fun `rewriting the session replaces its sets' records and adds no copies`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L), cardioSet(id = 71L, completedAt = 4_000_000L))
+
+            sync(7L).getOrThrow()
+            clock.now = 4_800_000L
+            sync(7L).getOrThrow()
+
+            assertEquals(2, healthConnect.setFigureWrites.size)
+            assertEquals(listOf(70L, 71L), stored(HealthConnectSetMetric.DISTANCE).map { it.setId })
+            assertEquals(6, healthConnect.setFigures.size)
+            assertTrue("nothing written is stale", healthConnect.setFigureDeletes.isEmpty())
+        }
+
+    @Test
+    fun `a rewrite removes the records of a set deleted, a figure cleared and a duration removed`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L), cardioSet(id = 71L), cardioSet(id = 72L))
+            sync(7L).getOrThrow()
+
+            // 70 is gone, 71 lost its steps, 72 its duration.
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 71L, steps = null), cardioSet(id = 72L, duration = null))
+            sync(7L).getOrThrow()
+
+            assertEquals(listOf(71L), stored(HealthConnectSetMetric.DISTANCE).map { it.setId })
+            assertEquals(listOf(71L), stored(HealthConnectSetMetric.ELEVATION_GAINED).map { it.setId })
+            assertTrue(stored(HealthConnectSetMetric.STEPS).isEmpty())
+            assertEquals(
+                listOf(
+                    HealthConnectSetMetric.DISTANCE to setOf(70L, 72L),
+                    HealthConnectSetMetric.ELEVATION_GAINED to setOf(70L, 72L),
+                    HealthConnectSetMetric.STEPS to setOf(70L, 71L, 72L),
+                ),
+                healthConnect.setFigureDeletes,
+            )
+        }
+
+    @Test
+    fun `a set with no duration writes none of the three`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L, duration = null), cardioSet(id = 71L, duration = 0L))
+
+            sync(7L).getOrThrow()
+
+            assertTrue(healthConnect.setFigureWrites.isEmpty())
+            assertTrue(healthConnect.setFigures.isEmpty())
+        }
+
+    @Test
+    fun `each set figure's permission can be refused without stopping the others`() =
+        runTest {
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+
+            sync(7L).getOrThrow()
+
+            assertEquals(
+                listOf(HealthConnectSetMetric.DISTANCE, HealthConnectSetMetric.ELEVATION_GAINED),
+                healthConnect.setFigureWrites.single().figures.map { it.metric },
+            )
+            assertFalse(
+                "a refused figure is neither read back nor deleted",
+                healthConnect.setFigureReads.any { it.first == HealthConnectSetMetric.STEPS },
+            )
+        }
+
+    @Test
+    fun `a set figure refused after it was written is left where it is`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+            sync(7L).getOrThrow()
+
+            // Health Connect asks for the write permission to delete, so there is no taking it back.
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_DISTANCE
+            sessions.cardioSets[7L] = emptyList()
+            sync(7L).getOrThrow()
+
+            assertEquals(listOf(70L), stored(HealthConnectSetMetric.DISTANCE).map { it.setId })
+            assertTrue(stored(HealthConnectSetMetric.STEPS).isEmpty())
+        }
+
+    @Test
+    fun `with none of the three granted the sets are not read at all`() =
+        runTest {
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+
+            sync(7L).getOrThrow()
+
+            assertTrue(healthConnect.setFigureWrites.isEmpty())
+            assertTrue(healthConnect.setFigureReads.isEmpty())
+        }
+
+    @Test
+    fun `without the exercise permission no set figure is written without its workout`() =
+        runTest {
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_EXERCISE
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+
+            assertTrue(sync(7L).exceptionOrNull() is HealthConnectError.NotPermitted)
+            assertTrue(healthConnect.setFigureWrites.isEmpty())
+        }
+
+    @Test
+    fun `a session imported from Health Connect writes no set figures`() =
+        runTest {
+            finished(healthConnectId = "abc")
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+
+            sync(7L).getOrThrow()
+
+            assertTrue(healthConnect.setFigureWrites.isEmpty())
+            assertTrue(healthConnect.setFigureReads.isEmpty())
+        }
+
+    @Test
+    fun `a session deleted while its records were being written has its sets' records removed too`() =
+        runTest {
+            val row = finished(calories = 300)
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+            healthConnect.afterWrite = { sessions.sessions -= row }
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, sync(7L).getOrThrow())
+
+            assertTrue(healthConnect.setFigures.isEmpty())
+            assertEquals(
+                listOf(
+                    "write-session 7",
+                    "write-calories 7",
+                    "write-set-figures 7",
+                    "delete-set-figures DISTANCE 7",
+                    "delete-set-figures ELEVATION_GAINED 7",
+                    "delete-set-figures STEPS 7",
+                    "delete-calories 7",
+                    "delete-session 7",
+                ),
+                healthConnect.calls,
+            )
+        }
+
+    @Test
+    fun `a set figures write that fails comes back as a failure, after the session was written`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+            val failure = IllegalStateException("quota exceeded")
+            healthConnect.setFiguresFailure = failure
+
+            assertEquals(failure, sync(7L).exceptionOrNull())
+            assertEquals(1, healthConnect.written.size)
         }
 }

@@ -29,7 +29,7 @@ fun HealthConnectNotConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectConnectedPreview() {
     TitanTheme {
@@ -43,7 +43,7 @@ fun HealthConnectConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectWriteOnlyPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -59,7 +59,7 @@ fun HealthConnectWriteOnlyPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectDisconnectInSettingsPreview() {
     TitanTheme {
@@ -73,7 +73,7 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     TitanTheme {
@@ -89,7 +89,7 @@ fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {
     TitanTheme {
@@ -119,7 +119,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2600, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 3400, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

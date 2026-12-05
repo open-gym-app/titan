@@ -27,18 +27,19 @@ package com.titan.core.domain.healthconnect
 interface HealthConnectSyncScheduler {
 
     /**
-     * Writes [sessionId]'s records — the session and its calories — as they stand when the work
-     * runs. A second request for the same session before the first has run replaces it, so a
+     * Writes [sessionId]'s records — the session, its calories and its cardio sets' figures — as
+     * they stand when the work runs. A second request for the same session before the first has run replaces it, so a
      * burst of edits ends in one write of the last state.
      */
     fun requestSync(sessionId: Long)
 
     /**
-     * Removes the records Titan wrote for a session the user has deleted: the session and its
-     * calories.
+     * Removes the records Titan wrote for a session the user has deleted: the session, its
+     * calories and its cardio sets' figures.
      *
-     * The session's row is gone by the time the work runs, so [startedAt] travels with the
-     * request: it is the other half of the records' key, and nothing could read it back.
+     * The session's row is gone by the time the work runs, so [startedAt] and [finishedAt] travel
+     * with the request: the start is the other half of the records' key, the two together are the
+     * span the sets' records are read back over, and nothing could read either back.
      *
      * Only for a session Titan wrote. One imported from Health Connect is another app's record,
      * and is never asked for here.
@@ -52,5 +53,6 @@ interface HealthConnectSyncScheduler {
     fun requestDelete(
         sessionId: Long,
         startedAt: Long,
+        finishedAt: Long,
     )
 }

@@ -1,7 +1,9 @@
 package com.titan.feature.settings.healthconnect.component
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.PreferenceGroup
 import com.titan.core.ui.component.PreferenceInfoRow
@@ -18,8 +20,9 @@ import com.titan.feature.settings.healthconnect.HealthConnectUiState
  * The calories have two rows of their own, sharing them and reading them back, because each has a
  * switch of its own in Health Connect's dialog. Without one, its row is where it is asked for, as
  * [BodyGroup] asks for the body figures: a user who connected before Titan could share calories, or
- * read them, has no "Connect" to tap. The heart rate has a row of its own after them, for the same
- * reason, and asks the same way.
+ * read them, has no "Connect" to tap. A cardio set's distance, elevation and steps have a row each
+ * after the calories shared, and the heart rate one after the calories read, for the same reason,
+ * and each asks the same way.
  *
  * With neither half of the workouts allowed, the line about writing asks for them, through the
  * rationale and the dialog, the same way: "Connect" is not drawn once anything is granted, and a
@@ -58,6 +61,17 @@ internal fun WorkoutsGroup(
             onEvent = onEvent,
             onManageAccess = onManageAccess,
         )
+        HealthConnectSetMetric.entries.forEach { metric ->
+            HairlineDivider()
+            SetFigureRow(
+                text = SetFigureText.of(metric),
+                canWrite = metric in state.writableSetFigures,
+                canWriteExercise = state.canWriteExercise,
+                refused = state.setFiguresRefused,
+                onEvent = onEvent,
+                onManageAccess = onManageAccess,
+            )
+        }
         HairlineDivider()
         CaloriesReadRow(
             canRead = state.canReadCalories,
@@ -135,6 +149,81 @@ private fun CaloriesRow(
 
         else -> PreferenceRow(
             label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    }
+}
+
+/** The words of one cardio set figure's row, which differ by figure and by nothing else. */
+private data class SetFigureText(
+    @param:StringRes val on: Int,
+    @param:StringRes val onDetail: Int,
+    @param:StringRes val off: Int,
+    @param:StringRes val offDetail: Int,
+) {
+    companion object {
+        fun of(metric: HealthConnectSetMetric): SetFigureText =
+            when (metric) {
+                HealthConnectSetMetric.DISTANCE -> SetFigureText(
+                    on = R.string.health_connect_distance_on,
+                    onDetail = R.string.health_connect_distance_on_detail,
+                    off = R.string.health_connect_distance_off,
+                    offDetail = R.string.health_connect_distance_off_detail,
+                )
+
+                HealthConnectSetMetric.ELEVATION_GAINED -> SetFigureText(
+                    on = R.string.health_connect_elevation_on,
+                    onDetail = R.string.health_connect_elevation_on_detail,
+                    off = R.string.health_connect_elevation_off,
+                    offDetail = R.string.health_connect_elevation_off_detail,
+                )
+
+                HealthConnectSetMetric.STEPS -> SetFigureText(
+                    on = R.string.health_connect_steps_on,
+                    onDetail = R.string.health_connect_steps_on_detail,
+                    off = R.string.health_connect_steps_off,
+                    offDetail = R.string.health_connect_steps_off_detail,
+                )
+            }
+    }
+}
+
+/**
+ * Whether one figure of each cardio set — its distance, its climb or its steps — goes with its
+ * workout, as [CaloriesRow] says for the calories and asks the same way when it is not granted.
+ * Granted without the exercise write, the figure is not shared either, since it is only ever
+ * written with its workout, and the row says so.
+ */
+@Composable
+private fun SetFigureRow(
+    text: SetFigureText,
+    canWrite: Boolean,
+    canWriteExercise: Boolean,
+    refused: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    when {
+        canWrite && canWriteExercise -> PreferenceInfoRow(
+            label = stringResource(text.on),
+            supporting = stringResource(text.onDetail),
+        )
+
+        canWrite -> PreferenceInfoRow(
+            label = stringResource(text.off),
+            supporting = stringResource(R.string.health_connect_set_figures_without_workouts_detail),
+        )
+
+        refused -> PreferenceRow(
+            label = stringResource(text.off),
+            supporting = stringResource(text.offDetail),
+            external = true,
+            onClick = onManageAccess,
+        )
+
+        else -> PreferenceRow(
+            label = stringResource(text.off),
             supporting = stringResource(R.string.health_connect_connect_detail),
             onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
         )

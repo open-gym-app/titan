@@ -4,9 +4,11 @@ import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 
 /**
- * The local history, as the Health Connect sync and its two readers need to see it — and the two
+ * The local history, as the Health Connect sync and its two readers need to see it — a finished
+ * session with what was done in it, and the cardio sets whose figures go with it — and the two
  * writes a reader makes to a session it did not import, its calories and its heart rate.
  *
  * A repository of its own rather than more methods on [SessionRepository], because what it
@@ -23,6 +25,17 @@ interface HealthConnectSessionRepository {
      * session or it is still in progress.
      */
     suspend fun getFinished(sessionId: Long): FinishedSessionActivity?
+
+    /**
+     * The completed sets of session [sessionId] that hold a distance, an elevation gain or a step
+     * count — the ones whose figures the sync writes beside the session — oldest first. Empty for a
+     * session with none, or no such session.
+     *
+     * A read of its own rather than part of [getFinished], because only the sync wants the sets:
+     * the import's duplicate check reads a month of sessions through [getFinishedStartedBetween],
+     * and has no use for every set in it.
+     */
+    suspend fun getCardioSets(sessionId: Long): List<WorkoutSet>
 
     /**
      * Every finished session that **started** in `[startedFrom, startedUntil)`, imported ones

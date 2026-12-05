@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
 /**
  * Everything the Health Connect screen draws, as one value.
@@ -32,6 +33,9 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   writing or reading them, still came back without one of the two. Each calories row still missing
  *   its permission then adds the way to Health Connect's settings, for the same reason, above a
  *   "Connect" that asks again — one for both rows when both are missing, under the sharing row.
+ * @param setFiguresRefused the same for a cardio set's distance, elevation and steps: the last
+ *   request, made while connected without writing one of them, still came back without one. The
+ *   rows still missing their permission then point at Health Connect's settings.
  * @param heartRateRefused the same for the heart rate: the last request, made while connected
  *   without reading it, still came back without it. Its row then adds the way to Health Connect's
  *   settings, for the same reason, above a "Connect" that asks again — left out when a refused
@@ -58,6 +62,7 @@ data class HealthConnectUiState(
     val refused: Boolean = false,
     val bodyRefused: Boolean = false,
     val caloriesRefused: Boolean = false,
+    val setFiguresRefused: Boolean = false,
     val heartRateRefused: Boolean = false,
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
@@ -86,6 +91,18 @@ data class HealthConnectUiState(
      * for the body figures.
      */
     val lacksCaloriesAccess: Boolean get() = isConnected && !(canWriteCalories && canReadCalories)
+
+    /** The cardio set figures whose write is granted: any of distance, elevation and steps. */
+    val writableSetFigures: Set<HealthConnectSetMetric>
+        get() = HealthConnectSetMetric.entries.filterTo(mutableSetOf()) { it.writeAccess in granted.orEmpty() }
+
+    /**
+     * Connected, without writing one of a cardio set's figures — what every user who connected
+     * before Titan shared them is left with, and what a user who refused one switch keeps. Their
+     * rows are where they are asked, as the calories rows are.
+     */
+    val lacksSetFigureAccess: Boolean
+        get() = isConnected && writableSetFigures.size < HealthConnectSetMetric.entries.size
 
     val canReadHeartRate: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.READ_HEART_RATE)
 

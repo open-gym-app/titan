@@ -19,9 +19,12 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
@@ -182,6 +185,31 @@ class HealthConnectSyncWorkerTest {
             startedAt: Long,
         ) = error("the session is still there, so the sync never deletes it")
 
+        override suspend fun writeSetFigures(
+            sessionId: Long,
+            sessionStartedAt: Long,
+            version: Long,
+            figures: List<HealthConnectSetFigure>,
+        ) = error("the session has no cardio sets, so the sync writes no set figures")
+
+        // A sync with every permission looks for its sets' earlier records, and finds none.
+        override suspend fun readSetFigureIds(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            sessionEndedAt: Long,
+        ): Set<Long> {
+            failure?.let { throw it }
+            return emptySet()
+        }
+
+        override suspend fun deleteSetFigures(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            setIds: Set<Long>,
+        ) = error("nothing was found, so nothing is deleted")
+
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
             error("the session sync never writes a body reading")
 
@@ -214,6 +242,8 @@ class HealthConnectSyncWorkerTest {
                 ),
                 exercises = listOf(ExerciseActivity(discipline = null, activity = null)),
             ).takeIf { sessionId == SESSION_ID }
+
+        override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 
         override suspend fun getFinishedStartedBetween(
             startedFrom: Long,

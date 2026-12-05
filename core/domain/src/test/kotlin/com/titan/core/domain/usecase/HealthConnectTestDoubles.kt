@@ -13,11 +13,14 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 
@@ -85,6 +88,24 @@ class FakeHealthConnect(
     /** Thrown from [readHeartRate] alone, when set: everything else read and the heart rate refused. */
     var heartRateReadFailure: Throwable? = null
 
+    /**
+     * The set figures Health Connect holds for Titan, as [writeSetFigures] left them: a rewrite of
+     * the same session, figure and set replaces the stored one, as the client record id makes it.
+     */
+    val setFigures = mutableListOf<StoredSetFigure>()
+
+    /** Every [writeSetFigures] call, in order. */
+    val setFigureWrites = mutableListOf<SetFiguresWrite>()
+
+    /** Every [readSetFigureIds] call, as the figure and the session span, in order. */
+    val setFigureReads = mutableListOf<Pair<HealthConnectSetMetric, LongRange>>()
+
+    /** Every [deleteSetFigures] call, as the figure and the set ids, in order. */
+    val setFigureDeletes = mutableListOf<Pair<HealthConnectSetMetric, Set<Long>>>()
+
+    /** Thrown from [writeSetFigures] alone, when set: the session written and its sets refused. */
+    var setFiguresFailure: Throwable? = null
+
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
 
@@ -143,6 +164,58 @@ class FakeHealthConnect(
         failure?.let { throw it }
         caloriesDeletes += sessionId to startedAt
         calls += "delete-calories $sessionId"
+    }
+
+    override suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    ) {
+        (failure ?: setFiguresFailure)?.let { throw it }
+        setFigureWrites += SetFiguresWrite(sessionId, sessionStartedAt, version, figures)
+        figures.forEach { figure ->
+            setFigures.removeAll {
+                it.sessionId == sessionId && it.sessionStartedAt == sessionStartedAt &&
+                    it.figure.metric == figure.metric && it.figure.setId == figure.setId
+            }
+            setFigures += StoredSetFigure(sessionId, sessionStartedAt, figure)
+        }
+        calls += "write-set-figures $sessionId"
+        afterWrite()
+    }
+
+    override suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long> {
+        failure?.let { throw it }
+        setFigureReads += metric to (sessionStartedAt until sessionEndedAt)
+        // Overlapping the span, as the provider's time filter matches an interval record, and
+        // this session's own by the key, as the adapter tells them apart.
+        return setFigures
+            .filter {
+                it.figure.metric == metric && it.sessionId == sessionId && it.sessionStartedAt == sessionStartedAt &&
+                    it.figure.startedAt < sessionEndedAt && it.figure.endedAt > sessionStartedAt
+            }
+            .mapTo(mutableSetOf()) { it.figure.setId }
+    }
+
+    override suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
+    ) {
+        failure?.let { throw it }
+        setFigureDeletes += metric to setIds
+        setFigures.removeAll {
+            it.figure.metric == metric && it.sessionId == sessionId && it.sessionStartedAt == sessionStartedAt &&
+                it.figure.setId in setIds
+        }
+        calls += "delete-set-figures $metric $sessionId"
     }
 
     override suspend fun deleteSession(
@@ -235,6 +308,20 @@ class FakeHealthConnect(
         val calories: HealthConnectCalories,
     )
 
+    data class SetFiguresWrite(
+        val sessionId: Long,
+        val sessionStartedAt: Long,
+        val version: Long,
+        val figures: List<HealthConnectSetFigure>,
+    )
+
+    /** One set figure as Health Connect holds it: under its session's key. */
+    data class StoredSetFigure(
+        val sessionId: Long,
+        val sessionStartedAt: Long,
+        val figure: HealthConnectSetFigure,
+    )
+
     data class BodyDelete(
         val measurementId: Long,
         val measuredAt: Long,
@@ -268,8 +355,13 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
 
     private var nextId = 1_000L
 
+    /** Each session's cardio sets, as [getCardioSets] will return them. */
+    val cardioSets = mutableMapOf<Long, List<WorkoutSet>>()
+
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
         sessions.firstOrNull { it.session.id == sessionId && !it.session.isInProgress }
+
+    override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = cardioSets[sessionId].orEmpty()
 
     override suspend fun getFinishedStartedBetween(
         startedFrom: Long,
@@ -358,6 +450,9 @@ class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
     /** Every [requestDelete], as `sessionId to startedAt`, in order. */
     val deletes = mutableListOf<Pair<Long, Long>>()
 
+    /** The finish every [requestDelete] carried, in the same order as [deletes]. */
+    val deleteFinishes = mutableListOf<Long>()
+
     var failure: RuntimeException? = null
 
     override fun requestSync(sessionId: Long) {
@@ -368,9 +463,11 @@ class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
     override fun requestDelete(
         sessionId: Long,
         startedAt: Long,
+        finishedAt: Long,
     ) {
         failure?.let { throw it }
         deletes += sessionId to startedAt
+        deleteFinishes += finishedAt
     }
 }
 

@@ -55,11 +55,12 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         // Not a start a session could have, read as "missing" for the same reason: a request
         // built by something other than the scheduler, which a retry would fail the same way.
         val startedAt = inputData.getLong(KEY_STARTED_AT, NO_START)
-        if (sessionId == NO_SESSION || startedAt == NO_START) return Result.failure()
+        val finishedAt = inputData.getLong(KEY_FINISHED_AT, NO_START)
+        if (sessionId == NO_SESSION || startedAt == NO_START || finishedAt == NO_START) return Result.failure()
 
         // A cancellation is rethrown by the use case, not returned, so it never reaches here
         // as a failure to retry.
-        val failure = deleteFromHealthConnect(sessionId, startedAt).exceptionOrNull()
+        val failure = deleteFromHealthConnect(sessionId, startedAt, finishedAt).exceptionOrNull()
         return when {
             failure == null || isFinal(failure) -> Result.success()
             runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
@@ -82,6 +83,12 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         const val KEY_STARTED_AT: String = "started_at"
 
         /**
+         * The input key its finish travels under — with the start, the span its sets' records are
+         * read back over.
+         */
+        const val KEY_FINISHED_AT: String = "finished_at"
+
+        /**
          * Attempts one delete gets before it is dropped. `runAttemptCount` is zero on the first
          * run, so the comparison in [doWork] counts *this* attempt. Under the default backoff of
          * 30 seconds doubled at each retry, the last of them runs a little over four hours after
@@ -92,7 +99,7 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         /** Not a session id: Room hands out ids from one. */
         private const val NO_SESSION = 0L
 
-        /** Not a start: every timestamp the app stores is at or after the epoch. */
+        /** Not a start or a finish: every timestamp the app stores is at or after the epoch. */
         private const val NO_START = -1L
     }
 }
