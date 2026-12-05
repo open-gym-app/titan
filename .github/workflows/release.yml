@@ -156,6 +156,19 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/titan-$VERSION.apk"
           (cd dist && sha256sum "titan-$VERSION.apk" > "titan-$VERSION.apk.sha256")
 
+      # A manual run keeps the signed bundle for a day, for the times Play needs one uploaded by
+      # hand in the Console: a declaration it only asks for once it has seen a bundle that needs
+      # it (a new permission, say) blocks every upload through the API until it is filled in.
+      # Anyone who can read the repository can download it; it is the same bundle Play serves.
+      - name: Keep the bundle of a manual run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: titan-${{ env.VERSION }}-bundle
+          path: dist/titan-${{ env.VERSION }}.aab
+          if-no-files-found: error
+          retention-days: 1
+
       # The R8 mapping goes up with the bundle, so Play deobfuscates the crashes it reports;
       # it is not kept as a workflow artifact on top of that.
       #

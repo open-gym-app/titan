@@ -13,6 +13,10 @@ Merging to `main` publishes nothing.
 | CI passes on a pushed `vX.Y.Z` tag | `X.Y.Z` | published on **production**, to everyone | release |
 | Manual run (*Run workflow*) | the version you enter, `X.Y.Z` or `X.Y.Z-rc.N` | nothing | nothing |
 
+A manual run keeps its signed bundle as a workflow artifact for a day, to upload by hand in the
+Console when Play asks for a declaration (a new permission, say) that it only shows once it has
+seen a bundle that needs it, and refuses every API upload until then.
+
 Nothing waits for a person in the Play Console: a candidate reaches internal testers, and a
 release reaches every user once Play's review passes. Pushing the tag is the decision to
 ship.
