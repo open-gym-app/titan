@@ -46,6 +46,9 @@ class WorkManagerHealthConnectSyncSchedulerTest {
     /** What the stand-in delete worker was run for, as `sessionId to startedAt`, in order. */
     private val deleted = mutableListOf<Pair<Long, Long>>()
 
+    /** The finish each removal in [deleted] carried, in the same order. */
+    private val deletedFinishes = mutableListOf<Long>()
+
     @Before
     fun initialiseWorkManager() {
         WorkManagerTestInitHelper.initializeTestWorkManager(
@@ -92,10 +95,11 @@ class WorkManagerHealthConnectSyncSchedulerTest {
     }
 
     @Test
-    fun `a delete runs one removal carrying the session's id and start, waiting on nothing`() {
-        scheduler.requestDelete(7L, startedAt = 1_000L)
+    fun `a delete runs one removal carrying the session's id, start and finish, waiting on nothing`() {
+        scheduler.requestDelete(7L, startedAt = 1_000L, finishedAt = 3_601_000L)
 
         assertEquals(listOf(7L to 1_000L), deleted)
+        assertEquals(listOf(3_601_000L), deletedFinishes)
         assertTrue(ran.isEmpty())
         val work = deleteWorkFor(7L, 1_000L).single()
         assertEquals(WorkInfo.State.SUCCEEDED, work.state)
@@ -114,7 +118,7 @@ class WorkManagerHealthConnectSyncSchedulerTest {
             WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 1_000L),
             WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 2_000L),
         )
-        scheduler.requestDelete(7L, startedAt = 1_000L)
+        scheduler.requestDelete(7L, startedAt = 1_000L, finishedAt = 3_601_000L)
         scheduler.requestSync(7L)
 
         assertEquals(WorkInfo.State.SUCCEEDED, deleteWorkFor(7L, 1_000L).single().state)
@@ -151,6 +155,7 @@ class WorkManagerHealthConnectSyncSchedulerTest {
                     override fun doWork(): Result {
                         deleted += inputData.getLong(HealthConnectDeleteWorker.KEY_SESSION_ID, 0L) to
                             inputData.getLong(HealthConnectDeleteWorker.KEY_STARTED_AT, -1L)
+                        deletedFinishes += inputData.getLong(HealthConnectDeleteWorker.KEY_FINISHED_AT, -1L)
                         return Result.success()
                     }
                 }

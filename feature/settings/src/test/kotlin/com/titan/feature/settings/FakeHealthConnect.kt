@@ -11,6 +11,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
 /**
  * Health Connect with the three things a screen test steers: whether it is there, what is
@@ -105,6 +107,34 @@ class FakeHealthConnect(
     override suspend fun deleteCalories(
         sessionId: Long,
         startedAt: Long,
+    ) {
+        failure?.let { throw it }
+    }
+
+    override suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    ) {
+        failure?.let { throw it }
+    }
+
+    override suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long> {
+        failure?.let { throw it }
+        return emptySet()
+    }
+
+    override suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
     ) {
         failure?.let { throw it }
     }

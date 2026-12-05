@@ -19,6 +19,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -44,6 +46,22 @@ class HealthConnectDeleteWorkerTest {
         assertEquals(ListenableWorker.Result.success(), run())
         assertEquals(
             listOf("calories $SESSION_ID@$STARTED_AT", "session $SESSION_ID@$STARTED_AT"),
+            healthConnect.deleted,
+        )
+    }
+
+    @Test
+    fun `its sets' records are read back over its start and finish, and deleted`() {
+        healthConnect.setIds = setOf(70L)
+
+        assertEquals(ListenableWorker.Result.success(), run())
+        assertEquals(
+            HealthConnectSetMetric.entries.map { "$it $SESSION_ID@$STARTED_AT..$FINISHED_AT" },
+            healthConnect.setReads,
+        )
+        assertEquals(
+            HealthConnectSetMetric.entries.map { "$it $SESSION_ID@$STARTED_AT [70]" } +
+                listOf("calories $SESSION_ID@$STARTED_AT", "session $SESSION_ID@$STARTED_AT"),
             healthConnect.deleted,
         )
     }
@@ -78,13 +96,41 @@ class HealthConnectDeleteWorkerTest {
     fun `a request missing the session or its start is dropped without asking Health Connect`() {
         assertEquals(
             ListenableWorker.Result.failure(),
-            run(workDataOf(HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT)),
+            run(
+                workDataOf(
+                    HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT,
+                    HealthConnectDeleteWorker.KEY_FINISHED_AT to FINISHED_AT,
+                ),
+            ),
         )
         assertEquals(
             ListenableWorker.Result.failure(),
-            run(workDataOf(HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID)),
+            run(
+                workDataOf(
+                    HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
+                    HealthConnectDeleteWorker.KEY_FINISHED_AT to FINISHED_AT,
+                ),
+            ),
         )
         assertTrue(healthConnect.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a request queued without its finish still deletes, reading the sets' records back up to now`() {
+        healthConnect.setIds = setOf(70L)
+        val before = System.currentTimeMillis()
+
+        val result = run(
+            workDataOf(
+                HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
+                HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT,
+            ),
+        )
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        val readUntil = healthConnect.setReads.first().substringAfter("..").toLong()
+        assertTrue("read up to $readUntil", readUntil >= before)
+        assertEquals("session $SESSION_ID@$STARTED_AT", healthConnect.deleted.last())
     }
 
     @Test
@@ -92,6 +138,7 @@ class HealthConnectDeleteWorkerTest {
         val input = workDataOf(
             HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
             HealthConnectDeleteWorker.KEY_STARTED_AT to 0L,
+            HealthConnectDeleteWorker.KEY_FINISHED_AT to 0L,
         )
 
         assertEquals(ListenableWorker.Result.success(), run(input))
@@ -103,6 +150,7 @@ class HealthConnectDeleteWorkerTest {
             workDataOf(
                 HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
                 HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT,
+                HealthConnectDeleteWorker.KEY_FINISHED_AT to FINISHED_AT,
             ),
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
@@ -129,6 +177,40 @@ class HealthConnectDeleteWorkerTest {
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
         var failure: Throwable? = null
         val deleted = mutableListOf<String>()
+
+        /** The set ids [readSetFigureIds] finds, for every figure alike. */
+        var setIds: Set<Long> = emptySet()
+
+        /** Every [readSetFigureIds] call, as `"DISTANCE 7@1000..2000"`. */
+        val setReads = mutableListOf<String>()
+
+        override suspend fun readSetFigureIds(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            sessionEndedAt: Long,
+        ): Set<Long> {
+            failure?.let { throw it }
+            setReads += "$metric $sessionId@$sessionStartedAt..$sessionEndedAt"
+            return setIds
+        }
+
+        override suspend fun deleteSetFigures(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            setIds: Set<Long>,
+        ) {
+            failure?.let { throw it }
+            deleted += "$metric $sessionId@$sessionStartedAt ${setIds.sorted()}"
+        }
+
+        override suspend fun writeSetFigures(
+            sessionId: Long,
+            sessionStartedAt: Long,
+            version: Long,
+            figures: List<HealthConnectSetFigure>,
+        ) = error("a delete never writes")
 
         override fun availability(): HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
 
@@ -205,5 +287,6 @@ class HealthConnectDeleteWorkerTest {
     private companion object {
         const val SESSION_ID = 7L
         const val STARTED_AT = 1_000_000L
+        const val FINISHED_AT = 4_600_000L
     }
 }

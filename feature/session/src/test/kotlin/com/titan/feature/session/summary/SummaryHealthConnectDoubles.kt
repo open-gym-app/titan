@@ -11,9 +11,12 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 
@@ -86,6 +89,27 @@ class FakeSummaryHealthConnect(
         startedAt: Long,
     ) = unsupported()
 
+    override suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    ) = unsupported()
+
+    override suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long> = unsupported()
+
+    override suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
+    ) = unsupported()
+
     override suspend fun readSessions(
         startedFrom: Long,
         startedUntil: Long,
@@ -126,6 +150,8 @@ class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStor
         store.stored(sessionId)
             ?.takeIf { !it.isInProgress && it.completedAt != null }
             ?.let { FinishedSessionActivity(it, emptyList()) }
+
+    override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 
     override suspend fun storeMeasuredCalories(
         sessionId: Long,

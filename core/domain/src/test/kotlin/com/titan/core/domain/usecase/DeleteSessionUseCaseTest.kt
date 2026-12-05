@@ -27,7 +27,7 @@ class DeleteSessionUseCaseTest {
     private val deleteSession = DeleteSessionUseCase(sessions, deletions, detect, healthConnectSync)
 
     @Test
-    fun `a finished session is deleted, and its Health Connect records are asked to go by its start`() =
+    fun `a finished session is deleted, and its Health Connect records are asked to go by its span`() =
         runTest {
             val id = finishedSession(startedAt = 1_000L, finishedAt = 2_000L, BENCH to 100_000_000L)
 
@@ -36,6 +36,7 @@ class DeleteSessionUseCaseTest {
             assertEquals(id, deleted.id)
             assertNull(sessions.stored(id))
             assertEquals(listOf(id to 1_000L), healthConnectSync.deletes)
+            assertEquals(listOf(2_000L), healthConnectSync.deleteFinishes)
             assertTrue(deletions.remembered.isEmpty())
         }
 

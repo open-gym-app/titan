@@ -18,6 +18,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
@@ -167,6 +169,27 @@ class HealthConnectBodySyncWorkerTest {
             sessionId: Long,
             startedAt: Long,
         ) = error("the body sync never deletes a session")
+
+        override suspend fun writeSetFigures(
+            sessionId: Long,
+            sessionStartedAt: Long,
+            version: Long,
+            figures: List<HealthConnectSetFigure>,
+        ) = error("the body sync never writes set figures")
+
+        override suspend fun readSetFigureIds(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            sessionEndedAt: Long,
+        ): Set<Long> = error("the body sync never reads set figures")
+
+        override suspend fun deleteSetFigures(
+            metric: HealthConnectSetMetric,
+            sessionId: Long,
+            sessionStartedAt: Long,
+            setIds: Set<Long>,
+        ) = error("the body sync never deletes set figures")
 
         override suspend fun readBodyReadings(
             metric: HealthConnectBodyMetric,

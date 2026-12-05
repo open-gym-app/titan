@@ -1,12 +1,17 @@
 package com.titan.core.data.healthconnect
 
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
+import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Percentage
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
@@ -17,6 +22,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import java.time.Instant
@@ -26,8 +33,10 @@ import kotlin.math.roundToLong
 /*
  * The domain's [HealthConnectSession] to an `ExerciseSessionRecord` and back, its
  * [HealthConnectCalories] to a `TotalCaloriesBurnedRecord` and such a record back as a
- * [HealthConnectCaloriesRecord], its [HealthConnectBodyReading] to a `WeightRecord` or a
- * `BodyFatRecord` and back, and the heart rate aggregate as a [HealthConnectHeartRate].
+ * [HealthConnectCaloriesRecord], its [HealthConnectSetFigure] to a `DistanceRecord`, an
+ * `ElevationGainedRecord` or a `StepsRecord` and the client record id of one back to its set, its
+ * [HealthConnectBodyReading] to a `WeightRecord` or a `BodyFatRecord` and back, and the heart rate
+ * aggregate as a [HealthConnectHeartRate].
  *
  * Top-level functions with no client behind them, so the mapping is tested on the JVM and the
  * instrumented test only has to prove the provider stores what these build.
@@ -384,3 +393,116 @@ private const val BODY_FAT_RECORD_PREFIX = "titan-body-fat-"
 
 /** `body_fat` is stored in tenths of a percent; Health Connect's `Percentage` is in percent. */
 private const val TENTHS_PER_PERCENT = 10.0
+
+/**
+ * The client record id one figure of one cardio set is written under: the figure, the session's
+ * id and start, and the set's id.
+ *
+ * The set's id is what makes it one record per set, so a rewrite replaces it. The id alone is not
+ * enough, for [clientRecordIdFor]'s reason — "delete all data" gives set ids out again — and the
+ * session's key is what pairs it with a time: a new set under an old number belongs to a session
+ * that started at another instant. That key comes first, rather than a timestamp of the set's own,
+ * because it is also how a session's records are found again: [setIdOf] takes back exactly the ids
+ * that start with it, so a read over the session's span keeps nothing from another session that
+ * shares the minutes. The figure is in the prefix, so a set's distance and steps are two records.
+ */
+internal fun setFigureClientRecordIdFor(
+    metric: HealthConnectSetMetric,
+    sessionId: Long,
+    sessionStartedAt: Long,
+    setId: Long,
+): String = setFigurePrefixFor(metric, sessionId, sessionStartedAt) + setId
+
+/**
+ * The set id a client record id names, if it is one [setFigureClientRecordIdFor] built for [metric]
+ * of the session [sessionId] that started at [sessionStartedAt]; null for anything else — another
+ * session's, another figure's, or a record with no client id at all.
+ */
+internal fun setIdOf(
+    clientRecordId: String?,
+    metric: HealthConnectSetMetric,
+    sessionId: Long,
+    sessionStartedAt: Long,
+): Long? {
+    val prefix = setFigurePrefixFor(metric, sessionId, sessionStartedAt)
+    return clientRecordId?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.toLongOrNull()
+}
+
+/**
+ * Everything of a set figure's client record id before the set's id. Ends in a dash, so session 1
+ * never reads as the start of session 12's ids.
+ */
+private fun setFigurePrefixFor(
+    metric: HealthConnectSetMetric,
+    sessionId: Long,
+    sessionStartedAt: Long,
+): String =
+    when (metric) {
+        HealthConnectSetMetric.DISTANCE -> DISTANCE_RECORD_PREFIX
+        HealthConnectSetMetric.ELEVATION_GAINED -> ELEVATION_RECORD_PREFIX
+        HealthConnectSetMetric.STEPS -> STEPS_RECORD_PREFIX
+    } + "$sessionId-$sessionStartedAt-"
+
+/**
+ * One figure of one cardio set as the record Titan writes for it, recorded on this phone in [zone]
+ * over the set's span.
+ *
+ * `manualEntry`, as a body measurement's: a set's distance, climb and steps are figures the user
+ * typed in when logging it, read off a treadmill or a watch, which is what Health Connect means by
+ * it. The two lengths are stored in centimetres and Health Connect's `Length` is built from metres,
+ * so they are divided by a hundred: one correctly rounded division, so the double is the nearest
+ * there is to the figure, and a read back in metres times a hundred rounds to it again.
+ */
+internal fun HealthConnectSetFigure.toRecord(
+    sessionId: Long,
+    sessionStartedAt: Long,
+    version: Long,
+    zone: ZoneId,
+): Record {
+    val start = Instant.ofEpochMilli(startedAt)
+    val end = Instant.ofEpochMilli(endedAt)
+    val startOffset = zone.rules.getOffset(start)
+    val endOffset = zone.rules.getOffset(end)
+    val metadata = Metadata.manualEntry(
+        clientRecordId = setFigureClientRecordIdFor(metric, sessionId, sessionStartedAt, setId),
+        clientRecordVersion = version,
+        device = Device(type = Device.TYPE_PHONE),
+    )
+    return when (metric) {
+        HealthConnectSetMetric.DISTANCE -> DistanceRecord(
+            startTime = start,
+            startZoneOffset = startOffset,
+            endTime = end,
+            endZoneOffset = endOffset,
+            distance = Length.meters(value / CENTIMETRES_PER_METRE),
+            metadata = metadata,
+        )
+
+        HealthConnectSetMetric.ELEVATION_GAINED -> ElevationGainedRecord(
+            startTime = start,
+            startZoneOffset = startOffset,
+            endTime = end,
+            endZoneOffset = endOffset,
+            elevation = Length.meters(value / CENTIMETRES_PER_METRE),
+            metadata = metadata,
+        )
+
+        HealthConnectSetMetric.STEPS -> StepsRecord(
+            startTime = start,
+            startZoneOffset = startOffset,
+            endTime = end,
+            endZoneOffset = endOffset,
+            count = value,
+            metadata = metadata,
+        )
+    }
+}
+
+private const val DISTANCE_RECORD_PREFIX = "titan-distance-"
+
+private const val ELEVATION_RECORD_PREFIX = "titan-elevation-"
+
+private const val STEPS_RECORD_PREFIX = "titan-steps-"
+
+/** `distance` and `elevation_gain` are stored in centimetres; Health Connect's `Length` is in metres. */
+private const val CENTIMETRES_PER_METRE = 100.0

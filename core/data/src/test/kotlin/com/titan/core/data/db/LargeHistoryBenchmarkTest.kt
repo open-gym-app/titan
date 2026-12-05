@@ -291,6 +291,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             }
 
             assertSessionRecordQueriesFast(history.sessionIds.last())
+            assertHealthConnectSyncQueriesFast(history.sessionIds.first())
             assertHealthConnectImportQueriesFast()
         }
 
@@ -434,6 +435,17 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         }
         assertUnder("observeSessionIdsWithRecords", STRESS_BUDGET_MS) {
             db.personalRecordDao().observeSessionIdsWithRecords().first()
+        }
+    }
+
+    /**
+     * The Health Connect sync's read of one session's cardio sets, once per write of a finished
+     * session. Bounded by one session's sets as long as it reaches them through
+     * `session_exercise(session_id)`; a plan that started from `workout_set` would walk the table.
+     */
+    private suspend fun assertHealthConnectSyncQueriesFast(sessionId: Long) {
+        assertUnder("getCardioSetsOfSession", STRESS_BUDGET_MS) {
+            db.workoutSetDao().getCardioSetsOfSession(sessionId)
         }
     }
 

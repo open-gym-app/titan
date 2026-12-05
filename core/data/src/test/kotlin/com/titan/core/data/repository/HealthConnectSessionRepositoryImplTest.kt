@@ -6,6 +6,7 @@ import com.titan.core.data.db.session
 import com.titan.core.data.db.sessionExercise
 import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.SessionMapper
+import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
@@ -25,8 +26,10 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
     private val repository by lazy {
         HealthConnectSessionRepositoryImpl(
             db.workoutSessionDao(),
+            db.workoutSetDao(),
             db.deletedHealthConnectSessionDao(),
             SessionMapper(),
+            WorkoutSetMapper(),
         )
     }
 
@@ -79,6 +82,33 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
         healthConnectId = id,
         healthConnectActivity = activity,
     )
+
+    @Test
+    fun `a session's cardio sets are its completed ones holding a distance, a climb or steps`() =
+        runBlocking {
+            val sessionId = finishedSession(1_000L)
+            val other = finishedSession(2_000L)
+            val run = db.exerciseDao().insert(exercise(name = "Treadmill run", discipline = "CARDIO"))
+            val slot = db.sessionExerciseDao().insert(sessionExercise(sessionId, run, 0))
+            val otherSlot = db.sessionExerciseDao().insert(sessionExercise(other, run, 0))
+            val cardio = workoutSet(slot, setNumber = 1, completedAt = 1_500L)
+            val ids = listOf(
+                cardio.copy(duration = 1_500L, distance = 500_000L),
+                cardio.copy(setNumber = 2, elevationGain = 4_200L),
+                cardio.copy(setNumber = 3, steps = 6_100),
+                // Neither a set with no figure, nor one left unticked, nor another session's.
+                cardio.copy(setNumber = 4, duration = 600L),
+                cardio.copy(setNumber = 5, distance = 100_000L, isCompleted = false),
+                workoutSet(otherSlot, setNumber = 1).copy(distance = 100_000L),
+            ).map { db.workoutSetDao().insert(it) }
+
+            val sets = repository.getCardioSets(sessionId)
+
+            assertEquals(ids.take(3), sets.map { it.id })
+            assertEquals(1_500L, sets.first().duration)
+            assertEquals(500_000L, sets.first().distance)
+            assertTrue(repository.getCardioSets(sessionId = 999L).isEmpty())
+        }
 
     @Test
     fun `a finished session comes back with the disciplines of what was done in it`() =

@@ -32,9 +32,16 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         // built by something other than the scheduler, which a retry would fail the same way.
         val startedAt = inputData.getLong(KEY_STARTED_AT, NO_START)
         if (sessionId == NO_SESSION || startedAt == NO_START) return Result.failure()
+        // A request queued by a version that did not send the finish — waiting on a retry, or on
+        // Health Connect coming back, across the update — still names the session and its
+        // calories. Its sets' records are read back up to now instead: the session finished
+        // before it was deleted, and the delete before this request was queued.
+        val finishedAt = inputData.getLong(KEY_FINISHED_AT, NO_START)
+            .takeIf { it != NO_START }
+            ?: System.currentTimeMillis()
 
         return HealthConnectSyncWorker.resultFor(
-            deleteFromHealthConnect(sessionId, startedAt).exceptionOrNull(),
+            deleteFromHealthConnect(sessionId, startedAt, finishedAt).exceptionOrNull(),
             runAttemptCount,
         )
     }
@@ -47,10 +54,17 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         /** The input key its start travels under — the other half of its records' key. */
         const val KEY_STARTED_AT: String = "started_at"
 
+        /**
+         * The input key its finish travels under — with the start, the span its sets' records are
+         * read back over. Missing from a request an earlier version queued, which reads up to the
+         * time it runs.
+         */
+        const val KEY_FINISHED_AT: String = "finished_at"
+
         /** Not a session id: Room hands out ids from one. */
         private const val NO_SESSION = 0L
 
-        /** Not a start: every timestamp the app stores is at or after the epoch. */
+        /** Not a start or a finish: every timestamp the app stores is at or after the epoch. */
         private const val NO_START = -1L
     }
 }
