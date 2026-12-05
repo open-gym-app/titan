@@ -16,6 +16,7 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
 import com.titan.core.domain.model.MuscleGroup
+import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -218,6 +219,19 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             val reloaded = repository.getById(id).first()
             assertEquals("Weighted Dip", reloaded?.name)
             assertEquals(150L, reloaded?.defaultRest)
+        }
+
+    @Test
+    fun `renaming an exercise keeps its Health Connect activity`() =
+        runBlocking {
+            val id = db.exerciseDao().insert(
+                exercise(name = "Running, Treadmill", discipline = "CARDIO", workoutActivity = "RUNNING"),
+            )
+            val stored = repository.getById(id).first()!!
+
+            repository.update(stored.copy(name = "Treadmill run"), muscleGroups = emptyList())
+
+            assertEquals(WorkoutActivity.RUNNING, repository.getById(id).first()?.workoutActivity)
         }
 
     @Test

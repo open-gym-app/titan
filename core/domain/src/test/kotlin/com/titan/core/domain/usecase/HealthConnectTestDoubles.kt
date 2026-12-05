@@ -241,7 +241,7 @@ class FakeHealthConnect(
 }
 
 /**
- * The local side, as a list of finished sessions with their disciplines.
+ * The local side, as a list of finished sessions with what their exercises were.
  *
  * Holds the unique-id rule `health_connect_id` holds in SQLite, so an import that tries to store a
  * record twice is caught here the way the database would catch it.

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 
 /**
  * A version 1 install with a row in each kind of table the Titans milestone sits beside: the
- * catalogue, a finished session and its claims, a session still running, the progress row, the
+ * catalogue, seeded and custom exercises, a finished session and its claims, a session still running, the progress row, the
  * inventory an egg lives in, and a body measurement.
  *
  * "Preserved" is asserted on **every table the version 1 database had**, compared whole against
@@ -32,6 +32,14 @@ internal fun versionOneFixture(): MigrationFixture {
                 assertEquals("$table changed across the upgrade", rows, db.dump(table, columns.getValue(table)))
             }
             db.assertGainedColumnsEmpty()
+
+            // The seeded cardio rows Health Connect has a type for gain theirs, as a fresh install
+            // seeds them; a lift, a movement it has no type for, a custom row and a branded machine
+            // that only share a seeded name do not.
+            assertEquals(
+                listOf("RUNNING", null, null, null, null, "RUNNING").map { listOf(it) },
+                db.dump("exercise", listOf("workout_activity")),
+            )
 
             // The new table is there, empty, and holds its two rules: an egg that exists, once.
             assertEquals(emptyList<List<String?>>(), db.dump("pet"))
@@ -80,6 +88,13 @@ internal fun versionOneFixture(): MigrationFixture {
 private val SEED_STATEMENTS = listOf(
     "INSERT INTO muscle_group (id, name, icon) VALUES (1, 'CHEST', NULL)",
     "INSERT INTO tag (id, name, color, is_system) VALUES (1, 'PUSH', '#ff0000', 1)",
+    "INSERT INTO exercise (id, name, exercise_type, discipline, equipment_type, machine_brand, is_custom) " +
+        "VALUES (1, 'Running, Treadmill', 'ENDURANCE', 'CARDIO', 'MACHINE', NULL, 0), " +
+        "(2, 'Bench Press', 'STRENGTH', 'POWERLIFTING', 'BARBELL', NULL, 0), " +
+        "(3, 'Rowing, Stationary', 'ENDURANCE', 'CARDIO', 'MACHINE', NULL, 1), " +
+        "(4, 'Stairmaster', 'ENDURANCE', 'CARDIO', 'MACHINE', 'Life Fitness', 0), " +
+        "(5, 'Prowler Sprint', 'ENDURANCE', 'CARDIO', 'OTHER', NULL, 0), " +
+        "(6, 'Trail Running/Walking', 'ENDURANCE', 'CARDIO', 'OTHER', NULL, 0)",
     "INSERT INTO workout_session " +
         "(id, template_id, name, completed_at, is_in_progress, last_active_at, notes, calories, created_at, " +
         "updated_at) " +

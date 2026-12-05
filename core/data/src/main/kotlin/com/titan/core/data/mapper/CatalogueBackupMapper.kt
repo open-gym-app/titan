@@ -26,11 +26,12 @@ import com.titan.core.domain.backup.model.TagRow
  *
  * ### Nothing is interpreted on the way through
  *
- * `exercise_type`, `discipline`, `equipment_type`, `mechanic_type` and `difficulty_level` stay
- * `String` here rather than becoming their domain enums, which is deliberate and is the same
- * rule `achievement` and `collected_item` follow: a value this build does not recognise is a
- * row from a newer version, and docs/PERSISTENCE.md says a restore must preserve it. Mapping
- * through an enum would turn every such value into a null on the way out and lose it for good.
+ * `exercise_type`, `discipline`, `equipment_type`, `mechanic_type`, `difficulty_level` and
+ * `workout_activity` stay `String` here rather than becoming their domain enums, which is
+ * deliberate and is the same rule `achievement` and `collected_item` follow: a value this build
+ * does not recognise is a row from a newer version, and docs/PERSISTENCE.md says a restore must
+ * preserve it. Mapping through an enum would turn every such value into a null on the way out and
+ * lose it for good.
  */
 fun MuscleGroupEntity.toRow(): MuscleGroupRow = MuscleGroupRow(id = id, name = name, icon = icon)
 
@@ -56,6 +57,7 @@ fun ExerciseEntity.toRow(): ExerciseRow =
         instructions = instructions,
         isCustom = isCustom,
         icon = icon,
+        workoutActivity = workoutActivity,
     )
 
 fun ExerciseRow.toEntity(): ExerciseEntity =
@@ -74,6 +76,7 @@ fun ExerciseRow.toEntity(): ExerciseEntity =
         instructions = instructions,
         isCustom = isCustom,
         icon = icon,
+        workoutActivity = workoutActivity,
     )
 
 fun ExerciseMuscleGroupEntity.toRow(): ExerciseMuscleGroupRow =

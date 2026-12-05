@@ -7,6 +7,7 @@ import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
+import com.titan.core.domain.model.WorkoutActivity
 import javax.inject.Inject
 
 /**
@@ -41,6 +42,7 @@ class ExerciseMapper @Inject constructor() {
             instructions = entity.instructions,
             isCustom = entity.isCustom,
             icon = entity.icon,
+            workoutActivity = decodeEnum<WorkoutActivity>(entity.workoutActivity),
         )
 
     fun toEntity(exercise: Exercise): ExerciseEntity =
@@ -59,5 +61,6 @@ class ExerciseMapper @Inject constructor() {
             instructions = exercise.instructions,
             isCustom = exercise.isCustom,
             icon = exercise.icon,
+            workoutActivity = exercise.workoutActivity?.name,
         )
 }

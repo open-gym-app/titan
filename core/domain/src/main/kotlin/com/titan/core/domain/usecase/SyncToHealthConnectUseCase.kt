@@ -40,10 +40,11 @@ import kotlinx.coroutines.CancellationException
  * ### What is written
  *
  * The session's span, its name as the record's title, its notes, and what kind of workout it was
- * ([com.titan.core.domain.model.WorkoutActivity.of], from the disciplines of the exercises with
- * a completed set). Not the sets: an `ExerciseSessionRecord` has segments and laps, but no slot
- * for a weight or a rep count, and a segment per exercise would be a timeline Titan never
- * recorded — sets are logged when they are done, not timed from a start.
+ * ([com.titan.core.domain.model.WorkoutActivity.of], from the disciplines and activities of the
+ * exercises with a completed set: a session on the treadmill is a run, one on the rower a row).
+ * Not the sets: an `ExerciseSessionRecord` has segments and laps, but no slot for a weight or a
+ * rep count, and a segment per exercise would be a timeline Titan never recorded — sets are
+ * logged when they are done, not timed from a start.
  *
  * ### The calories go with the session, and only with it
  *

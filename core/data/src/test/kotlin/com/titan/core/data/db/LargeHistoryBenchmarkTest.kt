@@ -439,7 +439,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
 
     /**
      * The Health Connect imports' comparison sets: a month of sessions by start, then the
-     * disciplines of what was done in them, and a month of body measurements by when they were
+     * discipline and activity of what was done in them, and a month of body measurements by when they were
      * taken. Not a screen's read, but each runs while the user watches an import button, and the
      * second query fans out over every session the first found.
      */
@@ -449,8 +449,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         assertUnder("getFinishedStartedBetween over a one-month range", STRESS_BUDGET_MS) {
             db.workoutSessionDao().getFinishedStartedBetween(0, month)
         }
-        assertUnder("getPerformedDisciplines over a month of sessions", STRESS_BUDGET_MS) {
-            db.workoutSessionDao().getPerformedDisciplines(monthOfSessions)
+        assertUnder("getPerformedExercises over a month of sessions", STRESS_BUDGET_MS) {
+            db.workoutSessionDao().getPerformedExercises(monthOfSessions)
         }
 
         seedBodyMeasurements(STRESS_SCALE.sessionCount)

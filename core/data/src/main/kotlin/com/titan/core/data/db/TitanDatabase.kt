@@ -60,6 +60,7 @@ import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
+import com.titan.core.domain.backup.VersionOneSeedActivities
 import com.titan.core.domain.time.Clock
 
 @Database(
@@ -184,17 +185,23 @@ abstract class TitanDatabase : RoomDatabase() {
          * Additive only — new tables, plus a nullable `session_id` column and two indexes on
          * `collected_item`, the two nullable Health Connect columns, their unique index, a
          * nullable `calories_source` and the two nullable heart rate columns on `workout_session`,
-         * and a `from_health_connect` flag on `body_measurement` that defaults to 0 — so every row a
-         * version 1 install holds is where it was afterwards, a drop from before the upgrade reading
-         * back with no session, a session with no Health Connect record, calories of unknown origin
-         * and no heart rate, and a measurement logged by hand. The statements are the ones Room
-         * generates for the entities (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
+         * a `from_health_connect` flag on `body_measurement` that defaults to 0, and a nullable
+         * `workout_activity` on `exercise` — so every row a version 1 install holds is where it was
+         * afterwards, a drop from before the upgrade reading back with no session, a session with
+         * no Health Connect record, calories of unknown origin and no heart rate, and a measurement
+         * logged by hand. The statements are the ones Room generates for the entities
+         * (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
          *
          * The statements write one kind of row: a `session_pet_claim` for every session already finished.
          * Those sessions were finished before any pet existed, so their claim is spent the way
          * `GrowPetUseCase` spends one with no pet to pay: without it, a later re-entry of their
          * cascade (a history import replaying them, a recovery pass) would bill the first pet
          * hatched for the whole of the history before it.
+         *
+         * And they fill one column: the `workout_activity` of the seeded cardio exercises Health
+         * Connect has a type for. The seed runs on a fresh install only, so a version 1 install's
+         * catalogue would otherwise write every treadmill run to Health Connect as "other workout"
+         * for good. See [VersionOneSeedActivities] for why matching those rows by name is safe.
          *
          * Then it stores what the install's training has already unlocked for the titan, stamped
          * with the moment of the upgrade — see [PetUnlockBackfill].
@@ -216,8 +223,10 @@ abstract class TitanDatabase : RoomDatabase() {
          * the nullable average and highest heart rate read from Health Connect, none on every row
          * already held;
          * `body_measurement` gains the flag of an entry imported from Health Connect, 0 on every
-         * entry already held. Everything else is a new table, except the last
-         * statement, which spends the pet claim of every session already finished.
+         * entry already held; `exercise` gains the nullable Health Connect activity of a movement.
+         * Everything else is a new table, except the statements at the end: one spends the pet claim
+         * of every session already finished, and one per [VersionOneSeedActivities] entry gives a
+         * seeded cardio exercise its activity — only an unrenamed seeded row, never a custom one.
          */
         private val MIGRATION_1_2_STATEMENTS: List<String> = listOf(
             """
@@ -252,6 +261,7 @@ abstract class TitanDatabase : RoomDatabase() {
             "ALTER TABLE `workout_session` ADD COLUMN `heart_rate_avg` INTEGER",
             "ALTER TABLE `workout_session` ADD COLUMN `heart_rate_max` INTEGER",
             "ALTER TABLE `body_measurement` ADD COLUMN `from_health_connect` INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE `exercise` ADD COLUMN `workout_activity` TEXT",
             """
                         CREATE TABLE IF NOT EXISTS `pet_state` (
                             `pet_id` INTEGER NOT NULL,
@@ -300,7 +310,11 @@ abstract class TitanDatabase : RoomDatabase() {
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",
             "INSERT INTO `session_pet_claim` (`session_id`) " +
                 "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
-        )
+        ) + VersionOneSeedActivities.ENTRIES.map { entry ->
+            "UPDATE `exercise` SET `workout_activity` = '${entry.activity.name}' " +
+                "WHERE `is_custom` = 0 AND `machine_brand` IS NULL " +
+                "AND `name` = '${entry.name.replace("'", "''")}' AND `equipment_type` = '${entry.equipmentType.name}'"
+        }
 
         /**
          * Every version bump beyond 1 must add its `Migration` here and a matching

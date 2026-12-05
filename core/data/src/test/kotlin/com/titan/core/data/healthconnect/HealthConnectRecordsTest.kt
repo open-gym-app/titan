@@ -136,6 +136,26 @@ class HealthConnectRecordsTest {
             ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER.toWorkoutActivity(),
         )
         assertEquals(WorkoutActivity.ROWING, ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE.toWorkoutActivity())
+        assertEquals(
+            WorkoutActivity.STAIR_CLIMBING,
+            ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING.toWorkoutActivity(),
+        )
+        assertEquals(WorkoutActivity.SKATING, ExerciseSessionRecord.EXERCISE_TYPE_ICE_SKATING.toWorkoutActivity())
+    }
+
+    /**
+     * The plain type where Health Connect has one, as for every activity it splits by place: the
+     * treadmill and the stationary bike are a run and a ride to every app that reads them.
+     */
+    @Test
+    fun `a session on a machine is written as the activity rather than the machine`() {
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, WorkoutActivity.RUNNING.toExerciseType())
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_BIKING, WorkoutActivity.BIKING.toExerciseType())
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_ROWING, WorkoutActivity.ROWING.toExerciseType())
+        assertEquals(
+            ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING,
+            WorkoutActivity.STAIR_CLIMBING.toExerciseType(),
+        )
     }
 
     @Test

@@ -5,40 +5,78 @@ import org.junit.Test
 
 class WorkoutActivityTest {
 
+    private fun lift(discipline: Discipline?) = ExerciseActivity(discipline, activity = null)
+
+    private fun cardio(activity: WorkoutActivity?) = ExerciseActivity(Discipline.CARDIO, activity)
+
     @Test
     fun `a session of lifts is strength training`() {
-        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(listOf(Discipline.STRENGTH)))
+        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(listOf(lift(Discipline.STRENGTH))))
     }
 
     @Test
     fun `a session of only powerlifting and olympic lifts is weightlifting`() {
-        val disciplines = listOf(Discipline.POWERLIFTING, Discipline.OLYMPIC_WEIGHTLIFTING)
+        val exercises = listOf(lift(Discipline.POWERLIFTING), lift(Discipline.OLYMPIC_WEIGHTLIFTING))
 
-        assertEquals(WorkoutActivity.WEIGHTLIFTING, WorkoutActivity.of(disciplines))
+        assertEquals(WorkoutActivity.WEIGHTLIFTING, WorkoutActivity.of(exercises))
     }
 
     @Test
     fun `a session of only stretches is stretching`() {
-        val disciplines = listOf(Discipline.STRETCHING, Discipline.STRETCHING)
+        val exercises = listOf(lift(Discipline.STRETCHING), lift(Discipline.STRETCHING))
 
-        assertEquals(WorkoutActivity.STRETCHING, WorkoutActivity.of(disciplines))
+        assertEquals(WorkoutActivity.STRETCHING, WorkoutActivity.of(exercises))
     }
 
     @Test
-    fun `a session of only cardio is other, because cardio does not say which machine`() {
-        assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(listOf(Discipline.CARDIO)))
+    fun `a session of only treadmill running is running`() {
+        val exercises = listOf(cardio(WorkoutActivity.RUNNING), cardio(WorkoutActivity.RUNNING))
+
+        assertEquals(WorkoutActivity.RUNNING, WorkoutActivity.of(exercises))
+    }
+
+    @Test
+    fun `a session of only stationary cycling is biking`() {
+        assertEquals(WorkoutActivity.BIKING, WorkoutActivity.of(listOf(cardio(WorkoutActivity.BIKING))))
+    }
+
+    @Test
+    fun `a session of cardio of several activities is other`() {
+        val exercises = listOf(cardio(WorkoutActivity.RUNNING), cardio(WorkoutActivity.ROWING))
+
+        assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(exercises))
+    }
+
+    @Test
+    fun `cardio Health Connect has no type for is other, alone or beside a run`() {
+        assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(listOf(cardio(null))))
+        assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(listOf(cardio(WorkoutActivity.RUNNING), cardio(null))))
+    }
+
+    @Test
+    fun `a session that mixes lifting and cardio is strength training, whatever the cardio was`() {
+        val exercises = listOf(lift(Discipline.STRENGTH), cardio(WorkoutActivity.RUNNING))
+
+        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(exercises))
     }
 
     @Test
     fun `a mixed session is strength training`() {
-        val disciplines = listOf(Discipline.POWERLIFTING, Discipline.STRETCHING, Discipline.CARDIO)
+        val exercises = listOf(
+            lift(Discipline.POWERLIFTING),
+            lift(Discipline.STRETCHING),
+            cardio(WorkoutActivity.ROWING),
+        )
 
-        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(disciplines))
+        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(exercises))
     }
 
     @Test
     fun `an exercise with no discipline counts as a lift`() {
-        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(listOf(Discipline.STRETCHING, null)))
+        assertEquals(
+            WorkoutActivity.STRENGTH_TRAINING,
+            WorkoutActivity.of(listOf(lift(Discipline.STRETCHING), lift(null))),
+        )
     }
 
     @Test

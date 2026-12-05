@@ -9,6 +9,7 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -71,7 +72,7 @@ class ImportFromHealthConnectUseCaseTest {
 
     private fun logged(
         createdAt: Long,
-        disciplines: List<Discipline?> = listOf(Discipline.STRENGTH),
+        exercises: List<ExerciseActivity> = listOf(ExerciseActivity(Discipline.STRENGTH, activity = null)),
     ) {
         sessions.sessions += FinishedSessionActivity(
             session = WorkoutSession(
@@ -82,7 +83,7 @@ class ImportFromHealthConnectUseCaseTest {
                 lastActiveAt = createdAt + 3_600_000L,
                 updatedAt = createdAt + 3_600_000L,
             ),
-            disciplines = disciplines,
+            exercises = exercises,
         )
     }
 
@@ -183,7 +184,7 @@ class ImportFromHealthConnectUseCaseTest {
     @Test
     fun `a record starting with a logged session of the same activity is skipped`() =
         runTest {
-            logged(createdAt = anHourAgo, disciplines = listOf(Discipline.STRENGTH))
+            logged(createdAt = anHourAgo)
             record(id = "watch-1", activity = WorkoutActivity.STRENGTH_TRAINING)
 
             val result = import().getOrThrow()
@@ -195,8 +196,34 @@ class ImportFromHealthConnectUseCaseTest {
     fun `a record starting with a logged session is skipped whatever another app called it`() =
         runTest {
             // Titan calls this STRENGTH_TRAINING; the app that wrote the record said WEIGHTLIFTING.
-            logged(createdAt = anHourAgo, disciplines = listOf(Discipline.STRENGTH))
+            logged(createdAt = anHourAgo)
             record(id = "hevy-1", activity = WorkoutActivity.WEIGHTLIFTING)
+
+            assertEquals(HealthConnectImport(imported = 0, skipped = 1), import().getOrThrow())
+        }
+
+    @Test
+    fun `a run logged here and another app's record of it are one workout`() =
+        runTest {
+            val treadmill = ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING)
+            logged(createdAt = anHourAgo, exercises = listOf(treadmill))
+            record(id = "watch-run", activity = WorkoutActivity.RUNNING)
+
+            assertEquals(HealthConnectImport(imported = 0, skipped = 1), import().getOrThrow())
+        }
+
+    @Test
+    fun `a record starting with a logged run is skipped whatever another app called it`() =
+        runTest {
+            // A run then a walk-down is OTHER to Titan; the watch filed the whole of it as a run.
+            logged(
+                createdAt = anHourAgo,
+                exercises = listOf(
+                    ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING),
+                    ExerciseActivity(Discipline.CARDIO, WorkoutActivity.WALKING),
+                ),
+            )
+            record(id = "watch-run", activity = WorkoutActivity.RUNNING)
 
             assertEquals(HealthConnectImport(imported = 0, skipped = 1), import().getOrThrow())
         }

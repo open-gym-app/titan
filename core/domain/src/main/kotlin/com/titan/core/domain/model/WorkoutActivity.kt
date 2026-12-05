@@ -14,8 +14,8 @@ package com.titan.core.domain.model
  * the rest arrive as [OTHER], which keeps the session and its times and loses only a label the
  * history screen would not have drawn differently anyway.
  *
- * Persisted by name in `workout_session.health_connect_activity`, so a constant is never renamed —
- * `PersistedEnumTest` pins them.
+ * Persisted by name in `workout_session.health_connect_activity` and in
+ * `exercise.workout_activity`, so a constant is never renamed — `PersistedEnumTest` pins them.
  */
 enum class WorkoutActivity {
     STRENGTH_TRAINING,
@@ -32,43 +32,64 @@ enum class WorkoutActivity {
     SWIMMING,
     ROWING,
     ELLIPTICAL,
+    STAIR_CLIMBING,
+    SKATING,
     OTHER,
     ;
 
     companion object {
 
         /**
-         * What a session logged in Titan was, from the [Discipline]s of the exercises it
-         * completed a set of.
+         * What a session logged in Titan was, from the exercises it completed a set of.
          *
-         * Only four answers are reachable, and on purpose. A discipline says which tradition a
-         * movement comes from, not which machine it was done on: [Discipline.CARDIO] covers a
-         * treadmill run, a rower and a stair climber alike, so there is nothing to tell
-         * [RUNNING] from [ROWING] by and guessing would write a wrong label into another app.
+         * A discipline says which tradition a movement comes from, not which machine it was done
+         * on: [Discipline.CARDIO] covers a treadmill run, a rower and a stair climber alike. So a
+         * session of cardio is told apart by each exercise's own [ExerciseActivity.activity] — the
+         * `exercise.workout_activity` the seed gives a cardio exercise Health Connect has a type
+         * for — and the rest by discipline:
          *
          * - Every exercise [Discipline.STRETCHING]: [STRETCHING].
-         * - Every exercise [Discipline.CARDIO]: [OTHER], for the reason above.
+         * - Every exercise [Discipline.CARDIO], and all of one activity: that activity — a session
+         *   of treadmill runs is [RUNNING], one on the rower [ROWING].
+         * - Every exercise [Discipline.CARDIO] otherwise: [OTHER]. A run then a ride is no one of
+         *   the two, and an exercise with no activity — a prowler sprint, rope jumping, which
+         *   Health Connect has no type for — counts as one more activity, so a session of only
+         *   those is [OTHER] too. Guessing would write a wrong label into another app.
          * - Every exercise [Discipline.POWERLIFTING] or [Discipline.OLYMPIC_WEIGHTLIFTING]:
          *   [WEIGHTLIFTING].
          * - Anything else, a mix included: [STRENGTH_TRAINING]. A session that is mostly
-         *   lifting with a stretch at the end is a lifting session, and an exercise with no
-         *   discipline — a custom one — is one the user made in a weightlifting log.
+         *   lifting with a stretch or a run at the end is a lifting session, and an exercise with
+         *   no discipline — a custom one — is one the user made in a weightlifting log.
          *
          * An empty collection is [STRENGTH_TRAINING] too. A finished session always has a set,
          * so it can only come from a session somebody else's code closed out without one.
          */
-        fun of(disciplines: Collection<Discipline?>): WorkoutActivity =
+        fun of(exercises: Collection<ExerciseActivity>): WorkoutActivity =
             when {
-                disciplines.isEmpty() -> STRENGTH_TRAINING
+                exercises.isEmpty() -> STRENGTH_TRAINING
 
-                disciplines.all { it == Discipline.STRETCHING } -> STRETCHING
+                exercises.all { it.discipline == Discipline.STRETCHING } -> STRETCHING
 
-                disciplines.all { it == Discipline.CARDIO } -> OTHER
+                exercises.all { it.discipline == Discipline.CARDIO } ->
+                    exercises.mapTo(HashSet()) { it.activity }.singleOrNull() ?: OTHER
 
-                disciplines.all { it == Discipline.POWERLIFTING || it == Discipline.OLYMPIC_WEIGHTLIFTING } ->
-                    WEIGHTLIFTING
+                exercises.all {
+                    it.discipline == Discipline.POWERLIFTING || it.discipline == Discipline.OLYMPIC_WEIGHTLIFTING
+                } -> WEIGHTLIFTING
 
                 else -> STRENGTH_TRAINING
             }
     }
 }
+
+/**
+ * What one exercise done in a session says about what the session was: the two columns of its
+ * `exercise` row that [WorkoutActivity.of] reads.
+ *
+ * @property discipline the exercise's [Exercise.discipline], null for one that has none.
+ * @property activity the exercise's [Exercise.workoutActivity], null for one that has none.
+ */
+data class ExerciseActivity(
+    val discipline: Discipline?,
+    val activity: WorkoutActivity?,
+)

@@ -66,7 +66,15 @@ data class TagRow(
     @SerialName("is_system") val isSystem: Boolean = false,
 ) : BackupRow
 
-/** A row of `exercise`: the seeded catalogue and the user's own movements alike. */
+/**
+ * A row of `exercise`: the seeded catalogue and the user's own movements alike.
+ *
+ * [workoutActivity] is a `WorkoutActivity` name, or null, and nullable for the reason every column
+ * added to this format after its first version is. A version 1 file has none: `SchemaUpgrade`
+ * gives its seeded cardio rows theirs, and every other row reads back with none, which is what a
+ * lift or a custom exercise has anyway. A name this build does not know reads back as null, and is
+ * not refused.
+ */
 @Serializable
 data class ExerciseRow(
     @SerialName("id") val id: Long,
@@ -83,6 +91,7 @@ data class ExerciseRow(
     @SerialName("instructions") val instructions: String? = null,
     @SerialName("is_custom") val isCustom: Boolean = false,
     @SerialName("icon") val icon: String? = null,
+    @SerialName("workout_activity") val workoutActivity: String? = null,
 ) : BackupRow
 
 /** A row of `exercise_muscle_group`. Composite key; no surrogate id to carry. */

@@ -8,7 +8,9 @@ import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.decodeEnum
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
+import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -16,10 +18,11 @@ import javax.inject.Inject
 
 /**
  * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
- * disciplines and one read of the imports the user deleted — and the two writes that store what a
- * read of Health Connect found: the calories, conditionally, and the heart rate.
+ * exercises' disciplines and activities and one read of the imports the user deleted — and the
+ * two writes that store what a read of Health Connect found: the calories, conditionally, and the
+ * heart rate.
  *
- * The disciplines come in a second query rather than as a join on the first, because a session
+ * The exercises come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, every session would come back once per exercise
  * and have to be folded back together here, for the same answer two indexed reads give directly.
  */
@@ -30,12 +33,12 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
 ) : HealthConnectSessionRepository {
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
-        sessionDao.getFinished(sessionId)?.let { withDisciplines(listOf(it)).single() }
+        sessionDao.getFinished(sessionId)?.let { withExercises(listOf(it)).single() }
 
     override suspend fun getFinishedStartedBetween(
         startedFrom: Long,
         startedUntil: Long,
-    ): List<FinishedSessionActivity> = withDisciplines(sessionDao.getFinishedStartedBetween(startedFrom, startedUntil))
+    ): List<FinishedSessionActivity> = withExercises(sessionDao.getFinishedStartedBetween(startedFrom, startedUntil))
 
     override suspend fun getDeletedImportIds(
         startedFrom: Long,
@@ -64,20 +67,25 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
         heartRate: SessionHeartRate,
     ): Boolean = sessionDao.storeHeartRate(id = sessionId, averageBpm = heartRate.average, maxBpm = heartRate.max) > 0
 
-    private suspend fun withDisciplines(rows: List<WorkoutSessionEntity>): List<FinishedSessionActivity> {
+    private suspend fun withExercises(rows: List<WorkoutSessionEntity>): List<FinishedSessionActivity> {
         // An imported session has no exercises to look up, so it is not asked about.
         val logged = rows.filter { it.healthConnectId == null }.map(WorkoutSessionEntity::id)
-        val disciplines = logged
+        val exercises = logged
             // Under SQLite's bound-parameter limit, which the oldest Android this app runs on
             // still sets at 999. A month of sessions is nowhere near it; a test is not a month.
             .chunked(MAX_BOUND_IDS)
-            .flatMap { ids -> sessionDao.getPerformedDisciplines(ids) }
-            .groupBy({ it.sessionId }, { decodeEnum<Discipline>(it.discipline) })
+            .flatMap { ids -> sessionDao.getPerformedExercises(ids) }
+            .groupBy({ it.sessionId }) {
+                ExerciseActivity(
+                    discipline = decodeEnum<Discipline>(it.discipline),
+                    activity = decodeEnum<WorkoutActivity>(it.workoutActivity),
+                )
+            }
 
         return rows.map { row ->
             FinishedSessionActivity(
                 session = sessionMapper.toDomain(row),
-                disciplines = disciplines[row.id].orEmpty(),
+                exercises = exercises[row.id].orEmpty(),
             )
         }
     }
