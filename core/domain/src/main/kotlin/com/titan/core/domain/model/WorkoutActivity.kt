@@ -49,29 +49,36 @@ enum class WorkoutActivity {
          * for — and the rest by discipline:
          *
          * - Every exercise [Discipline.STRETCHING]: [STRETCHING].
-         * - Every exercise [Discipline.CARDIO], and all of one activity: that activity — a session
-         *   of treadmill runs is [RUNNING], one on the rower [ROWING].
-         * - Every exercise [Discipline.CARDIO] otherwise: [OTHER]. A run then a ride is no one of
-         *   the two, and an exercise with no activity — a prowler sprint, rope jumping, which
-         *   Health Connect has no type for — counts as one more activity, so a session of only
-         *   those is [OTHER] too. Guessing would write a wrong label into another app.
+         * - Every exercise [Discipline.CARDIO] but the warm-up, and all of one activity: that
+         *   activity — a session of treadmill runs is [RUNNING], one on the rower [ROWING]. The
+         *   warm-up is the [Discipline.STRETCHING] and [Discipline.PLYOMETRICS] movements, which
+         *   are left out of this reading as `WarmupPlanner` leaves them out of its own: accepting
+         *   the warm-up and cool-down Titan suggests for a run appends them to the session, and a
+         *   run with a stretch at the end is still a run.
+         * - Every exercise [Discipline.CARDIO] but the warm-up otherwise: [OTHER]. A run then a
+         *   ride is no one of the two, and an exercise with no activity — a prowler sprint, rope
+         *   jumping, which Health Connect has no type for — counts as one more activity, so a
+         *   session of only those is [OTHER] too. Guessing would write a wrong label into another
+         *   app.
          * - Every exercise [Discipline.POWERLIFTING] or [Discipline.OLYMPIC_WEIGHTLIFTING]:
          *   [WEIGHTLIFTING].
          * - Anything else, a mix included: [STRENGTH_TRAINING]. A session that is mostly
          *   lifting with a stretch or a run at the end is a lifting session, and an exercise with
-         *   no discipline — a custom one — is one the user made in a weightlifting log.
+         *   no discipline — a custom one — is one the user made in a weightlifting log. A session
+         *   of only warm-up movements with no stretch to make it [STRETCHING] is here too.
          *
          * An empty collection is [STRENGTH_TRAINING] too. A finished session always has a set,
          * so it can only come from a session somebody else's code closed out without one.
          */
-        fun of(exercises: Collection<ExerciseActivity>): WorkoutActivity =
-            when {
+        fun of(exercises: Collection<ExerciseActivity>): WorkoutActivity {
+            val work = exercises.filterNot { it.discipline.isWarmUp }
+            return when {
                 exercises.isEmpty() -> STRENGTH_TRAINING
 
                 exercises.all { it.discipline == Discipline.STRETCHING } -> STRETCHING
 
-                exercises.all { it.discipline == Discipline.CARDIO } ->
-                    exercises.mapTo(HashSet()) { it.activity }.singleOrNull() ?: OTHER
+                work.isNotEmpty() && work.all { it.discipline == Discipline.CARDIO } ->
+                    work.mapTo(HashSet()) { it.activity }.singleOrNull() ?: OTHER
 
                 exercises.all {
                     it.discipline == Discipline.POWERLIFTING || it.discipline == Discipline.OLYMPIC_WEIGHTLIFTING
@@ -79,6 +86,11 @@ enum class WorkoutActivity {
 
                 else -> STRENGTH_TRAINING
             }
+        }
+
+        /** The two disciplines Titan's warm-up and cool-down are drawn from. */
+        private val Discipline?.isWarmUp: Boolean
+            get() = this == Discipline.STRETCHING || this == Discipline.PLYOMETRICS
     }
 }
 

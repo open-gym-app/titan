@@ -347,10 +347,14 @@ class WorkoutActivityTest(unittest.TestCase):
             "Skating": "SKATING",
             "Stairmaster": "STAIR_CLIMBING",
             "Step Mill": "STAIR_CLIMBING",
-            "Swimming, Freestyle": "SWIMMING",
-            "Hiking": "HIKING",
         }
         for name, activity in expected.items():
+            with self.subTest(name=name):
+                self.assertEqual(activity, self.activity(name))
+
+    def test_a_swim_or_a_hike_a_future_catalogue_adds_reads_as_its_activity(self) -> None:
+        # Not in the pinned catalogue today; the patterns are there for when it gains them.
+        for name, activity in (("Swimming, Freestyle", "SWIMMING"), ("Hiking", "HIKING")):
             with self.subTest(name=name):
                 self.assertEqual(activity, self.activity(name))
 

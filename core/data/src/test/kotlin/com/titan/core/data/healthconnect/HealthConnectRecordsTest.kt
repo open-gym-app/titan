@@ -154,7 +154,7 @@ class HealthConnectRecordsTest {
         assertEquals(WorkoutActivity.ROWING, ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE.toWorkoutActivity())
         assertEquals(
             WorkoutActivity.STAIR_CLIMBING,
-            ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING.toWorkoutActivity(),
+            ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE.toWorkoutActivity(),
         )
         assertEquals(WorkoutActivity.SKATING, ExerciseSessionRecord.EXERCISE_TYPE_ICE_SKATING.toWorkoutActivity())
     }
