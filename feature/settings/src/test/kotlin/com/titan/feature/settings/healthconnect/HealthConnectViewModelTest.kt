@@ -634,6 +634,11 @@ class HealthConnectViewModelTest {
             startedUntil: Long,
         ): List<FinishedSessionActivity> = inserted.map { FinishedSessionActivity(it, emptyList()) }
 
+        override suspend fun getDeletedImportIds(
+            startedFrom: Long,
+            startedUntil: Long,
+        ): Set<String> = emptySet()
+
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
             batches++
             gate?.await()

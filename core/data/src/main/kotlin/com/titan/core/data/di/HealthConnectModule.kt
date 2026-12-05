@@ -10,6 +10,7 @@ import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
+import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
@@ -22,8 +23,8 @@ import dagger.hilt.components.SingletonComponent
 
 /**
  * Health Connect (#54, #350): the client, the local side it is compared against, the use cases
- * built from them — a sync and an import each for sessions and for body measurements — and the
- * WorkManager queues the two syncs run from.
+ * built from them — a sync and an import each for sessions and for body measurements, and the
+ * removal of a deleted session's records — and the WorkManager queues they run from.
  *
  * The use cases are provided here rather than in `SessionUseCaseModule` beside the finish and
  * the rename that ask for a sync, because they are this integration's and nothing else's — those
@@ -57,6 +58,11 @@ abstract class HealthConnectModule {
             sessions: HealthConnectSessionRepository,
             clock: Clock,
         ): SyncToHealthConnectUseCase = SyncToHealthConnectUseCase(healthConnect, sessions, clock)
+
+        @Provides
+        fun provideDeleteSessionFromHealthConnectUseCase(
+            healthConnect: HealthConnect,
+        ): DeleteSessionFromHealthConnectUseCase = DeleteSessionFromHealthConnectUseCase(healthConnect)
 
         @Provides
         fun provideImportFromHealthConnectUseCase(

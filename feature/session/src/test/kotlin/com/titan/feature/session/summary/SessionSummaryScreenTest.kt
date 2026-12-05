@@ -597,6 +597,45 @@ class SessionSummaryScreenTest {
         )
     }
 
+    // ─── Deleting ───────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `the top bar offers the delete, which asks rather than deleting`() {
+        setContent(previewState())
+
+        composeTestRule.onNodeWithContentDescription("Delete session").performClick()
+
+        assertEquals(listOf<SessionSummaryEvent>(SessionSummaryEvent.DeleteRequested), events)
+    }
+
+    @Test
+    fun `there is no delete over a session that is not there`() {
+        setContent(SessionSummaryUiState(isLoading = false))
+
+        composeTestRule.onAllNodes(hasContentDescription("Delete session")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `the delete dialog names the session and reports the answer`() {
+        setContent(previewState().copy(isConfirmingDelete = true))
+
+        composeTestRule.onNodeWithText("Delete “Push Day · Upper”?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("If Titan wrote it to Health Connect, it is deleted there too.")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Delete").performClick()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+
+        assertEquals(listOf(SessionSummaryEvent.DeleteConfirmed, SessionSummaryEvent.DeleteDismissed), events)
+    }
+
+    @Test
+    fun `a deleted session leaves the screen once`() {
+        setContent(previewState().copy(isDeleted = true))
+
+        composeTestRule.waitForIdle()
+        assertEquals(1, exits)
+    }
+
     private fun setContent(state: SessionSummaryUiState) {
         composeTestRule.setContent {
             TitanTheme {

@@ -332,6 +332,13 @@
     <string name="discard_session_body_empty">Aún no se ha registrado nada, así que no se perderá nada.</string>
     <string name="discard_session_confirm">Descartar</string>
     <string name="discard_session_cancel">Seguir entrenando</string>
+    <string name="delete_session_action">Eliminar sesión</string>
+    <string name="delete_session_title">¿Eliminar «%1$s»?</string>
+    <string name="delete_session_body">Se eliminan sus series y los récords que establecieron; los récords posteriores se vuelven a calcular. La XP, los logros y las misiones que consiguió se conservan.</string>
+    <string name="delete_session_body_health_connect">Si Titan la guardó en Health Connect, también se elimina allí.</string>
+    <string name="delete_session_body_imported">Se queda en Health Connect, en la app que la registró, y no se volverá a importar.</string>
+    <string name="delete_session_confirm">Eliminar</string>
+    <string name="delete_session_cancel">Cancelar</string>
 
     <!-- ── Charts ────────────────────────────────────────────────────────────────── -->
 

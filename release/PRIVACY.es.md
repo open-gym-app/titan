@@ -1,6 +1,6 @@
 # Política de privacidad de Titan
 
-*Vigente desde el 4 de diciembre de 2026. También disponible en [English](PRIVACY.md), [français](PRIVACY.fr.md) y [português (Brasil)](PRIVACY.pt-BR.md). En caso de discrepancia, prevalece la versión en inglés.*
+*Vigente desde el 5 de diciembre de 2026. También disponible en [English](PRIVACY.md), [français](PRIVACY.fr.md) y [português (Brasil)](PRIVACY.pt-BR.md). En caso de discrepancia, prevalece la versión en inglés.*
 
 Titan es un diario de entrenamiento para Android. Es gratuito, de código abierto y lo
 desarrollan voluntarios. Esta política cubre la app Titan (`app.titan.gym`) tal como se
@@ -83,6 +83,11 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
 - Cuando eliges **Importar los últimos 30 días** en Entrenamientos, Titan lee las sesiones de
   ejercicio que otras apps guardaron en Health Connect en los últimos 30 días y las añade a tu
   historial.
+- Cuando eliminas un entrenamiento de tu historial, Titan quita de Health Connect la sesión de
+  ejercicio y las calorías que había escrito para él. Un entrenamiento que Titan importó de
+  Health Connect solo se quita de tu historial: se queda en Health Connect, y Titan guarda su
+  identificador de Health Connect, en tu teléfono y en tus copias de seguridad, para que la
+  próxima importación no lo traiga de vuelta.
 - Cuando registras, editas o borras una medición, o la importas desde el archivo de exportación
   de otra app, Titan escribe su peso y su grasa corporal en Health Connect, o los retira, con el momento en que la tomaste. Tus otras medidas (pecho,
   cintura, brazo, muslo) y tus notas no se escriben.

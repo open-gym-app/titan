@@ -208,6 +208,9 @@
     <string name="sessions_template_deleted">Plantilla eliminada</string>
     <string name="sessions_template_gone">Esa plantilla ya no existe</string>
     <string name="sessions_template_failed">No se pudo modificar la plantilla</string>
+    <string name="sessions_session_deleted">Sesión eliminada</string>
+    <string name="sessions_session_gone">Esa sesión ya no está</string>
+    <string name="sessions_session_delete_failed">No se pudo eliminar la sesión</string>
 
     <string name="sessions_dates">Fechas</string>
     <string name="sessions_dates_all">Desde el principio</string>

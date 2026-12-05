@@ -1,11 +1,14 @@
 package com.titan.feature.history.sessions
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.titan.core.ui.component.TrainingDay
 import com.titan.core.ui.component.TrainingLoad
 import com.titan.core.ui.format.formatSessionDate
@@ -61,6 +64,59 @@ class SessionsScreenTest {
             .performClick()
 
         assertEquals(listOf(1L), opened)
+    }
+
+    @Test
+    fun `long-pressing a row asks to delete that session`() {
+        setContent(populated())
+
+        composeTestRule.onNodeWithContentDescription("Leg Day", substring = true)
+            .performTouchInput { longClick() }
+
+        assertEquals(listOf(SessionsEvent.SessionDeleteRequested(2)), events)
+        assertEquals(emptyList<Long>(), opened)
+    }
+
+    @Test
+    fun `the delete dialog names the session and says what goes and what stays`() {
+        setContent(
+            populated().copy(
+                sessionDeletion = SessionDeletion(1, "Push Day · Upper", middayOn(APRIL_28), isImported = false),
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Delete “Push Day · Upper”?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("The XP, achievements and quests it earned stay.", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("If Titan wrote it to Health Connect, it is deleted there too.")
+            .assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("Delete").performClick()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf(SessionsEvent.SessionDeleteConfirmed, SessionsEvent.SessionDeleteDismissed), events)
+    }
+
+    @Test
+    fun `an imported session's dialog says it stays in Health Connect`() {
+        setContent(
+            populated().copy(sessionDeletion = SessionDeletion(2, null, middayOn(APRIL_10), isImported = true)),
+        )
+
+        composeTestRule.onNodeWithText(
+            "It stays in Health Connect, in the app that recorded it, and will not be imported again.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a delete in flight holds both buttons`() {
+        setContent(
+            populated().copy(
+                sessionDeletion = SessionDeletion(1, "Push Day · Upper", middayOn(APRIL_28), false, isDeleting = true),
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Delete").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Cancel").assertIsNotEnabled()
     }
 
     @Test

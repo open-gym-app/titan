@@ -47,6 +47,18 @@ class FakeHealthConnect(
     /** Every [deleteCalories] call, as `sessionId to startedAt`, in order. */
     val caloriesDeletes = mutableListOf<Pair<Long, Long>>()
 
+    /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
+    val sessionDeletes = mutableListOf<Pair<Long, Long>>()
+
+    /**
+     * Every write and delete, in the order they were made, as `"write-session 7"`,
+     * `"delete-calories 7"` and so on — for a test about which goes first.
+     */
+    val calls = mutableListOf<String>()
+
+    /** Run after every [writeSession] and [writeCalories] — a test's way to act mid-sync. */
+    var afterWrite: () -> Unit = {}
+
     /** Thrown from [writeCalories] alone, when set: a session written and its calories refused. */
     var caloriesFailure: Throwable? = null
 
@@ -85,6 +97,8 @@ class FakeHealthConnect(
     ) {
         (failure ?: caloriesFailure)?.let { throw it }
         caloriesWrites += CaloriesWrite(sessionId, version, calories)
+        calls += "write-calories $sessionId"
+        afterWrite()
     }
 
     override suspend fun deleteCalories(
@@ -93,6 +107,16 @@ class FakeHealthConnect(
     ) {
         failure?.let { throw it }
         caloriesDeletes += sessionId to startedAt
+        calls += "delete-calories $sessionId"
+    }
+
+    override suspend fun deleteSession(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        failure?.let { throw it }
+        sessionDeletes += sessionId to startedAt
+        calls += "delete-session $sessionId"
     }
 
     override suspend fun readBodyReadings(
@@ -117,6 +141,8 @@ class FakeHealthConnect(
     ) {
         failure?.let { throw it }
         written += Write(sessionId, version, session)
+        calls += "write-session $sessionId"
+        afterWrite()
     }
 
     override suspend fun readSessions(
@@ -178,6 +204,12 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
     /** Every batch [insertImported] was handed, whatever it kept. */
     val insertBatches = mutableListOf<List<WorkoutSession>>()
 
+    /** Imported sessions the user deleted, as record id to start. */
+    val deletedImports = mutableMapOf<String, Long>()
+
+    /** Every window [getDeletedImportIds] was asked for, as `from until`. */
+    val deletedImportReads = mutableListOf<LongRange>()
+
     private var nextId = 1_000L
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
@@ -190,6 +222,14 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
         sessions
             .filter { !it.session.isInProgress && it.session.createdAt in startedFrom until startedUntil }
             .sortedBy { it.session.createdAt }
+
+    override suspend fun getDeletedImportIds(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): Set<String> {
+        deletedImportReads += startedFrom until startedUntil
+        return deletedImports.filterValues { it in startedFrom until startedUntil }.keys
+    }
 
     override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
         insertBatches += sessions
@@ -209,17 +249,28 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
 }
 
 /**
- * The sync queue as a list of the sessions it was asked for. Set [failure] for a queue that
- * refuses the request.
+ * The sync queue as a list of the sessions it was asked for, written or deleted. Set [failure]
+ * for a queue that refuses the request.
  */
 class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
 
     val requested = mutableListOf<Long>()
+
+    /** Every [requestDelete], as `sessionId to startedAt`, in order. */
+    val deletes = mutableListOf<Pair<Long, Long>>()
 
     var failure: RuntimeException? = null
 
     override fun requestSync(sessionId: Long) {
         failure?.let { throw it }
         requested += sessionId
+    }
+
+    override fun requestDelete(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        failure?.let { throw it }
+        deletes += sessionId to startedAt
     }
 }

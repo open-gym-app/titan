@@ -79,6 +79,15 @@ sealed interface SessionSummaryEvent {
     /** Write the name as typed. Blank clears it, which is the only way back to unnamed. */
     data object NameConfirmed : SessionSummaryEvent
 
+    /** The top bar's delete. Raises the confirmation; writes nothing. */
+    data object DeleteRequested : SessionSummaryEvent
+
+    /** The delete was confirmed. This is the one that writes, and the screen leaves after it. */
+    data object DeleteConfirmed : SessionSummaryEvent
+
+    /** The confirmation was dismissed. Nothing was written. */
+    data object DeleteDismissed : SessionSummaryEvent
+
     /** The snackbar has been shown, so the message can be forgotten. */
     data object MessageShown : SessionSummaryEvent
 }

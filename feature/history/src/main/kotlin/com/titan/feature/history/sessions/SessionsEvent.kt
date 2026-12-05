@@ -70,6 +70,15 @@ sealed interface SessionsEvent {
     /** Whichever dialog is up was dismissed. Nothing was written. */
     data object TemplateActionDismissed : SessionsEvent
 
+    /** A history row was long-pressed. Raises the delete confirmation; writes nothing. */
+    data class SessionDeleteRequested(val sessionId: Long) : SessionsEvent
+
+    /** The delete was confirmed. This is the one that writes. */
+    data object SessionDeleteConfirmed : SessionsEvent
+
+    /** The delete confirmation was dismissed. Nothing was written. */
+    data object SessionDeleteDismissed : SessionsEvent
+
     /** The snackbar has been shown, so the message can be forgotten. */
     data object MessageShown : SessionsEvent
 }

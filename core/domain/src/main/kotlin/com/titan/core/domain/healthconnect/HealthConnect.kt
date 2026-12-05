@@ -62,6 +62,28 @@ interface HealthConnect {
     )
 
     /**
+     * Removes the record [writeSession] wrote for this session, if there is one — a session the
+     * user deleted from the history. An id with nothing behind it is no error, and deletes
+     * nothing.
+     *
+     * By the same key [writeSession] writes under, which only ever names a record this app wrote:
+     * Health Connect lets an app delete its own records and no one else's, and a session imported
+     * from another app is never asked about here.
+     *
+     * The calories record is not part of it. Whether the provider removes it with the session
+     * is not something its documentation promises, so a caller deleting a session deletes its
+     * calories itself, with [deleteCalories].
+     *
+     * @param startedAt the session's start, the other half of the record's key. The caller
+     *   passes it because the session's row is gone by the time this runs.
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun deleteSession(
+        sessionId: Long,
+        startedAt: Long,
+    )
+
+    /**
      * Writes, or rewrites, the `TotalCaloriesBurnedRecord` of one Titan session, over the same
      * span as its session record.
      *
@@ -79,7 +101,8 @@ interface HealthConnect {
 
     /**
      * Removes the record [writeCalories] wrote for this session, if there is one — a figure the
-     * user cleared. An id with nothing behind it is no error, and deletes nothing.
+     * user cleared, or a session they deleted. An id with nothing behind it is no error, and
+     * deletes nothing.
      *
      * @param startedAt the session's start, the other half of the record's key.
      * @throws Exception whatever the provider throws, as [writeSession] does.
@@ -187,7 +210,11 @@ enum class HealthConnectAccess {
     /** Read exercise sessions — what [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase] needs. */
     READ_EXERCISE,
 
-    /** Write exercise sessions — what [com.titan.core.domain.usecase.SyncToHealthConnectUseCase] needs. */
+    /**
+     * Write exercise sessions — what [com.titan.core.domain.usecase.SyncToHealthConnectUseCase]
+     * needs, and what [com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase] needs
+     * to take one back out: Health Connect asks for the write permission to delete.
+     */
     WRITE_EXERCISE,
 
     /** Read body weight — half of what [com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase] can use. */

@@ -65,6 +65,18 @@ import kotlinx.coroutines.CancellationException
  * - A session still in progress, or one that does not exist. Neither is a failure: there is
  *   nothing to write yet, or any more.
  *
+ * ### A session deleted while it was being written
+ *
+ * The row is read once, before the writes, and the user can delete the session while they are
+ * in flight — the recap of a workout just finished is a screen with a delete on it, and this job
+ * runs within seconds of the finish. [DeleteSessionUseCase] queues the removal of the records,
+ * but that job can run before a write here lands, and would then delete nothing and leave the
+ * record this write is about to make. So the row is read again once the writes are in, and a
+ * session gone by then has the records just written removed again, on the terms
+ * [DeleteSessionFromHealthConnectUseCase] removes them: the calories where their permission is
+ * granted, then the session. Whichever of the two jobs runs last, Health Connect ends without
+ * them.
+ *
  * ### Refusals
  *
  * [HealthConnectError.Unavailable] and [HealthConnectError.NotPermitted] come back in the
@@ -145,6 +157,15 @@ class SyncToHealthConnectUseCase(
                 )
             }
         }
+
+        // Read again once the writes are in: see "A session deleted while it was being written".
+        if (sessions.getFinished(sessionId) == null) {
+            if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
+                healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
+            }
+            healthConnect.deleteSession(sessionId = session.id, startedAt = session.createdAt)
+            return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
+        }
         return Result.success(HealthConnectSyncOutcome.WRITTEN)
     }
 
@@ -164,7 +185,10 @@ enum class HealthConnectSyncOutcome {
      */
     WRITTEN,
 
-    /** Still in progress, or gone. Nothing to write. */
+    /**
+     * Still in progress, or gone. Nothing to write — or, for a session deleted while its records
+     * were being written, those records removed again.
+     */
     NOT_FINISHED,
 
     /** Came from Health Connect in the first place. Nothing to write back. */

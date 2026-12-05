@@ -17,7 +17,13 @@ import org.junit.Test
 
 class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
 
-    private val repository by lazy { HealthConnectSessionRepositoryImpl(db.workoutSessionDao(), SessionMapper()) }
+    private val repository by lazy {
+        HealthConnectSessionRepositoryImpl(
+            db.workoutSessionDao(),
+            db.deletedHealthConnectSessionDao(),
+            SessionMapper(),
+        )
+    }
 
     private val sessionDao by lazy { db.workoutSessionDao() }
 

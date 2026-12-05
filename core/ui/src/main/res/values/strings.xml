@@ -512,6 +512,17 @@
     <string name="discard_session_confirm">Discard</string>
     <string name="discard_session_cancel">Keep training</string>
 
+    <!-- Deleting a finished session, from the history's row and from the recap. The body says
+         what goes and what stays; the last line depends on whether the session came from Health
+         Connect. The action names the long-press on a history row and the recap's icon. -->
+    <string name="delete_session_action">Delete session</string>
+    <string name="delete_session_title">Delete “%1$s”?</string>
+    <string name="delete_session_body">Its sets go, and so do the personal records they set; later records are worked out again. The XP, achievements and quests it earned stay.</string>
+    <string name="delete_session_body_health_connect">If Titan wrote it to Health Connect, it is deleted there too.</string>
+    <string name="delete_session_body_imported">It stays in Health Connect, in the app that recorded it, and will not be imported again.</string>
+    <string name="delete_session_confirm">Delete</string>
+    <string name="delete_session_cancel">Cancel</string>
+
     <!-- ── Charts ────────────────────────────────────────────────────────────────── -->
 
     <!-- A chart as one sentence, so a screen reader reaches the shape, the range and the

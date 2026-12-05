@@ -208,6 +208,9 @@
     <string name="sessions_template_deleted">Modèle supprimé</string>
     <string name="sessions_template_gone">Ce modèle n’existe plus</string>
     <string name="sessions_template_failed">Impossible de modifier le modèle</string>
+    <string name="sessions_session_deleted">Séance supprimée</string>
+    <string name="sessions_session_gone">Cette séance n’existe plus</string>
+    <string name="sessions_session_delete_failed">Impossible de supprimer la séance</string>
 
     <string name="sessions_dates">Dates</string>
     <string name="sessions_dates_all">Depuis le début</string>

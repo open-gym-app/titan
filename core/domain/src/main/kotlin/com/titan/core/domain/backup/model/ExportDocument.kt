@@ -64,6 +64,8 @@ data class ExportDocument(
     @SerialName("workout_set") val workoutSet: List<WorkoutSetRow> = emptyList(),
     @SerialName("personal_record") val personalRecord: List<PersonalRecordRow> = emptyList(),
     @SerialName("body_measurement") val bodyMeasurement: List<BodyMeasurementRow> = emptyList(),
+    @SerialName("deleted_health_connect_session")
+    val deletedHealthConnectSession: List<DeletedHealthConnectSessionRow> = emptyList(),
     @SerialName("session_xp_claim") val sessionXpClaim: List<SessionXpClaimRow> = emptyList(),
     @SerialName("session_loot_claim") val sessionLootClaim: List<SessionLootClaimRow> = emptyList(),
     @SerialName("session_pet_claim") val sessionPetClaim: List<SessionPetClaimRow> = emptyList(),
@@ -102,6 +104,7 @@ data class ExportDocument(
             BackupTable.WORKOUT_SET -> workoutSet
             BackupTable.PERSONAL_RECORD -> personalRecord
             BackupTable.BODY_MEASUREMENT -> bodyMeasurement
+            BackupTable.DELETED_HEALTH_CONNECT_SESSION -> deletedHealthConnectSession
             BackupTable.SESSION_XP_CLAIM -> sessionXpClaim
             BackupTable.SESSION_LOOT_CLAIM -> sessionLootClaim
             BackupTable.SESSION_PET_CLAIM -> sessionPetClaim
@@ -134,8 +137,8 @@ data class ExportDocument(
          * has no converter.
          *
          * Version 2 added the Titans milestone's tables: `pet`, `pet_state`, `pet_loadout`, `pet_feed`,
-         * `food_seen`, `pet_unlock` and `session_pet_claim`. A version 1 file still restores, through
-         * [com.titan.core.domain.backup.SchemaUpgrade].
+         * `food_seen`, `pet_unlock`, `session_pet_claim` and `deleted_health_connect_session`. A
+         * version 1 file still restores, through [com.titan.core.domain.backup.SchemaUpgrade].
          */
         const val SCHEMA_VERSION: Int = 2
     }

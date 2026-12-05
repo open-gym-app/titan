@@ -328,6 +328,9 @@ class BackupValidatorRangeTest {
             "pet_unlock.unlocked_at" to { d, v ->
                 d.copy(petUnlock = d.petUnlock.map { it.copy(unlockedAt = v) })
             },
+            "deleted_health_connect_session.started_at" to { d, v ->
+                d.copy(deletedHealthConnectSession = d.deletedHealthConnectSession.map { it.copy(startedAt = v) })
+            },
         )
 
         fun ExportDocument.withRowId(

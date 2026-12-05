@@ -320,6 +320,7 @@
     <string name="summary_error_rename">Could not rename the session</string>
     <string name="summary_template_saved">Saved as a template</string>
     <string name="summary_error_template">Could not save the template</string>
+    <string name="summary_error_delete">Could not delete the session</string>
 
     <!-- ─── The post-workout payoff (#111) ─────────────────────────────────────────────
          Drawn only in the just-finished mode. A historical recap of the same session says
