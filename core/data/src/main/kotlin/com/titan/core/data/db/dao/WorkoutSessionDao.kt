@@ -75,32 +75,6 @@ interface WorkoutSessionDao {
     @Query("DELETE FROM workout_session WHERE id = :id")
     suspend fun delete(id: Long)
 
-    /**
-     * The id of every finished session that finished at or after [finishedAt] and holds one of
-     * [exerciseIds], in the order they finished, then the order they started, then by id.
-     *
-     * What a deleted session's records are derived again over — see `DeleteSessionUseCase`. The
-     * sessions finished from the bound are a scan of `workout_session`, which nothing indexes by
-     * `completed_at`; it runs once per delete rather than on a screen, and each candidate is then
-     * one probe of the `session_exercise(session_id)` index. The `id` tiebreak only makes the
-     * order total, for two sessions that started and finished at the same millisecond.
-     */
-    @Query(
-        """
-        SELECT s.id FROM workout_session s
-        WHERE s.is_in_progress = 0 AND s.completed_at IS NOT NULL AND s.completed_at >= :finishedAt
-            AND EXISTS (
-                SELECT 1 FROM session_exercise se
-                WHERE se.session_id = s.id AND se.exercise_id IN (:exerciseIds)
-            )
-        ORDER BY s.completed_at, s.created_at, s.id
-        """,
-    )
-    suspend fun getFinishedWithExercisesFrom(
-        exerciseIds: List<Long>,
-        finishedAt: Long,
-    ): List<Long>
-
     @Query("SELECT * FROM workout_session ORDER BY created_at DESC")
     fun getAll(): Flow<List<WorkoutSessionEntity>>
 

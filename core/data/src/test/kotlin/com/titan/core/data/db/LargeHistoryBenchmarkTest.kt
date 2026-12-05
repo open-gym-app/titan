@@ -130,12 +130,13 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         const val IMPORT_BUDGET_MS_PER_WORKOUT = 15L
 
         /**
-         * Deleting the oldest session of [TARGET_SCALE], which judges every later session that
-         * holds its exercises again — nearly all of them, by the fixture's rotation. It measures
-         * ~670 ms, about two thirds of a millisecond per session judged, so the budget allows
-         * roughly three times that. Not a screen's read, but the delete dialog sits inert for
-         * as long as it takes, and a detection that started reading per set rather than per
-         * session is what this would catch.
+         * Deleting the oldest session of [TARGET_SCALE] in the worst case the delete has: it holds
+         * a record of every kind for each of its exercises and nothing after it has beaten one, so
+         * every later session that holds one of its exercises is judged again — nearly all of
+         * them, by the fixture's rotation. It measures ~650 ms, about two thirds of a millisecond
+         * per session judged, so the budget allows roughly three times that. Not a screen's read,
+         * but the delete dialog sits inert for as long as it takes, and a detection that started
+         * reading per set rather than per session is what this would catch.
          */
         const val DELETE_OLDEST_BUDGET_MS = 2_000L
 
@@ -375,31 +376,37 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             val history = seedHistory(TARGET_SCALE)
             assertSeeded(TARGET_SCALE)
             val sessions = SessionRepositoryImpl(db, SessionMapper(), SessionExerciseMapper(), WorkoutSetMapper())
+            val detect = PrDetectionUseCase(
+                sessionRepository = sessions,
+                exerciseRepository = ExerciseRepositoryImpl(
+                    exerciseDao = db.exerciseDao(),
+                    muscleGroupDao = db.muscleGroupDao(),
+                    exerciseMapper = ExerciseMapper(),
+                    tagMapper = TagMapper(),
+                    muscleGroupLinkMapper = MuscleGroupLinkMapper(),
+                ),
+                personalRecordRepository = PersonalRecordRepositoryImpl(
+                    db.personalRecordDao(),
+                    PersonalRecordMapper(),
+                ),
+                userPreferencesRepository = InMemoryUserPreferencesRepository(),
+            )
             val deleteSession = DeleteSessionUseCase(
                 sessionRepository = sessions,
                 deletions = SessionDeletionRepositoryImpl(db),
-                detectPersonalRecords = PrDetectionUseCase(
-                    sessionRepository = sessions,
-                    exerciseRepository = ExerciseRepositoryImpl(
-                        exerciseDao = db.exerciseDao(),
-                        muscleGroupDao = db.muscleGroupDao(),
-                        exerciseMapper = ExerciseMapper(),
-                        tagMapper = TagMapper(),
-                        muscleGroupLinkMapper = MuscleGroupLinkMapper(),
-                    ),
-                    personalRecordRepository = PersonalRecordRepositoryImpl(
-                        db.personalRecordDao(),
-                        PersonalRecordMapper(),
-                    ),
-                    userPreferencesRepository = InMemoryUserPreferencesRepository(),
-                ),
+                detectPersonalRecords = detect,
                 healthConnectSync = null,
             )
+            // The worst case: the fixture's records are one per session, so each would end the
+            // replay of its exercise at once. With the oldest session's records the only ones on
+            // file, none of them was ever beaten, and its exercises are replayed to the newest
+            // session.
+            db.openHelper.writableDatabase.execSQL("DELETE FROM personal_record")
+            detect(history.sessionIds.first())
             warmUp()
 
-            // The worst case: the oldest session's exercises are held by sessions all the way to
-            // the newest, so every one of them is judged again. One attempt only, since a second
-            // would delete another session, calibrated on both sides as the import is.
+            // One attempt only, since a second would delete another session, calibrated on both
+            // sides as the import is.
             val slowdownBefore = machineSlowdown()
             val elapsedMs = measureTime { deleteSession(history.sessionIds.first()).getOrThrow() }.inWholeMilliseconds
             val allowedMs = (DELETE_OLDEST_BUDGET_MS * maxOf(slowdownBefore, machineSlowdown())).toLong()
@@ -411,6 +418,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 TARGET_SCALE.sessionCount - 1,
                 history.sessionIds.count { sessions.getById(it).first() != null },
             )
+            // The replay ran: the later sessions now hold the records the oldest one stood in for.
+            assertTrue(db.personalRecordDao().count() > 0)
             assertTrue("the delete took ${elapsedMs}ms against ${allowedMs}ms", elapsedMs < allowedMs)
         }
 

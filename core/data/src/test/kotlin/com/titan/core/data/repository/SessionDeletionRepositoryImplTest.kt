@@ -226,29 +226,75 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             val sameFinishLaterStart = finishedSession(3_000L, 9_000L, squat to 1L)
             finishedSession(4_000L, 7_999L, bench to 1L)
             finishedSession(5_000L, 9_500L)
+            finishedSession(6_000L, 9_001L, bench to 1L)
             db.workoutSessionDao().insert(session(isInProgress = true, createdAt = 10_000L))
 
             assertEquals(
                 listOf(first, second, sameFinishLaterStart),
-                deletions.getFinishedWithExercisesFrom(setOf(bench, squat), finishedAt = 8_000L),
+                deletions.getFinishedWithExercisesBetween(setOf(bench, squat), 8_000L, 9_000L),
             )
-            assertEquals(listOf(first, second), deletions.getFinishedWithExercisesFrom(setOf(bench), 8_000L))
+            assertEquals(listOf(first, second), deletions.getFinishedWithExercisesBetween(setOf(bench), 8_000L, 9_000L))
         }
 
     @Test
-    fun `forgetting is bounded by the finish and by the exercises`() =
+    fun `a replay forgets the stretch by finish and exercise, and holds the records after it aside`() =
         runBlocking {
             val before = finishedSession(500L, 600L, bench to 80_000_000L)
-            val after = finishedSession(1_000L, 2_000L, bench to 100_000_000L, squat to 140_000_000L)
-            detect(before)
-            detect(after)
+            val inRange = finishedSession(1_000L, 2_000L, bench to 100_000_000L, squat to 140_000_000L)
+            val atTheEnd = finishedSession(3_000L, 4_000L, bench to 110_000_000L)
+            val past = finishedSession(5_000L, 6_000L, bench to 120_000_000L)
+            listOf(before, inRange, atTheEnd, past).forEach { detect(it) }
             val squatRecords = countRowsWhere("personal_record", "exercise_id = $squat")
+            val pastRecords = db.sessionDeletionDao().getBySessionOnce(past)
+            val seenByReplay = mutableListOf<List<Long?>>()
 
-            val forgotten = deletions.forgetRecords(setOf(bench), finishedAt = 2_000L)
+            deletions.replayRecords(setOf(bench), finishedFrom = 2_000L, finishedUntil = 4_000L) {
+                seenByReplay += maxWeights(bench)
+            }
 
-            assertTrue(forgotten > 0)
-            assertEquals(listOf(80_000_000L), maxWeights(bench))
+            // While the stretch is judged, the latest record on file is the one before it.
+            assertEquals(listOf(listOf(80_000_000L)), seenByReplay)
+            assertEquals(listOf(80_000_000L, 120_000_000L), maxWeights(bench))
+            assertEquals(pastRecords, db.sessionDeletionDao().getBySessionOnce(past))
             assertEquals(squatRecords, countRowsWhere("personal_record", "exercise_id = $squat"))
+        }
+
+    @Test
+    fun `a session's kinds of record are read by exercise, and the next record of a kind by finish`() =
+        runBlocking {
+            val first = finishedSession(500L, 600L, bench to 80_000_000L)
+            val heavier = finishedSession(1_000L, 2_000L, bench to 100_000_000L, squat to 140_000_000L)
+            val heavierStill = finishedSession(3_000L, 4_000L, bench to 110_000_000L)
+            listOf(first, heavier, heavierStill).forEach { detect(it) }
+
+            // Sets of five every time: only the first session holds the reps record.
+            val strength = setOf(PrType.MAX_WEIGHT, PrType.MAX_VOLUME, PrType.ESTIMATED_1RM)
+            assertEquals(
+                mapOf(bench to strength, squat to strength + PrType.MAX_REPS),
+                deletions.getRecordTypes(heavier),
+            )
+            assertEquals(4_000L, deletions.getNextRecordFinish(bench, PrType.MAX_WEIGHT, after = 2_000L))
+            assertEquals(2_000L, deletions.getNextRecordFinish(bench, PrType.MAX_WEIGHT, after = 600L))
+            assertEquals(null, deletions.getNextRecordFinish(bench, PrType.MAX_REPS, after = 600L))
+            assertEquals(null, deletions.getNextRecordFinish(squat, PrType.MAX_WEIGHT, after = 2_000L))
+        }
+
+    @Test
+    fun `records are derived again only up to the record that beat the deleted one`() =
+        runBlocking {
+            val first = finishedSession(500L, 600L, bench to 50_000_000L)
+            val deleted = finishedSession(1_000L, 2_000L, bench to 100_000_000L)
+            val shortOfIt = finishedSession(3_000L, 4_000L, bench to 90_000_000L)
+            val beatIt = finishedSession(5_000L, 6_000L, bench to 110_000_000L)
+            val afterThat = finishedSession(7_000L, 8_000L, bench to 120_000_000L)
+            listOf(first, deleted, shortOfIt, beatIt, afterThat).forEach { detect(it) }
+            val untouched = db.sessionDeletionDao().getBySessionOnce(afterThat)
+
+            deleteSession(deleted).getOrThrow()
+
+            assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(bench))
+            // Past the stretch the deleted session shaped, the very rows that were there.
+            assertEquals(untouched, db.sessionDeletionDao().getBySessionOnce(afterThat))
         }
 
     private fun countRowsWhere(

@@ -21,6 +21,7 @@ import com.titan.core.data.db.dao.PetStateDao
 import com.titan.core.data.db.dao.PetUnlockDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
+import com.titan.core.data.db.dao.SessionDeletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
 import com.titan.core.data.db.dao.SessionLootClaimDao
 import com.titan.core.data.db.dao.SessionPetClaimDao
@@ -107,6 +108,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun workoutTemplateDao(): WorkoutTemplateDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
     abstract fun deletedHealthConnectSessionDao(): DeletedHealthConnectSessionDao
+    abstract fun sessionDeletionDao(): SessionDeletionDao
     abstract fun sessionExerciseDao(): SessionExerciseDao
     abstract fun workoutSetDao(): WorkoutSetDao
     abstract fun personalRecordDao(): PersonalRecordDao

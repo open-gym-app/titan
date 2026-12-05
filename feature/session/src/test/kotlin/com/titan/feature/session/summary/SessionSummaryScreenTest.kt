@@ -359,6 +359,14 @@ class SessionSummaryScreenTest {
     }
 
     @Test
+    fun `a session emptied by its own delete does not flash the missing page before leaving`() {
+        // The commit empties the read before the delete's answer marks the state deleted.
+        setContent(SessionSummaryUiState(isLoading = false, isConfirmingDelete = true, isDeleting = true))
+
+        composeTestRule.onNodeWithText("Session not found").assertDoesNotExist()
+    }
+
+    @Test
     fun `no recap is drawn while the reads are in flight, but the way out is`() {
         setContent(SessionSummaryUiState())
 

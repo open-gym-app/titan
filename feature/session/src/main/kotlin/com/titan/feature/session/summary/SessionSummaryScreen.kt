@@ -199,7 +199,7 @@ fun SessionSummaryScreen(
             // a spinner that appears for two frames is worse than a beat of nothing.
             // Nothing on the way out, rather than a frame of the missing page for a session the
             // user has just watched go.
-            state.isLoading || state.isDeleted -> Unit
+            state.isLoading || state.isLeaving -> Unit
 
             state.isMissing -> MissingSession(contentPadding = innerPadding)
 
@@ -226,6 +226,14 @@ fun SessionSummaryScreen(
         )
     }
 }
+
+/**
+ * Whether the screen is on its way out after the session's delete: marked deleted, or still
+ * waiting on the delete's answer with the read already emptied by its commit — which would
+ * otherwise draw the missing page for the moments in between.
+ */
+private val SessionSummaryUiState.isLeaving: Boolean
+    get() = isDeleted || (isDeleting && isMissing)
 
 /**
  * The bar: a back arrow in the historical mode, and the session's delete in both.

@@ -163,14 +163,25 @@ class FakeSummaryDeletions(private val sessions: FakeSummarySessionStore) : Sess
         sessions.remove(session.id)
     }
 
-    override suspend fun forgetRecords(
-        exerciseIds: Set<Long>,
-        finishedAt: Long,
-    ): Int = 0
+    override suspend fun getRecordTypes(sessionId: Long): Map<Long, Set<PrType>> = emptyMap()
 
-    override suspend fun getFinishedWithExercisesFrom(
+    override suspend fun getNextRecordFinish(
+        exerciseId: Long,
+        type: PrType,
+        after: Long,
+    ): Long? = null
+
+    override suspend fun replayRecords(
         exerciseIds: Set<Long>,
-        finishedAt: Long,
+        finishedFrom: Long,
+        finishedUntil: Long,
+        replay: suspend () -> Unit,
+    ) = replay()
+
+    override suspend fun getFinishedWithExercisesBetween(
+        exerciseIds: Set<Long>,
+        finishedFrom: Long,
+        finishedUntil: Long,
     ): List<Long> = emptyList()
 }
 

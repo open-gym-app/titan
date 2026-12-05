@@ -48,19 +48,37 @@ import kotlinx.coroutines.withContext
  * A personal record is a record against the ones before it ([PrDetectionUseCase]). The records
  * the session set go with its sets, but the sessions after it were judged against them: a later
  * lift that fell short of a record set here is no record on file, and once that record is gone
- * nothing on file says the later lift was the best. So the records of the session's exercises
- * are derived again from the moment it finished: those its later sessions set are forgotten, and
- * every later session that holds one of those exercises is run through detection again, for
- * those exercises alone, in the order the sessions finished. Every other exercise's records
- * never looked at this session and are left as they are. Afterwards the records of the session's
- * exercises are exactly the ones its remaining sets would have set, which is what a history the
- * session was never logged in would hold. Their XP is not paid — this calls detection, not
- * [SessionCompletionPipeline] — since the sessions that set them were paid when they finished.
+ * nothing on file says the later lift was the best. So those records are derived again: the ones
+ * set over the stretch the deleted session shaped are forgotten, and every session in it is run
+ * through detection again, for the exercises concerned alone, in the order the sessions finished.
+ * Afterwards the records are exactly the ones the remaining sets would have set, which is what a
+ * history the session was never logged in would hold. Their XP is not paid — this calls
+ * detection, not [SessionCompletionPipeline] — since the sessions that set them were paid when
+ * they finished.
+ *
+ * The stretch is as short as the records allow, because detection compares with the record on
+ * file and nothing else:
+ *
+ * - **Only the exercises the session holds a record of.** A kind of record the session did not
+ *   set was not beaten by it, so the record every later session was judged against is the one
+ *   that stood before it, whether the session is there or not.
+ * - **Only until each kind's next record.** The first later session to set a record of the same
+ *   exercise and kind beat the deleted one, so it beats everything in between too, and from it on
+ *   the record on file is the one it was. An exercise is replayed up to and including the latest
+ *   of those next records across its kinds, and to the end of the history when one of its kinds
+ *   was never beaten. The records after that are held aside while the stretch is judged, since
+ *   detection compares with the latest record on file, and put back as they were
+ *   ([SessionDeletionRepository.replayRecords]).
+ *
+ * Every other exercise's records never looked at this session and are left as they are. A recent
+ * workout logged by mistake has no sessions after it, and a session that set no record has
+ * nothing to replay; the worst case, an old session holding a record nothing has beaten since,
+ * replays every later session holding that exercise (`LargeHistoryBenchmarkTest` holds it to a
+ * budget at the target scale).
  *
  * It runs inside one transaction with the delete ([SessionDeletionRepository.atomically]), so a
- * failure leaves the session and every record as they were. On a long history a session from
- * years ago replays a lot of sessions; that is the price of an answer that is right, paid once
- * on a rare action, rather than records that are quietly wrong for good.
+ * failure leaves the session and every record as they were. The stretch is read inside it too,
+ * before the delete, while the session's own records are still on file to say what it held.
  *
  * ### Health Connect
  *
@@ -76,6 +94,14 @@ import kotlinx.coroutines.withContext
  * id the delete leaves behind — see [SessionDeletionRepository.delete] and
  * [ImportFromHealthConnectUseCase].
  *
+ * A session logged here that another app also recorded is the other way round, and nothing is
+ * kept for it. The import passed over the other app's record only because this session started at
+ * the same instant, so once it is gone an import that still reads that far back brings the record
+ * in as an imported session: it is a workout Health Connect holds, which the delete did not touch
+ * and could not. Deleting that one too is remembered like any import's delete. Keeping it out
+ * instead would mean remembering the start of every session deleted here, for a record the user
+ * may well want once the copy they logged by hand is gone.
+ *
  * ### No undo
  *
  * The screens ask first instead. An undo would have to put back the row, its sets, its records
@@ -83,6 +109,12 @@ import kotlinx.coroutines.withContext
  * named, and call back a Health Connect delete that may already have run. Held in memory until a
  * snackbar times out, that is a snapshot of a slice of the database; the confirmation costs one
  * tap on an action taken rarely.
+ *
+ * Holding the delete back until the snackbar has gone, and hiding the row meanwhile, does not fit
+ * either. The recap leaves the moment its session is gone, so the snackbar would outlive the screen
+ * it undoes from, and every other screen — the records, the charts, the quests — would go on
+ * reading the session in the meantime, and a process that died before the snackbar did would never
+ * delete it at all.
  *
  * Runs under [SessionLifecycleLock], so no finish lands between the records it forgets and the
  * ones it writes: a finish runs detection too, under the same lock, and two detections over one
@@ -108,7 +140,7 @@ class DeleteSessionUseCase(
             if (session.isInProgress) {
                 return@withTransition Result.failure(SessionError.SessionStillInProgress(sessionId))
             }
-            val exerciseIds = sessionRepository.getExercises(sessionId).first().mapTo(HashSet()) { it.exerciseId }
+            val finishedAt = session.completedAt ?: session.lastActiveAt
 
             // Uncancellable from here, as [DiscardSessionUseCase]'s delete is: a cancellation
             // between the commit and the request would leave the session's records in Health
@@ -118,8 +150,9 @@ class DeleteSessionUseCase(
             withContext(NonCancellable) {
                 runCatching {
                     deletions.atomically {
+                        val reach = replayReach(session.id, finishedAt)
                         deletions.delete(session)
-                        rederiveRecords(exerciseIds, finishedAt = session.completedAt ?: session.lastActiveAt)
+                        rederiveRecords(reach, finishedAt)
                     }
                     if (!session.isImported) {
                         // Best-effort and after the commit: the session is gone either way, and a
@@ -133,17 +166,41 @@ class DeleteSessionUseCase(
         }
 
     /**
-     * Forgets the records of [exerciseIds] set from [finishedAt] on and detects them again, in
-     * finishing order. See "Records that only stood because of it".
+     * Each exercise [sessionId] holds a record of, to the finish of the last session its records
+     * have to be derived again up to — [Long.MAX_VALUE] for the rest of the history. Read before
+     * the delete, while the session's records are still on file. See "Records that only stood
+     * because of it".
+     */
+    private suspend fun replayReach(
+        sessionId: Long,
+        finishedAt: Long,
+    ): Map<Long, Long> =
+        deletions.getRecordTypes(sessionId)
+            .mapValues { (exerciseId, types) ->
+                types.maxOf { type ->
+                    deletions.getNextRecordFinish(exerciseId, type, after = finishedAt) ?: Long.MAX_VALUE
+                }
+            }
+
+    /**
+     * Forgets the records each exercise of [reach] set from [finishedAt] up to its reach and
+     * detects them again, in finishing order.
+     *
+     * Exercises that reach as far go in one pass. Records of different exercises never compare
+     * with each other, so the passes are independent; a session holding exercises of two passes
+     * is read by both, which only happens over a stretch that ended at a record.
      */
     private suspend fun rederiveRecords(
-        exerciseIds: Set<Long>,
+        reach: Map<Long, Long>,
         finishedAt: Long,
     ) {
-        if (exerciseIds.isEmpty()) return
-        deletions.forgetRecords(exerciseIds, finishedAt)
-        deletions.getFinishedWithExercisesFrom(exerciseIds, finishedAt).forEach { later ->
-            detectPersonalRecords(later, onlyExercises = exerciseIds)
+        reach.entries.groupBy(keySelector = { it.value }, valueTransform = { it.key }).forEach { (until, ids) ->
+            val exerciseIds = ids.toSet()
+            deletions.replayRecords(exerciseIds, finishedFrom = finishedAt, finishedUntil = until) {
+                deletions.getFinishedWithExercisesBetween(exerciseIds, finishedAt, until).forEach { later ->
+                    detectPersonalRecords(later, onlyExercises = exerciseIds)
+                }
+            }
         }
     }
 }

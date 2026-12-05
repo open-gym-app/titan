@@ -36,7 +36,8 @@ import kotlin.time.Duration.Companion.days
  * 3. **Imported once and deleted since.** The user deleted the session it became, and
  *    [DeleteSessionUseCase] kept its id ([HealthConnectSessionRepository.getDeletedImportIds]).
  *    The record is still in Health Connect — it is the other app's, and deleting a session here
- *    leaves it alone — so without that memory every import would bring the session back.
+ *    leaves it alone — so without that memory every import would bring the session back. Its
+ *    record still counts as the workout for rule 5, so another app's copy of it stays out too.
  * 4. **A duplicate of a session with sets.** A session logged here, or imported from a file,
  *    started at the same instant. The type is not compared: [WorkoutActivity.of] works out only
  *    four types from a session's exercises, so another app's label for the same lifting session
@@ -97,10 +98,16 @@ class ImportFromHealthConnectUseCase(
         val local = sessions.getFinishedStartedBetween(startedFrom = from, startedUntil = now + 1)
 
         val (fromHere, withSets) = local.partition { it.session.isImported }
+        val deletedIds = sessions.getDeletedImportIds(startedFrom = from, startedUntil = now + 1)
         val importedIds = fromHere.mapNotNullTo(HashSet()) { it.session.healthConnectId }
-        importedIds += sessions.getDeletedImportIds(startedFrom = from, startedUntil = now + 1)
+        importedIds += deletedIds
         val setStarts = withSets.mapTo(HashSet()) { it.session.createdAt }
         val seen = fromHere.mapTo(HashSet()) { DuplicateKey(it.session.createdAt, it.activity) }
+        // A deleted import's record is still in Health Connect, and still the workout a second
+        // app's record of it duplicates: without its key here, the copy the first import passed
+        // over as a duplicate would come in now, and the deleted session with it.
+        records.filter { it.id in deletedIds }
+            .mapTo(seen) { DuplicateKey(it.session.startedAt, it.session.activity) }
 
         val fresh = records
             .sortedBy { it.session.startedAt }

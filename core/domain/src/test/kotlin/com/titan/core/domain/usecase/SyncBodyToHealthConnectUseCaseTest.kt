@@ -171,7 +171,6 @@ class SyncBodyToHealthConnectUseCaseTest {
             healthConnect.failure = CancellationException("left the screen")
 
             sync(ID, MEASURED_AT)
-            Unit
         }
 
     private companion object {

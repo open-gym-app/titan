@@ -66,7 +66,50 @@ class DeleteSessionUseCaseTest {
             deleteSession(deleted).getOrThrow()
 
             assertEquals(listOf(80_000_000L, 110_000_000L), maxWeights())
-            assertEquals(listOf(BENCH to 2_000L), deletions.forgotten)
+            // Up to the record that beat it, and no further: from there on nothing changed.
+            assertEquals(listOf(BENCH to 2_000L..4_000L), deletions.forgotten)
+        }
+
+    @Test
+    fun `each exercise is replayed up to the next record of every kind it held, or to the end`() =
+        runTest {
+            // The first session sets the reps records, which every later set of five only ties.
+            val earlier = finishedSession(500L, 600L, BENCH to 50_000_000L, SQUAT to 50_000_000L)
+            val deleted = finishedSession(1_000L, 2_000L, BENCH to 100_000_000L, SQUAT to 150_000_000L)
+            val shortOfIt = finishedSession(3_000L, 4_000L, BENCH to 90_000_000L, SQUAT to 140_000_000L)
+            val beatIt = finishedSession(5_000L, 6_000L, BENCH to 110_000_000L)
+            val afterThat = finishedSession(7_000L, 8_000L, BENCH to 120_000_000L, SQUAT to 145_000_000L)
+            listOf(earlier, deleted, shortOfIt, beatIt, afterThat).forEach { detect(it) }
+            val benchAfterTheStretch = records.inserted.filter { it.exerciseId == BENCH && it.achievedAt == 8_000L }
+
+            deleteSession(deleted).getOrThrow()
+
+            // The bench's records were beaten at 6,000; the squat's never were.
+            assertEquals(
+                setOf(BENCH to 2_000L..6_000L, SQUAT to 2_000L..Long.MAX_VALUE),
+                deletions.forgotten.toSet(),
+            )
+            // The stretch is judged against the records before it, not the one set after it.
+            assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(BENCH))
+            assertEquals(listOf(50_000_000L, 140_000_000L, 145_000_000L), maxWeights(SQUAT))
+            // And the bench's records past the stretch are the very rows they were.
+            assertTrue(records.inserted.containsAll(benchAfterTheStretch))
+        }
+
+    @Test
+    fun `a session that set no record forgets and replays nothing`() =
+        runTest {
+            val earlier = finishedSession(500L, 600L, BENCH to 100_000_000L)
+            val deleted = finishedSession(1_000L, 2_000L, BENCH to 90_000_000L)
+            val later = finishedSession(3_000L, 4_000L, BENCH to 80_000_000L)
+            listOf(earlier, deleted, later).forEach { detect(it) }
+            val before = records.inserted
+
+            deleteSession(deleted).getOrThrow()
+
+            assertTrue(deletions.forgotten.isEmpty())
+            assertEquals(before, records.inserted)
+            assertNull(sessions.stored(deleted))
         }
 
     @Test
@@ -165,10 +208,10 @@ class DeleteSessionUseCaseTest {
             assertNull(sessions.stored(id))
         }
 
-    /** The bench's heaviest-lift records, oldest first. */
-    private fun maxWeights(): List<Long?> =
+    /** [exerciseId]'s heaviest-lift records, oldest first. */
+    private fun maxWeights(exerciseId: Long = BENCH): List<Long?> =
         records.inserted
-            .filter { it.exerciseId == BENCH && it.type == PrType.MAX_WEIGHT }
+            .filter { it.exerciseId == exerciseId && it.type == PrType.MAX_WEIGHT }
             .sortedBy { it.achievedAt }
             .map { it.weight }
 
@@ -221,7 +264,7 @@ class DeleteSessionUseCaseTest {
 
 /**
  * The delete's store over [sessions] and [records], holding the rules the database holds: the
- * row's cascade takes the records its sets set, a forget is bounded by the session's finish, and
+ * row's cascade takes the records its sets set, a forget is bounded by the sessions' finish, and
  * the replay's sessions come back in finishing order.
  */
 class FakeSessionDeletionRepository(
@@ -232,8 +275,8 @@ class FakeSessionDeletionRepository(
     /** Imported sessions deleted, as record id to start. */
     val remembered = mutableMapOf<String, Long>()
 
-    /** Every [forgetRecords], as each exercise to the bound it was forgotten from. */
-    val forgotten = mutableListOf<Pair<Long, Long>>()
+    /** Every [replayRecords], as each exercise to the finishes its records were forgotten between. */
+    val forgotten = mutableListOf<Pair<Long, LongRange>>()
 
     /** Thrown from [delete] instead of deleting, when set. */
     var failure: Throwable? = null
@@ -248,26 +291,63 @@ class FakeSessionDeletionRepository(
         sessions.delete(session.id)
     }
 
-    override suspend fun forgetRecords(
-        exerciseIds: Set<Long>,
-        finishedAt: Long,
-    ): Int {
-        exerciseIds.forEach { forgotten += it to finishedAt }
-        val setIds = finishedFrom(finishedAt).flatMapTo(HashSet()) { setsOf(it.id) }
-        return records.forget { it.exerciseId in exerciseIds && it.workoutSetId in setIds }
+    override suspend fun getRecordTypes(sessionId: Long): Map<Long, Set<PrType>> {
+        val setIds = setsOf(sessionId)
+        return records.inserted
+            .filter { it.workoutSetId in setIds }
+            .groupBy(keySelector = { it.exerciseId }, valueTransform = { it.type })
+            .mapValues { (_, types) -> types.toSet() }
     }
 
-    override suspend fun getFinishedWithExercisesFrom(
+    override suspend fun getNextRecordFinish(
+        exerciseId: Long,
+        type: PrType,
+        after: Long,
+    ): Long? =
+        finishedBetween(after + 1, Long.MAX_VALUE)
+            .filter { session ->
+                val setIds = setsOf(session.id)
+                records.inserted.any { it.exerciseId == exerciseId && it.type == type && it.workoutSetId in setIds }
+            }
+            .minOfOrNull { it.completedAt!! }
+
+    override suspend fun replayRecords(
         exerciseIds: Set<Long>,
-        finishedAt: Long,
+        finishedFrom: Long,
+        finishedUntil: Long,
+        replay: suspend () -> Unit,
+    ) {
+        exerciseIds.forEach { forgotten += it to finishedFrom..finishedUntil }
+        val inStretch = finishedBetween(finishedFrom, finishedUntil).flatMapTo(HashSet()) { setsOf(it.id) }
+        records.forget { it.exerciseId in exerciseIds && it.workoutSetId in inStretch }
+        val after = if (finishedUntil == Long.MAX_VALUE) {
+            emptySet()
+        } else {
+            finishedBetween(finishedUntil + 1, Long.MAX_VALUE).flatMapTo(HashSet()) { setsOf(it.id) }
+        }
+        val heldAside = records.inserted.filter { it.exerciseId in exerciseIds && it.workoutSetId in after }
+        records.forget { it in heldAside }
+        replay()
+        heldAside.forEach(records::restore)
+    }
+
+    override suspend fun getFinishedWithExercisesBetween(
+        exerciseIds: Set<Long>,
+        finishedFrom: Long,
+        finishedUntil: Long,
     ): List<Long> =
-        finishedFrom(finishedAt)
+        finishedBetween(finishedFrom, finishedUntil)
             .filter { session -> sessions.storedExercises(session.id).any { it.exerciseId in exerciseIds } }
             .sortedWith(compareBy({ it.completedAt }, { it.createdAt }, { it.id }))
             .map { it.id }
 
-    private suspend fun finishedFrom(finishedAt: Long): List<WorkoutSession> =
-        sessions.getAll().first().filter { !it.isInProgress && (it.completedAt ?: Long.MIN_VALUE) >= finishedAt }
+    private suspend fun finishedBetween(
+        finishedFrom: Long,
+        finishedUntil: Long,
+    ): List<WorkoutSession> =
+        sessions.getAll().first().filter { session ->
+            !session.isInProgress && session.completedAt.let { it != null && it in finishedFrom..finishedUntil }
+        }
 
     private suspend fun setsOf(sessionId: Long): Set<Long> =
         sessions.getSetsForSession(sessionId).first().mapTo(HashSet()) { it.id }

@@ -219,7 +219,7 @@ class TitanRulesTest {
 
         val after = TitanRules.advance(stuck, to = TitanActivity.IDLE.duration!!.inWholeMilliseconds, seed = 1)
 
-        assertEquals(TitanActivity.IDLE.duration!!.inWholeMilliseconds, after.startedAt)
+        assertEquals(TitanActivity.IDLE.duration.inWholeMilliseconds, after.startedAt)
     }
 
     @Test
