@@ -5,6 +5,7 @@ import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.PersonalRecord
@@ -571,6 +572,69 @@ class SessionSummaryViewModelTest {
             assertEquals(2, healthConnect.caloriesReads)
             assertEquals(512, viewModel.uiState.value.calories)
             assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
+        }
+
+    @Test
+    fun `a watch's heart rate read when the recap opens is shown`() =
+        runTest {
+            val store = effortStore(finishedSession())
+            val healthConnect = FakeSummaryHealthConnect().apply {
+                heartRate = HealthConnectHeartRate(averageBpm = 142L, maxBpm = 171L)
+            }
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            // Nothing until the screen starts: no row for a heart rate nobody has read.
+            assertNull(viewModel.uiState.value.heartRateAvg)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(142, viewModel.uiState.value.heartRateAvg)
+            assertEquals(171, viewModel.uiState.value.heartRateMax)
+            assertEquals(142, store.stored(SESSION_ID)?.heartRateAvg)
+            // Titan writes no heart rate, so nothing goes back to Health Connect for it.
+            assertTrue(healthConnectSyncs.isEmpty())
+        }
+
+    @Test
+    fun `a session with no heart rate recorded has none on screen`() =
+        runTest {
+            val healthConnect = FakeSummaryHealthConnect()
+            val viewModel = viewModel(store = effortStore(finishedSession()), healthConnect = healthConnect)
+
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(1, healthConnect.heartRateReads)
+            assertNull(viewModel.uiState.value.heartRateAvg)
+            assertNull(viewModel.uiState.value.heartRateMax)
+        }
+
+    @Test
+    fun `refusing the heart rate leaves everything else as it was`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE,
+            ).apply {
+                caloriesRecords += watchCalories(512.0)
+                heartRate = HealthConnectHeartRate(averageBpm = 142L, maxBpm = 171L)
+            }
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(0, healthConnect.heartRateReads)
+            assertNull(viewModel.uiState.value.heartRateAvg)
+            assertEquals(512, viewModel.uiState.value.calories)
+            assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
+        }
+
+    @Test
+    fun `a heart rate stored before is shown from the row`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(heartRateAvg = 138, heartRateMax = 165))
+            val viewModel = viewModel(store = store, historical = true)
+
+            assertEquals(138, viewModel.uiState.value.heartRateAvg)
+            assertEquals(165, viewModel.uiState.value.heartRateMax)
         }
 
     /** Another app's figure over the whole of [finishedSession]'s span. */

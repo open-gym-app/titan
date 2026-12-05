@@ -8,6 +8,7 @@ import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.runBlocking
@@ -204,6 +205,46 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
 
             assertFalse(repository.storeMeasuredCalories(running, 512))
             assertFalse(repository.storeMeasuredCalories(9_999L, 512))
+        }
+
+    @Test
+    fun `a heart rate replaces an earlier one on a finished session, leaving the calories alone`() =
+        runBlocking {
+            val id = withCalories(450, "USER")
+
+            assertTrue(repository.storeHeartRate(id, SessionHeartRate(average = 120, max = 150)))
+            assertTrue(repository.storeHeartRate(id, SessionHeartRate(average = 142, max = 171)))
+
+            val stored = repository.getFinished(id)!!.session
+            assertEquals(142, stored.heartRateAvg)
+            assertEquals(171, stored.heartRateMax)
+            assertEquals(450, stored.calories)
+            assertEquals(CalorieSource.USER, stored.caloriesSource)
+            assertEquals(1_000L, stored.updatedAt)
+        }
+
+    @Test
+    fun `a heart rate is stored on a finished session only`() =
+        runBlocking {
+            val running = withCalories(null, null, isInProgress = true)
+
+            assertFalse(repository.storeHeartRate(running, SessionHeartRate(average = 142, max = 171)))
+            assertFalse(repository.storeHeartRate(9_999L, SessionHeartRate(average = 142, max = 171)))
+            db.query("SELECT heart_rate_avg FROM workout_session WHERE id = ?", arrayOf<Any>(running)).use { cursor ->
+                cursor.moveToFirst()
+                assertTrue(cursor.isNull(0))
+            }
+        }
+
+    @Test
+    fun `an imported session keeps the heart rate it came in with`() =
+        runBlocking {
+            repository.insertImported(listOf(imported("run-1").copy(heartRateAvg = 148, heartRateMax = 176)))
+
+            val stored = repository.getFinishedStartedBetween(0, Long.MAX_VALUE).single().session
+
+            assertEquals(148, stored.heartRateAvg)
+            assertEquals(176, stored.heartRateMax)
         }
 
     @Test

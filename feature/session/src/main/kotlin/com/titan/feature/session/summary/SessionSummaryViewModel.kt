@@ -88,7 +88,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Each time the screen starts ([SessionSummaryEvent.ScreenShown]), in either mode,
  * [readFromHealthConnect] looks for what other apps recorded during the session — a watch's
- * calories — and stores it where it improves on the row; see `ReadSessionFromHealthConnectUseCase`
+ * calories and heart rate — and stores it where it improves on the row; see `ReadSessionFromHealthConnectUseCase`
  * for which figures give way and why the read is here rather than at the finish. On every start
  * rather than once per ViewModel, because the likeliest moment a watch's figure appears is while
  * the recap is open: the user switches to the watch's app to sync it and comes back. A start while
@@ -718,6 +718,8 @@ class SessionSummaryViewModel @Inject constructor(
                 session.isCaloriesFromHealthConnect -> CaloriesLabel.HEALTH_CONNECT
                 else -> null
             },
+            heartRateAvg = session.heartRateAvg,
+            heartRateMax = session.heartRateMax,
             isLoading = false,
         )
     }

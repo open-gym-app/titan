@@ -22,7 +22,7 @@ O Titan guarda no seu aparelho o que um diário de treino precisa:
 
 | O quê | Exemplos |
 | --- | --- |
-| Treinos | treinos, exercícios, séries, cargas, repetições, distâncias, tempos, elevação, passos, esforço (RPE), descansos, calorias, sua avaliação do treino, frequência cardíaca (só se um arquivo que você importar a contiver), notas |
+| Treinos | treinos, exercícios, séries, cargas, repetições, distâncias, tempos, elevação, passos, esforço (RPE), descansos, calorias, sua avaliação do treino, frequência cardíaca (só se um arquivo que você importar a contiver, ou se você permitir que o Titan a leia do Conexão Saúde), notas |
 | Sua biblioteca e seus modelos | exercícios personalizados, notas sobre exercícios, modelos de treino |
 | Dados corporais | peso, percentual de gordura, medidas corporais (cintura, braços etc.), fotos de progresso |
 | Progresso | recordes, pontos de experiência, nível, sequências, missões, conquistas, itens |
@@ -59,13 +59,15 @@ nenhum. Você pode excluir cada uma no app.
 Peso, gordura corporal, medidas corporais, fotos de progresso, calorias e frequência
 cardíaca são dados de saúde. O Titan os usa para apenas duas coisas: mostrar a você os seus
 próprios registros e a evolução deles e, com o seu peso, estimar as calorias gastas em um
-treino. O Titan não mede a frequência cardíaca: ele só a guarda se um arquivo que você
-importar a contiver, não a mostra e não a usa para nada além dos seus próprios backups. Os
-dados de saúde nunca são transmitidos, vendidos nem usados para publicidade, e só são
+treino. O Titan não mede a frequência cardíaca. Ele guarda a que um arquivo que você importar
+contiver, não a mostra e não a usa para nada além dos seus próprios backups. Se você permitir,
+ele lê a frequência cardíaca média e máxima que outros apps salvaram no Conexão Saúde durante
+um treino, as mostra no resumo desse treino e as inclui nos seus backups. Os dados de saúde nunca são transmitidos, vendidos nem usados para publicidade, e só são
 compartilhados com o Conexão Saúde no seu celular, se você conectar, como descrito abaixo.
 
 **Conexão Saúde (Health Connect).** O Titan pode trocar treinos, seu peso, sua gordura
-corporal e as calorias que seus treinos queimaram com o Conexão Saúde. O Conexão
+corporal e as calorias que seus treinos queimaram com o Conexão Saúde, e ler dele a frequência
+cardíaca que outros apps registraram durante os seus treinos. O Conexão
 Saúde é o armazenamento de saúde do Android que fica no seu celular e que
 outros apps de exercício também usam. Isso fica desativado até você conectar em Configurações ›
 Dados e privacidade › Conexão Saúde e permitir na janela do próprio Conexão Saúde, e você pode
@@ -84,6 +86,10 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
   treino. Ele usa o número de um só app, nunca a soma de dois, e nunca lê de volta o seu próprio.
   Esse número substitui a estimativa do Titan e é indicado como vindo do Conexão Saúde; ele nunca
   substitui um número que você informou ou apagou, nem um que você importou de um arquivo.
+- Nesses mesmos momentos, o Titan lê a frequência cardíaca média e máxima que outros apps, como
+  o seu relógio, salvaram no Conexão Saúde durante esse treino, e as mostra no resumo do treino.
+  Uma leitura posterior, com mais medições do seu relógio, as substitui. O Titan nunca grava
+  frequência cardíaca no Conexão Saúde.
 - Quando você escolhe **Importar os últimos 30 dias** em Treinos, o Titan lê as sessões de
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
@@ -101,8 +107,8 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 
 Cada uma dessas trocas precisa da própria permissão, que você concede ou recusa na janela do
 Conexão Saúde. O Titan só lê e grava sessões de exercício, peso, gordura corporal e o total
-de calorias queimadas. Ele não lê
-nem grava sua frequência cardíaca nem qualquer outro dado do Conexão Saúde. O Conexão Saúde
+de calorias queimadas, e só lê a frequência cardíaca. Ele não grava sua frequência cardíaca, e
+não lê nem grava qualquer outro dado do Conexão Saúde. O Conexão Saúde
 fica no seu celular, então nada disso sai dele. Os dados que o Titan lê do Conexão Saúde são
 usados só para mostrar a você o seu próprio histórico, e nunca são transmitidos, vendidos,
 compartilhados nem usados para publicidade. O que o Titan grava no Conexão Saúde pode ser lido
@@ -161,6 +167,7 @@ somente nas configurações do Android.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar treinos do Conexão Saúde e gravar nele os que você termina, como descrito em § Dados de saúde. O Conexão Saúde pergunta a você antes, e nenhuma é concedida se você não conectar. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar peso e gordura corporal do Conexão Saúde e gravar nele os que você registra, como descrito em § Dados de saúde. Concedidas da mesma forma que as duas anteriores. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Para gravar no Conexão Saúde as calorias dos treinos que você termina, ao lado deles, e ler as calorias que outros apps registraram durante os seus treinos, como descrito em § Dados de saúde. Concedidas da mesma forma que as anteriores. |
+| `health.READ_HEART_RATE` | Para ler a frequência cardíaca média e máxima que outros apps registraram durante os seus treinos e mostrá-la no resumo do treino, como descrito em § Dados de saúde. Só leitura: o Titan não grava nenhuma frequência cardíaca. Concedida da mesma forma que as anteriores, e recusá-la deixa as outras como estão. |
 | `VIBRATE` | Para vibrar no fim de um descanso. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Para manter em andamento uma importação de outro app, com uma notificação, enquanto você faz outra coisa. "Data sync" é o nome que o Android dá a esse tipo de tarefa: nenhuma das duas dá acesso à rede, e nada é enviado. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Adicionadas pela biblioteca de agendamento de tarefas do Android (WorkManager), que executa o backup semanal e a importação. Nenhuma dá acesso à rede. |

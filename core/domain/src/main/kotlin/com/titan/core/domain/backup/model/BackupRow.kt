@@ -149,6 +149,11 @@ data class TemplateSetRow(
  * never replaced by a figure read from Health Connect. `USER` with no calories is a figure the user
  * cleared, and stays cleared. A name this build does not know reads back as null, and is not
  * refused (see `BackupValidator`).
+ *
+ * [heartRateAvg] and [heartRateMax] are the session's heart rate read from Health Connect, in beats
+ * per minute, or null. A file from before #363 has neither, and reads back as sessions with no
+ * heart rate. Unlike the source, they are refused when they cannot be a heart rate — outside
+ * `SessionHeartRate`'s bounds, or an average above the highest (see `BackupValidator`).
  */
 @Serializable
 data class WorkoutSessionRow(
@@ -166,6 +171,8 @@ data class WorkoutSessionRow(
     @SerialName("health_connect_id") val healthConnectId: String? = null,
     @SerialName("health_connect_activity") val healthConnectActivity: String? = null,
     @SerialName("calories_source") val caloriesSource: String? = null,
+    @SerialName("heart_rate_avg") val heartRateAvg: Int? = null,
+    @SerialName("heart_rate_max") val heartRateMax: Int? = null,
 ) : BackupRow
 
 /** A row of `session_exercise`. */

@@ -143,6 +143,23 @@ class BackupValidatorRangeTest {
         assertNull(BackupValidator.validate(document))
     }
 
+    /** A session's heart rate comes only from Health Connect, which never hands back zero or 1,450. */
+    @Test
+    fun `a session heart rate outside 1 to 300 is refused, and the edges and none are not`() {
+        assertRefused(sampleDocument().withHeartRate(average = 0, max = 171), "workout_session.heart_rate_avg 0")
+        assertRefused(sampleDocument().withHeartRate(average = 138, max = 301), "workout_session.heart_rate_max 301")
+        assertRefused(sampleDocument().withHeartRate(average = -5, max = null), "workout_session.heart_rate_avg -5")
+        assertNull(BackupValidator.validate(sampleDocument().withHeartRate(average = 1, max = 300)))
+        assertNull(BackupValidator.validate(sampleDocument().withHeartRate(average = null, max = null)))
+        assertNull(BackupValidator.validate(sampleDocument().withHeartRate(average = 300, max = null)))
+    }
+
+    private fun ExportDocument.withHeartRate(
+        average: Int?,
+        max: Int?,
+    ): ExportDocument =
+        copy(workoutSession = workoutSession.map { it.copy(heartRateAvg = average, heartRateMax = max) })
+
     private fun ExportDocument.withRpe(rpe: Int?): ExportDocument =
         copy(workoutSet = workoutSet.map { it.copy(rpe = rpe) })
 

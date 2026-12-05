@@ -57,15 +57,25 @@ dependency org.robolectric:robolectric to v4.18.1 (#359)") with:
   WorkManager's `SystemForegroundService` (`exported="false"`), and `HistoryImportWorker`, the
   import from another app, is the only work that runs in it. The import starts from the import
   screen, with a file the user picked there, and the service ends with it.
-- **Heart rate is stored if an imported file holds it, and never shown.** `workout_set` has
-  `heart_rate_avg` and `heart_rate_max` columns. The plain CSV import fills them from
-  `avg_heart_rate` and `max_heart_rate`; no other parser does, and the app measures nothing. No
-  screen draws or edits them and no calculation reads them, the calorie estimate included: the
-  active session carries them through when a set is edited, and a backup and a restore carry
-  them too. Heart rate is in the privacy policy's list of health data and in the Health apps
-  declaration below. The Health Connect integration (#54, #350, #357, #362) reads and writes exercise
+- **Heart rate is read from two places, and never measured or written.** The app measures
+  nothing; it holds a heart rate at two levels, and a backup and a restore carry both.
+  - *A set's, from an imported file, never shown.* `workout_set` has `heart_rate_avg` and
+    `heart_rate_max` columns. The plain CSV import fills them from `avg_heart_rate` and
+    `max_heart_rate`; no other parser does. No screen draws or edits them and no calculation
+    reads them, the calorie estimate included: the active session carries them through when a
+    set is edited.
+  - *A workout's, from Health Connect, shown on its summary.* `workout_session` has its own
+    `heart_rate_avg` and `heart_rate_max` (#363): the average and highest heart rate other apps
+    recorded over a finished workout, read with `READ_HEART_RATE` in the foreground — when the
+    workout's summary opens and when workouts are imported — and drawn, read only, on that
+    summary when there is one. No calculation reads them either. A session imported from a file
+    never has them: no parser fills them.
+
+  Heart rate is in the privacy policy's list of health data and in the Health apps declaration
+  below. The Health Connect integration (#54, #350, #357, #362, #363) reads and writes exercise
   sessions, weight and body fat, writes a workout's total calories beside its session, and reads
-  the total calories other apps recorded during a workout; never heart rate.
+  the total calories and the heart rate other apps recorded during a workout; it never writes
+  heart rate.
 - **Progress photos are never in an export.** The image files are in `files/photos/`, and no
   backup carries them or the rows that name them. `PhotoCaptureProvider` exposes only the
   camera's scratch directory, not that folder. No camera or storage permission is declared: the
@@ -91,6 +101,7 @@ Every `uses-permission` in the merged release manifest. **#48's security audit
 | `android.permission.health.WRITE_WEIGHT`, `.WRITE_BODY_FAT` | `:core:data` | Health Connect (#350): writes each logged weight and body fat with when it was measured, and removes them when the entry is edited without them or deleted. No other measurement or note. Granted like the ones above. |
 | `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared, replaced by another app's figure, or the workout is deleted. Never written without the workout, never for a workout imported from Health Connect, and never for a figure read from Health Connect. Granted like the ones above. |
 | `android.permission.health.READ_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#362): reads the total calories other apps saved during a workout, in the foreground only — when its summary is opened and when workouts are imported. One app's figure, never a sum; never Titan's own records (data origin). It replaces Titan's estimate, never a figure the user entered or cleared. Granted like the ones above. |
+| `android.permission.health.READ_HEART_RATE` | `:core:data` | Health Connect (#363): reads the average and highest heart rate other apps saved during a finished workout, in the foreground only — when its summary is opened and when workouts are imported — as Health Connect's aggregate over the workout's span, and shows them on the summary. Titan writes no heart rate, so there are none of its own to leave out. Refusing it leaves every other permission as it was. Granted like the ones above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |
@@ -112,7 +123,7 @@ Record the date each is submitted. An answer changes only with this file.
 | **News app** | No. | ☐ |
 | **Government app** | No. | ☐ |
 | **Financial features** | None. | ☐ |
-| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, read from an imported file, or read from another app's records in Health Connect. Heart rate is neither measured nor shown (see Evidence). Connected to Health Connect for **exercise sessions, weight, body fat and a workout's total calories only** (`READ_EXERCISE`, `WRITE_EXERCISE`, #54; `READ_WEIGHT`, `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, #350; `WRITE_TOTAL_CALORIES_BURNED`, #357; `READ_TOTAL_CALORIES_BURNED`, #362): finished workouts with their calories and logged weights and body fat are written, other apps' workouts, weights and body fat from the last 30 days are imported on request, all on device. Calories are written as total calories burned, over the workout's span; other apps' total calories for a workout are read in the foreground, when its summary opens or on import, and replace Titan's estimate (never a figure the user entered), without being written back. This needs Play's Health Connect permissions declaration as well, with the in-app rationale (`HealthConnectPrivacyActivity`) as the evidence of what each permission is for. Privacy policy names health data and the Health Connect sync explicitly (§ Health data). | ☐ |
+| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it or the user lets Titan read it from Health Connect) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, read from an imported file, or read from another app's records in Health Connect. Heart rate is never measured: a set's, from an imported file, is not shown, and a workout's average and highest, read from Health Connect, are shown on its summary (see Evidence). Connected to Health Connect for **exercise sessions, weight, body fat, a workout's total calories and, read only, its heart rate** (`READ_EXERCISE`, `WRITE_EXERCISE`, #54; `READ_WEIGHT`, `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, #350; `WRITE_TOTAL_CALORIES_BURNED`, #357; `READ_TOTAL_CALORIES_BURNED`, #362; `READ_HEART_RATE`, #363): finished workouts with their calories and logged weights and body fat are written, other apps' workouts, weights and body fat from the last 30 days are imported on request, all on device. Calories are written as total calories burned, over the workout's span; other apps' total calories for a workout are read in the foreground, when its summary opens or on import, and replace Titan's estimate (never a figure the user entered), without being written back. Other apps' heart rate over a workout is read at the same moments, as Health Connect's average and maximum over the workout's span, and shown on its summary; Titan writes no heart rate. This needs Play's Health Connect permissions declaration as well, with the in-app rationale (`HealthConnectPrivacyActivity`) as the evidence of what each permission is for. Privacy policy names health data and the Health Connect sync explicitly (§ Health data). | ☐ |
 | **Exact alarm permission** (`USE_EXACT_ALARM`) | Core functionality: *Timer* — the rest timer between sets must go off on the second, with the screen off. Also used for user-scheduled workout reminders. | ☐ |
 | **Foreground service permissions** | `FOREGROUND_SERVICE_DATA_SYNC`. See Foreground service below. | ☐ |
 | **Data safety** | See below. | ☐ |
@@ -190,13 +201,13 @@ on the device* and stored there. None of it is *collected*, so it is not declare
 does not ask about it further:
 
 - Health data: body weight, body fat, measurements, calories, and heart rate if an imported file
-  holds it.
+  holds it or the user lets Titan read it from Health Connect.
 - Fitness data: workouts with their sets, distances, times, elevation and steps, the user's
   rating of a workout, and the weekly goal.
 - Photos: progress photos, re-encoded without the camera's metadata.
 
 **Health Connect.** Exercise sessions with their calories, weights and body fat written to Health
-Connect, and the sessions, weights, body fat and other apps' workout calories read from it, move between two stores on the same phone, at the user's request, through a
+Connect, and the sessions, weights, body fat and other apps' workout calories and heart rate read from it, move between two stores on the same phone, at the user's request, through a
 permission they granted in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
 unchanged. Confirm that reading against Play's current Data safety guidance on Health Connect
 when the form is submitted: it is the one answer here that depends on Play's interpretation

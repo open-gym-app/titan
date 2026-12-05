@@ -15,8 +15,10 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -152,6 +154,11 @@ class HealthConnectSyncWorkerTest {
             until: Long,
         ): List<HealthConnectCaloriesRecord> = error("the sync never reads")
 
+        override suspend fun readHeartRate(
+            from: Long,
+            until: Long,
+        ): HealthConnectHeartRate? = error("the sync never reads")
+
         override suspend fun writeCalories(
             sessionId: Long,
             version: Long,
@@ -228,6 +235,11 @@ class HealthConnectSyncWorkerTest {
             sessionId: Long,
             kilocalories: Int,
         ): Boolean = error("the sync never reads calories")
+
+        override suspend fun storeHeartRate(
+            sessionId: Long,
+            heartRate: SessionHeartRate,
+        ): Boolean = error("the sync never reads a heart rate")
     }
 
     private companion object {

@@ -4,6 +4,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
@@ -30,6 +31,7 @@ class ImportFromHealthConnectUseCaseTest {
 
     private val anHourAgo = now - 1.hours.inWholeMilliseconds
     private val yesterday = now - 1.days.inWholeMilliseconds
+    private val halfAnHour = 30 * 60_000L
 
     private fun record(
         id: String,
@@ -352,6 +354,92 @@ class ImportFromHealthConnectUseCaseTest {
             import()
 
             assertTrue(healthConnect.caloriesReads.isEmpty())
+        }
+
+    @Test
+    fun `a session comes in with the heart rate recorded over its span`() =
+        runTest {
+            record(id = "run-1")
+            healthConnect.heartRates[anHourAgo until anHourAgo + halfAnHour] =
+                HealthConnectHeartRate(averageBpm = 148L, maxBpm = 176L)
+
+            import()
+
+            assertEquals(148, sessions.imported.single().heartRateAvg)
+            assertEquals(176, sessions.imported.single().heartRateMax)
+        }
+
+    @Test
+    fun `each session is read over its own span, and one with nothing recorded comes in without`() =
+        runTest {
+            record(id = "run-1", startedAt = yesterday)
+            record(id = "run-2")
+            healthConnect.heartRates[anHourAgo until anHourAgo + halfAnHour] =
+                HealthConnectHeartRate(averageBpm = 148L, maxBpm = 176L)
+
+            import()
+
+            assertEquals(
+                listOf(yesterday until yesterday + halfAnHour, anHourAgo until anHourAgo + halfAnHour),
+                healthConnect.heartRateReads,
+            )
+            val (first, second) = sessions.imported
+            assertNull(first.heartRateAvg)
+            assertNull(first.heartRateMax)
+            assertEquals(148, second.heartRateAvg)
+        }
+
+    @Test
+    fun `figures that cannot be a heart rate leave the session without one`() =
+        runTest {
+            record(id = "run-1")
+            healthConnect.heartRates[anHourAgo until anHourAgo + halfAnHour] =
+                HealthConnectHeartRate(averageBpm = 148L, maxBpm = 1_760L)
+
+            assertEquals(1, import().getOrThrow().imported)
+
+            assertNull(sessions.imported.single().heartRateMax)
+        }
+
+    @Test
+    fun `without the heart rate permission sessions come in without one, and with their calories`() =
+        runTest {
+            record(id = "run-1")
+            calories()
+            healthConnect.heartRates[anHourAgo until anHourAgo + halfAnHour] =
+                HealthConnectHeartRate(averageBpm = 148L, maxBpm = 176L)
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+
+            assertEquals(1, import().getOrThrow().imported)
+
+            assertNull(sessions.imported.single().heartRateAvg)
+            assertEquals(310, sessions.imported.single().calories)
+            assertTrue(healthConnect.heartRateReads.isEmpty())
+        }
+
+    @Test
+    fun `a heart rate read that fails ends the rest, and the sessions still come in`() =
+        runTest {
+            record(id = "run-1", startedAt = yesterday)
+            record(id = "run-2")
+            healthConnect.heartRateReadFailure = IllegalStateException("quota")
+
+            assertEquals(2, import().getOrThrow().imported)
+
+            assertEquals(1, healthConnect.heartRateReads.size)
+            assertTrue(sessions.imported.all { it.heartRateAvg == null })
+        }
+
+    @Test
+    fun `a cancellation during the heart rate read is rethrown`() =
+        runTest {
+            record(id = "run-1")
+            healthConnect.heartRateReadFailure = CancellationException("the screen went away")
+
+            val thrown = runCatching { import() }.exceptionOrNull()
+
+            assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
+            assertTrue(sessions.imported.isEmpty())
         }
 
     @Test
