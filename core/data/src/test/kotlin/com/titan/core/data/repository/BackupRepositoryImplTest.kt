@@ -11,6 +11,7 @@ import com.titan.core.domain.backup.model.BackupRow
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.BodyMeasurementRow
 import com.titan.core.domain.backup.model.CollectedItemRow
+import com.titan.core.domain.backup.model.DeletedHealthConnectSessionRow
 import com.titan.core.domain.backup.model.ExerciseMuscleGroupRow
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExerciseTagRow
@@ -298,7 +299,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
  * [ExportDocument] with [table]'s rows replaced by [rows].
  *
  * A test-only inverse of `ExportDocument.rows`, so a document can be assembled from paged reads
- * without twenty-six `copy` calls at the call site. Its `when` is exhaustive over [BackupTable]
+ * without twenty-seven `copy` calls at the call site. Its `when` is exhaustive over [BackupTable]
  * for the same reason that one is: a table added and not handled here does not compile.
  */
 private fun ExportDocument.withRows(
@@ -307,29 +308,57 @@ private fun ExportDocument.withRows(
 ): ExportDocument =
     when (table) {
         BackupTable.MUSCLE_GROUP -> copy(muscleGroup = rows.filterIsInstance<MuscleGroupRow>())
+
         BackupTable.TAG -> copy(tag = rows.filterIsInstance<TagRow>())
+
         BackupTable.EXERCISE -> copy(exercise = rows.filterIsInstance<ExerciseRow>())
+
         BackupTable.EXERCISE_MUSCLE_GROUP -> copy(exerciseMuscleGroup = rows.filterIsInstance<ExerciseMuscleGroupRow>())
+
         BackupTable.EXERCISE_TAG -> copy(exerciseTag = rows.filterIsInstance<ExerciseTagRow>())
+
         BackupTable.WORKOUT_TEMPLATE -> copy(workoutTemplate = rows.filterIsInstance<WorkoutTemplateRow>())
+
         BackupTable.TEMPLATE_EXERCISE -> copy(templateExercise = rows.filterIsInstance<TemplateExerciseRow>())
+
         BackupTable.TEMPLATE_SET -> copy(templateSet = rows.filterIsInstance<TemplateSetRow>())
+
         BackupTable.WORKOUT_SESSION -> copy(workoutSession = rows.filterIsInstance<WorkoutSessionRow>())
+
         BackupTable.SESSION_EXERCISE -> copy(sessionExercise = rows.filterIsInstance<SessionExerciseRow>())
+
         BackupTable.WORKOUT_SET -> copy(workoutSet = rows.filterIsInstance<WorkoutSetRow>())
+
         BackupTable.PERSONAL_RECORD -> copy(personalRecord = rows.filterIsInstance<PersonalRecordRow>())
+
         BackupTable.BODY_MEASUREMENT -> copy(bodyMeasurement = rows.filterIsInstance<BodyMeasurementRow>())
+
+        BackupTable.DELETED_HEALTH_CONNECT_SESSION ->
+            copy(deletedHealthConnectSession = rows.filterIsInstance<DeletedHealthConnectSessionRow>())
+
         BackupTable.SESSION_XP_CLAIM -> copy(sessionXpClaim = rows.filterIsInstance<SessionXpClaimRow>())
+
         BackupTable.SESSION_LOOT_CLAIM -> copy(sessionLootClaim = rows.filterIsInstance<SessionLootClaimRow>())
+
         BackupTable.SESSION_PET_CLAIM -> copy(sessionPetClaim = rows.filterIsInstance<SessionPetClaimRow>())
+
         BackupTable.USER_PROGRESS -> copy(userProgress = rows.filterIsInstance<UserProgressRow>())
+
         BackupTable.ACHIEVEMENT -> copy(achievement = rows.filterIsInstance<AchievementRow>())
+
         BackupTable.QUEST_COMPLETION -> copy(questCompletion = rows.filterIsInstance<QuestCompletionRow>())
+
         BackupTable.COLLECTED_ITEM -> copy(collectedItem = rows.filterIsInstance<CollectedItemRow>())
+
         BackupTable.PET -> copy(pet = rows.filterIsInstance<PetRow>())
+
         BackupTable.PET_STATE -> copy(petState = rows.filterIsInstance<PetStateRow>())
+
         BackupTable.PET_LOADOUT -> copy(petLoadout = rows.filterIsInstance<PetLoadoutRow>())
+
         BackupTable.PET_FEED -> copy(petFeed = rows.filterIsInstance<PetFeedRow>())
+
         BackupTable.FOOD_SEEN -> copy(foodSeen = rows.filterIsInstance<FoodSeenRow>())
+
         BackupTable.PET_UNLOCK -> copy(petUnlock = rows.filterIsInstance<PetUnlockRow>())
     }

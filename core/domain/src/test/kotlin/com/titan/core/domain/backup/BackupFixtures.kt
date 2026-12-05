@@ -3,6 +3,7 @@ package com.titan.core.domain.backup
 import com.titan.core.domain.backup.model.AchievementRow
 import com.titan.core.domain.backup.model.BodyMeasurementRow
 import com.titan.core.domain.backup.model.CollectedItemRow
+import com.titan.core.domain.backup.model.DeletedHealthConnectSessionRow
 import com.titan.core.domain.backup.model.ExerciseMuscleGroupRow
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExerciseTagRow
@@ -88,6 +89,8 @@ fun sampleDocument(
             ),
         ),
         bodyMeasurement = sampleBodyMeasurements(),
+        // An imported session the user deleted: it names nothing, and the import still skips it.
+        deletedHealthConnectSession = listOf(DeletedHealthConnectSessionRow("3f1c-deleted-run", STARTED_AT)),
         sessionXpClaim = listOf(SessionXpClaimRow(sessionId = 1)),
         sessionLootClaim = listOf(SessionLootClaimRow(sessionId = 1)),
         sessionPetClaim = listOf(SessionPetClaimRow(sessionId = 1)),

@@ -14,6 +14,7 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.PersonalRecordRepository
+import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.time.Clock
@@ -74,13 +75,19 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
         stored.value = sessions
     }
 
-    override fun getById(id: Long): Flow<WorkoutSession?> = unsupported()
+    /** What a session delete reads first, to tell a finished session from a running one. */
+    override fun getById(id: Long): Flow<WorkoutSession?> =
+        stored.filterNotNull().map { sessions -> sessions.firstOrNull { it.id == id } }
 
     /** The one in progress, if any — what the exercise detail leaves out of a target's history. */
     override fun getActive(): Flow<WorkoutSession?> =
         stored.filterNotNull().map { sessions -> sessions.firstOrNull(WorkoutSession::isInProgress) }
 
-    override fun getExercises(sessionId: Long): Flow<List<SessionExercise>> = unsupported()
+    /**
+     * None, for every session: the history's rows are drawn from totals, never from exercises,
+     * so a delete here has no records to work out again.
+     */
+    override fun getExercises(sessionId: Long): Flow<List<SessionExercise>> = flowOf(emptyList())
     override fun getSets(sessionExerciseId: Long): Flow<List<WorkoutSet>> = unsupported()
     override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> = unsupported()
     override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> = unsupported()
@@ -104,11 +111,42 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
     override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
 
     /**
-     * The sessions browser reads three things, the exercise detail a fourth, and neither writes.
-     * Anything else reached from here is a change of behaviour worth failing on rather than a
-     * gap worth stubbing.
+     * The sessions browser reads three things, the exercise detail a fourth, and the browser's
+     * only write — a session delete — goes through [FakeSessionDeletions]. Anything else reached
+     * from here is a change of behaviour worth failing on rather than a gap worth stubbing.
      */
     private fun unsupported(): Nothing = throw UnsupportedOperationException("the sessions browser only reads")
+
+    /** Takes [id] out of the store, for [FakeSessionDeletions]. */
+    internal fun remove(id: Long) {
+        stored.value = stored.value?.filterNot { it.id == id }
+    }
+}
+
+/**
+ * The session delete's store over a [FakeSessionStore]: the row goes, and nothing else is held
+ * here to go with it. Set [failure] for a store that refuses the delete.
+ */
+class FakeSessionDeletions(private val sessions: FakeSessionStore) : SessionDeletionRepository {
+
+    var failure: Throwable? = null
+
+    override suspend fun <T> atomically(block: suspend () -> T): T = block()
+
+    override suspend fun delete(session: WorkoutSession) {
+        failure?.let { throw it }
+        sessions.remove(session.id)
+    }
+
+    override suspend fun forgetRecords(
+        exerciseIds: Set<Long>,
+        finishedAt: Long,
+    ): Int = 0
+
+    override suspend fun getFinishedWithExercisesFrom(
+        exerciseIds: Set<Long>,
+        finishedAt: Long,
+    ): List<Long> = emptyList()
 }
 
 /**

@@ -163,6 +163,11 @@ class HealthConnectSyncWorkerTest {
             failure?.let { throw it }
         }
 
+        override suspend fun deleteSession(
+            sessionId: Long,
+            startedAt: Long,
+        ) = error("the session is still there, so the sync never deletes it")
+
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
             error("the session sync never writes a body reading")
 
@@ -200,6 +205,11 @@ class HealthConnectSyncWorkerTest {
             startedFrom: Long,
             startedUntil: Long,
         ): List<WorkoutSession> = error("the sync never imports")
+
+        override suspend fun getDeletedImportIds(
+            startedFrom: Long,
+            startedUntil: Long,
+        ): Set<String> = error("the sync never imports")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
     }

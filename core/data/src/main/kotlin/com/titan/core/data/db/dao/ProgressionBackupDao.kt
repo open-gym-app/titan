@@ -3,11 +3,12 @@ package com.titan.core.data.db.dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.titan.core.data.db.entity.BodyMeasurementEntity
+import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
 
 /**
- * Whole-table reads, inserts and deletes over the two progression tables. See
- * [CatalogueBackupDao].
+ * Whole-table reads, inserts and deletes over the two progression tables, and the Health Connect
+ * imports' two memories of what they have dealt with. See [CatalogueBackupDao].
  *
  * `personal_record` is exported rather than recomputed, against docs/PERSISTENCE.md's note that
  * an export *may* omit it: re-running the PR engine over restored history would produce a
@@ -43,4 +44,20 @@ interface ProgressionBackupDao {
     // Not a backup table — see `HealthConnectBodyImportEntity` — but a restore still empties it.
     @Query("DELETE FROM health_connect_body_import")
     suspend fun deleteHealthConnectBodyImports()
+
+    // The session import's memory, beside the body import's: unlike that one it is a backup
+    // table — see `DeletedHealthConnectSessionEntity`.
+    @Query(
+        "SELECT * FROM deleted_health_connect_session ORDER BY health_connect_id LIMIT :limit OFFSET :offset",
+    )
+    suspend fun readDeletedHealthConnectSessions(
+        limit: Int,
+        offset: Int,
+    ): List<DeletedHealthConnectSessionEntity>
+
+    @Insert
+    suspend fun insertDeletedHealthConnectSessions(rows: List<DeletedHealthConnectSessionEntity>)
+
+    @Query("DELETE FROM deleted_health_connect_session")
+    suspend fun deleteDeletedHealthConnectSessions()
 }

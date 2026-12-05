@@ -9,6 +9,7 @@ import com.titan.core.data.db.dao.AchievementDao
 import com.titan.core.data.db.dao.BackupDao
 import com.titan.core.data.db.dao.BodyMeasurementDao
 import com.titan.core.data.db.dao.CollectedItemDao
+import com.titan.core.data.db.dao.DeletedHealthConnectSessionDao
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.LoadoutDao
 import com.titan.core.data.db.dao.LocalDataDao
@@ -32,6 +33,7 @@ import com.titan.core.data.db.dao.WorkoutTemplateDao
 import com.titan.core.data.db.entity.AchievementEntity
 import com.titan.core.data.db.entity.BodyMeasurementEntity
 import com.titan.core.data.db.entity.CollectedItemEntity
+import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
@@ -89,6 +91,7 @@ import com.titan.core.domain.time.Clock
         PetUnlockEntity::class,
         SessionPetClaimEntity::class,
         HealthConnectBodyImportEntity::class,
+        DeletedHealthConnectSessionEntity::class,
     ],
     version = 2,
     exportSchema = true,
@@ -103,6 +106,7 @@ abstract class TitanDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
     abstract fun workoutTemplateDao(): WorkoutTemplateDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
+    abstract fun deletedHealthConnectSessionDao(): DeletedHealthConnectSessionDao
     abstract fun sessionExerciseDao(): SessionExerciseDao
     abstract fun workoutSetDao(): WorkoutSetDao
     abstract fun personalRecordDao(): PersonalRecordDao
@@ -285,6 +289,8 @@ abstract class TitanDatabase : RoomDatabase() {
             "CREATE TABLE IF NOT EXISTS `health_connect_body_import` " +
                 "(`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, `metric` TEXT NOT NULL, " +
                 "PRIMARY KEY(`record_id`))",
+            "CREATE TABLE IF NOT EXISTS `deleted_health_connect_session` (`health_connect_id` TEXT NOT NULL, " +
+                "`started_at` INTEGER NOT NULL, PRIMARY KEY(`health_connect_id`))",
             "CREATE TABLE IF NOT EXISTS `pet_loadout` (`pet_id` INTEGER NOT NULL, `slot` TEXT NOT NULL, " +
                 "`gear` TEXT NOT NULL, PRIMARY KEY(`pet_id`, `slot`), FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",

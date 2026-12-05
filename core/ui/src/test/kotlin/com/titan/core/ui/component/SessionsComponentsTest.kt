@@ -1,18 +1,25 @@
 package com.titan.core.ui.component
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -116,6 +123,45 @@ class SessionsComponentsTest {
         composeTestRule.onNodeWithContentDescription("Push Day", substring = true).performClick()
 
         assertTrue(clicked)
+    }
+
+    @Test
+    fun `a long press reports it, and is offered to a screen reader under its label`() {
+        var longClicked = false
+        var clicked = false
+        composeTestRule.setContent {
+            TitanTheme {
+                SessionRow(
+                    name = "Push Day",
+                    startedAt = STARTED_AT,
+                    duration = 52.minutes,
+                    totalSets = 12,
+                    totalVolume = VOLUME,
+                    onClick = { clicked = true },
+                    onLongClick = { longClicked = true },
+                    onLongClickLabel = "Delete session",
+                )
+            }
+        }
+        val row = composeTestRule.onNodeWithContentDescription("Push Day", substring = true)
+
+        row.assert(
+            SemanticsMatcher("a long press labelled \"Delete session\"") {
+                it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Delete session"
+            },
+        )
+        row.performTouchInput { longClick() }
+
+        assertTrue(longClicked)
+        assertFalse(clicked)
+    }
+
+    @Test
+    fun `a row without a long press offers none`() {
+        setRow(name = "Push Day")
+
+        composeTestRule.onNodeWithContentDescription("Push Day", substring = true)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
     // ─── TitanTabRow ──────────────────────────────────────────────────────────────────

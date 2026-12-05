@@ -34,6 +34,10 @@ import com.titan.feature.history.sessions.SessionsUiState
  * `ExerciseLibraryScreen` documents for its 873 rows, and the design's own rule — separate
  * with a line, not with elevation — comes out the same either way.
  *
+ * ### A long press deletes
+ *
+ * Through the shared [com.titan.core.ui.component.DeleteSessionDialog], raised by the screen.
+ *
  * ### The month heading is half of every row's date
  *
  * A row's rail carries a day number and a weekday and no month, which only reads as a date
@@ -46,10 +50,14 @@ internal fun HistoryList(
     state: SessionsUiState,
     listState: LazyListState,
     onSessionClick: (sessionId: Long) -> Unit,
+    onSessionLongClick: (sessionId: Long) -> Unit,
     onStartSession: () -> Unit,
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Read once for every row: it is the same words on each.
+    val deleteLabel = stringResource(com.titan.core.ui.R.string.delete_session_action)
+
     // The tag is what `:benchmark` flings; see `TitanTestTags`.
     LazyColumn(
         state = listState,
@@ -93,6 +101,12 @@ internal fun HistoryList(
                     // `onSessionClick` reaches rows already on screen. A hand-written
                     // `remember(session.id)` would drop it from the key.
                     onClick = { onSessionClick(session.id) },
+                    // A long press rather than a visible control, so the row the list is
+                    // scanned by stays as it is; the label is what offers it to a screen reader
+                    // as an action of the row's own, and the recap draws the same delete as an
+                    // icon for anyone who never long-presses.
+                    onLongClick = { onSessionLongClick(session.id) },
+                    onLongClickLabel = deleteLabel,
                 )
                 HairlineDivider()
             }

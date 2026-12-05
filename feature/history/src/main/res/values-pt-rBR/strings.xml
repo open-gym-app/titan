@@ -208,6 +208,9 @@
     <string name="sessions_template_deleted">Modelo excluído</string>
     <string name="sessions_template_gone">Esse modelo não existe mais</string>
     <string name="sessions_template_failed">Não foi possível alterar o modelo</string>
+    <string name="sessions_session_deleted">Treino excluído</string>
+    <string name="sessions_session_gone">Esse treino não existe mais</string>
+    <string name="sessions_session_delete_failed">Não foi possível excluir o treino</string>
 
     <string name="sessions_dates">Datas</string>
     <string name="sessions_dates_all">Desde o início</string>

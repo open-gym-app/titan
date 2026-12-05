@@ -286,6 +286,10 @@
     <string name="sessions_template_deleted">Template deleted</string>
     <string name="sessions_template_gone">That template is no longer there</string>
     <string name="sessions_template_failed">Could not change the template</string>
+    <!-- A history row's delete, confirmed by core/ui's DeleteSessionDialog. -->
+    <string name="sessions_session_deleted">Session deleted</string>
+    <string name="sessions_session_gone">That session is no longer there</string>
+    <string name="sessions_session_delete_failed">Could not delete the session</string>
 
     <!-- The date sheet. -->
     <string name="sessions_dates">Dates</string>

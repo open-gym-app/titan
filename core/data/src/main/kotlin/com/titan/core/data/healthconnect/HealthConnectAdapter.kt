@@ -95,6 +95,19 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         client.insertRecords(listOf(session.toRecord(sessionId, version, ZoneId.systemDefault())))
     }
 
+    override suspend fun deleteSession(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        // By client record id, as `deleteCalories` does: the key `writeSession` wrote under, which
+        // names only a record this app wrote, and deletes nothing when there is none behind it.
+        client.deleteRecords(
+            recordType = ExerciseSessionRecord::class,
+            recordIdsList = emptyList(),
+            clientRecordIdsList = listOf(clientRecordIdFor(sessionId, startedAt)),
+        )
+    }
+
     override suspend fun writeCalories(
         sessionId: Long,
         version: Long,

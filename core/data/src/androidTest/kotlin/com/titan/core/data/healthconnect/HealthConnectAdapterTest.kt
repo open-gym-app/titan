@@ -2,6 +2,7 @@ package com.titan.core.data.healthconnect
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -34,7 +35,7 @@ import java.time.Instant
 
 /**
  * The write-then-read round trip against the real Health Connect provider: sessions (#54), weight
- * and body fat (#350), and a session's total calories (#357).
+ * and body fat (#350), a session's total calories (#357), and a deleted session's removal.
  *
  * The one test in `:core:data` that needs a device: the provider is a system service on Android 14
  * and an app below it, and neither can be driven from Robolectric. What the mapping decides is
@@ -223,6 +224,40 @@ class HealthConnectAdapterTest {
             assertTrue(ownCalories().isEmpty())
             // A session whose calories were never written deletes without error.
             adapter.deleteCalories(sessionId, start)
+        }
+
+    @Test
+    fun a_deleted_session_is_gone_and_a_session_never_written_deletes_without_error() =
+        runBlocking {
+            adapter.writeSession(sessionId, version = 1L, session = session(title = "Push day"))
+
+            adapter.deleteSession(sessionId, start)
+
+            assertTrue(adapter.readSessions(start, start + 1).none { it.writtenByThisApp })
+            adapter.deleteSession(sessionId, start)
+        }
+
+    /**
+     * What `DeleteSessionFromHealthConnectUseCase` does not rely on: the calories are a record of
+     * their own, under a key of their own, so the use case deletes them explicitly. This records
+     * whether the provider ties them to the session anyway — it passes either way, and says
+     * which in the log, since Health Connect's documentation does not.
+     */
+    @Test
+    fun deleting_a_session_and_then_its_calories_leaves_neither() =
+        runBlocking {
+            adapter.writeSession(sessionId, version = 1L, session = session(title = "Push day"))
+            adapter.writeCalories(sessionId, version = 1L, calories = calories(kilocalories = 412))
+
+            adapter.deleteSession(sessionId, start)
+            Log.i(
+                "HealthConnectAdapterTest",
+                "calories left after deleting their session alone: ${ownCalories().size}",
+            )
+            adapter.deleteCalories(sessionId, start)
+
+            assertTrue(adapter.readSessions(start, start + 1).none { it.writtenByThisApp })
+            assertTrue(ownCalories().isEmpty())
         }
 
     private suspend fun ownCalories(): List<TotalCaloriesBurnedRecord> =

@@ -2,6 +2,7 @@ package com.titan.feature.session.summary
 
 import androidx.lifecycle.SavedStateHandle
 import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PlannedSet
@@ -23,10 +24,13 @@ import com.titan.core.domain.model.XpGrant
 import com.titan.core.domain.stats.MuscleVolumeCalculator
 import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
+import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
+import com.titan.feature.session.newsession.FakeSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,6 +82,22 @@ class SessionSummaryViewModelTest {
 
     /** The Health Connect queue, as the sessions it was asked to write. */
     private val healthConnectSyncs = mutableListOf<Long>()
+
+    /** The same queue, as the deleted sessions it was asked to remove, by id and start. */
+    private val healthConnectDeletes = mutableListOf<Pair<Long, Long>>()
+
+    private val healthConnectQueue = object : HealthConnectSyncScheduler {
+        override fun requestSync(sessionId: Long) {
+            healthConnectSyncs += sessionId
+        }
+
+        override fun requestDelete(
+            sessionId: Long,
+            startedAt: Long,
+        ) {
+            healthConnectDeletes += sessionId to startedAt
+        }
+    }
 
     @Before
     fun setUpMainDispatcher() {
@@ -1091,6 +1111,92 @@ class SessionSummaryViewModelTest {
             assertEquals("Push da", state.templateName)
         }
 
+    // ─── Deleting the session ───────────────────────────────────────────────────────────
+
+    @Test
+    fun `the delete asks first and writes nothing`() =
+        runTest {
+            val store = FakeSummarySessionStore(finishedSession(), pushDayExercises(), pushDaySets())
+            val viewModel = viewModel(store = store, historical = true)
+
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+
+            assertTrue(viewModel.uiState.value.isConfirmingDelete)
+            assertEquals(SESSION_ID, store.stored(SESSION_ID)?.id)
+        }
+
+    @Test
+    fun `confirming deletes the session, asks Health Connect to follow, and marks the screen to leave`() =
+        runTest {
+            val store = FakeSummarySessionStore(finishedSession(), pushDayExercises(), pushDaySets())
+            val viewModel = viewModel(store = store)
+
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+            viewModel.onEvent(SessionSummaryEvent.DeleteConfirmed)
+
+            val state = viewModel.uiState.value
+            assertNull(store.stored(SESSION_ID))
+            assertTrue(state.isDeleted)
+            assertFalse(state.isConfirmingDelete)
+            assertNull(state.message)
+            assertEquals(listOf(SESSION_ID to STARTED_AT), healthConnectDeletes)
+        }
+
+    @Test
+    fun `a delete the store refuses keeps the session and says so`() =
+        runTest {
+            val store = FakeSummarySessionStore(finishedSession(), pushDayExercises(), pushDaySets())
+            val deletions = FakeSummaryDeletions(store).apply { failure = IllegalStateException("disk full") }
+            val viewModel = viewModel(store = store, deletions = deletions, historical = true)
+
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+            viewModel.onEvent(SessionSummaryEvent.DeleteConfirmed)
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isDeleted)
+            assertFalse(state.isConfirmingDelete)
+            assertEquals(SessionSummaryMessage.DELETE_FAILED, state.message)
+            assertEquals(SESSION_ID, store.stored(SESSION_ID)?.id)
+        }
+
+    @Test
+    fun `an imported session is asked about as one`() =
+        runTest {
+            val viewModel = viewModel(
+                session = finishedSession().copy(healthConnectId = "run-1"),
+                exercises = emptyList(),
+                sets = emptyList(),
+                historical = true,
+            )
+
+            assertEquals(true, viewModel.uiState.value.header?.isImported)
+        }
+
+    @Test
+    fun `dismissing writes nothing, and a confirm without the question does nothing`() =
+        runTest {
+            val store = FakeSummarySessionStore(finishedSession(), pushDayExercises(), pushDaySets())
+            val viewModel = viewModel(store = store, historical = true)
+
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+            viewModel.onEvent(SessionSummaryEvent.DeleteDismissed)
+            viewModel.onEvent(SessionSummaryEvent.DeleteConfirmed)
+
+            assertFalse(viewModel.uiState.value.isConfirmingDelete)
+            assertFalse(viewModel.uiState.value.isDeleted)
+            assertEquals(SESSION_ID, store.stored(SESSION_ID)?.id)
+        }
+
+    @Test
+    fun `a session that is not there cannot be asked about`() =
+        runTest {
+            val viewModel = viewModel(store = FakeSummarySessionStore(session = null), historical = true)
+
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+
+            assertFalse(viewModel.uiState.value.isConfirmingDelete)
+        }
+
     private fun TestScope.viewModel(
         session: WorkoutSession = finishedSession(),
         exercises: List<SessionExercise> = pushDayExercises(),
@@ -1102,17 +1208,25 @@ class SessionSummaryViewModelTest {
         historical: Boolean = false,
         savedState: SavedStateHandle =
             SavedStateHandle(mapOf("sessionId" to SESSION_ID, "historical" to historical)),
+        deletions: FakeSummaryDeletions = FakeSummaryDeletions(store),
     ): SessionSummaryViewModel {
+        val recordStore = FakeRecordStore(bySession = mapOf(SESSION_ID to records))
         val viewModel = SessionSummaryViewModel(
             savedStateHandle = savedState,
             sessionRepository = store,
             exerciseRepository = catalogue,
-            personalRecordRepository = FakeRecordStore(bySession = mapOf(SESSION_ID to records)),
+            personalRecordRepository = recordStore,
             createTemplate = CreateTemplateUseCase(templates),
-            renameSession = RenameSessionUseCase(store) { healthConnectSyncs += it },
-            recordEffort = RecordSessionEffortUseCase(store) { healthConnectSyncs += it },
+            renameSession = RenameSessionUseCase(store, healthConnectQueue),
+            recordEffort = RecordSessionEffortUseCase(store, healthConnectQueue),
             progressionHandoff = progressionHandoff,
-            healthConnectSync = { healthConnectSyncs += it },
+            healthConnectSync = healthConnectQueue,
+            deleteSession = DeleteSessionUseCase(
+                sessionRepository = store,
+                deletions = deletions,
+                detectPersonalRecords = PrDetectionUseCase(store, catalogue, recordStore, FakeSettings()),
+                healthConnectSync = healthConnectQueue,
+            ),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }

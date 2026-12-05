@@ -2,6 +2,17 @@ package com.titan.core.data.db
 
 import androidx.paging.PagingConfig
 import androidx.paging.testing.TestPager
+import com.titan.core.data.mapper.ExerciseMapper
+import com.titan.core.data.mapper.MuscleGroupLinkMapper
+import com.titan.core.data.mapper.PersonalRecordMapper
+import com.titan.core.data.mapper.SessionExerciseMapper
+import com.titan.core.data.mapper.SessionMapper
+import com.titan.core.data.mapper.TagMapper
+import com.titan.core.data.mapper.WorkoutSetMapper
+import com.titan.core.data.repository.ExerciseRepositoryImpl
+import com.titan.core.data.repository.PersonalRecordRepositoryImpl
+import com.titan.core.data.repository.SessionDeletionRepositoryImpl
+import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.ImportedExercise
@@ -10,6 +21,8 @@ import com.titan.core.domain.importer.ImportedSet
 import com.titan.core.domain.importer.ImportedWorkout
 import com.titan.core.domain.importer.ImportedWorkoutExercise
 import com.titan.core.domain.time.Clock
+import com.titan.core.domain.usecase.DeleteSessionUseCase
+import com.titan.core.domain.usecase.PrDetectionUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -115,6 +128,16 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
          * coarse backstop: the query-level budgets above name the query that regressed.
          */
         const val IMPORT_BUDGET_MS_PER_WORKOUT = 15L
+
+        /**
+         * Deleting the oldest session of [TARGET_SCALE], which judges every later session that
+         * holds its exercises again — nearly all of them, by the fixture's rotation. It measures
+         * ~670 ms, about two thirds of a millisecond per session judged, so the budget allows
+         * roughly three times that. Not a screen's read, but the delete dialog sits inert for
+         * as long as it takes, and a detection that started reading per set rather than per
+         * session is what this would catch.
+         */
+        const val DELETE_OLDEST_BUDGET_MS = 2_000L
 
         /**
          * An exclusive end day past the last session [spec] seeds, for the range
@@ -344,6 +367,51 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             }
             assertEquals(IMPORTED_WORKOUTS, complete.report.workoutsImported)
             assertTrue("the import took ${elapsedMs}ms against ${allowedMs}ms", elapsedMs < allowedMs)
+        }
+
+    @Test
+    fun `deleting the oldest session stays within its budget at the target scale`(): Unit =
+        runBlocking {
+            val history = seedHistory(TARGET_SCALE)
+            assertSeeded(TARGET_SCALE)
+            val sessions = SessionRepositoryImpl(db, SessionMapper(), SessionExerciseMapper(), WorkoutSetMapper())
+            val deleteSession = DeleteSessionUseCase(
+                sessionRepository = sessions,
+                deletions = SessionDeletionRepositoryImpl(db),
+                detectPersonalRecords = PrDetectionUseCase(
+                    sessionRepository = sessions,
+                    exerciseRepository = ExerciseRepositoryImpl(
+                        exerciseDao = db.exerciseDao(),
+                        muscleGroupDao = db.muscleGroupDao(),
+                        exerciseMapper = ExerciseMapper(),
+                        tagMapper = TagMapper(),
+                        muscleGroupLinkMapper = MuscleGroupLinkMapper(),
+                    ),
+                    personalRecordRepository = PersonalRecordRepositoryImpl(
+                        db.personalRecordDao(),
+                        PersonalRecordMapper(),
+                    ),
+                    userPreferencesRepository = InMemoryUserPreferencesRepository(),
+                ),
+                healthConnectSync = null,
+            )
+            warmUp()
+
+            // The worst case: the oldest session's exercises are held by sessions all the way to
+            // the newest, so every one of them is judged again. One attempt only, since a second
+            // would delete another session, calibrated on both sides as the import is.
+            val slowdownBefore = machineSlowdown()
+            val elapsedMs = measureTime { deleteSession(history.sessionIds.first()).getOrThrow() }.inWholeMilliseconds
+            val allowedMs = (DELETE_OLDEST_BUDGET_MS * maxOf(slowdownBefore, machineSlowdown())).toLong()
+            println(
+                "[benchmark] delete of the oldest session: ${elapsedMs}ms (budget ${allowedMs}ms on this machine now)",
+            )
+
+            assertEquals(
+                TARGET_SCALE.sessionCount - 1,
+                history.sessionIds.count { sessions.getById(it).first() != null },
+            )
+            assertTrue("the delete took ${elapsedMs}ms against ${allowedMs}ms", elapsedMs < allowedMs)
         }
 
     /**

@@ -538,6 +538,16 @@ class BackupValidatorUniquenessTest {
         assertNull(BackupValidator.validate(document))
     }
 
+    /** The key is the record id: a second row for it would be refused by SQLite, after the wipe. */
+    @Test
+    fun `two deletions of one Health Connect record are refused`() {
+        val document = sampleDocument().let {
+            it.copy(deletedHealthConnectSession = it.deletedHealthConnectSession + it.deletedHealthConnectSession)
+        }
+
+        assertNamesClash(document, "deleted_health_connect_session holds two rows with the same health_connect_id")
+    }
+
     @Test
     fun `two claims for one session are refused`() {
         val document = sampleDocument().let {

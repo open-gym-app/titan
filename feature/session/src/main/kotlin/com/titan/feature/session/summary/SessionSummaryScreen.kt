@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.component.DeleteSessionDialog
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.NotesCard
@@ -127,6 +129,23 @@ fun SessionSummaryScreen(
         }
     }
 
+    // The session is gone, so the screen is too. Keyed on the flag rather than fired from the
+    // ViewModel, so a recomposition cannot leave twice and a delete that failed never leaves.
+    LaunchedEffect(state.isDeleted) {
+        if (state.isDeleted) onExit()
+    }
+
+    val header = state.header
+    if (state.isConfirmingDelete && header != null) {
+        DeleteSessionDialog(
+            title = header.name ?: stringResource(R.string.summary_unnamed),
+            isImported = header.isImported,
+            isDeleting = state.isDeleting,
+            onConfirm = { onEvent(SessionSummaryEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(SessionSummaryEvent.DeleteDismissed) },
+        )
+    }
+
     state.nameDraft?.let { draft ->
         SessionNameDialog(
             name = draft,
@@ -141,7 +160,16 @@ fun SessionSummaryScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { SummaryTopBar(mode = state.mode, onBack = onExit) },
+        topBar = {
+            SummaryTopBar(
+                mode = state.mode,
+                onBack = onExit,
+                // Only over a session there is: nothing to delete while loading, on the missing
+                // page, or on the way out after a delete.
+                onDelete = { onEvent(SessionSummaryEvent.DeleteRequested) }
+                    .takeIf { header != null && !state.isDeleted },
+            )
+        },
         bottomBar = {
             // Not while the note is being edited. The editor carries its own Save and Cancel,
             // and a pinned bar under them puts a second Save on the screen — the one that ends
@@ -169,7 +197,9 @@ fun SessionSummaryScreen(
         when {
             // Nothing at all while the reads are in flight. The session is one query away and
             // a spinner that appears for two frames is worse than a beat of nothing.
-            state.isLoading -> Unit
+            // Nothing on the way out, rather than a frame of the missing page for a session the
+            // user has just watched go.
+            state.isLoading || state.isDeleted -> Unit
 
             state.isMissing -> MissingSession(contentPadding = innerPadding)
 
@@ -198,19 +228,27 @@ fun SessionSummaryScreen(
 }
 
 /**
- * The bar, which in the just-finished mode is empty space and nothing else.
+ * The bar: a back arrow in the historical mode, and the session's delete in both.
  *
- * There is no back arrow there, and that is the point: the session has been closed out and its
- * screens popped, so there is nothing behind this one to go back *to*. An arrow that could only
- * mean "leave" would be a second, quieter DONE at the far corner of the screen from the real
- * one. The space stays, because the status-bar inset has to come from somewhere and a headline
- * starting under the clock is worse than a gap.
+ * There is no back arrow in the just-finished mode, and that is the point: the session has been
+ * closed out and its screens popped, so there is nothing behind this one to go back *to*. An
+ * arrow that could only mean "leave" would be a second, quieter DONE at the far corner of the
+ * screen from the real one. The space stays, because the status-bar inset has to come from
+ * somewhere and a headline starting under the clock is worse than a gap.
+ *
+ * The delete is an icon at the trailing edge, in the quiet tone the arrow uses, because it is the
+ * action taken least on this screen and the dialog it opens is where its weight is said. It is
+ * offered in both modes: a workout logged by mistake is most often noticed the moment it ends.
+ *
+ * @param onDelete raises the delete confirmation, or null for no delete — while the session is
+ *   still loading, or when there is none.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SummaryTopBar(
     mode: SessionSummaryMode,
     onBack: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     TopAppBar(
         // Untitled on purpose. The session's name is the headline directly below it, set
@@ -227,9 +265,20 @@ private fun SummaryTopBar(
                 }
             }
         },
+        actions = {
+            if (onDelete != null) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(com.titan.core.ui.R.string.delete_session_action),
+                    )
+                }
+            }
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
 }
@@ -656,6 +705,7 @@ private fun SessionSummaryMessage.labelRes(): Int =
         SessionSummaryMessage.EFFORT_SAVE_FAILED -> R.string.summary_effort_save_failed
         SessionSummaryMessage.TEMPLATE_SAVED -> R.string.summary_template_saved
         SessionSummaryMessage.TEMPLATE_SAVE_FAILED -> R.string.summary_error_template
+        SessionSummaryMessage.DELETE_FAILED -> R.string.summary_error_delete
     }
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────

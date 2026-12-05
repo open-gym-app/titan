@@ -1,5 +1,6 @@
 package com.titan.core.data.repository
 
+import com.titan.core.data.db.dao.DeletedHealthConnectSessionDao
 import com.titan.core.data.db.dao.NOT_INSERTED
 import com.titan.core.data.db.dao.WorkoutSessionDao
 import com.titan.core.data.mapper.SessionMapper
@@ -11,8 +12,8 @@ import com.titan.core.domain.repository.HealthConnectSessionRepository
 import javax.inject.Inject
 
 /**
- * The local side of the Health Connect sync, as two reads on `workout_session` and one join for
- * the disciplines of a single session.
+ * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
+ * disciplines of a single session and one read of the imports the user deleted.
  *
  * The disciplines come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, the session would come back once per exercise
@@ -20,6 +21,7 @@ import javax.inject.Inject
  */
 class HealthConnectSessionRepositoryImpl @Inject constructor(
     private val sessionDao: WorkoutSessionDao,
+    private val deletedSessionDao: DeletedHealthConnectSessionDao,
     private val sessionMapper: SessionMapper,
 ) : HealthConnectSessionRepository {
 
@@ -39,6 +41,11 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
         startedUntil: Long,
     ): List<WorkoutSession> =
         sessionDao.getFinishedStartedBetween(startedFrom, startedUntil).map(sessionMapper::toDomain)
+
+    override suspend fun getDeletedImportIds(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): Set<String> = deletedSessionDao.getIdsStartedBetween(startedFrom, startedUntil).toSet()
 
     override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
         require(sessions.all(WorkoutSession::isImported)) { "only sessions read from Health Connect are imported" }

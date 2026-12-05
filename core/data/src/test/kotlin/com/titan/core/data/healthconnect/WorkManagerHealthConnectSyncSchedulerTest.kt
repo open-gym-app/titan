@@ -11,9 +11,12 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.titan.core.data.worker.HealthConnectDeleteWorker
 import com.titan.core.data.worker.HealthConnectSyncWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,11 +25,12 @@ import org.robolectric.annotation.Config
 
 /**
  * What a sync request hands WorkManager: one write per session, carrying its id, waiting on
- * nothing.
+ * nothing — and what a delete request hands it: one removal, carrying the id and the start.
  *
  * Work with no constraints runs the moment the test WorkManager is given it, so what is asserted
- * is what *ran* — through a stand-in worker that records the session it was handed. The real
- * worker's mapping of outcomes is `HealthConnectSyncWorkerTest`'s subject.
+ * is what *ran* — through stand-in workers that record what they were handed. The real workers'
+ * mapping of outcomes is `HealthConnectSyncWorkerTest`'s and `HealthConnectDeleteWorkerTest`'s
+ * subject.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -36,8 +40,11 @@ class WorkManagerHealthConnectSyncSchedulerTest {
     private val workManager: WorkManager get() = WorkManager.getInstance(context)
     private val scheduler = WorkManagerHealthConnectSyncScheduler(context)
 
-    /** The session ids the stand-in worker was run for, in order. */
+    /** The session ids the stand-in sync worker was run for, in order. */
     private val ran = mutableListOf<Long>()
+
+    /** What the stand-in delete worker was run for, as `sessionId to startedAt`, in order. */
+    private val deleted = mutableListOf<Pair<Long, Long>>()
 
     @Before
     fun initialiseWorkManager() {
@@ -84,23 +91,71 @@ class WorkManagerHealthConnectSyncSchedulerTest {
         assertEquals(listOf(7L, 7L), ran)
     }
 
+    @Test
+    fun `a delete runs one removal carrying the session's id and start, waiting on nothing`() {
+        scheduler.requestDelete(7L, startedAt = 1_000L)
+
+        assertEquals(listOf(7L to 1_000L), deleted)
+        assertTrue(ran.isEmpty())
+        val work = deleteWorkFor(7L, 1_000L).single()
+        assertEquals(WorkInfo.State.SUCCEEDED, work.state)
+        assertFalse(work.constraints.requiresCharging())
+        assertFalse(work.constraints.requiresDeviceIdle())
+    }
+
+    @Test
+    fun `a delete is not under the session's sync name, so a later sync cannot replace it`() {
+        assertNotEquals(
+            WorkManagerHealthConnectSyncScheduler.workNameFor(7L),
+            WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 1_000L),
+        )
+        // The same id given out again, to a session that started later, is another removal.
+        assertNotEquals(
+            WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 1_000L),
+            WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 2_000L),
+        )
+        scheduler.requestDelete(7L, startedAt = 1_000L)
+        scheduler.requestSync(7L)
+
+        assertEquals(WorkInfo.State.SUCCEEDED, deleteWorkFor(7L, 1_000L).single().state)
+        assertEquals(listOf(7L), ran)
+    }
+
+    private fun deleteWorkFor(
+        sessionId: Long,
+        startedAt: Long,
+    ): List<WorkInfo> =
+        workManager
+            .getWorkInfosForUniqueWork(WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(sessionId, startedAt))
+            .get()
+
     private fun workFor(sessionId: Long): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWork(WorkManagerHealthConnectSyncScheduler.workNameFor(sessionId)).get()
 
-    /** Builds a worker that records its session id and succeeds, in place of the real one. */
+    /** Builds a worker that records what it was handed and succeeds, in place of the real ones. */
     private inner class RecordingWorkerFactory : WorkerFactory() {
         override fun createWorker(
             appContext: Context,
             workerClassName: String,
             workerParameters: WorkerParameters,
-        ): ListenableWorker {
-            assertEquals(HealthConnectSyncWorker::class.java.name, workerClassName)
-            return object : Worker(appContext, workerParameters) {
-                override fun doWork(): Result {
-                    ran += inputData.getLong(HealthConnectSyncWorker.KEY_SESSION_ID, 0L)
-                    return Result.success()
+        ): ListenableWorker =
+            when (workerClassName) {
+                HealthConnectSyncWorker::class.java.name -> object : Worker(appContext, workerParameters) {
+                    override fun doWork(): Result {
+                        ran += inputData.getLong(HealthConnectSyncWorker.KEY_SESSION_ID, 0L)
+                        return Result.success()
+                    }
                 }
+
+                HealthConnectDeleteWorker::class.java.name -> object : Worker(appContext, workerParameters) {
+                    override fun doWork(): Result {
+                        deleted += inputData.getLong(HealthConnectDeleteWorker.KEY_SESSION_ID, 0L) to
+                            inputData.getLong(HealthConnectDeleteWorker.KEY_STARTED_AT, -1L)
+                        return Result.success()
+                    }
+                }
+
+                else -> error("no worker of $workerClassName is enqueued here")
             }
-        }
     }
 }

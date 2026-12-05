@@ -140,6 +140,9 @@ class BackupRepositoryImpl @Inject constructor(
 
                 BackupTable.BODY_MEASUREMENT -> dao.readBodyMeasurements(limit, offset).map { it.toRow() }
 
+                BackupTable.DELETED_HEALTH_CONNECT_SESSION ->
+                    dao.readDeletedHealthConnectSessions(limit, offset).map { it.toRow() }
+
                 BackupTable.SESSION_XP_CLAIM -> dao.readXpClaims(limit, offset).map { it.toRow() }
 
                 BackupTable.SESSION_LOOT_CLAIM -> dao.readLootClaims(limit, offset).map { it.toRow() }
@@ -242,6 +245,7 @@ class BackupRepositoryImpl @Inject constructor(
                 BackupTable.WORKOUT_SET -> dao.deleteSets()
                 BackupTable.PERSONAL_RECORD -> dao.deletePersonalRecords()
                 BackupTable.BODY_MEASUREMENT -> dao.deleteBodyMeasurements()
+                BackupTable.DELETED_HEALTH_CONNECT_SESSION -> dao.deleteDeletedHealthConnectSessions()
                 BackupTable.SESSION_XP_CLAIM -> dao.deleteXpClaims()
                 BackupTable.SESSION_LOOT_CLAIM -> dao.deleteLootClaims()
                 BackupTable.SESSION_PET_CLAIM -> dao.deletePetClaims()
@@ -259,8 +263,21 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    /** Inserts every table in dependency order, reporting the running total as it goes. */
+    /**
+     * Inserts every table in dependency order, reporting the running total as it goes: the
+     * catalogue and the history first, then what the history earned. Two halves only to keep
+     * each one readable; the order across them is [BackupTable]'s, as within them.
+     */
     private suspend fun insertEverything(
+        document: ExportDocument,
+        into: Insertion,
+    ) {
+        insertCatalogueAndHistory(document, into)
+        insertProgressAndSpoils(document, into)
+    }
+
+    /** [BackupTable.MUSCLE_GROUP] through [BackupTable.DELETED_HEALTH_CONNECT_SESSION]. */
+    private suspend fun insertCatalogueAndHistory(
         document: ExportDocument,
         into: Insertion,
     ) {
@@ -297,6 +314,18 @@ class BackupRepositoryImpl @Inject constructor(
             document.bodyMeasurement,
             dao::insertBodyMeasurements,
         ) { it.toEntity() }
+        into.table(
+            BackupTable.DELETED_HEALTH_CONNECT_SESSION,
+            document.deletedHealthConnectSession,
+            dao::insertDeletedHealthConnectSessions,
+        ) { it.toEntity() }
+    }
+
+    /** [BackupTable.SESSION_XP_CLAIM] through [BackupTable.PET_UNLOCK]. */
+    private suspend fun insertProgressAndSpoils(
+        document: ExportDocument,
+        into: Insertion,
+    ) {
         into.table(BackupTable.SESSION_XP_CLAIM, document.sessionXpClaim, dao::insertXpClaims) { it.toEntity() }
         into.table(
             BackupTable.SESSION_LOOT_CLAIM,

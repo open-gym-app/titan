@@ -3,6 +3,7 @@ package com.titan.feature.history.sessions
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.TemplateError
 import com.titan.core.domain.model.TemplateSummary
@@ -13,6 +14,7 @@ import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.stats.sumOfSaturating
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteTemplateUseCase
 import com.titan.core.domain.usecase.GetTemplateSummariesUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
@@ -75,9 +77,10 @@ import kotlin.time.Duration.Companion.seconds
  */
 @HiltViewModel
 /*
- * Eight injected dependencies, which is one over the threshold and is what this screen is: four
- * reads for the three tabs, and the three template use cases the tab's row actions call. Bundling
- * any of them would be a type invented to satisfy a count.
+ * Nine injected dependencies, which is over the threshold and is what this screen is: four reads
+ * for the three tabs, the three template use cases the tab's row actions call, and the session
+ * delete a history row's long press calls. Bundling any of them would be a type invented to
+ * satisfy a count.
  */
 @Suppress("LongParameterList")
 class SessionsViewModel @Inject constructor(
@@ -89,6 +92,7 @@ class SessionsViewModel @Inject constructor(
     private val createTemplate: CreateTemplateUseCase,
     private val updateTemplate: UpdateTemplateUseCase,
     private val deleteTemplate: DeleteTemplateUseCase,
+    private val deleteSession: DeleteSessionUseCase,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -145,7 +149,7 @@ class SessionsViewModel @Inject constructor(
     )
 
     fun onEvent(event: SessionsEvent) {
-        if (onTemplateEvent(event)) return
+        if (onTemplateEvent(event) || onSessionDeletionEvent(event)) return
 
         when (event) {
             is SessionsEvent.TabSelected -> screenState.update { it.copy(tab = event.tab) }
@@ -233,6 +237,78 @@ class SessionsViewModel @Inject constructor(
             else -> return false
         }
         return true
+    }
+
+    /**
+     * The three events of a history row's delete, handled together for [onTemplateEvent]'s
+     * reason.
+     *
+     * @return whether [event] was one of them.
+     */
+    private fun onSessionDeletionEvent(event: SessionsEvent): Boolean {
+        when (event) {
+            is SessionsEvent.SessionDeleteRequested -> {
+                // Ignored for a session the list no longer holds, for [openNaming]'s reason.
+                val session = history.value.sessions?.firstOrNull { it.id == event.sessionId } ?: return true
+                screenState.update {
+                    it.copy(
+                        sessionDeletion = SessionDeletion(
+                            sessionId = session.id,
+                            name = session.name,
+                            startedAt = session.createdAt,
+                            isImported = session.isImported,
+                        ),
+                    )
+                }
+            }
+
+            SessionsEvent.SessionDeleteConfirmed -> confirmSessionDelete()
+
+            // Ignored mid-delete, for the template dialogs' reason.
+            SessionsEvent.SessionDeleteDismissed ->
+                if (screenState.value.sessionDeletion?.isDeleting != true) {
+                    screenState.update { it.copy(sessionDeletion = null) }
+                }
+
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * Delete the session, its records with it — see `DeleteSessionUseCase` for what goes, what
+     * stays, and what happens in Health Connect.
+     *
+     * The dialog stays up and inert while the delete is out, and closes on the answer with a
+     * message either way: there is no undo, so the user is told the delete happened, or that it
+     * did not.
+     */
+    private fun confirmSessionDelete() {
+        val deletion = screenState.value.sessionDeletion ?: return
+        if (deletion.isDeleting) return
+        screenState.update { it.copy(sessionDeletion = deletion.copy(isDeleting = true)) }
+
+        viewModelScope.launch {
+            // The use case returns its refusals and the delete's own failure; the reads before
+            // it can still throw, and a throw must close the dialog with a message too.
+            val outcome = try {
+                deleteSession(deletion.sessionId)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                Result.failure(IllegalStateException("the delete could not read the session"))
+            }
+            screenState.update {
+                it.copy(
+                    sessionDeletion = null,
+                    message = when {
+                        outcome.isSuccess -> SessionsMessage.SESSION_DELETED
+                        outcome.exceptionOrNull() is SessionError.SessionNotFound -> SessionsMessage.SESSION_GONE
+                        else -> SessionsMessage.SESSION_DELETE_FAILED
+                    },
+                )
+            }
+        }
     }
 
     /**
@@ -507,6 +583,7 @@ class SessionsViewModel @Inject constructor(
             matchCount = matches.size,
             templates = templates.orEmpty(),
             templateAction = screen.templateAction,
+            sessionDeletion = screen.sessionDeletion,
             message = screen.message,
             calendar = rows.calendarPage(
                 month = YearMonth.from(today).plusMonths(screen.monthOffset),
@@ -534,6 +611,7 @@ class SessionsViewModel @Inject constructor(
         /** Months from the current one. Zero is this month; negative is the past. */
         val monthOffset: Long = 0,
         val templateAction: TemplateAction? = null,
+        val sessionDeletion: SessionDeletion? = null,
         /**
          * Not saved. A one-shot the screen shows and reports back; replayed after twenty minutes
          * it would announce a copy the user watched appear before they put the phone down.
@@ -595,6 +673,7 @@ private fun WorkoutSession.toRow(
             totalDistance = totals?.totalDistance ?: 0,
             hasRecord = hasRecord,
             isToday = startedOn == today,
+            isImported = isImported,
         ),
     )
 }

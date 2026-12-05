@@ -1,11 +1,13 @@
 package com.titan.core.data.mapper
 
+import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.SessionExerciseEntity
 import com.titan.core.data.db.entity.SessionLootClaimEntity
 import com.titan.core.data.db.entity.SessionPetClaimEntity
 import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
+import com.titan.core.domain.backup.model.DeletedHealthConnectSessionRow
 import com.titan.core.domain.backup.model.SessionExerciseRow
 import com.titan.core.domain.backup.model.SessionLootClaimRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
@@ -14,7 +16,8 @@ import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
 
 /**
- * The workout history and its two claim tables, to backup rows and back. See
+ * The workout history, its claim tables and its deleted Health Connect sessions, to backup rows
+ * and back. See
  * [CatalogueBackupMapper.kt]'s note on why these are top-level functions.
  *
  * `name` passes through as it is, null included: docs/PERSISTENCE.md is explicit that a null
@@ -142,3 +145,9 @@ fun SessionLootClaimRow.toEntity(): SessionLootClaimEntity = SessionLootClaimEnt
 fun SessionPetClaimEntity.toRow(): SessionPetClaimRow = SessionPetClaimRow(sessionId = sessionId)
 
 fun SessionPetClaimRow.toEntity(): SessionPetClaimEntity = SessionPetClaimEntity(sessionId = sessionId)
+
+fun DeletedHealthConnectSessionEntity.toRow(): DeletedHealthConnectSessionRow =
+    DeletedHealthConnectSessionRow(healthConnectId = healthConnectId, startedAt = startedAt)
+
+fun DeletedHealthConnectSessionRow.toEntity(): DeletedHealthConnectSessionEntity =
+    DeletedHealthConnectSessionEntity(healthConnectId = healthConnectId, startedAt = startedAt)

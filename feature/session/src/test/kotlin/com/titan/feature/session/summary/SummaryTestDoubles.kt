@@ -21,6 +21,7 @@ import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
+import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.TemplateRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -111,6 +112,12 @@ class FakeSummarySessionStore(
     /** The stored row, bypassing the Flow, for assertions about what a write left behind. */
     fun stored(id: Long): WorkoutSession? = sessions.value[id]
 
+    /** Takes [id] out of the store, for [FakeSummaryDeletions]. */
+    internal fun remove(id: Long) {
+        sessions.update { it - id }
+        if (!holdsReads) releaseReads()
+    }
+
     override fun getAll(): Flow<List<WorkoutSession>> = unsupported()
 
     override fun getActive(): Flow<WorkoutSession?> = unsupported()
@@ -146,6 +153,32 @@ class FakeSummarySessionStore(
 
     private fun unsupported(): Nothing =
         throw UnsupportedOperationException("the recap reads one session and writes its note")
+}
+
+/**
+ * The session delete's store over a [FakeSummarySessionStore]: the row goes, and no later session
+ * is held here to work records out again over. Set [failure] for a store that refuses the delete.
+ */
+class FakeSummaryDeletions(private val sessions: FakeSummarySessionStore) : SessionDeletionRepository {
+
+    var failure: Throwable? = null
+
+    override suspend fun <T> atomically(block: suspend () -> T): T = block()
+
+    override suspend fun delete(session: WorkoutSession) {
+        failure?.let { throw it }
+        sessions.remove(session.id)
+    }
+
+    override suspend fun forgetRecords(
+        exerciseIds: Set<Long>,
+        finishedAt: Long,
+    ): Int = 0
+
+    override suspend fun getFinishedWithExercisesFrom(
+        exerciseIds: Set<Long>,
+        finishedAt: Long,
+    ): List<Long> = emptyList()
 }
 
 /** The exercise catalogue, read to turn session rows into names and muscles. */

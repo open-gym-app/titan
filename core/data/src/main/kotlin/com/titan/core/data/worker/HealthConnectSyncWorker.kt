@@ -44,24 +44,34 @@ class HealthConnectSyncWorker @AssistedInject constructor(
 
         // A cancellation is rethrown by the use case, not returned, so it never reaches here
         // as a failure to retry.
-        val failure = syncToHealthConnect(sessionId).exceptionOrNull()
-        // A `SecurityException` is the provider's own refusal: the grant was taken back between
-        // the use case's check and the write. A retry would be refused the same way.
-        return when {
-            failure == null || failure is HealthConnectError || failure is SecurityException -> Result.success()
-            runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
-            else -> Result.failure()
-        }
+        return resultFor(syncToHealthConnect(sessionId).exceptionOrNull(), runAttemptCount)
     }
 
     companion object {
+
+        /**
+         * What one run that ended in [failure] — null for none — tells WorkManager, on the
+         * [runAttemptCount]th attempt. See "Which failures are retried": the same answer for
+         * [HealthConnectDeleteWorker], whose failures are the same provider's.
+         */
+        internal fun resultFor(
+            failure: Throwable?,
+            runAttemptCount: Int,
+        ): Result =
+            // A `SecurityException` is the provider's own refusal: the grant was taken back
+            // between the use case's check and the call. A retry would be refused the same way.
+            when {
+                failure == null || failure is HealthConnectError || failure is SecurityException -> Result.success()
+                runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
+                else -> Result.failure()
+            }
 
         /** The input key the session id travels under. */
         const val KEY_SESSION_ID: String = "session_id"
 
         /**
-         * Attempts one write gets before it is dropped. [runAttemptCount] is zero on the first
-         * run, so the comparison in [doWork] counts *this* attempt.
+         * Attempts one write, or one delete, gets before it is dropped. `runAttemptCount` is zero
+         * on the first run, so the comparison in [resultFor] counts *this* attempt.
          */
         const val MAX_RUN_ATTEMPTS: Int = 3
 

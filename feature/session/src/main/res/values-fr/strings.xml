@@ -222,6 +222,7 @@
     <string name="summary_error_rename">Impossible de renommer la séance</string>
     <string name="summary_template_saved">Enregistrée comme modèle</string>
     <string name="summary_error_template">Impossible d’enregistrer le modèle</string>
+    <string name="summary_error_delete">Impossible de supprimer la séance</string>
 
     <!-- ─── The post-workout payoff (#111) ───────────────────────────────────────────── -->
 

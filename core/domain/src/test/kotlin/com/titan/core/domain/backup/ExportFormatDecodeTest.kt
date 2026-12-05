@@ -473,6 +473,7 @@ class ExportFormatDecodeTest {
             petFeed = emptyList(),
             foodSeen = emptyList(),
             petUnlock = emptyList(),
+            deletedHealthConnectSession = emptyList(),
         )
 
         val decoded = ExportFormat.decode(source(documentAtVersion(1, versionOne)))
@@ -488,6 +489,7 @@ class ExportFormatDecodeTest {
                     foodSeen = emptyList(),
                     petLoadout = emptyList(),
                     petUnlock = emptyList(),
+                    deletedHealthConnectSession = emptyList(),
                 ),
             ),
             decoded,
@@ -509,6 +511,7 @@ class ExportFormatDecodeTest {
                     petFeed = emptyList(),
                     foodSeen = emptyList(),
                     petUnlock = emptyList(),
+                    deletedHealthConnectSession = emptyList(),
                 ),
             ),
             decoded,

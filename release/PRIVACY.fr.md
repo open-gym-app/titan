@@ -1,6 +1,6 @@
 # Politique de confidentialité de Titan
 
-*En vigueur le 4 décembre 2026. Également disponible en [English](PRIVACY.md), [español](PRIVACY.es.md) et [português (Brasil)](PRIVACY.pt-BR.md). En cas de divergence, la version anglaise fait foi.*
+*En vigueur le 5 décembre 2026. Également disponible en [English](PRIVACY.md), [español](PRIVACY.es.md) et [português (Brasil)](PRIVACY.pt-BR.md). En cas de divergence, la version anglaise fait foi.*
 
 Titan est un carnet d’entraînement pour Android. Il est gratuit, open source et développé
 par des bénévoles. Cette politique couvre l’application Titan (`app.titan.gym`) telle
@@ -88,6 +88,11 @@ Connect. Une fois connecté :
 - Quand vous choisissez **Importer les 30 derniers jours** sous Séances, Titan lit les séances
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
+- Quand vous supprimez une séance de votre historique, Titan retire de Santé Connect la séance
+  d’exercice et les calories qu’il y avait écrites pour elle. Une séance que Titan a importée de
+  Santé Connect est retirée de votre historique uniquement : elle reste dans Santé Connect, et
+  Titan conserve son identifiant Santé Connect, sur votre téléphone et dans vos sauvegardes, pour
+  que la prochaine importation ne la ramène pas.
 - Quand vous notez, modifiez ou supprimez une mesure, ou en importez une depuis le fichier
   d’export d’une autre appli, Titan écrit son poids et sa masse grasse dans Santé Connect, ou
   les en retire, avec le moment où vous l’avez prise. Vos autres mensurations (cou, épaules,

@@ -1,6 +1,7 @@
 package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.AchievementRow
+import com.titan.core.domain.backup.model.DeletedHealthConnectSessionRow
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.FoodSeenRow
@@ -102,6 +103,9 @@ class BackupValidatorShapeTest {
             ),
             "pet_loadout.slot" to sample.copy(
                 petLoadout = listOf(PetLoadoutRow(petId = 1, slot = "head\uD800", gear = "iron_helm")),
+            ),
+            "deleted_health_connect_session.health_connect_id" to sample.copy(
+                deletedHealthConnectSession = listOf(DeletedHealthConnectSessionRow("run\uDC00", startedAt = 5)),
             ),
         )
 

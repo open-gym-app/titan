@@ -78,6 +78,13 @@ class FakeHealthConnect(
         failure?.let { throw it }
     }
 
+    override suspend fun deleteSession(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        failure?.let { throw it }
+    }
+
     override suspend fun readBodyReadings(
         metric: HealthConnectBodyMetric,
         measuredFrom: Long,
