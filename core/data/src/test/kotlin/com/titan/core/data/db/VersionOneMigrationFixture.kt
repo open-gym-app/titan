@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 
 /**
  * A version 1 install with a row in each kind of table the Titans milestone sits beside: the
- * catalogue, seeded and custom exercises, a finished session and its claims, a session still running, the progress row, the
- * inventory an egg lives in, and a body measurement.
+ * catalogue, seeded and custom exercises, a finished session and its claims, a session still
+ * running, the progress row, the inventory an egg lives in, and a body measurement.
  *
  * "Preserved" is asserted on **every table the version 1 database had**, compared whole against
  * a dump taken before the upgrade, so a migration that touched a table it had no business in

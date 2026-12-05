@@ -53,6 +53,32 @@ class WorkoutActivityTest {
         assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(listOf(cardio(WorkoutActivity.RUNNING), cardio(null))))
     }
 
+    /** Accepting the warm-up and cool-down Titan suggests for a run appends both to it. */
+    @Test
+    fun `a run with a warm-up and a cool-down stretch is still a run`() {
+        val exercises = listOf(
+            lift(Discipline.PLYOMETRICS),
+            cardio(WorkoutActivity.RUNNING),
+            lift(Discipline.STRETCHING),
+        )
+
+        assertEquals(WorkoutActivity.RUNNING, WorkoutActivity.of(exercises))
+    }
+
+    @Test
+    fun `cardio of several activities is other with a warm-up too`() {
+        val exercises = listOf(cardio(WorkoutActivity.RUNNING), cardio(null), lift(Discipline.STRETCHING))
+
+        assertEquals(WorkoutActivity.OTHER, WorkoutActivity.of(exercises))
+    }
+
+    @Test
+    fun `a session of only warm-up movements is strength training unless it is all stretches`() {
+        val exercises = listOf(lift(Discipline.PLYOMETRICS), lift(Discipline.STRETCHING))
+
+        assertEquals(WorkoutActivity.STRENGTH_TRAINING, WorkoutActivity.of(exercises))
+    }
+
     @Test
     fun `a session that mixes lifting and cardio is strength training, whatever the cardio was`() {
         val exercises = listOf(lift(Discipline.STRENGTH), cardio(WorkoutActivity.RUNNING))
