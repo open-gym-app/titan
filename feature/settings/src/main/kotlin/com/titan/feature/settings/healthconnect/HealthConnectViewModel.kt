@@ -32,11 +32,10 @@ import javax.inject.Inject
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
  * who has not been told that Titan writes the type and the times of a workout and not its sets,
  * its calories as total rather than active, that a watch's calories replace its estimate, or a
- * weight and not a waist, is being asked to grant
- * something they cannot judge — and Health Connect stops showing its dialog after the second
- * refusal, so an unexplained first ask is one of only two chances. The body row and the calories
- * rows, which ask a user already connected for what they have not granted, go through the same
- * explanation.
+ * weight and not a waist, is being asked to grant something they cannot judge — and Health
+ * Connect stops showing its dialog after the second refusal, so an unexplained first ask is one
+ * of only two chances. The body row and the calories rows, which ask a user already connected for
+ * what they have not granted, go through the same explanation.
  *
  * ### Nothing is cached
  *

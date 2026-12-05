@@ -15,20 +15,21 @@ import kotlinx.coroutines.CancellationException
  * Reads what other apps recorded in Health Connect during one finished session, and keeps it on
  * the session where it improves on what is there. Today that is the calories.
  *
- * ### When the recap opens
+ * ### When the recap comes on screen
  *
- * The recap runs this every time it is opened, on a workout just finished or on one from the
- * history, and not only at the finish. Health Connect allows a read only while the app is in the
- * foreground — Titan holds no background read permission — and a watch often syncs its workout
- * minutes or hours after it ended, so a read at the finish alone would mostly find nothing. The
- * screen the user comes back to is the place to look again.
+ * The recap runs this every time it comes on screen — opened, on a workout just finished or on one
+ * from the history, or returned to from another app — and not only at the finish. Health Connect
+ * allows a read only while the app is in the foreground — Titan holds no background read
+ * permission — and a watch often syncs its workout minutes or hours after it ended, so a read at
+ * the finish alone would mostly find nothing. The screen the user comes back to is the place to
+ * look again.
  *
  * ### One session, several reads
  *
  * The session is looked up once and each kind of data is read under its own permission, as
  * [HealthConnectAccess] gives each its own switch: one the user refused leaves the others to run,
  * and comes back in [HealthConnectSessionRead] as [CaloriesRead.NOT_PERMITTED] rather than as a
- * failure of the whole read. Another kind of data read when the recap opens is another field
+ * failure of the whole read. Another kind of data read on the recap is another field
  * there and another step here.
  *
  * ### The calories
@@ -38,6 +39,8 @@ import kotlinx.coroutines.CancellationException
  * an earlier figure from Health Connect, and of no figure at all — never of one the user typed or
  * cleared, one from an imported file, or one of unknown origin
  * ([WorkoutSession.acceptsMeasuredCalories]). A session whose figure stays is not read for at all.
+ * For a session imported from Health Connect, the app that recorded it gives its figure first, as
+ * on the import, so a later visit does not swap it for another app's.
  *
  * A figure stored here goes to Health Connect's side too: [healthConnectSync] is asked to write the
  * session's records again, which removes the estimate's calories record the finish wrote —
@@ -96,7 +99,12 @@ class ReadSessionFromHealthConnectUseCase(
         val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
         val endedAt = completedAt.coerceAtLeast(session.createdAt + 1)
         val records = healthConnect.readCalories(from = session.createdAt, until = endedAt)
-        val figure = MeasuredCalories.of(records, startedAt = session.createdAt, endedAt = endedAt)
+        val figure = MeasuredCalories.of(
+            records,
+            startedAt = session.createdAt,
+            endedAt = endedAt,
+            recordedBy = recordedBy(session, granted),
+        )
 
         return when {
             figure == null -> CaloriesRead.NOT_FOUND
@@ -112,6 +120,25 @@ class ReadSessionFromHealthConnectUseCase(
                 CaloriesRead.STORED
             }
         }
+    }
+
+    /**
+     * The package of the app that recorded an imported [session], so its figure is the one taken,
+     * as the import takes it — or null for a session logged here, or when its record cannot be
+     * read back: without [HealthConnectAccess.READ_EXERCISE], or gone from Health Connect.
+     *
+     * The row keeps the record's id and not its app, so the record is looked up again, by the
+     * instant it started: the import stored that as the session's `created_at`.
+     */
+    private suspend fun recordedBy(
+        session: WorkoutSession,
+        granted: Set<HealthConnectAccess>,
+    ): String? {
+        val id = session.healthConnectId ?: return null
+        if (HealthConnectAccess.READ_EXERCISE !in granted) return null
+        return healthConnect.readSessions(startedFrom = session.createdAt, startedUntil = session.createdAt + 1)
+            .firstOrNull { it.id == id }
+            ?.origin
     }
 }
 

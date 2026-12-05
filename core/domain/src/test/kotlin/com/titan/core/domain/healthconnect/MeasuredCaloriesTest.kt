@@ -27,8 +27,10 @@ class MeasuredCaloriesTest {
         writtenByThisApp = writtenByThisApp,
     )
 
-    private fun of(vararg records: HealthConnectCaloriesRecord): Int? =
-        MeasuredCalories.of(records.toList(), startedAt = start, endedAt = end)
+    private fun of(
+        vararg records: HealthConnectCaloriesRecord,
+        recordedBy: String? = null,
+    ): Int? = MeasuredCalories.of(records.toList(), startedAt = start, endedAt = end, recordedBy = recordedBy)
 
     @Test
     fun `a watch's figure over the workout is the workout's`() {
@@ -87,6 +89,32 @@ class MeasuredCaloriesTest {
     }
 
     @Test
+    fun `the app that recorded an imported session wins over one that fits it better`() {
+        // The watch's figure includes its two-minute warm-up; the phone writes one-minute slices
+        // that match the session exactly. Logged here, the phone would win on fit.
+        val watch = record(from = start - 2 * minute, kilocalories = 430.0, origin = "com.watch")
+        val phone = (0 until 60).map { slice ->
+            record(
+                from = start + slice * minute,
+                until = start + (slice + 1) * minute,
+                kilocalories = 2.0,
+                origin = "com.phone",
+            )
+        }.toTypedArray()
+
+        assertEquals(120, of(watch, *phone))
+        assertEquals(416, of(watch, *phone, recordedBy = "com.watch"))
+    }
+
+    @Test
+    fun `the app that recorded an imported session still needs a fit`() {
+        // A day-long record from the app that recorded the session does not stand for it.
+        val allDay = record(from = start - 12 * 60 * minute, until = end + 11 * 60 * minute, origin = "com.watch")
+
+        assertEquals(380, of(allDay, record(kilocalories = 380.0, origin = "com.phone"), recordedBy = "com.watch"))
+    }
+
+    @Test
     fun `records an app wrote in slices add up, each counted for its share inside the workout`() {
         val figure = of(
             // Half of this one is before the workout: 100 of its 200 count.
@@ -115,8 +143,8 @@ class MeasuredCaloriesTest {
     }
 
     @Test
-    fun `an app whose records overlap each other is passed over`() {
-        val figure = of(
+    fun `an app whose records overlap each other is not added up, but scored by its best record`() {
+        val overlapping = arrayOf(
             record(kilocalories = 400.0, origin = "com.overlapping"),
             record(
                 from = start + 10 * minute,
@@ -124,10 +152,27 @@ class MeasuredCaloriesTest {
                 kilocalories = 300.0,
                 origin = "com.overlapping",
             ),
-            record(from = start + minute, kilocalories = 390.0, origin = "com.watch"),
         )
 
-        assertEquals(390, figure)
+        // Its record of the whole workout, alone: neither 700 nor a share of the shorter one.
+        assertEquals(400, of(*overlapping))
+        // And scored as that record, a perfect fit, against a watch that started a minute late.
+        assertEquals(400, of(*overlapping, record(from = start + minute, kilocalories = 390.0, origin = "com.watch")))
+    }
+
+    @Test
+    fun `an app that writes a workout's total beside the day's gives the workout's`() {
+        val figure = of(
+            record(from = start + 5 * minute, until = start + 50 * minute, kilocalories = 380.0, origin = "com.band"),
+            record(
+                from = start - 18 * 60 * minute,
+                until = end + 5 * 60 * minute,
+                kilocalories = 2_600.0,
+                origin = "com.band",
+            ),
+        )
+
+        assertEquals(380, figure)
     }
 
     @Test
@@ -155,7 +200,7 @@ class MeasuredCaloriesTest {
     @Test
     fun `a span that ends where it starts is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
-            MeasuredCalories.of(emptyList(), startedAt = start, endedAt = start)
+            MeasuredCalories.of(emptyList(), startedAt = start, endedAt = start, recordedBy = null)
         }
     }
 

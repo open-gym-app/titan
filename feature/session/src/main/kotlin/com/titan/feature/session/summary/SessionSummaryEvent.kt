@@ -90,4 +90,11 @@ sealed interface SessionSummaryEvent {
 
     /** The snackbar has been shown, so the message can be forgotten. */
     data object MessageShown : SessionSummaryEvent
+
+    /**
+     * The screen started: opened, or come back to from another app or the lock screen. The moment
+     * Health Connect is read for what a watch recorded, since a read needs the app in the
+     * foreground and a watch often syncs while the recap is open.
+     */
+    data object ScreenShown : SessionSummaryEvent
 }

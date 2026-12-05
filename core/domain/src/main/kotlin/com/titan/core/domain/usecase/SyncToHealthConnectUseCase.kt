@@ -27,9 +27,9 @@ import kotlinx.coroutines.withContext
  * when a workout is closed out, whichever way it was closed — the workout screen's END or the
  * idle nudge's "Finish now" — and [RenameSessionUseCase], the recap's note,
  * [RecordSessionEffortUseCase]'s calories and [ReadSessionFromHealthConnectUseCase]'s when what the
- * records say changes afterwards. It can be
- * called again for the same session at any time: the records are keyed by the session, so a
- * second write replaces the first rather than adding a copy.
+ * records say changes afterwards. It can be called again for the same session at any time: the
+ * records are keyed by the session, so a second write replaces the first rather than adding a
+ * copy.
  *
  * ### The version is the time of the write, and only climbs
  *

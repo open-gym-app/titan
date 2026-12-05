@@ -4,6 +4,8 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectRecord
+import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
@@ -119,6 +121,41 @@ class ReadSessionFromHealthConnectUseCaseTest {
             assertEquals(CaloriesRead.STORED, read(7L).getOrThrow().calories)
             assertEquals(512, stored()?.calories)
             assertTrue(healthConnectSync.requested.isEmpty())
+        }
+
+    @Test
+    fun `an imported session takes the figure of the app that recorded it, as the import does`() =
+        runTest {
+            finished(calories = null, healthConnectId = "watch-1")
+            healthConnect.records += HealthConnectRecord(
+                id = "watch-1",
+                session = HealthConnectSession(startedAt = start, endedAt = end, activity = WorkoutActivity.RUNNING),
+                origin = "com.watch",
+                writtenByThisApp = false,
+            )
+            // The watch's figure runs a minute into the session; another app's covers it exactly.
+            healthConnect.caloriesRecords += HealthConnectCaloriesRecord(
+                startedAt = start - 60_000L,
+                endedAt = end - 60_000L,
+                kilocalories = 600.0,
+                origin = "com.watch",
+                writtenByThisApp = false,
+            )
+            watch(kilocalories = 450.0, origin = "com.phone")
+
+            read(7L)
+
+            // 600 kcal over 60 minutes, 59 of them the session's.
+            assertEquals(590, stored()?.calories)
+
+            // Without the exercise read, the record's app cannot be looked up, and the fit decides.
+            sessions.sessions.clear()
+            finished(calories = null, healthConnectId = "watch-1")
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_EXERCISE
+
+            read(7L)
+
+            assertEquals(450, stored()?.calories)
         }
 
     @Test

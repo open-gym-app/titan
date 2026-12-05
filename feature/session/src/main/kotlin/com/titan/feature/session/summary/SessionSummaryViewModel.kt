@@ -37,6 +37,7 @@ import com.titan.feature.session.summary.component.CaloriesInput
 import com.titan.feature.session.summary.component.CaloriesLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -85,14 +86,17 @@ import kotlin.time.Duration.Companion.seconds
  * the last moment the session is known to have been running — rather than the current time,
  * which would make a static recap's duration tick upwards while it was being read.
  *
- * ### Health Connect is read when the recap opens
+ * ### Health Connect is read when the recap comes on screen
  *
- * Once per visit, in either mode, [readFromHealthConnect] looks for what other apps recorded during
- * the session — a watch's calories — and stores it where it improves on the row; see
- * `ReadSessionFromHealthConnectUseCase` for which figures give way and why the read is here rather
- * than at the finish. Nothing waits on it and nothing is said about it: what it stores reaches the
- * screen through the same read of the row as every other change, and a refusal, a missing Health
- * Connect or a provider failure leaves the session as it is.
+ * Each time the screen starts ([SessionSummaryEvent.ScreenShown]), in either mode,
+ * [readFromHealthConnect] looks for what other apps recorded during the session — a watch's
+ * calories — and stores it where it improves on the row; see `ReadSessionFromHealthConnectUseCase`
+ * for which figures give way and why the read is here rather than at the finish. On every start
+ * rather than once per ViewModel, because the likeliest moment a watch's figure appears is while
+ * the recap is open: the user switches to the watch's app to sync it and comes back. A start while
+ * a read is still running is not a second read. Nothing waits on it and nothing is said about it:
+ * what it stores reaches the screen through the same read of the row as every other change, and a
+ * refusal, a missing Health Connect or a provider failure leaves the session as it is.
  */
 @HiltViewModel
 class SessionSummaryViewModel @Inject constructor(
@@ -242,10 +246,8 @@ class SessionSummaryViewModel @Inject constructor(
         initialValue = SessionSummaryUiState(mode = mode),
     )
 
-    init {
-        // The `Result` is dropped on purpose: see "Health Connect is read when the recap opens".
-        viewModelScope.launch { readFromHealthConnect(destination.sessionId) }
-    }
+    /** The read of Health Connect under way, so a start in the middle of one does not add another. */
+    private var healthConnectRead: Job? = null
 
     /** The read half, with what the user is in the middle of laid over it. */
     val uiState: StateFlow<SessionSummaryUiState> = combine(
@@ -329,8 +331,17 @@ class SessionSummaryViewModel @Inject constructor(
 
             SessionSummaryEvent.MessageShown -> screenState.update { it.copy(message = null) }
 
+            SessionSummaryEvent.ScreenShown -> readHealthConnect()
+
             else -> Unit
         }
+    }
+
+    /** See "Health Connect is read when the recap comes on screen". */
+    private fun readHealthConnect() {
+        if (healthConnectRead?.isActive == true) return
+        // The `Result` is dropped on purpose: what the read stores arrives through the row.
+        healthConnectRead = viewModelScope.launch { readFromHealthConnect(destination.sessionId) }
     }
 
     /**
@@ -516,7 +527,7 @@ class SessionSummaryViewModel @Inject constructor(
      */
     private fun rate(star: Int) {
         val session = loaded.value?.session ?: return
-        writeEffort(calories = session.calories, rating = star.takeUnless { it == session.rating })
+        writeEffort(calories = null, rating = star.takeUnless { it == session.rating }, keepCalories = true)
     }
 
     /** Opens the calories field on the figure already stored, or empty. */
@@ -542,20 +553,29 @@ class SessionSummaryViewModel @Inject constructor(
      *
      * The card stays inert until [loaded] carries what was written, not just until the write
      * returns. Each write passes the figure it is not editing back from [loaded], and Room
-     * re-emits a moment after the write lands: a star tapped in that gap would send the old
-     * calories with it and quietly undo the save.
+     * re-emits a moment after the write lands: a calories save made in that gap would send the old
+     * rating with it and quietly undo the save.
+     *
+     * A star passes [keepCalories] rather than the figure on screen, which may be behind the row:
+     * the read of Health Connect made as the recap opens can store a watch's figure a moment
+     * before the tap, and the estimate handed back with the star would replace it as the user's.
+     * Such a write waits for the rating alone, since it does not know the calories it leaves.
      */
     private fun writeEffort(
         calories: Int?,
         rating: Int?,
         closesCalories: Boolean = false,
+        keepCalories: Boolean = false,
     ) {
         val session = loaded.value?.session ?: return
         if (screenState.value.isSavingEffort) return
         screenState.update { it.copy(isSavingEffort = true) }
 
         viewModelScope.launch {
-            rowWrites.withLock { recordEffort(session.id, calories = calories, rating = rating) }.onFailure { failure ->
+            val written = rowWrites.withLock {
+                recordEffort(session.id, calories = calories, rating = rating, keepCalories = keepCalories)
+            }
+            written.onFailure { failure ->
                 if (failure is CancellationException) throw failure
                 screenState.update {
                     it.copy(
@@ -569,7 +589,7 @@ class SessionSummaryViewModel @Inject constructor(
             // for a stale figure to overwrite.
             loaded.first { read ->
                 val stored = read?.session ?: return@first true
-                stored.calories == calories && stored.rating == rating
+                (keepCalories || stored.calories == calories) && stored.rating == rating
             }
             screenState.update {
                 it.copy(isSavingEffort = false, caloriesDraft = if (closesCalories) null else it.caloriesDraft)

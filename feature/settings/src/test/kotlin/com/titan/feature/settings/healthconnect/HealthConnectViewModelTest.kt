@@ -648,6 +648,7 @@ class HealthConnectViewModelTest {
             endedAt = startedAt + 1_800_000L,
             activity = WorkoutActivity.RUNNING,
         ),
+        origin = "com.watch",
         writtenByThisApp = false,
     )
 

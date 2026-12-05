@@ -35,6 +35,13 @@ import kotlinx.coroutines.CancellationException
  * Calories handed back unchanged — a star tapped, or the field saved as it was opened — keep the
  * source they had: an estimate the user did not touch is still an estimate.
  *
+ * A star tapped says so (`keepCalories`) rather than handing back the figure on screen. The recap
+ * reads Health Connect as it opens and can store a watch's figure a moment before the tap, while
+ * the screen still shows the estimate: compared with the row, the estimate handed back with the
+ * star would read as a figure the user typed, replace the measurement and, as
+ * [CalorieSource.USER], keep every later measurement out. Kept, the calories stay as the row holds
+ * them now.
+ *
  * ### And goes to Health Connect
  *
  * A finished session's calories are written to Health Connect beside its session record, so a
@@ -56,26 +63,32 @@ class RecordSessionEffortUseCase(
     /**
      * Fails with [SessionError.SessionNotFound] for an id that no longer resolves, and with
      * [SessionError.EffortRejected] for a figure out of bounds.
+     *
+     * @param keepCalories whether the user left the calories alone — a star tapped — so that
+     *   [calories] is ignored and the row keeps the figure it holds now, whatever that has become
+     *   since the caller read it. See "A changed figure is the user's".
      */
     suspend operator fun invoke(
         sessionId: Long,
         calories: Int?,
         rating: Int?,
+        keepCalories: Boolean = false,
     ): Result<Unit> {
         val session = sessionRepository.loadSession(sessionId)
             .getOrElse { return Result.failure(it) }
 
+        val written = if (keepCalories) session.calories else calories
         val verdict = SessionEffortValidator.validate(
-            calories = calories.takeUnless { it == session.calories },
+            calories = written.takeUnless { it == session.calories },
             rating = rating.takeUnless { it == session.rating },
         )
         if (verdict is ValidationResult.Invalid) return Result.failure(SessionError.EffortRejected(verdict.reason))
-        val caloriesChanged = session.calories != calories
+        val caloriesChanged = session.calories != written
         if (!caloriesChanged && session.rating == rating) return Result.success(Unit)
 
         val source = if (caloriesChanged) CalorieSource.USER else session.caloriesSource
         return runCatching {
-            sessionRepository.update(session.copy(calories = calories, caloriesSource = source, rating = rating))
+            sessionRepository.update(session.copy(calories = written, caloriesSource = source, rating = rating))
         }.onFailure { failure ->
             // A cancellation is not a failed save: a caller whose scope has gone must not be told
             // the call came back.
