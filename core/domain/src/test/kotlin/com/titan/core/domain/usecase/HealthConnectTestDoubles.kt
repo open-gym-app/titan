@@ -7,9 +7,11 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -46,6 +48,15 @@ class FakeHealthConnect(
 
     /** Every [deleteCalories] call, as `sessionId to startedAt`, in order. */
     val caloriesDeletes = mutableListOf<Pair<Long, Long>>()
+
+    /** Calories records, from other apps or this one, as [readCalories] will return them. */
+    val caloriesRecords = mutableListOf<HealthConnectCaloriesRecord>()
+
+    /** Every window [readCalories] was asked for, as `from until`. */
+    val caloriesReads = mutableListOf<LongRange>()
+
+    /** Thrown from [readCalories] alone, when set: sessions read and their calories refused. */
+    var caloriesReadFailure: Throwable? = null
 
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
@@ -117,6 +128,16 @@ class FakeHealthConnect(
         failure?.let { throw it }
         sessionDeletes += sessionId to startedAt
         calls += "delete-session $sessionId"
+    }
+
+    override suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> {
+        (failure ?: caloriesReadFailure)?.let { throw it }
+        caloriesReads += from until until
+        // Overlapping the window, as the provider's time filter matches an interval record.
+        return caloriesRecords.filter { it.startedAt < until && it.endedAt > from }
     }
 
     override suspend fun readBodyReadings(
@@ -242,6 +263,27 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
             }
         }
         return inserted
+    }
+
+    /** Every [storeMeasuredCalories] call, as `sessionId to kilocalories`, in order. */
+    val measuredCaloriesStores = mutableListOf<Pair<Long, Int>>()
+
+    /** Run inside [storeMeasuredCalories] before it decides — a test's way to save a figure mid-read. */
+    var beforeStoreMeasuredCalories: () -> Unit = {}
+
+    override suspend fun storeMeasuredCalories(
+        sessionId: Long,
+        kilocalories: Int,
+    ): Boolean {
+        measuredCaloriesStores += sessionId to kilocalories
+        beforeStoreMeasuredCalories()
+        val index = sessions.indexOfFirst { it.session.id == sessionId && !it.session.isInProgress }
+        if (index < 0 || !sessions[index].session.acceptsMeasuredCalories) return false
+        val stored = sessions[index]
+        sessions[index] = stored.copy(
+            session = stored.session.copy(calories = kilocalories, caloriesSource = CalorieSource.HEALTH_CONNECT),
+        )
+        return true
     }
 
     /** The sessions stored by [insertImported], in insertion order. */

@@ -264,6 +264,19 @@ class SyncToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a figure read from Health Connect is not written back, and the estimate's record goes`() =
+        runTest {
+            // The watch's record is in Health Connect already; a copy would count it twice.
+            finished(calories = 512, caloriesSource = CalorieSource.HEALTH_CONNECT)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertEquals(listOf(7L to 1_000_000L), healthConnect.caloriesDeletes)
+            assertEquals(1, healthConnect.written.size)
+        }
+
+    @Test
     fun `a restored figure out of bounds is treated as none`() =
         runTest {
             finished(calories = 0)

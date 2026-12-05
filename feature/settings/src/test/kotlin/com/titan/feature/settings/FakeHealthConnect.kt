@@ -7,6 +7,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -52,6 +53,17 @@ class FakeHealthConnect(
     ): List<HealthConnectRecord> {
         failure?.let { throw it }
         return records.filter { it.session.startedAt in startedFrom until startedUntil }
+    }
+
+    /** Calories records, as [readCalories] will return them whatever the window. */
+    val caloriesRecords = mutableListOf<HealthConnectCaloriesRecord>()
+
+    override suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> {
+        failure?.let { throw it }
+        return caloriesRecords.filter { it.startedAt < until && it.endedAt > from }
     }
 
     override suspend fun writeBodyReading(

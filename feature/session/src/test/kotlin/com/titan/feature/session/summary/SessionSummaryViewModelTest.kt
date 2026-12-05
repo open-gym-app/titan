@@ -2,6 +2,9 @@ package com.titan.feature.session.summary
 
 import androidx.lifecycle.SavedStateHandle
 import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.healthconnect.HealthConnectAccess
+import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.PersonalRecord
@@ -26,11 +29,13 @@ import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
+import com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
 import com.titan.feature.session.newsession.FakeSettings
+import com.titan.feature.session.summary.component.CaloriesLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -461,7 +466,7 @@ class SessionSummaryViewModelTest {
         runTest {
             val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
             val viewModel = viewModel(store = store)
-            assertTrue(viewModel.uiState.value.caloriesEstimated)
+            assertEquals(CaloriesLabel.ESTIMATE, viewModel.uiState.value.caloriesLabel)
 
             viewModel.onEvent(SessionSummaryEvent.CaloriesEditRequested)
             viewModel.onEvent(SessionSummaryEvent.CaloriesChanged("520"))
@@ -469,7 +474,7 @@ class SessionSummaryViewModelTest {
 
             assertEquals(CalorieSource.USER, store.stored(SESSION_ID)?.caloriesSource)
             assertEquals(520, viewModel.uiState.value.calories)
-            assertFalse(viewModel.uiState.value.caloriesEstimated)
+            assertNull(viewModel.uiState.value.caloriesLabel)
             // The new figure goes to Health Connect in place of the estimate.
             assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
@@ -481,7 +486,7 @@ class SessionSummaryViewModelTest {
             val viewModel = viewModel(store = effortStore(finishedSession().copy(calories = 400)))
 
             assertEquals(400, viewModel.uiState.value.calories)
-            assertFalse(viewModel.uiState.value.caloriesEstimated)
+            assertNull(viewModel.uiState.value.caloriesLabel)
         }
 
     @Test
@@ -493,8 +498,92 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.RatingChosen(4))
 
             assertTrue(healthConnectSyncs.isEmpty())
-            assertTrue(viewModel.uiState.value.caloriesEstimated)
+            assertEquals(CaloriesLabel.ESTIMATE, viewModel.uiState.value.caloriesLabel)
         }
+
+    @Test
+    fun `a watch's figure read when the recap opens replaces the estimate on screen`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect().apply { caloriesRecords += watchCalories(512.0) }
+
+            val viewModel = viewModel(store = store, historical = true, healthConnect = healthConnect)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(512, viewModel.uiState.value.calories)
+            assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
+            assertEquals(CalorieSource.HEALTH_CONNECT, store.stored(SESSION_ID)?.caloriesSource)
+            // Rewritten, so the estimate's record leaves Health Connect.
+            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
+        }
+
+    @Test
+    fun `a figure the user typed is kept when the recap opens`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 450, caloriesSource = CalorieSource.USER))
+            val healthConnect = FakeSummaryHealthConnect().apply { caloriesRecords += watchCalories(512.0) }
+
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(450, viewModel.uiState.value.calories)
+            assertNull(viewModel.uiState.value.caloriesLabel)
+            assertEquals(0, healthConnect.caloriesReads)
+        }
+
+    @Test
+    fun `without Health Connect, or its permission, the estimate stays`() =
+        runTest {
+            val session = finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE)
+            val missing = FakeSummaryHealthConnect(availability = HealthConnectAvailability.UNSUPPORTED)
+            val refused = FakeSummaryHealthConnect(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
+            )
+            listOf(missing, refused).forEach { it.caloriesRecords += watchCalories(512.0) }
+
+            listOf(missing, refused).forEach { healthConnect ->
+                val viewModel = viewModel(store = effortStore(session), healthConnect = healthConnect)
+                viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+                assertEquals(400, viewModel.uiState.value.calories)
+                assertEquals(CaloriesLabel.ESTIMATE, viewModel.uiState.value.caloriesLabel)
+                assertEquals(0, healthConnect.caloriesReads)
+            }
+        }
+
+    @Test
+    fun `a watch that syncs while the recap is open is read when the user comes back to it`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect()
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            // Nothing is read until the screen starts.
+            assertEquals(0, healthConnect.caloriesReads)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+            assertEquals(1, healthConnect.caloriesReads)
+            assertEquals(400, viewModel.uiState.value.calories)
+
+            // The user switches to the watch's app, which syncs, and comes back.
+            healthConnect.caloriesRecords += watchCalories(512.0)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+
+            assertEquals(2, healthConnect.caloriesReads)
+            assertEquals(512, viewModel.uiState.value.calories)
+            assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
+        }
+
+    /** Another app's figure over the whole of [finishedSession]'s span. */
+    private fun watchCalories(kilocalories: Double): HealthConnectCaloriesRecord {
+        val session = finishedSession()
+        return HealthConnectCaloriesRecord(
+            startedAt = session.createdAt,
+            endedAt = checkNotNull(session.completedAt),
+            kilocalories = kilocalories,
+            origin = "com.watch",
+            writtenByThisApp = false,
+        )
+    }
 
     @Test
     fun `an emptied calories field clears the figure`() =
@@ -1186,6 +1275,7 @@ class SessionSummaryViewModelTest {
         savedState: SavedStateHandle =
             SavedStateHandle(mapOf("sessionId" to SESSION_ID, "historical" to historical)),
         deletions: FakeSummaryDeletions = FakeSummaryDeletions(store),
+        healthConnect: FakeSummaryHealthConnect = FakeSummaryHealthConnect(),
     ): SessionSummaryViewModel {
         val recordStore = FakeRecordStore(bySession = mapOf(SESSION_ID to records))
         val viewModel = SessionSummaryViewModel(
@@ -1202,6 +1292,11 @@ class SessionSummaryViewModelTest {
                 sessionRepository = store,
                 deletions = deletions,
                 detectPersonalRecords = PrDetectionUseCase(store, catalogue, recordStore, FakeSettings()),
+                healthConnectSync = healthConnectQueue,
+            ),
+            readFromHealthConnect = ReadSessionFromHealthConnectUseCase(
+                healthConnect = healthConnect,
+                sessions = FakeSummaryHealthConnectSessions(store),
                 healthConnectSync = healthConnectQueue,
             ),
         )

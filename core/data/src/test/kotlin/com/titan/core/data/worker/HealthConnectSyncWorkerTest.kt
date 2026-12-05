@@ -14,6 +14,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.WorkoutSession
@@ -146,6 +147,11 @@ class HealthConnectSyncWorkerTest {
             startedUntil: Long,
         ): List<HealthConnectRecord> = error("the sync never reads")
 
+        override suspend fun readCalories(
+            from: Long,
+            until: Long,
+        ): List<HealthConnectCaloriesRecord> = error("the sync never reads")
+
         override suspend fun writeCalories(
             sessionId: Long,
             version: Long,
@@ -217,6 +223,11 @@ class HealthConnectSyncWorkerTest {
         ): Set<String> = error("the sync never imports")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
+
+        override suspend fun storeMeasuredCalories(
+            sessionId: Long,
+            kilocalories: Int,
+        ): Boolean = error("the sync never reads calories")
     }
 
     private companion object {
