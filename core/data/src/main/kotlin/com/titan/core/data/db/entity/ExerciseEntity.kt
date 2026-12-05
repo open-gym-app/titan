@@ -51,4 +51,10 @@ data class ExerciseEntity(
     val isCustom: Boolean = false,
     @ColumnInfo(name = "icon")
     val icon: String? = null,
+    // A WorkoutActivity name: what a session of only this exercise is written to Health Connect
+    // as. Written by the seed on the cardio rows Health Connect has a type for and null on every
+    // other row; held here rather than looked up by name, so renaming the exercise keeps it.
+    // Last, because MIGRATION_1_2 appends it to a version 1 table. See Exercise.workoutActivity.
+    @ColumnInfo(name = "workout_activity")
+    val workoutActivity: String? = null,
 )

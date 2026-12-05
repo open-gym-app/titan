@@ -7,6 +7,7 @@ import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
+import com.titan.core.domain.model.WorkoutActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -37,6 +38,7 @@ class ExerciseMapperTest {
             instructions = "Rack the bar across the front delts.",
             isCustom = true,
             icon = "squat",
+            workoutActivity = WorkoutActivity.RUNNING,
         )
 
         assertEquals(exercise, mapper.toDomain(mapper.toEntity(exercise)))
@@ -52,6 +54,7 @@ class ExerciseMapperTest {
                 equipmentType = EquipmentType.MACHINE,
                 mechanicType = MechanicType.COMPOUND,
                 difficultyLevel = DifficultyLevel.BEGINNER,
+                workoutActivity = WorkoutActivity.ROWING,
             ),
         )
 
@@ -60,6 +63,7 @@ class ExerciseMapperTest {
         assertEquals("MACHINE", entity.equipmentType)
         assertEquals("COMPOUND", entity.mechanicType)
         assertEquals("BEGINNER", entity.difficultyLevel)
+        assertEquals("ROWING", entity.workoutActivity)
     }
 
     @Test
@@ -70,6 +74,7 @@ class ExerciseMapperTest {
         assertNull(exercise.equipmentType)
         assertNull(exercise.mechanicType)
         assertNull(exercise.difficultyLevel)
+        assertNull(exercise.workoutActivity)
     }
 
     @Test
@@ -89,10 +94,16 @@ class ExerciseMapperTest {
     @Test
     fun `an unknown value in a nullable enum column reads as absent`() {
         val exercise = mapper.toDomain(
-            ExerciseEntity(name = "Imported", discipline = "CALISTHENICS", difficultyLevel = "GODLIKE"),
+            ExerciseEntity(
+                name = "Imported",
+                discipline = "CALISTHENICS",
+                difficultyLevel = "GODLIKE",
+                workoutActivity = "PADDLEBOARDING",
+            ),
         )
 
         assertNull(exercise.discipline)
         assertNull(exercise.difficultyLevel)
+        assertNull(exercise.workoutActivity)
     }
 }

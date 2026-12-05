@@ -1,8 +1,10 @@
 package com.titan.core.domain.backup
 
+import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -93,6 +95,46 @@ class SchemaUpgradeTest {
 
         assertTrue(upgraded.sessionPetClaim.none { it.sessionId == imported.id })
         assertTrue(upgraded.sessionPetClaim.any { it.sessionId == finished.id })
+    }
+
+    /** The file's catalogue replaces the seed's, so it must carry what `MIGRATION_1_2` would add. */
+    @Test
+    fun `the seeded cardio rows of a version 1 document come back with their activity`() {
+        val treadmill = ExerciseRow(id = 50, name = "Running, Treadmill", equipmentType = "MACHINE")
+        val bike = ExerciseRow(id = 51, name = "Bicycling, Stationary", equipmentType = "MACHINE")
+        val sprint = ExerciseRow(id = 52, name = "Prowler Sprint", equipmentType = "OTHER")
+        val sample = sampleDocument()
+        val versionOne = sample.copy(schemaVersion = 1, exercise = sample.exercise + treadmill + bike + sprint)
+
+        val upgraded = SchemaUpgrade.toCurrent(versionOne).exercise.associate { it.id to it.workoutActivity }
+
+        assertEquals("RUNNING", upgraded[treadmill.id])
+        assertEquals("BIKING", upgraded[bike.id])
+        assertNull(upgraded[sprint.id])
+        assertTrue(sample.exercise.all { upgraded.getValue(it.id) == null })
+    }
+
+    /** The match is by name, which is safe only on a row the seed wrote and nobody renamed. */
+    @Test
+    fun `a version 1 row the seed did not write gets no activity, whatever the file claims`() {
+        val custom = ExerciseRow(id = 50, name = "Running, Treadmill", equipmentType = "MACHINE", isCustom = true)
+        val branded = ExerciseRow(
+            id = 51,
+            name = "Running, Treadmill",
+            equipmentType = "MACHINE",
+            machineBrand = "Technogym",
+        )
+        val unequipped = ExerciseRow(id = 52, name = "Running, Treadmill", equipmentType = null)
+        val reEquipped = ExerciseRow(id = 53, name = "Running, Treadmill", equipmentType = "OTHER")
+        val claimed = ExerciseRow(id = 54, name = "Bench Press", equipmentType = "BARBELL", workoutActivity = "RUNNING")
+        val versionOne = sampleDocument().copy(
+            schemaVersion = 1,
+            exercise = listOf(custom, branded, unequipped, reEquipped, claimed),
+        )
+
+        val upgraded = SchemaUpgrade.toCurrent(versionOne)
+
+        assertTrue(upgraded.exercise.all { it.workoutActivity == null })
     }
 
     @Test

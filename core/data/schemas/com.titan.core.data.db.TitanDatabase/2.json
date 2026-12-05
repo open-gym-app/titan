@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "9a7a8846511f17404efb915689230fab",
+    "identityHash": "8152671894220b5f0868e9b2c79342de",
     "entities": [
       {
         "tableName": "exercise",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `exercise_type` TEXT NOT NULL DEFAULT 'STRENGTH', `discipline` TEXT, `equipment_type` TEXT, `machine_brand` TEXT, `mechanic_type` TEXT, `difficulty_level` TEXT, `is_unilateral` INTEGER NOT NULL DEFAULT 0, `default_rest` INTEGER, `notes` TEXT, `instructions` TEXT, `is_custom` INTEGER NOT NULL DEFAULT 0, `icon` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `exercise_type` TEXT NOT NULL DEFAULT 'STRENGTH', `discipline` TEXT, `equipment_type` TEXT, `machine_brand` TEXT, `mechanic_type` TEXT, `difficulty_level` TEXT, `is_unilateral` INTEGER NOT NULL DEFAULT 0, `default_rest` INTEGER, `notes` TEXT, `instructions` TEXT, `is_custom` INTEGER NOT NULL DEFAULT 0, `icon` TEXT, `workout_activity` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -84,6 +84,11 @@
           {
             "fieldPath": "icon",
             "columnName": "icon",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "workoutActivity",
+            "columnName": "workout_activity",
             "affinity": "TEXT"
           }
         ],
@@ -2020,7 +2025,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a7a8846511f17404efb915689230fab')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8152671894220b5f0868e9b2c79342de')"
     ]
   }
 }

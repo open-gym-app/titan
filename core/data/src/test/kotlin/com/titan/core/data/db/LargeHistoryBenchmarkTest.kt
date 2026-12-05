@@ -439,11 +439,11 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
 
     /**
      * The Health Connect queries: the import's comparison set, a month of sessions by start; the
-     * disciplines of what was done in a session, which the sync reads one session at a time; and
-     * the body import's comparison set, a month of body measurements by when they were taken. None
-     * is a screen's read, but the two month reads run while the user watches an import button, and
-     * timing the disciplines over a month of sessions bounds the one-session read with room to
-     * spare.
+     * discipline and activity of what was done in a session, which the sync reads one session at a
+     * time; and the body import's comparison set, a month of body measurements by when they were
+     * taken. None is a screen's read, but the two month reads run while the user watches an import
+     * button, and timing the exercises over a month of sessions bounds the one-session read with
+     * room to spare.
      */
     private suspend fun assertHealthConnectImportQueriesFast() {
         val month = WorkoutHistoryFixture.sessionCreatedAt(30)
@@ -451,8 +451,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         assertUnder("getFinishedStartedBetween over a one-month range", STRESS_BUDGET_MS) {
             db.workoutSessionDao().getFinishedStartedBetween(0, month)
         }
-        assertUnder("getPerformedDisciplines over a month of sessions", STRESS_BUDGET_MS) {
-            db.workoutSessionDao().getPerformedDisciplines(monthOfSessions)
+        assertUnder("getPerformedExercises over a month of sessions", STRESS_BUDGET_MS) {
+            db.workoutSessionDao().getPerformedExercises(monthOfSessions)
         }
 
         seedBodyMeasurements(STRESS_SCALE.sessionCount)
