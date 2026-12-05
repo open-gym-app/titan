@@ -3,12 +3,14 @@ package com.titan.core.domain.healthconnect
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
+import com.titan.core.domain.validation.SetValidator
 
 /**
  * Android's Health Connect, as far as Titan uses it: exercise sessions, body weight and body fat,
  * each written and read, the total calories a workout burned, written beside its session and
- * read back from the other apps that measured it, and the heart rate other apps recorded during a
- * workout, read only.
+ * read back from the other apps that measured it, the distance, elevation gained and steps of each
+ * cardio set, written beside its session, and the heart rate other apps recorded during a workout,
+ * read only.
  *
  * An interface here and an implementation in `:core:data` for the reason every platform service
  * in the domain is one (compare [com.titan.core.domain.notification.NotificationPermission]):
@@ -20,8 +22,9 @@ import com.titan.core.domain.model.WorkoutActivity
  *
  * Whether finished sessions are written is whether [HealthConnectAccess.WRITE_EXERCISE] is
  * granted, and nothing else — and the same holds for a weight or a body fat and its own
- * permission, and for a workout's calories and theirs together with the session's, since a figure
- * is only written with its workout. A preference beside it would be a second answer to the same
+ * permission, and for a workout's calories, and a cardio set's distance, elevation and steps, each
+ * with its own permission together with the session's, since a figure is only written with its
+ * workout. A preference beside it would be a second answer to the same
  * question, and the two disagree the moment the user revokes access in Health Connect's own
  * settings — which they can, at any time, without this app hearing about it. So every operation
  * asks [grantedAccess] at the moment it runs, and disconnecting is [revokeAccess] — or, where
@@ -41,7 +44,7 @@ interface HealthConnect {
      */
     val permissions: Set<String>
 
-    /** Which of the nine this app holds right now. Empty when Health Connect is not available. */
+    /** Which of the twelve this app holds right now. Empty when Health Connect is not available. */
     suspend fun grantedAccess(): Set<HealthConnectAccess>
 
     /**
@@ -73,9 +76,10 @@ interface HealthConnect {
      * Health Connect lets an app delete its own records and no one else's, and a session imported
      * from another app is never asked about here.
      *
-     * The calories record is not part of it. Whether the provider removes it with the session
-     * is not something its documentation promises, so a caller deleting a session deletes its
-     * calories itself, with [deleteCalories].
+     * The calories record is not part of it, nor are the records of its sets. Whether the
+     * provider removes them with the session is not something its documentation promises, so a
+     * caller deleting a session deletes its calories itself, with [deleteCalories], and its sets'
+     * figures with [readSetFigureIds] and [deleteSetFigures].
      *
      * @param startedAt the session's start, the other half of the record's key. The caller
      *   passes it because the session's row is gone by the time this runs.
@@ -113,6 +117,60 @@ interface HealthConnect {
     suspend fun deleteCalories(
         sessionId: Long,
         startedAt: Long,
+    )
+
+    /**
+     * Writes, or rewrites, the records of one session's cardio sets: a `DistanceRecord`, an
+     * `ElevationGainedRecord` or a `StepsRecord` per [HealthConnectSetFigure], each over its own
+     * set's span.
+     *
+     * Each is keyed by the session — [sessionId] and [sessionStartedAt], for [writeSession]'s
+     * reason — and by its set's id, under a prefix of its own per [HealthConnectSetMetric]: a
+     * rewrite with a higher [version] replaces a set's record rather than adding a second figure
+     * for the same minutes, which would count the distance twice in the day's total. The session
+     * half of the key is what lets [readSetFigureIds] find a session's records again without
+     * anything stored on this side.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    )
+
+    /**
+     * The set ids of every [metric] record this app wrote for the session [sessionId] that started
+     * at [sessionStartedAt] — the records [writeSetFigures] made, as Health Connect holds them now.
+     *
+     * Read back from Health Connect over the session's span, `[sessionStartedAt, sessionEndedAt)`,
+     * which every set's record lies inside, and only from this app's own records: Health Connect
+     * lets an app that may write a type read what it wrote of it, in the background too, without
+     * the read permission, as long as the read names nothing but the app itself. The client record
+     * id says which session and which set a record is; a record of another session that shares the
+     * span is left out by it.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long>
+
+    /**
+     * Removes the [metric] records [writeSetFigures] wrote for [setIds] of this session, by the key
+     * it wrote them under. An id with nothing behind it is no error, and deletes nothing.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
     )
 
     /**
@@ -294,6 +352,26 @@ enum class HealthConnectAccess {
     READ_TOTAL_CALORIES_BURNED,
 
     /**
+     * Write distance — what [com.titan.core.domain.usecase.SyncToHealthConnectUseCase] needs to send
+     * the distance of a workout's cardio sets beside it, one record per set over the time the set
+     * took. Its own switch, as each set figure has; on its own it writes nothing, since a figure is
+     * only ever written with the session it belongs to.
+     */
+    WRITE_DISTANCE,
+
+    /** Write elevation gained — [WRITE_DISTANCE], for the climb of a cardio set. */
+    WRITE_ELEVATION_GAINED,
+
+    /**
+     * Write steps — [WRITE_DISTANCE], for the steps of a cardio set.
+     *
+     * Health Connect's daily total does not count these on top of the phone's or a watch's step
+     * counter: its aggregate keeps one app's figure wherever two apps' records cover the same
+     * minutes. See [com.titan.core.domain.usecase.SyncToHealthConnectUseCase], "Steps".
+     */
+    WRITE_STEPS,
+
+    /**
      * Read heart rate — what [com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase]
      * and [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase] need to keep a workout's
      * average and highest heart rate, from what a watch recorded while it ran.
@@ -332,6 +410,79 @@ enum class HealthConnectBodyMetric {
             WEIGHT -> HealthConnectAccess.WRITE_WEIGHT
             BODY_FAT -> HealthConnectAccess.WRITE_BODY_FAT
         }
+}
+
+/**
+ * The three figures of a cardio [com.titan.core.domain.model.WorkoutSet] that Health Connect has an
+ * interval record type for: `DistanceRecord`, `ElevationGainedRecord` and `StepsRecord`.
+ *
+ * Persisted nowhere: Health Connect holds them by a client record id built from the constant's
+ * meaning, not its name, so a rename here is free.
+ */
+enum class HealthConnectSetMetric {
+
+    /** The set's distance, in centimetres, as [com.titan.core.domain.model.WorkoutSet.distance]. */
+    DISTANCE,
+
+    /** The set's climb, in centimetres, as [com.titan.core.domain.model.WorkoutSet.elevationGain]. */
+    ELEVATION_GAINED,
+
+    /** The set's steps, a count, as [com.titan.core.domain.model.WorkoutSet.steps]. */
+    STEPS,
+    ;
+
+    /** The permission that writes this figure — and, in Health Connect, deletes and reads back Titan's own. */
+    val writeAccess: HealthConnectAccess
+        get() = when (this) {
+            DISTANCE -> HealthConnectAccess.WRITE_DISTANCE
+            ELEVATION_GAINED -> HealthConnectAccess.WRITE_ELEVATION_GAINED
+            STEPS -> HealthConnectAccess.WRITE_STEPS
+        }
+
+    /**
+     * The figures Health Connect accepts, in this figure's stored unit. Below the floor is no
+     * figure — a zero distance says nothing a record should — and above the ceiling is one the
+     * client refuses to build: 1,000 km of distance, 1,000 km of climb, a million steps. Titan's own
+     * bounds ([SetValidator]) reach further for distance and steps, so a set past Health Connect's
+     * keeps its figure in the history and writes none.
+     */
+    val writable: LongRange
+        get() = when (this) {
+            DISTANCE -> 1L..MAX_LENGTH_CM
+            ELEVATION_GAINED -> 1L..minOf(MAX_LENGTH_CM, SetValidator.ELEVATION_GAIN_MAX_CM)
+            STEPS -> 1L..MAX_STEPS
+        }
+
+    private companion object {
+        /** `DistanceRecord`'s and `ElevationGainedRecord`'s ceiling, 1,000 km, in centimetres. */
+        const val MAX_LENGTH_CM = 100_000_000L
+
+        /** `StepsRecord`'s ceiling. */
+        const val MAX_STEPS = 1_000_000L
+    }
+}
+
+/**
+ * One figure of one cardio set, in the shape of a Health Connect interval record: the set, which
+ * figure, the span the set took and the value.
+ *
+ * @property setId the set's id, half of the record's key.
+ * @property startedAt epoch milliseconds, inside the session's span.
+ * @property endedAt epoch milliseconds, strictly after [startedAt], for [HealthConnectSession]'s
+ *   reason, and inside the session's span.
+ * @property value in [metric]'s stored unit: centimetres for a distance or a climb, a count for steps.
+ */
+data class HealthConnectSetFigure(
+    val setId: Long,
+    val metric: HealthConnectSetMetric,
+    val startedAt: Long,
+    val endedAt: Long,
+    val value: Long,
+) {
+    init {
+        require(endedAt > startedAt) { "a span must end after it starts, was $startedAt..$endedAt" }
+        require(value in metric.writable) { "$metric $value is outside what Health Connect accepts" }
+    }
 }
 
 /**
@@ -379,6 +530,30 @@ data class HealthConnectSession(
 ) {
     init {
         require(endedAt > startedAt) { "a session must end after it starts, was $startedAt..$endedAt" }
+    }
+
+    companion object {
+
+        /**
+         * The shortest span a session's records are written over: a second.
+         *
+         * Health Connect refuses a session that ends where it starts, and a backwards clock
+         * adjustment mid-workout can leave a finish stamped before its start —
+         * `FinishSessionUseCase` clamps the duration it reports for the same reason. The workout
+         * happened; a second-long record of it is closer to the truth than no record at all.
+         */
+        const val MIN_DURATION_MILLIS: Long = 1_000L
+
+        /**
+         * Where the records of a session that started at [startedAt] and finished at [finishedAt]
+         * end: the finish, held [MIN_DURATION_MILLIS] after the start. The sync writes up to here
+         * and a delete reads back up to here, so the two agree on the span a session's records lie
+         * in.
+         */
+        fun endOf(
+            startedAt: Long,
+            finishedAt: Long,
+        ): Long = finishedAt.coerceAtLeast(startedAt + MIN_DURATION_MILLIS)
     }
 }
 

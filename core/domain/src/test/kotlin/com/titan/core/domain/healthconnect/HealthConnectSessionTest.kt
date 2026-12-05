@@ -27,4 +27,15 @@ class HealthConnectSessionTest {
             HealthConnectSession(startedAt = 1_000L, endedAt = 999L, activity = WorkoutActivity.OTHER)
         }
     }
+
+    @Test
+    fun `a session's records end at its finish`() {
+        assertEquals(3_600_000L, HealthConnectSession.endOf(startedAt = 1_000L, finishedAt = 3_600_000L))
+    }
+
+    @Test
+    fun `a session finished at or before its start has records a second long`() {
+        assertEquals(2_000L, HealthConnectSession.endOf(startedAt = 1_000L, finishedAt = 1_000L))
+        assertEquals(2_000L, HealthConnectSession.endOf(startedAt = 1_000L, finishedAt = 500L))
+    }
 }

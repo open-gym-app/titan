@@ -489,7 +489,7 @@
     <string name="import_stopped_unknown">La importación se detuvo antes de terminar. Lo que no se había guardado quedó fuera; volver a importar el mismo archivo es seguro y solo añade lo que falta.</string>
 
     <!-- Health Connect -->
-    <string name="health_connect_intro">Titan puede escribir en Health Connect cada entrenamiento que terminas, con sus calorías, y el peso y la grasa corporal que registras, donde otras apps de deporte los ven, e importar lo que ellas guardaron allí. Todo se queda en este teléfono.</string>
+    <string name="health_connect_intro">Titan puede escribir en Health Connect cada entrenamiento que terminas, con sus calorías y la distancia, el desnivel y los pasos de su cardio, y el peso y la grasa corporal que registras, donde otras apps de deporte los ven, e importar lo que ellas guardaron allí. Todo se queda en este teléfono.</string>
     <string name="health_connect_group_connection">Conexión</string>
     <string name="health_connect_connect">Conectar</string>
     <string name="health_connect_connect_detail">Elige qué puede leer y escribir Titan</string>
@@ -510,6 +510,19 @@
     <string name="health_connect_calories_off">Las calorías no se comparten</string>
     <string name="health_connect_calories_off_detail">Permite a Titan escribir calorías totales quemadas en Health Connect para compartirlas</string>
     <string name="health_connect_calories_without_workouts_detail">Las calorías van con su entrenamiento: permite a Titan escribir ejercicio en Health Connect para compartirlas</string>
+    <string name="health_connect_distance_on">Las distancias se comparten</string>
+    <string name="health_connect_distance_on_detail">La distancia de cada serie de cardio se escribe con su entrenamiento, en el tiempo que duró la serie</string>
+    <string name="health_connect_distance_off">Las distancias no se comparten</string>
+    <string name="health_connect_distance_off_detail">Permite a Titan escribir distancia en Health Connect para compartirlas</string>
+    <string name="health_connect_elevation_on">El desnivel se comparte</string>
+    <string name="health_connect_elevation_on_detail">El desnivel de cada serie de cardio se escribe con su entrenamiento, como elevación ganada</string>
+    <string name="health_connect_elevation_off">El desnivel no se comparte</string>
+    <string name="health_connect_elevation_off_detail">Permite a Titan escribir elevación ganada en Health Connect para compartirlo</string>
+    <string name="health_connect_steps_on">Los pasos se comparten</string>
+    <string name="health_connect_steps_on_detail">Los pasos de cada serie de cardio se escriben con su entrenamiento. Health Connect cuenta los pasos de cada minuto una sola vez, de la app que pones primero</string>
+    <string name="health_connect_steps_off">Los pasos no se comparten</string>
+    <string name="health_connect_steps_off_detail">Permite a Titan escribir pasos en Health Connect para compartirlos</string>
+    <string name="health_connect_set_figures_without_workouts_detail">Los datos de cardio van con su entrenamiento: permite a Titan escribir ejercicio en Health Connect para compartirlos</string>
     <string name="health_connect_calories_read_on">Se leen las calorías de otras apps</string>
     <string name="health_connect_calories_read_on_detail">Lo que tu reloj u otra app registró durante un entrenamiento sustituye la estimación de Titan, nunca una cifra que introdujiste</string>
     <string name="health_connect_calories_read_off">No se leen las calorías de otras apps</string>
@@ -540,7 +553,7 @@
     <string name="health_connect_request_failed">No se pudo abrir Health Connect.</string>
     <string name="health_connect_unavailable">Health Connect no está disponible en este teléfono.</string>
     <string name="health_connect_rationale_title">Antes de que Health Connect te pregunte</string>
-    <string name="health_connect_rationale_body">Titan pide siete cosas.\n\nEscribir ejercicio: cada entrenamiento que terminas, con su tipo, cuándo empezó y terminó, su nombre y sus notas. No tus series ni tus cargas.\n\nEscribir calorías totales quemadas: las calorías de cada entrenamiento que terminas, la estimación de Titan o la cifra que introdujiste o importaste, en el mismo intervalo que el entrenamiento.\n\nLeer calorías totales quemadas: lo que otras apps, como tu reloj, registraron durante un entrenamiento, cuando abres su resumen o lo importas. Sustituyen la estimación de Titan, nunca una cifra que introdujiste, y no se vuelven a escribir.\n\nLeer frecuencia cardíaca: la frecuencia cardíaca media y máxima que tu reloj u otra app registró durante un entrenamiento, cuando abres su resumen o lo importas. Titan no mide ni escribe la frecuencia cardíaca.\n\nLeer ejercicio: los entrenamientos que otras apps guardaron en los últimos 30 días, solo cuando los importas.\n\nEscribir peso y grasa corporal: cada medición que registras, con cuándo la tomaste. No tus perímetros ni tus notas.\n\nLeer peso y grasa corporal: lo que otras apps guardaron en los últimos 30 días, solo cuando lo importas.\n\nNada sale de este teléfono. Puedes cambiar cualquiera de ellas en Health Connect cuando quieras.</string>
+    <string name="health_connect_rationale_body">Titan pide ocho cosas.\n\nEscribir ejercicio: cada entrenamiento que terminas, con su tipo, cuándo empezó y terminó, su nombre y sus notas. No tus series ni tus cargas.\n\nEscribir calorías totales quemadas: las calorías de cada entrenamiento que terminas, la estimación de Titan o la cifra que introdujiste o importaste, en el mismo intervalo que el entrenamiento.\n\nEscribir distancia, elevación ganada y pasos: lo que registraste en cada serie de cardio con duración, en el tiempo que duró la serie. Donde tu teléfono o tu reloj contaron los mismos minutos, Health Connect se queda con la cifra de una sola app, según el orden que das a tus apps, en lugar de sumarlas.\n\nLeer calorías totales quemadas: lo que otras apps, como tu reloj, registraron durante un entrenamiento, cuando abres su resumen o lo importas. Sustituyen la estimación de Titan, nunca una cifra que introdujiste, y no se vuelven a escribir.\n\nLeer frecuencia cardíaca: la frecuencia cardíaca media y máxima que tu reloj u otra app registró durante un entrenamiento, cuando abres su resumen o lo importas. Titan no mide ni escribe la frecuencia cardíaca.\n\nLeer ejercicio: los entrenamientos que otras apps guardaron en los últimos 30 días, solo cuando los importas.\n\nEscribir peso y grasa corporal: cada medición que registras, con cuándo la tomaste. No tus perímetros ni tus notas.\n\nLeer peso y grasa corporal: lo que otras apps guardaron en los últimos 30 días, solo cuando lo importas.\n\nNada sale de este teléfono. Puedes cambiar cualquiera de ellas en Health Connect cuando quieras.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Ahora no</string>
     <string name="health_connect_privacy_title">Titan y Health Connect</string>

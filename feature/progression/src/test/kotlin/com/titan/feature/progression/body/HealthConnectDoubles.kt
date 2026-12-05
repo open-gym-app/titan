@@ -12,6 +12,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
 /**
  * Health Connect as far as the body screen asks it anything: whether it is there. Every call
@@ -70,6 +72,27 @@ class AvailabilityOnlyHealthConnect(
         sessionId: Long,
         startedAt: Long,
     ) = error("the body screen never deletes calories")
+
+    override suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    ) = error("the body screen never writes set figures")
+
+    override suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long> = error("the body screen never reads set figures")
+
+    override suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
+    ) = error("the body screen never deletes set figures")
 
     override suspend fun deleteSession(
         sessionId: Long,

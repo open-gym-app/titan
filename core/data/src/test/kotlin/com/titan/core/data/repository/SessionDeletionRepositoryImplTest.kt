@@ -70,6 +70,7 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
                 override fun requestDelete(
                     sessionId: Long,
                     startedAt: Long,
+                    finishedAt: Long,
                 ) {
                     healthConnectDeletes += sessionId to startedAt
                 }
@@ -78,7 +79,13 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
     }
 
     private val healthConnectSessions by lazy {
-        HealthConnectSessionRepositoryImpl(db.workoutSessionDao(), db.deletedHealthConnectSessionDao(), SessionMapper())
+        HealthConnectSessionRepositoryImpl(
+            db.workoutSessionDao(),
+            db.workoutSetDao(),
+            db.deletedHealthConnectSessionDao(),
+            SessionMapper(),
+            WorkoutSetMapper(),
+        )
     }
 
     private val bench by lazy { runBlocking { db.exerciseDao().insert(exercise(name = "Bench Press")) } }

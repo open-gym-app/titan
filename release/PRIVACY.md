@@ -66,21 +66,26 @@ transmitted, sold, or used for advertising, and never shared except with Health 
 your phone, if you connect it, as described below.
 
 **Health Connect.** Titan can exchange workouts, body weight, body fat and the calories your
-workouts burned with Health Connect, and read the heart rate other apps recorded during your
-workouts. Health Connect is Android's on-device health
+workouts burned with Health Connect, write the distance, elevation gained and steps of your
+cardio, and read the heart rate other apps recorded during your workouts. Health Connect is Android's on-device health
 store, which other fitness apps on your phone also use. It is off
 until you connect it in Settings › Data & privacy › Health Connect and allow it in Health
 Connect's own dialog, and you can disconnect it there, or in Health Connect, at any time. Once
 connected:
 
 - When you finish a workout, Titan writes it to Health Connect as an exercise session: its
-  type, when it started and ended, its name and its notes. Your sets, weights and reps are not
+  type, when it started and ended, its name and its notes. Your weights and reps are not
   written.
 - If that workout has a calorie figure, Titan's estimate or one you entered or imported, Titan writes it
   beside the session as total calories burned, over the same time. When you change the figure
   under Effort on the workout's summary, Titan replaces it, and when you clear it, Titan removes
   it. Titan never writes calories for a workout it imported from Health Connect, nor a figure it
   read from Health Connect.
+- For each cardio set of that workout with a duration, Titan writes the distance, the elevation
+  gained and the steps you logged for it, each over the time the set took, beside the session.
+  To replace or remove them later, Titan reads back only the ones it wrote itself. Where your
+  phone or watch counted the same minutes, Health Connect's totals keep one app's figure, by the
+  order you give your apps in Health Connect, rather than adding them up.
 - When you open a workout's summary, and when you import workouts, Titan reads the total
   calories burned that other apps, such as your watch, saved in Health Connect during that
   workout. It takes one app's figure, never the sum of two, and never reads back its own. The
@@ -92,8 +97,8 @@ connected:
   heart rate to Health Connect.
 - When you choose **Import the last 30 days** under Workouts, Titan reads the exercise sessions
   other apps saved in Health Connect over the last 30 days and adds them to your history.
-- When you delete a workout from your history, Titan removes the exercise session and the
-  calories it wrote for it from Health Connect. A workout Titan imported from Health Connect is
+- When you delete a workout from your history, Titan removes the exercise session, the calories,
+  and the distance, elevation gained and steps it wrote for it from Health Connect. A workout Titan imported from Health Connect is
   removed from your history only: it stays in Health Connect, and Titan keeps its Health Connect
   record id, on your phone and in your backups, so the next import does not bring it back.
 - When you log, edit or delete a body measurement, or import one from another app's export
@@ -105,9 +110,10 @@ connected:
   adds them to your body measurements.
 
 Each of these needs its own permission, which you grant or refuse in Health Connect's dialog.
-Titan reads and writes exercise sessions, weight, body fat and total calories burned, reads heart
-rate, and nothing else. It does not write your heart rate, and does not read or write any other
-Health Connect data. Health Connect is on your phone, so
+Titan reads and writes exercise sessions, weight, body fat and total calories burned, writes
+distance, elevation gained and steps, reads heart rate, and nothing else. It does not write your
+heart rate, does not read other apps' distance, elevation or steps, and does not read or write any
+other Health Connect data. Health Connect is on your phone, so
 none of this sends anything off it. Data Titan reads from Health Connect is used only to show
 you your own history, and is never transmitted, sold, shared, or used for advertising. What
 Titan writes to Health Connect can be read there by the other apps you have allowed to, under
@@ -163,6 +169,7 @@ the progress of an import, which is in Android's settings only.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | To import workouts from Health Connect and to write the ones you finish to it, as described in § Health data. Health Connect asks you first, and neither is granted unless you connect it. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | To import body weight and body fat from Health Connect and to write the ones you log to it, as described in § Health data. Granted the same way as the two above. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | To write the calories of the workouts you finish to Health Connect beside them, and to read the calories other apps recorded during your workouts, as described in § Health data. Granted the same way as the ones above. |
+| `health.WRITE_DISTANCE`, `health.WRITE_ELEVATION_GAINED`, `health.WRITE_STEPS` | To write the distance, elevation gained and steps of each cardio set of the workouts you finish to Health Connect beside them, as described in § Health data. Write only: Titan reads back only what it wrote. Granted the same way as the ones above, and each can be refused on its own. |
 | `health.READ_HEART_RATE` | To read the average and highest heart rate other apps recorded during your workouts and show them on the workout's summary, as described in § Health data. Read only: Titan writes no heart rate. Granted the same way as the ones above, and refusing it leaves the others as they are. |
 | `VIBRATE` | To buzz when a rest period ends. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | To keep an import from another app running, with a notification, while you do something else. "Data sync" is Android's name for this kind of work: neither grants network access, and nothing is sent. |

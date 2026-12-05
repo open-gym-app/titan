@@ -489,7 +489,7 @@
     <string name="import_stopped_unknown">L’import a été arrêté avant la fin. Ce qu’il n’avait pas enregistré a été laissé de côté ; réimporter le même fichier est sans risque et n’ajoute que ce qui manque.</string>
 
     <!-- Health Connect -->
-    <string name="health_connect_intro">Titan peut écrire chaque séance terminée, avec ses calories, ainsi que le poids et la masse grasse que vous notez, dans Santé Connect, où d’autres applis de sport les voient, et importer ce qu’elles y ont enregistré. Tout reste sur ce téléphone.</string>
+    <string name="health_connect_intro">Titan peut écrire chaque séance terminée, avec ses calories et la distance, le dénivelé et les pas de son cardio, ainsi que le poids et la masse grasse que vous notez, dans Santé Connect, où d’autres applis de sport les voient, et importer ce qu’elles y ont enregistré. Tout reste sur ce téléphone.</string>
     <string name="health_connect_group_connection">Connexion</string>
     <string name="health_connect_connect">Connecter</string>
     <string name="health_connect_connect_detail">Choisissez ce que Titan peut lire et écrire</string>
@@ -510,6 +510,19 @@
     <string name="health_connect_calories_off">Les calories ne sont pas partagées</string>
     <string name="health_connect_calories_off_detail">Autorisez Titan à écrire les calories totales brûlées dans Santé Connect pour les partager</string>
     <string name="health_connect_calories_without_workouts_detail">Les calories accompagnent leur séance : autorisez Titan à écrire l’activité physique dans Santé Connect pour les partager</string>
+    <string name="health_connect_distance_on">Les distances sont partagées</string>
+    <string name="health_connect_distance_on_detail">La distance de chaque série de cardio est écrite avec sa séance, sur la durée de la série</string>
+    <string name="health_connect_distance_off">Les distances ne sont pas partagées</string>
+    <string name="health_connect_distance_off_detail">Autorisez Titan à écrire la distance dans Santé Connect pour les partager</string>
+    <string name="health_connect_elevation_on">Le dénivelé est partagé</string>
+    <string name="health_connect_elevation_on_detail">Le dénivelé de chaque série de cardio est écrit avec sa séance, en dénivelé positif</string>
+    <string name="health_connect_elevation_off">Le dénivelé n’est pas partagé</string>
+    <string name="health_connect_elevation_off_detail">Autorisez Titan à écrire le dénivelé positif dans Santé Connect pour le partager</string>
+    <string name="health_connect_steps_on">Les pas sont partagés</string>
+    <string name="health_connect_steps_on_detail">Les pas de chaque série de cardio sont écrits avec sa séance. Santé Connect ne compte les pas de chaque minute qu’une fois, depuis l’appli que vous placez en premier</string>
+    <string name="health_connect_steps_off">Les pas ne sont pas partagés</string>
+    <string name="health_connect_steps_off_detail">Autorisez Titan à écrire les pas dans Santé Connect pour les partager</string>
+    <string name="health_connect_set_figures_without_workouts_detail">Les données de cardio accompagnent leur séance : autorisez Titan à écrire l’activité physique dans Santé Connect pour les partager</string>
     <string name="health_connect_calories_read_on">Les calories d’autres applis sont lues</string>
     <string name="health_connect_calories_read_on_detail">Ce que votre montre ou une autre appli a enregistré pendant une séance remplace l’estimation de Titan, jamais un chiffre que vous avez saisi</string>
     <string name="health_connect_calories_read_off">Les calories d’autres applis ne sont pas lues</string>
@@ -540,7 +553,7 @@
     <string name="health_connect_request_failed">Impossible d’ouvrir Santé Connect.</string>
     <string name="health_connect_unavailable">Santé Connect n’est pas disponible sur ce téléphone.</string>
     <string name="health_connect_rationale_title">Avant que Santé Connect ne vous le demande</string>
-    <string name="health_connect_rationale_body">Titan demande sept choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos séries ni vos charges.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan, ou saisies ou importées par vous, sur la même durée que la séance.\n\nLire les calories totales brûlées : ce que d’autres applis, comme votre montre, ont enregistré pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Elles remplacent l’estimation de Titan, jamais un chiffre que vous avez saisi, et ne sont pas réécrites.\n\nLire la fréquence cardiaque : la fréquence cardiaque moyenne et maximale que votre montre ou une autre appli a enregistrée pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Titan ne mesure ni n’écrit la fréquence cardiaque.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, seulement quand vous les importez.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
+    <string name="health_connect_rationale_body">Titan demande huit choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos séries ni vos charges.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan, ou saisies ou importées par vous, sur la même durée que la séance.\n\nÉcrire la distance, le dénivelé positif et les pas : ce que vous avez noté pour chaque série de cardio avec une durée, sur la durée de la série. Là où votre téléphone ou votre montre a compté les mêmes minutes, Santé Connect garde le chiffre d’une seule appli, selon l’ordre que vous donnez à vos applis, plutôt que de les additionner.\n\nLire les calories totales brûlées : ce que d’autres applis, comme votre montre, ont enregistré pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Elles remplacent l’estimation de Titan, jamais un chiffre que vous avez saisi, et ne sont pas réécrites.\n\nLire la fréquence cardiaque : la fréquence cardiaque moyenne et maximale que votre montre ou une autre appli a enregistrée pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Titan ne mesure ni n’écrit la fréquence cardiaque.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, seulement quand vous les importez.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
     <string name="health_connect_rationale_continue">Continuer</string>
     <string name="health_connect_rationale_cancel">Plus tard</string>
     <string name="health_connect_privacy_title">Titan et Santé Connect</string>
