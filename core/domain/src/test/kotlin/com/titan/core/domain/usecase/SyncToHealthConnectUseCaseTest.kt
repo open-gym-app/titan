@@ -7,6 +7,7 @@ import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -29,7 +30,7 @@ class SyncToHealthConnectUseCaseTest {
         completedAt: Long = 4_600_000L,
         name: String? = "Push day",
         notes: String? = "felt strong",
-        disciplines: List<Discipline?> = listOf(Discipline.STRENGTH),
+        exercises: List<ExerciseActivity> = listOf(ExerciseActivity(Discipline.STRENGTH, activity = null)),
         healthConnectId: String? = null,
         calories: Int? = null,
         caloriesSource: CalorieSource? = calories?.let { CalorieSource.ESTIMATE },
@@ -48,13 +49,13 @@ class SyncToHealthConnectUseCaseTest {
             calories = calories,
             caloriesSource = caloriesSource,
         ),
-        disciplines = disciplines,
+        exercises = exercises,
     ).also { sessions.sessions += it }
 
     @Test
     fun `a finished session is written with its span, name, notes and activity`() =
         runTest {
-            finished(disciplines = listOf(Discipline.POWERLIFTING))
+            finished(exercises = listOf(ExerciseActivity(Discipline.POWERLIFTING, activity = null)))
 
             val outcome = sync(7L).getOrThrow()
 
@@ -67,6 +68,38 @@ class SyncToHealthConnectUseCaseTest {
                 notes = "felt strong",
             )
             assertEquals(listOf(FakeHealthConnect.Write(7L, 4_700_000L, expected)), healthConnect.written)
+        }
+
+    @Test
+    fun `a session of treadmill runs is written as a run, and one on the stationary bike as a ride`() =
+        runTest {
+            val treadmill = ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING)
+            val bike = ExerciseActivity(Discipline.CARDIO, WorkoutActivity.BIKING)
+            finished(id = 7L, exercises = listOf(treadmill, treadmill))
+            finished(id = 8L, exercises = listOf(bike))
+
+            sync(7L).getOrThrow()
+            sync(8L).getOrThrow()
+
+            assertEquals(
+                listOf(WorkoutActivity.RUNNING, WorkoutActivity.BIKING),
+                healthConnect.written.map { it.session.activity },
+            )
+        }
+
+    @Test
+    fun `a session of cardio of several activities is written as other`() =
+        runTest {
+            finished(
+                exercises = listOf(
+                    ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING),
+                    ExerciseActivity(Discipline.CARDIO, WorkoutActivity.ROWING),
+                ),
+            )
+
+            sync(7L).getOrThrow()
+
+            assertEquals(WorkoutActivity.OTHER, healthConnect.written.single().session.activity)
         }
 
     @Test
@@ -196,7 +229,7 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session imported from Health Connect is never written back`() =
         runTest {
-            finished(healthConnectId = "abc", disciplines = emptyList())
+            finished(healthConnectId = "abc", exercises = emptyList())
 
             assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
             assertTrue(healthConnect.written.isEmpty())
@@ -317,7 +350,7 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session imported from Health Connect writes no calories, nor removes any`() =
         runTest {
-            finished(healthConnectId = "abc", disciplines = emptyList(), calories = 412)
+            finished(healthConnectId = "abc", exercises = emptyList(), calories = 412)
 
             assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
             assertTrue(healthConnect.caloriesWrites.isEmpty())

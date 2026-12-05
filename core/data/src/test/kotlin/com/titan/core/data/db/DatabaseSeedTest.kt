@@ -9,6 +9,7 @@ import com.titan.core.data.mapper.TemplateExerciseMapper
 import com.titan.core.data.mapper.TemplateMapper
 import com.titan.core.data.repository.DefaultTemplateCatalogueImpl
 import com.titan.core.data.repository.TemplateRepositoryImpl
+import com.titan.core.domain.backup.VersionOneSeedActivities
 import com.titan.core.domain.model.DifficultyLevel
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.EquipmentType
@@ -18,6 +19,7 @@ import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
+import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.superset.Supersets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -122,6 +124,48 @@ class DatabaseSeedTest {
                 ),
             )
         }
+
+    @Test
+    fun `the treadmill is a run and the stationary bike a ride, and only cardio has an activity`() {
+        val activities = activitiesByName()
+
+        assertEquals("RUNNING", activities["Running, Treadmill"])
+        assertEquals("BIKING", activities["Bicycling, Stationary"])
+        assertEquals("ROWING", activities["Rowing, Stationary"])
+        // Cardio Health Connect has no type for is left to read as "other workout".
+        assertEquals(null, activities.getValue("Prowler Sprint"))
+        assertEquals(null, activities.getValue("Rope Jumping"))
+        assertEquals(
+            0,
+            count("SELECT COUNT(*) FROM exercise WHERE workout_activity IS NOT NULL AND discipline <> 'CARDIO'"),
+        )
+    }
+
+    /**
+     * `MIGRATION_1_2` and the version 1 backup upgrade give a seeded row the activity a fresh install
+     * seeds it with, from a list of their own. Held here to the generated seed, so the two agree.
+     */
+    @Test
+    fun `the version 1 backfill names exactly the activities the seed writes`() {
+        val seeded = db.query(
+            "SELECT name, equipment_type, workout_activity FROM exercise WHERE workout_activity IS NOT NULL",
+            emptyArray(),
+        ).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) {
+                    add(
+                        VersionOneSeedActivities.Entry(
+                            name = cursor.getString(0),
+                            equipmentType = EquipmentType.valueOf(cursor.getString(1)),
+                            activity = WorkoutActivity.valueOf(cursor.getString(2)),
+                        ),
+                    )
+                }
+            }
+        }
+
+        assertEquals(seeded, VersionOneSeedActivities.ENTRIES.toSet())
+    }
 
     @Test
     fun `the dynamic tag marks movements a warm-up can be built from`() =
@@ -246,6 +290,11 @@ class DatabaseSeedTest {
             emptySet<String>(),
             distinctValues("SELECT DISTINCT difficulty_level FROM exercise WHERE difficulty_level IS NOT NULL") -
                 DifficultyLevel.entries.map { it.name }.toSet(),
+        )
+        assertEquals(
+            emptySet<String>(),
+            distinctValues("SELECT DISTINCT workout_activity FROM exercise WHERE workout_activity IS NOT NULL") -
+                WorkoutActivity.entries.map { it.name }.toSet(),
         )
     }
 
@@ -481,6 +530,14 @@ class DatabaseSeedTest {
     }
 
     private fun countRows(table: String): Int = count("SELECT COUNT(*) FROM $table")
+
+    /** Every seeded exercise's `workout_activity`, null where it has none, by name. */
+    private fun activitiesByName(): Map<String, String?> =
+        db.query("SELECT name, workout_activity FROM exercise", emptyArray()).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1))
+            }
+        }
 
     private fun count(query: String): Int =
         db.query(query, emptyArray()).use { cursor ->

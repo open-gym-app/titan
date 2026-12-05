@@ -9,6 +9,7 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
@@ -53,7 +54,7 @@ class ReadSessionFromHealthConnectUseCaseTest {
             heartRateAvg = heartRateAvg,
             heartRateMax = heartRateMax,
         ),
-        disciplines = listOf(Discipline.STRENGTH),
+        exercises = listOf(ExerciseActivity(Discipline.STRENGTH, activity = null)),
     ).also { sessions.sessions += it }
 
     private fun watch(

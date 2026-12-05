@@ -1,6 +1,6 @@
 package com.titan.core.domain.repository
 
-import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
@@ -10,10 +10,11 @@ import com.titan.core.domain.model.WorkoutSession
  * writes a reader makes to a session it did not import, its calories and its heart rate.
  *
  * A repository of its own rather than three more methods on [SessionRepository], because what it
- * answers is narrow and joined: a finished session together with the disciplines of what was
- * done in it, which is the one thing [WorkoutActivity.of] needs and the one thing the session
- * repository has no single read for. The import's duplicate check asks it for every session in a
- * month, so it is one query per question here rather than a query per session over there.
+ * answers is narrow and joined: a finished session together with the discipline and activity of
+ * what was done in it, which is the one thing [WorkoutActivity.of] needs and the one thing the
+ * session repository has no single read for. The import's duplicate check asks it for every
+ * session in a month, so it is one query per question here rather than a query per session over
+ * there.
  */
 interface HealthConnectSessionRepository {
 
@@ -99,14 +100,15 @@ interface HealthConnectSessionRepository {
 }
 
 /**
- * A finished session and the disciplines of the exercises it completed a set of.
+ * A finished session and what the exercises it completed a set of say about it.
  *
- * @property disciplines one entry per exercise with a completed set, null for an exercise that
- *   has no discipline. Empty for an imported session, which has no exercises.
+ * @property exercises one entry per exercise with a completed set: its discipline and its
+ *   Health Connect activity, each null where the exercise has none. Empty for an imported
+ *   session, which has no exercises.
  */
 data class FinishedSessionActivity(
     val session: WorkoutSession,
-    val disciplines: List<Discipline?>,
+    val exercises: List<ExerciseActivity>,
 ) {
 
     /**
@@ -114,5 +116,5 @@ data class FinishedSessionActivity(
      * what its exercises make it.
      */
     val activity: WorkoutActivity
-        get() = session.healthConnectActivity ?: WorkoutActivity.of(disciplines)
+        get() = session.healthConnectActivity ?: WorkoutActivity.of(exercises)
 }

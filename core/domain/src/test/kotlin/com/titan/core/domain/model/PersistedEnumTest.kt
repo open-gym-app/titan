@@ -146,7 +146,7 @@ class PersistedEnumTest {
     }
 
     @Test
-    fun `workout activity names are the ones workout_session health_connect_activity holds`() {
+    fun `workout activity names are the ones health_connect_activity and exercise workout_activity hold`() {
         assertEquals(
             setOf(
                 "STRENGTH_TRAINING",
@@ -163,6 +163,8 @@ class PersistedEnumTest {
                 "SWIMMING",
                 "ROWING",
                 "ELLIPTICAL",
+                "STAIR_CLIMBING",
+                "SKATING",
                 "OTHER",
             ),
             WorkoutActivity.entries.map(WorkoutActivity::name).toSet(),

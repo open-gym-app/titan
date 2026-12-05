@@ -25,6 +25,12 @@ import com.titan.core.domain.backup.model.SessionPetClaimRow
  * bill the first pet hatched for all of them. A session imported from Health Connect is left
  * unclaimed, as a version 2 install leaves it: no cascade ever runs for one, so it has no growth
  * to spend. A version 1 writer never wrote one, so only a file put together by hand holds it.
+ *
+ * The one column it fills is `exercise.workout_activity`, on the seeded cardio rows Health Connect
+ * has a type for, as `MIGRATION_1_2` fills it on an upgraded install: the file's catalogue replaces
+ * the seed's on a restore, so without it a history restored from version 1 would write every
+ * treadmill run to Health Connect as "other workout". See [VersionOneSeedActivities] for why a
+ * match by name is safe on these rows. Every other row gets none, whatever the file claims.
  */
 internal object SchemaUpgrade {
 
@@ -45,6 +51,7 @@ internal object SchemaUpgrade {
 
             1 -> document.copy(
                 schemaVersion = ExportDocument.SCHEMA_VERSION,
+                exercise = document.exercise.map { it.copy(workoutActivity = VersionOneSeedActivities.of(it)?.name) },
                 sessionPetClaim = document.workoutSession
                     .filter { !it.isInProgress && it.healthConnectId == null }
                     .map { SessionPetClaimRow(sessionId = it.id) },

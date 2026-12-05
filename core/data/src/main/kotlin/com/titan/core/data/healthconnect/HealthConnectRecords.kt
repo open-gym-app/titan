@@ -138,6 +138,10 @@ internal fun WorkoutActivity.toExerciseType(): Int =
 
         WorkoutActivity.ELLIPTICAL -> ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
 
+        WorkoutActivity.STAIR_CLIMBING -> ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING
+
+        WorkoutActivity.SKATING -> ExerciseSessionRecord.EXERCISE_TYPE_SKATING
+
         WorkoutActivity.OTHER -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
     }
 
@@ -187,6 +191,14 @@ internal fun Int.toWorkoutActivity(): WorkoutActivity =
         -> WorkoutActivity.ROWING
 
         ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> WorkoutActivity.ELLIPTICAL
+
+        ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING,
+        ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE,
+        -> WorkoutActivity.STAIR_CLIMBING
+
+        ExerciseSessionRecord.EXERCISE_TYPE_SKATING,
+        ExerciseSessionRecord.EXERCISE_TYPE_ICE_SKATING,
+        -> WorkoutActivity.SKATING
 
         else -> WorkoutActivity.OTHER
     }
