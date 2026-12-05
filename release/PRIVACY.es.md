@@ -1,6 +1,6 @@
 # Política de privacidad de Titan
 
-*Vigente desde el 3 de diciembre de 2026. También disponible en [English](PRIVACY.md), [français](PRIVACY.fr.md) y [português (Brasil)](PRIVACY.pt-BR.md). En caso de discrepancia, prevalece la versión en inglés.*
+*Vigente desde el 4 de diciembre de 2026. También disponible en [English](PRIVACY.md), [français](PRIVACY.fr.md) y [português (Brasil)](PRIVACY.pt-BR.md). En caso de discrepancia, prevalece la versión en inglés.*
 
 Titan es un diario de entrenamiento para Android. Es gratuito, de código abierto y lo
 desarrollan voluntarios. Esta política cubre la app Titan (`app.titan.gym`) tal como se
@@ -66,7 +66,8 @@ solo se comparten con Health Connect en tu teléfono, si lo conectas, como se de
 continuación.
 
 **Health Connect.** Titan puede intercambiar entrenamientos, tu peso y tu grasa corporal con
-Health Connect, el almacén de salud de Android que está en tu teléfono y que también usan otras
+Health Connect, y escribir en él las calorías que quemaron tus entrenamientos. Health Connect es
+el almacén de salud de Android que está en tu teléfono y que también usan otras
 apps de deporte. Está desactivado hasta que lo conectas en Ajustes › Datos y privacidad ›
 Health Connect y lo permites en la ventana de Health Connect, y puedes desconectarlo en
 cualquier momento, ahí o en Health Connect. Una vez conectado:
@@ -74,6 +75,11 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
 - Cuando terminas un entrenamiento, Titan lo escribe en Health Connect como una sesión de
   ejercicio: su tipo, cuándo empezó y terminó, su nombre y sus notas. Tus series, pesos y
   repeticiones no se escriben.
+- Si ese entrenamiento tiene calorías, la estimación de Titan o la cifra que introdujiste o importaste, Titan
+  las escribe junto a la sesión como calorías totales quemadas, en el mismo intervalo. Cuando
+  cambias la cifra en Esfuerzo, en el resumen del entrenamiento, Titan la reemplaza, y cuando la
+  borras, Titan la retira. Titan nunca escribe calorías de un entrenamiento que importó de Health
+  Connect, y no lee calorías de Health Connect.
 - Cuando eliges **Importar los últimos 30 días** en Entrenamientos, Titan lee las sesiones de
   ejercicio que otras apps guardaron en Health Connect en los últimos 30 días y las añade a tu
   historial.
@@ -86,7 +92,7 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
 
 Cada uno de estos intercambios necesita su propio permiso, que concedes o rechazas en la
 ventana de Health Connect. Titan solo lee y escribe sesiones de ejercicio, peso y grasa
-corporal. No lee ni escribe tu frecuencia cardiaca ni ningún otro dato de Health Connect. Health Connect está en tu
+corporal, y solo escribe además calorías totales quemadas. No lee ni escribe tu frecuencia cardiaca ni ningún otro dato de Health Connect. Health Connect está en tu
 teléfono, así que nada de esto sale de él. Los datos que Titan lee de Health Connect solo se
 usan para mostrarte tu propio historial, y nunca se transmiten, venden, comparten ni usan con
 fines publicitarios. Lo que Titan escribe en Health Connect pueden leerlo allí las otras apps a
@@ -143,6 +149,7 @@ en los ajustes de Android.
 | `RECEIVE_BOOT_COMPLETED` | Para volver a programar los recordatorios y la copia semanal después de reiniciar el teléfono. |
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar entrenamientos de Health Connect y escribir en él los que terminas, como se describe en § Datos de salud. Health Connect te lo pregunta antes, y ninguno se concede si no lo conectas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar el peso y la grasa corporal de Health Connect y escribir en él los que registras, como se describe en § Datos de salud. Se conceden igual que los dos anteriores. |
+| `health.WRITE_TOTAL_CALORIES_BURNED` | Para escribir en Health Connect las calorías de los entrenamientos que terminas, junto a ellos, como se describe en § Datos de salud. Se concede igual que los anteriores. |
 | `VIBRATE` | Para vibrar al terminar un descanso. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Para que una importación desde otra app siga en marcha, con una notificación, mientras haces otra cosa. «Data sync» es el nombre que Android da a este tipo de tarea: ninguno da acceso a la red, y no se envía nada. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Los añade la biblioteca de planificación de tareas de Android (WorkManager), que ejecuta la copia semanal y la importación. Ninguno da acceso a la red. |

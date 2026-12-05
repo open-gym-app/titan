@@ -13,7 +13,7 @@ request, or the release does not go out (#45).
 | Public URL (Play listing) | <https://open-gym-app.github.io/privacy> |
 | Translated URLs | <https://open-gym-app.github.io/fr/privacy>, <https://open-gym-app.github.io/es/privacy>, <https://open-gym-app.github.io/pt-BR/privacy> |
 | Site source | `open-gym-app/open-gym-app.github.io`: `docs/src/pages/privacy.mdx` and `docs/i18n/<locale>/docusaurus-plugin-content-pages/privacy.mdx` |
-| Effective date | 3 December 2026 |
+| Effective date | 4 December 2026 |
 
 The site pages repeat this directory's text word for word (the app name is a variable there,
 so a rename touches one line). **A change to the policy is a change to both repositories**,
@@ -63,8 +63,9 @@ dependency org.robolectric:robolectric to v4.18.1 (#359)") with:
   screen draws or edits them and no calculation reads them, the calorie estimate included: the
   active session carries them through when a set is edited, and a backup and a restore carry
   them too. Heart rate is in the privacy policy's list of health data and in the Health apps
-  declaration below. The Health Connect integration (#54, #350) reads and writes exercise
-  sessions, weight and body fat only, never heart rate.
+  declaration below. The Health Connect integration (#54, #350, #357) reads and writes exercise
+  sessions, weight and body fat, and writes a workout's total calories beside its session; never
+  heart rate.
 - **Progress photos are never in an export.** The image files are in `files/photos/`, and no
   backup carries them or the rows that name them. `PhotoCaptureProvider` exposes only the
   camera's scratch directory, not that folder. No camera or storage permission is declared: the
@@ -88,6 +89,7 @@ Every `uses-permission` in the merged release manifest. **#48's security audit
 | `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets). Granted like the one above. |
 | `android.permission.health.READ_WEIGHT`, `.READ_BODY_FAT` | `:core:data` | Health Connect (#350): reads the weights and body fat other apps saved in the last 30 days, when the user imports them. Granted like the ones above. |
 | `android.permission.health.WRITE_WEIGHT`, `.WRITE_BODY_FAT` | `:core:data` | Health Connect (#350): writes each logged weight and body fat with when it was measured, and removes them when the entry is edited without them or deleted. No other measurement or note. Granted like the ones above. |
+| `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared. Never written without the workout, never for a workout imported from Health Connect, and never read. Granted like the ones above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |
@@ -109,7 +111,7 @@ Record the date each is submitted. An answer changes only with this file.
 | **News app** | No. | ☐ |
 | **Government app** | No. | ☐ |
 | **Financial features** | None. | ☐ |
-| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, or read from an imported file. Heart rate is neither measured nor shown (see Evidence). Connected to Health Connect for **exercise sessions, weight and body fat only** (`READ_EXERCISE`, `WRITE_EXERCISE`, #54; `READ_WEIGHT`, `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, #350): finished workouts and logged weights and body fat are written, other apps' from the last 30 days are imported on request, all on device. This needs Play's Health Connect permissions declaration as well, with the in-app rationale (`HealthConnectPrivacyActivity`) as the evidence of what each permission is for. Privacy policy names health data and the Health Connect sync explicitly (§ Health data). | ☐ |
+| **Health apps** | Yes: *Fitness › activity and fitness tracking* and *body measurements*. Health data (body weight, body fat, body measurements, progress photos, calories, and heart rate if an imported file holds it) is stored on device only, never transmitted, never used for ads. Calories are estimated on the device from the workout and the user's body weight, typed in by the user, or read from an imported file. Heart rate is neither measured nor shown (see Evidence). Connected to Health Connect for **exercise sessions, weight, body fat and a workout's total calories only** (`READ_EXERCISE`, `WRITE_EXERCISE`, #54; `READ_WEIGHT`, `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, #350; `WRITE_TOTAL_CALORIES_BURNED`, #357): finished workouts with their calories and logged weights and body fat are written, other apps' workouts, weights and body fat from the last 30 days are imported on request, all on device. Calories are written as total calories burned, over the workout's span, and are never read. This needs Play's Health Connect permissions declaration as well, with the in-app rationale (`HealthConnectPrivacyActivity`) as the evidence of what each permission is for. Privacy policy names health data and the Health Connect sync explicitly (§ Health data). | ☐ |
 | **Exact alarm permission** (`USE_EXACT_ALARM`) | Core functionality: *Timer* — the rest timer between sets must go off on the second, with the screen off. Also used for user-scheduled workout reminders. | ☐ |
 | **Foreground service permissions** | `FOREGROUND_SERVICE_DATA_SYNC`. See Foreground service below. | ☐ |
 | **Data safety** | See below. | ☐ |
@@ -192,8 +194,8 @@ does not ask about it further:
   rating of a workout, and the weekly goal.
 - Photos: progress photos, re-encoded without the camera's metadata.
 
-**Health Connect.** Exercise sessions, weights and body fat written to Health Connect, and the
-ones read from it, move between two stores on the same phone, at the user's request, through a
+**Health Connect.** Exercise sessions with their calories, weights and body fat written to Health
+Connect, and the sessions, weights and body fat read from it, move between two stores on the same phone, at the user's request, through a
 permission they granted in Health Connect's own dialog. Nothing is transmitted off the device, so the answer above is
 unchanged. Confirm that reading against Play's current Data safety guidance on Health Connect
 when the form is submitted: it is the one answer here that depends on Play's interpretation

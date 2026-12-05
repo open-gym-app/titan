@@ -1,7 +1,9 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -13,14 +15,20 @@ import org.junit.Test
 class RecordSessionEffortUseCaseTest {
 
     private val sessions = FakeSessionRepository()
-    private val recordEffort = RecordSessionEffortUseCase(sessions)
+    private val healthConnectSync = RecordingHealthConnectSyncScheduler()
+    private val recordEffort = RecordSessionEffortUseCase(sessions, healthConnectSync)
 
-    private suspend fun finished(): Long =
+    private suspend fun finished(
+        calories: Int? = null,
+        caloriesSource: CalorieSource? = null,
+    ): Long =
         sessions.insert(
             WorkoutSession(
                 completedAt = 2_000,
                 isInProgress = false,
                 lastActiveAt = 2_000,
+                calories = calories,
+                caloriesSource = caloriesSource,
                 createdAt = 1_000,
                 updatedAt = 2_000,
             ),
@@ -99,6 +107,114 @@ class RecordSessionEffortUseCaseTest {
             recordEffort(id, calories = 0, rating = 5).getOrThrow()
 
             assertEquals(5, stored(id)?.rating)
+        }
+
+    @Test
+    fun `calories the user changes are theirs, no longer an estimate`() =
+        runTest {
+            val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = 520, rating = null).getOrThrow()
+
+            assertEquals(CalorieSource.USER, stored(id)?.caloriesSource)
+        }
+
+    @Test
+    fun `cleared calories take their source with them`() =
+        runTest {
+            val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = null, rating = null).getOrThrow()
+
+            assertNull(stored(id)?.caloriesSource)
+        }
+
+    @Test
+    fun `a rating alone leaves an estimate an estimate`() =
+        runTest {
+            val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = 480, rating = 3).getOrThrow()
+
+            assertEquals(CalorieSource.ESTIMATE, stored(id)?.caloriesSource)
+        }
+
+    @Test
+    fun `changed calories on a finished session ask for a Health Connect rewrite`() =
+        runTest {
+            val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = 520, rating = null).getOrThrow()
+            recordEffort(id, calories = null, rating = null).getOrThrow()
+
+            assertEquals(listOf(id, id), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `a change to the rating alone asks for nothing`() =
+        runTest {
+            val id = finished(calories = 480)
+
+            recordEffort(id, calories = 480, rating = 4).getOrThrow()
+
+            assertEquals(emptyList<Long>(), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `calories saved unchanged write nothing and ask for nothing`() =
+        runTest {
+            val id = finished(calories = 480)
+            val writesBefore = sessions.updateCount
+
+            recordEffort(id, calories = 480, rating = null).getOrThrow()
+
+            assertEquals(writesBefore, sessions.updateCount)
+            assertEquals(emptyList<Long>(), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `calories given to a session still running are written and not synced yet`() =
+        runTest {
+            // Its records are written when it finishes, with whatever figure it has then.
+            val id = sessions.insert(WorkoutSession(lastActiveAt = 1_000, createdAt = 1_000, updatedAt = 1_000))
+
+            recordEffort(id, calories = 300, rating = null).getOrThrow()
+
+            assertEquals(300, stored(id)?.calories)
+            assertEquals(emptyList<Long>(), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `a queue that refuses the request leaves the calories saved`() =
+        runTest {
+            val id = finished()
+            healthConnectSync.failure = IllegalStateException("WorkManager is not initialised")
+
+            recordEffort(id, calories = 520, rating = null).getOrThrow()
+
+            assertEquals(520, stored(id)?.calories)
+        }
+
+    @Test
+    fun `a store that refuses the write comes back as a failure and asks for nothing`() =
+        runTest {
+            val id = finished()
+            val failure = IllegalStateException("disk full")
+            sessions.sessionUpdateFailure = failure
+
+            assertEquals(failure, recordEffort(id, calories = 520, rating = null).exceptionOrNull())
+            assertEquals(emptyList<Long>(), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `a cancellation is rethrown rather than reported`() =
+        runTest {
+            val id = finished()
+            sessions.sessionUpdateFailure = CancellationException("the caller went away")
+
+            val thrown = runCatching { recordEffort(id, calories = 520, rating = null) }.exceptionOrNull()
+
+            assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
         }
 
     @Test

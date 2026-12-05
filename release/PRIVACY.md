@@ -1,6 +1,6 @@
 # Titan privacy policy
 
-*Effective 3 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
+*Effective 4 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
 
 Titan is a workout tracker for Android. It is free, open source, and made by volunteers.
 This policy covers the Titan app (`app.titan.gym`) as published on Google Play and built
@@ -64,7 +64,8 @@ transmitted, sold, or used for advertising, and never shared except with Health 
 your phone, if you connect it, as described below.
 
 **Health Connect.** Titan can exchange workouts, body weight and body fat with Health Connect,
-Android's on-device health store, which other fitness apps on your phone also use. It is off
+and write the calories your workouts burned to it. Health Connect is Android's on-device health
+store, which other fitness apps on your phone also use. It is off
 until you connect it in Settings › Data & privacy › Health Connect and allow it in Health
 Connect's own dialog, and you can disconnect it there, or in Health Connect, at any time. Once
 connected:
@@ -72,6 +73,11 @@ connected:
 - When you finish a workout, Titan writes it to Health Connect as an exercise session: its
   type, when it started and ended, its name and its notes. Your sets, weights and reps are not
   written.
+- If that workout has a calorie figure, Titan's estimate or one you entered or imported, Titan writes it
+  beside the session as total calories burned, over the same time. When you change the figure
+  under Effort on the workout's summary, Titan replaces it, and when you clear it, Titan removes
+  it. Titan never writes calories for a workout it imported from Health Connect, and does not
+  read calories from Health Connect.
 - When you choose **Import the last 30 days** under Workouts, Titan reads the exercise sessions
   other apps saved in Health Connect over the last 30 days and adds them to your history.
 - When you log, edit or delete a body measurement, or import one from another app's export
@@ -83,8 +89,8 @@ connected:
   adds them to your body measurements.
 
 Each of these needs its own permission, which you grant or refuse in Health Connect's dialog.
-Titan reads and writes exercise sessions, weight and body fat only. It does not read or write
-your heart rate or any other Health Connect data. Health Connect is on your phone, so
+Titan reads and writes exercise sessions, weight and body fat, and writes total calories burned,
+and nothing else. It does not read or write your heart rate or any other Health Connect data. Health Connect is on your phone, so
 none of this sends anything off it. Data Titan reads from Health Connect is used only to show
 you your own history, and is never transmitted, sold, shared, or used for advertising. What
 Titan writes to Health Connect can be read there by the other apps you have allowed to, under
@@ -139,6 +145,7 @@ the progress of an import, which is in Android's settings only.
 | `RECEIVE_BOOT_COMPLETED` | To schedule your workout reminders and the weekly backup again after the phone restarts. |
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | To import workouts from Health Connect and to write the ones you finish to it, as described in § Health data. Health Connect asks you first, and neither is granted unless you connect it. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | To import body weight and body fat from Health Connect and to write the ones you log to it, as described in § Health data. Granted the same way as the two above. |
+| `health.WRITE_TOTAL_CALORIES_BURNED` | To write the calories of the workouts you finish to Health Connect beside them, as described in § Health data. Granted the same way as the ones above. |
 | `VIBRATE` | To buzz when a rest period ends. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | To keep an import from another app running, with a notification, while you do something else. "Data sync" is Android's name for this kind of work: neither grants network access, and nothing is sent. |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Added by Android's job scheduler library (WorkManager), which runs the weekly backup and the import. Neither grants network access. |

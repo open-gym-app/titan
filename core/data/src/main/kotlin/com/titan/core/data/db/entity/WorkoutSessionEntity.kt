@@ -60,4 +60,11 @@ data class WorkoutSessionEntity(
      */
     @ColumnInfo(name = "health_connect_activity")
     val healthConnectActivity: String? = null,
+    /**
+     * A [com.titan.core.domain.model.CalorieSource] name, or null for no figure or one of unknown
+     * origin. At the end of the table rather than beside `calories` because version 2 adds it to a
+     * version 1 table, and `ALTER TABLE` can only append.
+     */
+    @ColumnInfo(name = "calories_source")
+    val caloriesSource: String? = null,
 )

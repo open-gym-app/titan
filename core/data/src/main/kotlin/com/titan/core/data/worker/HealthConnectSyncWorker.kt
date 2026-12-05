@@ -10,7 +10,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
 /**
- * Writes one session to Health Connect: the queued half of
+ * Writes one session to Health Connect, with its calories: the queued half of
  * [com.titan.core.domain.healthconnect.HealthConnectSyncScheduler].
  *
  * Everything about *whether* to write is [SyncToHealthConnectUseCase]'s, and runs here rather

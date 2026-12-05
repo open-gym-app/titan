@@ -5,6 +5,7 @@ import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.ActiveSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.FinishOrigin
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionProgression
@@ -322,6 +323,8 @@ class FinishSessionUseCaseTest {
             val expected = CalorieEstimate.STRENGTH_MET * CalorieEstimate.REFERENCE_BODY_MASS_MG / 1_000_000 *
                 seconds / 3_600
             assertEquals(expected.roundToInt(), sessions.getById(sessionId).first()?.calories)
+            // Marked, so the recap can say it is an estimate.
+            assertEquals(CalorieSource.ESTIMATE, sessions.getById(sessionId).first()?.caloriesSource)
         }
 
     @Test
@@ -333,6 +336,7 @@ class FinishSessionUseCaseTest {
             FinishSessionUseCase(sessions, state, drafts, clock, estimateCalories = estimator())().getOrThrow()
 
             assertEquals(640, sessions.getById(sessionId).first()?.calories)
+            assertEquals(CalorieSource.USER, sessions.getById(sessionId).first()?.caloriesSource)
         }
 
     @Test
@@ -350,6 +354,7 @@ class FinishSessionUseCaseTest {
 
             val session = sessions.getById(sessionId).first()
             assertNull(session?.calories)
+            assertNull(session?.caloriesSource)
             assertEquals(false, session?.isInProgress)
             assertEquals(sessionId, finished.summary.sessionId)
         }

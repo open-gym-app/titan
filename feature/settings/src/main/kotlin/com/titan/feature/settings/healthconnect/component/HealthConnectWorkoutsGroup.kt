@@ -1,0 +1,102 @@
+package com.titan.feature.settings.healthconnect.component
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.titan.core.ui.component.HairlineDivider
+import com.titan.core.ui.component.PreferenceGroup
+import com.titan.core.ui.component.PreferenceInfoRow
+import com.titan.core.ui.component.PreferenceRow
+import com.titan.feature.settings.R
+import com.titan.feature.settings.healthconnect.HealthConnectEvent
+import com.titan.feature.settings.healthconnect.HealthConnectUiState
+
+/**
+ * What is shared and what can be brought in, each saying what is missing when its half of the
+ * grant is — a user can allow writing and not reading, and the row that cannot work says why
+ * rather than disappearing.
+ *
+ * The calories have a row of their own, because they have a switch of their own in Health
+ * Connect's dialog. Without them it is where they are asked for, as [BodyGroup] asks for the
+ * body figures: a user who connected before Titan could share calories has no "Connect" to tap.
+ */
+@Composable
+internal fun WorkoutsGroup(
+    state: HealthConnectUiState,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    PreferenceGroup(title = stringResource(R.string.health_connect_group_workouts)) {
+        if (state.canWriteExercise) {
+            PreferenceInfoRow(
+                label = stringResource(R.string.health_connect_write_on),
+                supporting = stringResource(R.string.health_connect_write_on_detail),
+            )
+        } else {
+            PreferenceInfoRow(
+                label = stringResource(R.string.health_connect_write_off),
+                supporting = stringResource(R.string.health_connect_write_off_detail),
+            )
+        }
+        HairlineDivider()
+        CaloriesRow(
+            canWrite = state.canWriteCalories,
+            canWriteExercise = state.canWriteExercise,
+            refused = state.caloriesRefused,
+            onEvent = onEvent,
+            onManageAccess = onManageAccess,
+        )
+        HairlineDivider()
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_import),
+            supporting = when {
+                state.isImporting -> stringResource(R.string.health_connect_importing)
+                state.canReadExercise -> stringResource(R.string.health_connect_import_detail)
+                else -> stringResource(R.string.health_connect_import_blocked_detail)
+            },
+            enabled = state.canReadExercise && !state.isImporting,
+            onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
+        )
+    }
+}
+
+/**
+ * Whether each workout's calories go with it. Not granted, the row asks — through the rationale and
+ * the dialog, or after a refusal through Health Connect's settings, since its dialog will not come
+ * back.
+ *
+ * Granted without the exercise write, the calories are not shared either, since a figure is only
+ * ever written with its workout, and the row says so rather than claiming they are.
+ */
+@Composable
+private fun CaloriesRow(
+    canWrite: Boolean,
+    canWriteExercise: Boolean,
+    refused: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    when {
+        canWrite && canWriteExercise -> PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_calories_on),
+            supporting = stringResource(R.string.health_connect_calories_on_detail),
+        )
+
+        canWrite -> PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_calories_without_workouts_detail),
+        )
+
+        refused -> PreferenceRow(
+            label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_calories_off_detail),
+            external = true,
+            onClick = onManageAccess,
+        )
+
+        else -> PreferenceRow(
+            label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    }
+}

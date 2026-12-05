@@ -38,6 +38,7 @@ fun WorkoutSessionEntity.toRow(): WorkoutSessionRow =
         updatedAt = updatedAt,
         healthConnectId = healthConnectId,
         healthConnectActivity = healthConnectActivity,
+        caloriesSource = caloriesSource,
     )
 
 fun WorkoutSessionRow.toEntity(): WorkoutSessionEntity =
@@ -55,6 +56,7 @@ fun WorkoutSessionRow.toEntity(): WorkoutSessionEntity =
         updatedAt = updatedAt,
         healthConnectId = healthConnectId,
         healthConnectActivity = healthConnectActivity,
+        caloriesSource = caloriesSource,
     )
 
 fun SessionExerciseEntity.toRow(): SessionExerciseRow =

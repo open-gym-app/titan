@@ -2,24 +2,29 @@ package com.titan.core.data.healthconnect
 
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Percentage
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToLong
 
 /*
- * The domain's [HealthConnectSession] to an `ExerciseSessionRecord` and back, and its
- * [HealthConnectBodyReading] to a `WeightRecord` or a `BodyFatRecord` and back.
+ * The domain's [HealthConnectSession] to an `ExerciseSessionRecord` and back, its
+ * [HealthConnectCalories] to a `TotalCaloriesBurnedRecord`, and its [HealthConnectBodyReading] to a
+ * `WeightRecord` or a `BodyFatRecord` and back.
  *
  * Top-level functions with no client behind them, so the mapping is tested on the JVM and the
  * instrumented test only has to prove the provider stores what these build.
@@ -183,6 +188,54 @@ internal fun Int.toWorkoutActivity(): WorkoutActivity =
     }
 
 private const val CLIENT_RECORD_PREFIX = "titan-session-"
+
+/**
+ * The client record id a Titan session's calories are written under: the session's id and start,
+ * for [clientRecordIdFor]'s reason, behind a prefix of their own so the calories and the session
+ * are two records rather than one write replacing the other.
+ */
+internal fun caloriesClientRecordIdFor(
+    sessionId: Long,
+    startedAt: Long,
+): String = "$CALORIES_RECORD_PREFIX$sessionId-$startedAt"
+
+/**
+ * The calories of one session, recorded on this phone in [zone], over the span of its session
+ * record.
+ *
+ * `manualEntry` for a figure the user typed, which is what it is; every other figure — an
+ * estimate the app worked out, one read from a file, one of unknown origin — has no recording
+ * method Health Connect could name truthfully, so it says so rather than claiming the phone
+ * measured it, which `activelyRecorded` would.
+ */
+internal fun HealthConnectCalories.toRecord(
+    sessionId: Long,
+    version: Long,
+    zone: ZoneId,
+): TotalCaloriesBurnedRecord {
+    val start = Instant.ofEpochMilli(startedAt)
+    val end = Instant.ofEpochMilli(endedAt)
+    val clientRecordId = caloriesClientRecordIdFor(sessionId, startedAt)
+    val device = Device(type = Device.TYPE_PHONE)
+    return TotalCaloriesBurnedRecord(
+        startTime = start,
+        startZoneOffset = zone.rules.getOffset(start),
+        endTime = end,
+        endZoneOffset = zone.rules.getOffset(end),
+        energy = Energy.kilocalories(kilocalories.toDouble()),
+        metadata = if (source == CalorieSource.USER) {
+            Metadata.manualEntry(clientRecordId = clientRecordId, clientRecordVersion = version, device = device)
+        } else {
+            Metadata.unknownRecordingMethod(
+                clientRecordId = clientRecordId,
+                clientRecordVersion = version,
+                device = device,
+            )
+        },
+    )
+}
+
+private const val CALORIES_RECORD_PREFIX = "titan-calories-"
 
 /**
  * The client record id one figure of a Titan body measurement is written under.

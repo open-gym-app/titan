@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -15,7 +16,9 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -28,8 +31,8 @@ import org.junit.runner.RunWith
 import java.time.Instant
 
 /**
- * The write-then-read round trip against the real Health Connect provider: sessions (#54), and
- * weight and body fat (#350).
+ * The write-then-read round trip against the real Health Connect provider: sessions (#54), weight
+ * and body fat (#350), and a session's total calories (#357).
  *
  * The one test in `:core:data` that needs a device: the provider is a system service on Android 14
  * and an app below it, and neither can be driven from Robolectric. What the mapping decides is
@@ -77,6 +80,7 @@ class HealthConnectAdapterTest {
                 clientRecordIdsList = listOf(clientRecordIdFor(sessionId, start)),
             )
             HealthConnectBodyMetric.entries.forEach { adapter.deleteBodyReading(sessionId, start, it) }
+            adapter.deleteCalories(sessionId, start)
         }
     }
 
@@ -196,6 +200,40 @@ class HealthConnectAdapterTest {
                 ).records.none { it.metadata.dataOrigin.packageName == context.packageName },
             )
         }
+
+    @Test
+    fun a_rewrite_of_a_sessions_calories_replaces_the_record_and_a_delete_removes_it() =
+        runBlocking {
+            adapter.writeCalories(sessionId, version = 1L, calories = calories(kilocalories = 412))
+            adapter.writeCalories(sessionId, version = 2L, calories = calories(kilocalories = 380))
+
+            val rewritten = ownCalories()
+            assertEquals(1, rewritten.size)
+            assertEquals(380.0, rewritten.single().energy.inKilocalories, 0.5)
+            assertEquals(Instant.ofEpochMilli(start), rewritten.single().startTime)
+            assertEquals(Instant.ofEpochMilli(start + 3_000_000L), rewritten.single().endTime)
+
+            adapter.deleteCalories(sessionId, start)
+            assertTrue(ownCalories().isEmpty())
+            // A session whose calories were never written deletes without error.
+            adapter.deleteCalories(sessionId, start)
+        }
+
+    private suspend fun ownCalories(): List<TotalCaloriesBurnedRecord> =
+        HealthConnectClient.getOrCreate(context).readRecords(
+            ReadRecordsRequest(
+                recordType = TotalCaloriesBurnedRecord::class,
+                timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(start), Instant.ofEpochMilli(start + 1)),
+            ),
+        ).records.filter { it.metadata.clientRecordId == caloriesClientRecordIdFor(sessionId, start) }
+
+    private fun calories(kilocalories: Int) =
+        HealthConnectCalories(
+            startedAt = start,
+            endedAt = start + 3_000_000L,
+            kilocalories = kilocalories,
+            source = CalorieSource.ESTIMATE,
+        )
 
     private suspend fun ownWeights(): List<WeightRecord> =
         HealthConnectClient.getOrCreate(context).readRecords(

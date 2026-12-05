@@ -383,6 +383,7 @@ private fun SummaryContent(
                     EffortCard(
                         rating = state.rating,
                         calories = state.calories,
+                        caloriesEstimated = state.caloriesEstimated,
                         caloriesDraft = state.caloriesDraft,
                         isSaving = state.isSavingEffort,
                         onRate = { onEvent(SessionSummaryEvent.RatingChosen(it)) },

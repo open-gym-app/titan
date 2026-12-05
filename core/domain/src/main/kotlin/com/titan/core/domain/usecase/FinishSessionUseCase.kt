@@ -1,6 +1,7 @@
 package com.titan.core.domain.usecase
 
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.FinishOrigin
 import com.titan.core.domain.model.FinishedSession
 import com.titan.core.domain.model.SessionError
@@ -86,18 +87,18 @@ import java.time.Instant
  *
  * A session the user has not given a calorie figure is closed out with
  * [EstimateSessionCaloriesUseCase]'s, written in the same update that closes the row, so the
- * recap opens on a figure the user can correct rather than on an empty field. A figure already
- * on the row is the user's and is never replaced. The estimate is best-effort like everything
- * after the row: a failure to read what it needs leaves the calories empty, never the workout
- * unsaved.
+ * recap opens on a figure the user can correct rather than on an empty field, and marked
+ * [CalorieSource.ESTIMATE] so the recap says it is one. A figure already on the row is the user's
+ * and is never replaced, nor is its source. The estimate is best-effort like everything after the
+ * row: a failure to read what it needs leaves the calories empty, never the workout unsaved.
  *
  * ### And the workout is handed to Health Connect from here
  *
  * Outside the lock too, and just before the announcement, [healthConnectSync] is asked to write
- * the session as an `ExerciseSessionRecord`, which it does when the user has granted the write
- * (#54). Before rather than after, because the announcement rethrows a cancellation and a request
- * behind it would be lost with it. From here for the reason the cascade
- * is: the idle nudge's finish has no screen to do it from, and a sync that only the workout
+ * the session as an `ExerciseSessionRecord`, with its calories beside it, which it does when the
+ * user has granted the write (#54, #357). Before rather than after, because the announcement
+ * rethrows a cancellation and a request behind it would be lost with it. From here for the reason
+ * the cascade is: the idle nudge's finish has no screen to do it from, and a sync that only the workout
  * screen remembered would be a Health Connect history with holes where those workouts were.
  *
  * Asked, not done. The write is an IPC into another app's provider that most users never
@@ -204,9 +205,11 @@ class FinishSessionUseCase(
         performed: List<WorkoutSet>,
     ): FinishedSession {
         val now = clock.nowMillis()
+        val estimate = if (session.calories == null) estimatedCalories(session.id, performed, now) else null
         sessionRepository.update(
             session.copy(
-                calories = session.calories ?: estimatedCalories(session.id, performed, now),
+                calories = session.calories ?: estimate,
+                caloriesSource = if (estimate != null) CalorieSource.ESTIMATE else session.caloriesSource,
                 completedAt = now,
                 isInProgress = false,
                 lastActiveAt = now,

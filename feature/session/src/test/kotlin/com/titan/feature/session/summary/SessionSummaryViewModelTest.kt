@@ -2,6 +2,7 @@ package com.titan.feature.session.summary
 
 import androidx.lifecycle.SavedStateHandle
 import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.PrType
@@ -433,6 +434,46 @@ class SessionSummaryViewModelTest {
             assertEquals(520, store.stored(SESSION_ID)?.calories)
             assertEquals(3, store.stored(SESSION_ID)?.rating)
             assertNull(viewModel.uiState.value.caloriesDraft)
+        }
+
+    @Test
+    fun `an estimate is labelled as one until the user types their own figure`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val viewModel = viewModel(store = store)
+            assertTrue(viewModel.uiState.value.caloriesEstimated)
+
+            viewModel.onEvent(SessionSummaryEvent.CaloriesEditRequested)
+            viewModel.onEvent(SessionSummaryEvent.CaloriesChanged("520"))
+            viewModel.onEvent(SessionSummaryEvent.CaloriesSaved)
+
+            assertEquals(CalorieSource.USER, store.stored(SESSION_ID)?.caloriesSource)
+            assertEquals(520, viewModel.uiState.value.calories)
+            assertFalse(viewModel.uiState.value.caloriesEstimated)
+            // The new figure goes to Health Connect in place of the estimate.
+            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
+        }
+
+    @Test
+    fun `a figure of unknown origin is not labelled as an estimate`() =
+        runTest {
+            // Stored before the app kept track: it may be one the user typed.
+            val viewModel = viewModel(store = effortStore(finishedSession().copy(calories = 400)))
+
+            assertEquals(400, viewModel.uiState.value.calories)
+            assertFalse(viewModel.uiState.value.caloriesEstimated)
+        }
+
+    @Test
+    fun `a star alone asks Health Connect for nothing`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val viewModel = viewModel(store = store)
+
+            viewModel.onEvent(SessionSummaryEvent.RatingChosen(4))
+
+            assertTrue(healthConnectSyncs.isEmpty())
+            assertTrue(viewModel.uiState.value.caloriesEstimated)
         }
 
     @Test
@@ -1046,7 +1087,7 @@ class SessionSummaryViewModelTest {
             personalRecordRepository = FakeRecordStore(bySession = mapOf(SESSION_ID to records)),
             createTemplate = CreateTemplateUseCase(templates),
             renameSession = RenameSessionUseCase(store) { healthConnectSyncs += it },
-            recordEffort = RecordSessionEffortUseCase(store),
+            recordEffort = RecordSessionEffortUseCase(store) { healthConnectSyncs += it },
             progressionHandoff = progressionHandoff,
             healthConnectSync = { healthConnectSyncs += it },
         )

@@ -315,7 +315,11 @@ class FakeSessionRepository : SessionRepository {
         sets.value -= sessionExerciseId
     }
 
+    /** Thrown from [update] instead of storing, when set: a store that refuses the write. */
+    var sessionUpdateFailure: Throwable? = null
+
     override suspend fun update(session: WorkoutSession) {
+        sessionUpdateFailure?.let { throw it }
         updateCount++
         sessions.value += session.id to session
     }

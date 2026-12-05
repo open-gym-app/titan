@@ -1,6 +1,7 @@
 package com.titan.app.store
 
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.RepRange
 import com.titan.core.domain.model.SessionExerciseDraft
@@ -12,6 +13,7 @@ import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.TemplateRepository
+import com.titan.core.domain.usecase.EstimateSessionCaloriesUseCase
 import com.titan.core.domain.usecase.NextLoadUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import kotlinx.coroutines.flow.first
@@ -55,6 +57,8 @@ import kotlin.random.Random
  * those engines apply and would drift the day one of them changed. So the sessions, exercises
  * and sets are inserted as finished rows and [pipeline] is run over each one, in order, at the
  * moment it finished — which is what `FinishSessionUseCase` does at the end of a real workout.
+ * Each session then gets the calories that finish would have written, from [estimateCalories],
+ * marked as the estimate they are.
  *
  * The workout lifecycle use cases are not used to write the sets because they stamp rows with
  * the wall clock; inserting the rows directly is what lets every timestamp be the demo's own.
@@ -72,6 +76,7 @@ internal class DemoHistory(
     private val bodyMeasurements: BodyMeasurementRepository,
     private val nextLoad: NextLoadUseCase,
     private val pipeline: SessionCompletionPipeline,
+    private val estimateCalories: EstimateSessionCaloriesUseCase,
     private val random: Random,
 ) {
 
@@ -96,10 +101,31 @@ internal class DemoHistory(
         // Assigned so that the last day is the first template of the rotation, whatever the
         // count: the day after the dataset ends is then the second, which is the workout the
         // store screenshots show in progress.
-        days.forEachIndexed { index, day ->
+        val sessionIds = days.mapIndexed { index, day ->
             writeSession(rotation[Math.floorMod(index - (days.size - 1), rotation.size)], day, repRange)
         }
         writeWeighIns(from = days.first(), to = lastTrainingDay)
+        writeEstimatedCalories(sessionIds)
+    }
+
+    /**
+     * The calorie figure `FinishSessionUseCase` writes on a session finished without one, marked
+     * [CalorieSource.ESTIMATE] as it marks it, so the export carries the source the way a real
+     * one does.
+     *
+     * A pass of its own after the weigh-ins, because the estimate prices a workout at the body
+     * weight logged by the moment it finished, and the weigh-ins are written last. Nothing in the
+     * cascade reads the calories, so writing them after it ran leaves every row it derived as it
+     * was; the session's `updatedAt` is left alone, as the finish leaves it.
+     */
+    private suspend fun writeEstimatedCalories(sessionIds: List<Long>) {
+        sessionIds.forEach { sessionId ->
+            val session = sessions.getById(sessionId).first()!!
+            val finishedAt = session.completedAt!!
+            val calories = estimateCalories(sessionId, sessions.getSetsForSession(sessionId).first(), finishedAt)
+            val source = calories?.let { CalorieSource.ESTIMATE }
+            sessions.update(session.copy(calories = calories, caloriesSource = source))
+        }
     }
 
     /**
@@ -117,11 +143,12 @@ internal class DemoHistory(
         return days.toList()
     }
 
+    /** One finished session of [template] on [day], with the cascade run over it. Returns its id. */
     private suspend fun writeSession(
         template: WorkoutTemplate,
         day: LocalDate,
         repRange: RepRange,
-    ) {
+    ): Long {
         val planned = templates.getExercises(template.id).first().sortedBy { it.position }
         val catalogue = exercises.getByIds(planned.map { it.exerciseId }).associateBy(Exercise::id)
 
@@ -171,6 +198,7 @@ internal class DemoHistory(
             ),
         )
         pipeline(sessionId, Instant.ofEpochMilli(finishedAt))
+        return sessionId
     }
 
     /** One exercise's sets, and when the rest after the last of them ends. */

@@ -102,11 +102,12 @@ private suspend fun TitanDatabase.seedTemplates() {
  * One finished session and one still running, the second unnamed and from no template — the
  * three nullable columns whose null is not the same as a blank, per docs/PERSISTENCE.md — and one
  * imported from Health Connect, so its record id and activity have something to lose on the way
- * through a backup. Losing the id would let the next import bring the same workout in twice.
+ * through a backup. Losing the id would let the next import bring the same workout in twice. The
+ * finished session's calories are an estimate, so the source has something to lose too: a restore
+ * that dropped it would stop the recap saying so.
  */
-private suspend fun TitanDatabase.seedHistoryForBackup() {
-    val dao = backupDao()
-    dao.insertSessions(
+private suspend fun TitanDatabase.seedSessionsForBackup() {
+    backupDao().insertSessions(
         listOf(
             session(
                 templateId = 1,
@@ -115,7 +116,14 @@ private suspend fun TitanDatabase.seedHistoryForBackup() {
                 lastActiveAt = FINISHED_AT,
                 createdAt = STARTED_AT,
                 completedAt = FINISHED_AT,
-            ).copy(id = 1, notes = "felt strong", calories = 610, rating = 5, updatedAt = FINISHED_AT),
+            ).copy(
+                id = 1,
+                notes = "felt strong",
+                calories = 610,
+                caloriesSource = "ESTIMATE",
+                rating = 5,
+                updatedAt = FINISHED_AT,
+            ),
             session(lastActiveAt = STARTED_AT, createdAt = STARTED_AT).copy(id = 2),
             session(
                 name = "Morning run",
@@ -128,6 +136,15 @@ private suspend fun TitanDatabase.seedHistoryForBackup() {
             ).copy(id = 3),
         ),
     )
+}
+
+/**
+ * The sessions of [seedSessionsForBackup] and, under the finished one, two exercises, a set
+ * performed and one only planned, and the record the performed set holds.
+ */
+private suspend fun TitanDatabase.seedHistoryForBackup() {
+    seedSessionsForBackup()
+    val dao = backupDao()
     dao.insertSessionExercises(
         listOf(
             sessionExercise(sessionId = 1, exerciseId = 1, position = 0, templateExerciseId = 1, supersetGroup = 0)
