@@ -113,11 +113,16 @@ class PrDetectionUseCase(
      *   was nothing to compare with. Whether a row was on file is known only inside
      *   [PersonalRecordRepository.insertIfBetter], so it is reported here rather than left for
      *   a caller to read back afterwards.
+     * @param onlyExercises the catalogue exercises to judge, or null for every exercise the
+     *   session performed. A deleted session is replayed against for its own exercises alone —
+     *   see [DeleteSessionUseCase] — and every other exercise's records are untouched by it, so
+     *   judging them again would only find nothing to beat.
      */
     suspend operator fun invoke(
         sessionId: Long,
         into: MutableList<PersonalRecord> = mutableListOf(),
         beaten: MutableList<PersonalRecord> = mutableListOf(),
+        onlyExercises: Set<Long>? = null,
     ): List<PersonalRecord> {
         val performed = sessionRepository.getSetsForSession(sessionId).first()
             .filter { it.isCompleted && it.setType != SetType.WARMUP }
@@ -127,7 +132,9 @@ class PrDetectionUseCase(
             .associate { it.id to it.exerciseId }
         val formula = userPreferencesRepository.observe().first().oneRepMaxFormula
 
-        val setsByExercise = performed.groupBy { exerciseIdBySessionExercise.getValue(it.sessionExerciseId) }
+        val setsByExercise = performed
+            .groupBy { exerciseIdBySessionExercise.getValue(it.sessionExerciseId) }
+            .filterKeys { onlyExercises == null || it in onlyExercises }
         // One read for every exercise the session touched, rather than one per exercise.
         val typeByExercise = exerciseRepository.getByIds(setsByExercise.keys).associate { it.id to it.type }
         setsByExercise.forEach { (exerciseId, sets) ->

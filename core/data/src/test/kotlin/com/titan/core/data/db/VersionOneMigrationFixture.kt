@@ -45,6 +45,7 @@ internal fun versionOneFixture(): MigrationFixture {
             assertTrue(unlocks.single()[1]!!.toLong() >= upgradedFrom)
             assertEquals(emptyList<List<String?>>(), db.dump("pet_loadout"))
             assertEquals(emptyList<List<String?>>(), db.dump("health_connect_body_import"))
+            assertEquals(emptyList<List<String?>>(), db.dump("deleted_health_connect_session"))
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
             db.execSQL(

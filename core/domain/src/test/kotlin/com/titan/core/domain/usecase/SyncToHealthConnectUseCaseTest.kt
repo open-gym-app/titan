@@ -70,6 +70,50 @@ class SyncToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a session deleted while its records were being written has them removed again`() =
+        runTest {
+            // The delete's own job can run before this write lands, find nothing and leave it.
+            val row = finished(calories = 300)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+
+            val outcome = sync(7L).getOrThrow()
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, outcome)
+            assertEquals(
+                listOf("write-session 7", "delete-calories 7", "delete-session 7"),
+                healthConnect.calls.filterNot { it == "write-calories 7" },
+            )
+            assertEquals(listOf(7L to 1_000_000L), healthConnect.sessionDeletes)
+            assertEquals(listOf(7L to 1_000_000L), healthConnect.caloriesDeletes)
+        }
+
+    @Test
+    fun `a session deleted before a failed calories write still has its session record removed`() =
+        runTest {
+            // A retry would find no row, and could not name the record the first write made.
+            val row = finished(calories = 300)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.caloriesFailure = IllegalStateException("quota exceeded")
+
+            val outcome = sync(7L).getOrThrow()
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, outcome)
+            assertEquals(listOf("write-session 7", "delete-calories 7", "delete-session 7"), healthConnect.calls)
+        }
+
+    @Test
+    fun `a session deleted mid-write without the calories permission has its session record removed alone`() =
+        runTest {
+            val row = finished(calories = 300)
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+
+            sync(7L).getOrThrow()
+
+            assertEquals(listOf("write-session 7", "delete-session 7"), healthConnect.calls)
+        }
+
+    @Test
     fun `the record is versioned by the time of the write so a later write wins`() =
         runTest {
             // A rename or a note leaves `updated_at` alone, so the row's own stamp would give the

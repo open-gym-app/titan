@@ -1,6 +1,6 @@
 # Política de privacidade do Titan
 
-*Em vigor desde 4 de dezembro de 2026. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
+*Em vigor desde 5 de dezembro de 2026. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
 
 O Titan é um diário de treino para Android. Ele é gratuito, de código aberto e feito por
 voluntários. Esta política cobre o app Titan (`app.titan.gym`) como publicado no Google
@@ -82,6 +82,11 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 - Quando você escolhe **Importar os últimos 30 dias** em Treinos, o Titan lê as sessões de
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
+- Quando você exclui um treino do seu histórico, o Titan remove do Conexão Saúde a sessão de
+  exercício e as calorias que gravou para ele. Um treino que o Titan importou do Conexão Saúde
+  só é removido do seu histórico: ele continua no Conexão Saúde, e o Titan guarda o
+  identificador dele no Conexão Saúde, no seu celular e nos seus backups, para que a próxima
+  importação não o traga de volta.
 - Quando você registra, edita ou apaga uma medida, ou a importa do arquivo de exportação de
   outro app, o Titan grava o peso e a gordura corporal dela no Conexão Saúde, ou os retira, com o momento em que você a tirou. Suas outras medidas
   (peito, cintura, braço, coxa) e suas notas não são gravadas.

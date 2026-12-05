@@ -34,6 +34,20 @@ interface HealthConnectSessionRepository {
     ): List<FinishedSessionActivity>
 
     /**
+     * The Health Connect record id of every imported session the user deleted that **started**
+     * in `[startedFrom, startedUntil)` — the ids the import must not bring back.
+     *
+     * The import recognises a record it already holds by the id on the session's row, and a
+     * deleted session has no row left to carry it. [SessionDeletionRepository.delete] keeps the id
+     * when the row goes, and this is where the import reads it. By start, over the same window the
+     * import reads, for [getFinishedStartedBetween]'s reason.
+     */
+    suspend fun getDeletedImportIds(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): Set<String>
+
+    /**
      * Stores sessions read from Health Connect, and says how many were new.
      *
      * Every one must carry a [WorkoutSession.healthConnectId]. A session whose id is already in

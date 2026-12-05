@@ -6,8 +6,10 @@ import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteTemplateUseCase
 import com.titan.core.domain.usecase.GetTemplateSummariesUseCase
+import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
 import com.titan.core.ui.component.TrainingLoad
 import com.titan.feature.history.afterProcessDeath
@@ -48,6 +50,7 @@ class SessionsViewModelTest {
     private val sessions = FakeSessionStore()
     private val records = FakePersonalRecordStore()
     private val templates = FakeTemplateStore()
+    private val deletions = FakeSessionDeletions(sessions)
 
     @Before
     fun setUpMainDispatcher() {
@@ -673,6 +676,23 @@ class SessionsViewModelTest {
             createTemplate = CreateTemplateUseCase(templates),
             updateTemplate = UpdateTemplateUseCase(templates),
             deleteTemplate = DeleteTemplateUseCase(templates),
+            deleteSession = DeleteSessionUseCase(
+                sessionRepository = sessions,
+                deletions = if (sessions === this@SessionsViewModelTest.sessions) {
+                    deletions
+                } else {
+                    FakeSessionDeletions(
+                        sessions,
+                    )
+                },
+                detectPersonalRecords = PrDetectionUseCase(
+                    sessions,
+                    FakeExerciseRepository(),
+                    records,
+                    FakeUserPreferencesRepository(),
+                ),
+                healthConnectSync = null,
+            ),
             clock = FixedClock(middayOn(TODAY)),
         )
         // Unconfined *on the test scheduler*, so the flow is started and has emitted by the
@@ -682,6 +702,106 @@ class SessionsViewModelTest {
         }
         return viewModel
     }
+
+    // ─── Deleting a session ─────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a long press asks first, naming the session, and writes nothing`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push")))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+
+            val deletion = viewModel.uiState.value.sessionDeletion
+            assertEquals(SessionDeletion(1, "Push", middayOn(APRIL_28), isImported = false), deletion)
+            assertEquals(1, viewModel.uiState.value.sessionCount)
+        }
+
+    @Test
+    fun `a session imported from Health Connect is asked about as one`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28).copy(healthConnectId = "run-1")))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+
+            assertEquals(true, viewModel.uiState.value.sessionDeletion?.isImported)
+            assertEquals(true, viewModel.uiState.value.months.single().sessions.single().isImported)
+        }
+
+    @Test
+    fun `confirming deletes the session, closes the question and says so`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push"), loggedSession(2, APRIL_10)))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+            viewModel.onEvent(SessionsEvent.SessionDeleteConfirmed)
+
+            val state = viewModel.uiState.value
+            assertNull(state.sessionDeletion)
+            assertEquals(SessionsMessage.SESSION_DELETED, state.message)
+            assertEquals(listOf(2L), state.months.flatMap(SessionMonth::sessions).map(HistorySession::id))
+        }
+
+    @Test
+    fun `a delete the store refuses keeps the session and says it failed`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28)))
+            deletions.failure = IllegalStateException("disk full")
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+            viewModel.onEvent(SessionsEvent.SessionDeleteConfirmed)
+
+            assertEquals(SessionsMessage.SESSION_DELETE_FAILED, viewModel.uiState.value.message)
+            assertNull(viewModel.uiState.value.sessionDeletion)
+            assertEquals(1, viewModel.uiState.value.sessionCount)
+        }
+
+    @Test
+    fun `a session gone before the confirm is reported as gone`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28)))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+            // Deleted from its recap while the question was up.
+            sessions.setSessions(emptyList())
+            viewModel.onEvent(SessionsEvent.SessionDeleteConfirmed)
+
+            assertEquals(SessionsMessage.SESSION_GONE, viewModel.uiState.value.message)
+        }
+
+    @Test
+    fun `dismissing writes nothing, and a long press on a row the list no longer holds does nothing`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28)))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
+            viewModel.onEvent(SessionsEvent.SessionDeleteDismissed)
+            viewModel.onEvent(SessionsEvent.SessionDeleteRequested(404))
+            viewModel.onEvent(SessionsEvent.SessionDeleteConfirmed)
+
+            assertNull(viewModel.uiState.value.sessionDeletion)
+            assertNull(viewModel.uiState.value.message)
+            assertEquals(1, viewModel.uiState.value.sessionCount)
+        }
+
+    @Test
+    fun `the question comes back after process death`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push")))
+            val handle = SavedStateHandle()
+            viewModel(savedState = handle).onEvent(SessionsEvent.SessionDeleteRequested(1))
+
+            val restored = viewModel(savedState = handle.afterProcessDeath()).uiState.value.sessionDeletion
+
+            assertEquals("Push", restored?.name)
+            assertEquals(false, restored?.isDeleting)
+        }
 
     // ─── Process death (#183) ───────────────────────────────────────────────────────────
 

@@ -6,6 +6,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.titan.core.data.worker.HealthConnectDeleteWorker
 import com.titan.core.data.worker.HealthConnectSyncWorker
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,7 +15,7 @@ import javax.inject.Singleton
 
 /**
  * A Health Connect write as a one-off [HealthConnectSyncWorker], kept under a unique name per
- * session.
+ * session, and a deleted session's removal as a one-off [HealthConnectDeleteWorker].
  *
  * ### No constraints
  *
@@ -29,6 +30,12 @@ import javax.inject.Singleton
  * cancels the first if it has not run, or stops it if it is running, and the second reads the
  * row as it is by then. A first write that reaches Health Connect anyway loses to the second,
  * whose version is the later time.
+ *
+ * ### A delete under a name of its own, kept rather than replaced
+ *
+ * A session is deleted once, so a second request for the same one is the same work, and
+ * [ExistingWorkPolicy.KEEP] leaves the first to run rather than restarting it. See
+ * [deleteWorkNameFor] for why the name is not the sync's.
  */
 @Singleton
 class WorkManagerHealthConnectSyncScheduler @Inject constructor(
@@ -46,9 +53,33 @@ class WorkManagerHealthConnectSyncScheduler @Inject constructor(
         workManager.enqueueUniqueWork(workNameFor(sessionId), ExistingWorkPolicy.REPLACE, request(sessionId))
     }
 
+    override fun requestDelete(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        workManager.enqueueUniqueWork(
+            deleteWorkNameFor(sessionId, startedAt),
+            ExistingWorkPolicy.KEEP,
+            deleteRequest(sessionId, startedAt),
+        )
+    }
+
     private fun request(sessionId: Long): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<HealthConnectSyncWorker>()
             .setInputData(workDataOf(HealthConnectSyncWorker.KEY_SESSION_ID to sessionId))
+            .build()
+
+    private fun deleteRequest(
+        sessionId: Long,
+        startedAt: Long,
+    ): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<HealthConnectDeleteWorker>()
+            .setInputData(
+                workDataOf(
+                    HealthConnectDeleteWorker.KEY_SESSION_ID to sessionId,
+                    HealthConnectDeleteWorker.KEY_STARTED_AT to startedAt,
+                ),
+            )
             .build()
 
     companion object {
@@ -61,5 +92,20 @@ class WorkManagerHealthConnectSyncScheduler @Inject constructor(
          * but for one update that pending work is not replaced by a newer request, and both run.
          */
         fun workNameFor(sessionId: Long): String = "health-connect-sync-$sessionId"
+
+        /**
+         * The unique name a deleted session's removal is enqueued under: by id and start, the pair
+         * its records are keyed by.
+         *
+         * Not [workNameFor]'s name. A sync asked for under it replaces whatever is pending there,
+         * and an id given out again — after "delete all data", or a restore over a reinstall —
+         * could have its first write's request cancel the removal of the old session's records.
+         * A pending sync of the deleted session is left to run: it finds no row and writes
+         * nothing, and one already writing removes what it wrote — see `SyncToHealthConnectUseCase`.
+         */
+        fun deleteWorkNameFor(
+            sessionId: Long,
+            startedAt: Long,
+        ): String = "health-connect-delete-$sessionId-$startedAt"
     }
 }

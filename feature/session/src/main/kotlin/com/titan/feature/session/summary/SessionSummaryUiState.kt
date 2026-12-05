@@ -63,6 +63,10 @@ import com.titan.core.ui.component.MuscleContribution
  * @param nameDraft what is in the rename field, or **null** when the dialog is closed. Same
  *   shape as [notesDraft], and for the same reason.
  * @param isSavingName a rename write is in flight.
+ * @param isConfirmingDelete the delete confirmation is up — see `DeleteSessionDialog`.
+ * @param isDeleting the delete is in flight. The dialog stays up and inert.
+ * @param isDeleted the session has been deleted. The screen leaves as soon as it sees this: there
+ *   is nothing left to recap, and the row the user came from is already gone.
  * @param isLoading the reads have not come back yet.
  * @param message a one-shot outcome to show and forget.
  */
@@ -98,6 +102,9 @@ data class SessionSummaryUiState(
     val templateNameTaken: Boolean = false,
     val nameDraft: String? = null,
     val isSavingName: Boolean = false,
+    val isConfirmingDelete: Boolean = false,
+    val isDeleting: Boolean = false,
+    val isDeleted: Boolean = false,
     val isLoading: Boolean = true,
     val message: SessionSummaryMessage? = null,
 ) {
@@ -166,12 +173,14 @@ enum class SessionSummaryMode {
  *   the user genuinely called that.
  * @param startedAt epoch millis UTC, the session's `createdAt`.
  * @param finishedAt epoch millis UTC, when it was closed out.
+ * @param isImported whether it came from Health Connect, which changes what deleting it says.
  */
 @Immutable
 data class SummaryHeader(
     val name: String?,
     val startedAt: Long,
     val finishedAt: Long,
+    val isImported: Boolean = false,
 )
 
 /**
@@ -270,4 +279,7 @@ enum class SessionSummaryMessage {
 
     /** The template could not be written. Nothing was saved. */
     TEMPLATE_SAVE_FAILED,
+
+    /** The session could not be deleted. It and its records are as they were. */
+    DELETE_FAILED,
 }

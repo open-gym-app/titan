@@ -38,6 +38,7 @@ here that is not a change to those tests is a change nobody made.
   "workout_set":           [ … ],
   "personal_record":       [ … ],
   "body_measurement":      [ … ],
+  "deleted_health_connect_session": [ … ],
   "session_xp_claim":      [ … ],
   "session_loot_claim":    [ … ],
   "session_pet_claim":     [ … ],
@@ -111,7 +112,7 @@ reminder alarms (`ReminderScheduler.sync`), so no alarm outlives the reminder it
 
 ## What is in it, and what is not
 
-Every table in the schema is exported. Three of those choices have a defensible alternative and
+Every table in the schema is exported. Four of those choices have a defensible alternative and
 are recorded here so they are not re-litigated:
 
 - **`personal_record` is exported, not re-derived.** Re-running `PrDetectionUseCase` over
@@ -125,6 +126,13 @@ are recorded here so they are not re-litigated:
   again, rolled for loot again and grow the active pet again the next time anything touched it. `BackupIdempotencyTest`
   runs the real cascade over a restored session and asserts it awards nothing — and, as a
   control, that deleting the claim rows makes it pay twice.
+- **`deleted_health_connect_session` is exported.** It holds the Health Connect record id and the
+  start of each imported session the user deleted, so the next import skips that record rather
+  than bringing the session back — the record is another app's and the delete leaves it in Health
+  Connect. It names this phone's Health Connect, as `health_connect_body_import` does, and that
+  table is not exported; this one is because it records a decision about the history, and a
+  restore that forgot it would hand every deleted session back to the next import. On another
+  phone an id its Health Connect never issued names nothing.
 - **`preferences` is exported**, and restored **last**. A restore is meant to reproduce a
   device, and the unit system in particular changes how every stored weight is *read back*;
   applying it after the rows means the app re-formats once, at the end, rather than mid-write.
@@ -245,11 +253,11 @@ holds one, and `BackupValidatorRangeTest` pins each range at both of its edges.
 | Columns | Accepted | What a value outside it did |
 | --- | --- | --- |
 | `id` of every table whose id is a rowid: `muscle_group`, `tag`, `exercise`, `workout_template`, `template_exercise`, `template_set`, `workout_session`, `session_exercise`, `workout_set`, `personal_record`, `body_measurement`, `collected_item`, `pet` | `1` to `9007199254740992` (2^53) | Zero is rewritten to a fresh id on insert and strands every reference to it. An in-progress session numbered below one is one the workout draft refuses to be built around. An id near `Long.MAX_VALUE` leaves `AUTOINCREMENT` nothing to assign, so every later insert fails with `SQLITE_FULL`, and the counter survives a restore's wipe; only "Delete all data" resets it. 2^53 is also the largest integer a reader that parses JSON numbers as doubles, `jq` among them, reads exactly. Every foreign key must resolve to one of these ids, so it is in range too |
-| `workout_session.completed_at`, `.last_active_at`, `.created_at`, `.updated_at`; `session_exercise.created_at`, `.updated_at`; `workout_set.completed_at`, `.created_at`, `.updated_at`; `personal_record.achieved_at`; `body_measurement.created_at`, `.updated_at`; `user_progress.last_counted_at`, `.protection_consumed_at`; `achievement.unlocked_at`; `quest_completion.period_start`, `.completed_at`; `collected_item.acquired_at`; `pet.hatched_at`, `.released_at`; `pet_state.activity_started_at`, `.activity_ends_at`, `.updated_at`; `pet_feed.fed_at`; `pet_unlock.unlocked_at` | `0` to `253402300799999`, the epoch to the last millisecond of 9999, UTC | A session dated before 1970 opened the all-time chart on its day, and the chart allocated a bucket for every week since: at −10^17 ms that is millions of them. `0` stays accepted because it is the placeholder `completed_at` of a planned set |
+| `workout_session.completed_at`, `.last_active_at`, `.created_at`, `.updated_at`; `session_exercise.created_at`, `.updated_at`; `workout_set.completed_at`, `.created_at`, `.updated_at`; `personal_record.achieved_at`; `body_measurement.created_at`, `.updated_at`; `user_progress.last_counted_at`, `.protection_consumed_at`; `achievement.unlocked_at`; `quest_completion.period_start`, `.completed_at`; `collected_item.acquired_at`; `pet.hatched_at`, `.released_at`; `pet_state.activity_started_at`, `.activity_ends_at`, `.updated_at`; `pet_feed.fed_at`; `pet_unlock.unlocked_at`; `deleted_health_connect_session.started_at` | `0` to `253402300799999`, the epoch to the last millisecond of 9999, UTC | A session dated before 1970 opened the all-time chart on its day, and the chart allocated a bucket for every week since: at −10^17 ms that is millions of them. `0` stays accepted because it is the placeholder `completed_at` of a planned set |
 | `workout_set.set_number`, `template_set.set_number` | `1` and up | Sets are numbered from 1; a set numbered 0 is one no screen can show as "set 0 of 3" |
 | `workout_set.rpe` | `null`, or `10` to `100` | The scale is RPE 1 to 10 in tenths, and it does not move |
 | `workout_session.is_in_progress` | `1` on at most one row | The app holds one session in progress at a time and an export only ever carries the one it had. A second restored one stayed open for good: resume picks one, and the other is never finished or counted |
-| The text columns a primary key or unique index covers: `muscle_group.name`, `tag.name`, `exercise.name`, `.equipment_type`, `.machine_brand`, `achievement.achievement_id`, `quest_completion.quest_id`, `food_seen.collectible_id`, `pet_unlock.key`, `pet_loadout.slot`, `workout_session.health_connect_id` | Well-formed text: no unpaired surrogate, which JSON can spell as a `\ud800` escape | The validator compares keys as the decoded strings and SQLite's index compares the UTF-8 it stores. SQLite's conversion pairs a lone high surrogate with whatever character follows it, so two names that differ in the file can be one name in the table: they passed the check and failed the insert, after the drafts had been cleared. Well-formed text encodes one to one, so the two comparisons agree. Text no index covers is not refused |
+| The text columns a primary key or unique index covers: `muscle_group.name`, `tag.name`, `exercise.name`, `.equipment_type`, `.machine_brand`, `achievement.achievement_id`, `quest_completion.quest_id`, `food_seen.collectible_id`, `pet_unlock.key`, `pet_loadout.slot`, `workout_session.health_connect_id`, `deleted_health_connect_session.health_connect_id` | Well-formed text: no unpaired surrogate, which JSON can spell as a `\ud800` escape | The validator compares keys as the decoded strings and SQLite's index compares the UTF-8 it stores. SQLite's conversion pairs a lone high surrogate with whatever character follows it, so two names that differ in the file can be one name in the table: they passed the check and failed the insert, after the drafts had been cleared. Well-formed text encodes one to one, so the two comparisons agree. Text no index covers is not refused |
 
 ### What is repaired rather than refused
 
@@ -314,7 +322,7 @@ every other one.**
 | `schema_version` | Shipped in | Changes |
 | --- | --- | --- |
 | 1 | the 1.0.0 release candidates | Initial format: 19 tables, plus `preferences` |
-| 2 | unreleased | The Titans milestone: adds `pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, the nullable `collected_item.session_id`, the nullable `workout_session.health_connect_id` and `.health_connect_activity` of a session imported from Health Connect, the nullable `workout_session.calories_source` (`ESTIMATE`, `USER` or `IMPORT`: whether the session's calories are the app's estimate, typed by the user or read from another app's export), and `body_measurement.from_health_connect`, set on an entry imported from it; a version 1 file restores the first four as `null` and the last as `false`. A `calories_source` that is `null`, or a name the reading build does not know, reads back as unknown, which the app never labels as an estimate; like every enum-like column it is not refused. **Reads version 1** through `SchemaUpgrade`: `session_pet_claim` holds a claim for every finished session but one imported from Health Connect (they were finished before any pet existed, and no cascade runs for an import), the other new arrays are empty, and anything a version 1 file claims under a key its version never had is dropped |
+| 2 | unreleased | The Titans milestone: adds `pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, the nullable `collected_item.session_id`, the nullable `workout_session.health_connect_id` and `.health_connect_activity` of a session imported from Health Connect, the nullable `workout_session.calories_source` (`ESTIMATE`, `USER` or `IMPORT`: whether the session's calories are the app's estimate, typed by the user or read from another app's export), `body_measurement.from_health_connect`, set on an entry imported from it, and `deleted_health_connect_session` (`health_connect_id` and `started_at`: the imported sessions the user deleted, which the import must not bring back); a version 1 file restores those four columns as `null` and `from_health_connect` as `false`. A `calories_source` that is `null`, or a name the reading build does not know, reads back as unknown, which the app never labels as an estimate; like every enum-like column it is not refused. **Reads version 1** through `SchemaUpgrade`: `session_pet_claim` holds a claim for every finished session but one imported from Health Connect (they were finished before any pet existed, and no cascade runs for an import), the other new arrays are empty, and anything a version 1 file claims under a key its version never had is dropped |
 
 Version 1 has been amended once in place, while unreleased, in a way the rule below would
 otherwise call a bump: the streak moved from sessions to weeks, `user_progress` gained
@@ -398,7 +406,7 @@ names the file in the provider's words, stripped of control and direction-overri
 
 ```sh
 jq empty export.json                                    # it parses
-jq 'keys_unsorted' export.json                          # the envelope, then the 26 tables
+jq 'keys_unsorted' export.json                          # the envelope, then the 27 tables
 jq '.workout_set | length' export.json                  # how many sets it carries
 jq '.schema_version' export.json                        # which reader will accept it
 jq '.workout_set[0] | keys_unsorted' export.json         # a row's columns, in the table's order

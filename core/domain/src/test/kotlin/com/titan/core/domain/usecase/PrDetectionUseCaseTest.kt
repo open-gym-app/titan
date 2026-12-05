@@ -56,6 +56,33 @@ class PrDetectionUseCaseTest {
         }
 
     @Test
+    fun `only the exercises asked about are judged when the caller narrows it`() =
+        runTest {
+            val sessionId = startSession(exerciseId = 10L)
+            addSet(sessionId, weight = 100_000_000, reps = 5, completedAt = 1L)
+            exercises.update(Exercise(id = 20L, name = "Exercise 20", type = ExerciseType.STRENGTH))
+            val squat = sessions.addExercise(sessionId = sessionId, exerciseId = 20L)
+            sessions.addSet(
+                squat,
+                WorkoutSet(
+                    sessionExerciseId = squat,
+                    setNumber = 0,
+                    weight = 150_000_000,
+                    reps = 5,
+                    isCompleted = true,
+                    completedAt = 2L,
+                    createdAt = 2L,
+                    updatedAt = 2L,
+                ),
+            )
+
+            val created = detectPrs(sessionId, onlyExercises = setOf(20L))
+
+            assertEquals(setOf(20L), created.map { it.exerciseId }.toSet())
+            assertEquals(created, records.inserted)
+        }
+
+    @Test
     fun `records written before the store refused are still reported`() =
         runTest {
             // The rows the first two writes put on file are real, and a re-run beats them

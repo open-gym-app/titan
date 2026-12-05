@@ -28,6 +28,7 @@ class SchemaUpgradeTest {
             petFeed = emptyList(),
             foodSeen = emptyList(),
             petUnlock = emptyList(),
+            deletedHealthConnectSession = emptyList(),
         )
 
         val upgraded = SchemaUpgrade.toCurrent(versionOne)
@@ -89,6 +90,7 @@ class SchemaUpgradeTest {
         assertTrue(upgraded.petFeed.isEmpty())
         assertTrue(upgraded.foodSeen.isEmpty())
         assertTrue(upgraded.petUnlock.isEmpty())
+        assertTrue(upgraded.deletedHealthConnectSession.isEmpty())
     }
 
     @Test

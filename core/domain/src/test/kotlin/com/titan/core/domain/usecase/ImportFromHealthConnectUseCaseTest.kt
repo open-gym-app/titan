@@ -129,6 +129,36 @@ class ImportFromHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a record whose session the user deleted is not brought back`() =
+        runTest {
+            // Deleting it here leaves the other app's record in Health Connect.
+            record(id = "run-1")
+            record(id = "ride-1", startedAt = yesterday, activity = WorkoutActivity.BIKING)
+            sessions.deletedImports["run-1"] = anHourAgo
+
+            val result = import().getOrThrow()
+
+            assertEquals(HealthConnectImport(imported = 1, skipped = 1), result)
+            assertEquals(listOf("ride-1"), sessions.imported.map { it.healthConnectId })
+            assertEquals(listOf(now - 30.days.inWholeMilliseconds until now + 1), sessions.deletedImportReads)
+        }
+
+    @Test
+    fun `another app's copy of a deleted import is not brought back in its place`() =
+        runTest {
+            // The first import took the watch's record and passed over the phone's as its
+            // duplicate; the user then deleted the session the watch's record became.
+            record(id = "watch", activity = WorkoutActivity.RUNNING)
+            record(id = "phone", activity = WorkoutActivity.RUNNING)
+            sessions.deletedImports["watch"] = anHourAgo
+
+            val result = import().getOrThrow()
+
+            assertEquals(HealthConnectImport(imported = 0, skipped = 2), result)
+            assertTrue(sessions.imported.isEmpty())
+        }
+
+    @Test
     fun `a record starting with a logged session of the same activity is skipped`() =
         runTest {
             logged(createdAt = anHourAgo, disciplines = listOf(Discipline.STRENGTH))

@@ -42,6 +42,8 @@ import kotlin.time.Duration
  * @param templateAction what a template row's overflow menu has opened, or **null** for none. One
  *   field rather than one per dialog: only one of them can be up, and two nullable drafts is two
  *   ways to describe a state that cannot happen.
+ * @param sessionDeletion the session a history row's long press asked to delete, pending the
+ *   confirmation, or **null** for none.
  * @param message a one-shot outcome to show and forget.
  */
 @Immutable
@@ -57,6 +59,7 @@ data class SessionsUiState(
     val isLoading: Boolean = true,
     val isLoadingTemplates: Boolean = true,
     val templateAction: TemplateAction? = null,
+    val sessionDeletion: SessionDeletion? = null,
     val message: SessionsMessage? = null,
 ) {
 
@@ -127,6 +130,27 @@ sealed interface TemplateAction {
     ) : TemplateAction
 }
 
+/**
+ * A finished session the user asked to delete from the history, pending the confirmation.
+ *
+ * Carries what the question says — the session's name and start, which is what its row is
+ * titled by when it has no name, and whether it came from Health Connect — so the dialog does
+ * not have to find the row again, and so it still reads right if the list changes under it.
+ *
+ * `@Serializable` for [TemplateAction]'s reason: it rides in `SessionsViewModel`'s saved state.
+ */
+@Immutable
+@Serializable
+data class SessionDeletion(
+    val sessionId: Long,
+    val name: String?,
+    val startedAt: Long,
+    val isImported: Boolean,
+    /** Not saved across a process death, for the reason [TemplateAction.Naming.isSaving] is not. */
+    @Transient
+    val isDeleting: Boolean = false,
+)
+
 /** Which of the two things a [TemplateAction.Naming] is about to do. */
 enum class TemplateNaming {
 
@@ -167,6 +191,18 @@ enum class SessionsMessage {
 
     /** The write could not be made at all. Nothing changed. */
     TEMPLATE_ACTION_FAILED,
+
+    /**
+     * A session was deleted. Said for [TEMPLATE_DELETED]'s reason, and because there is no undo:
+     * the user should know the delete happened rather than wonder whether the row merely moved.
+     */
+    SESSION_DELETED,
+
+    /** The session is not there any more — deleted from its recap, say, while this was open. */
+    SESSION_GONE,
+
+    /** The delete could not be made. The session and its records are as they were. */
+    SESSION_DELETE_FAILED,
 }
 
 /** The three surfaces the Sessions tab holds. Ordered as the tab strip draws them. */
@@ -247,6 +283,7 @@ data class SessionMonth(
  * @param hasRecord whether a personal record was set here. See [SessionsViewModel] for how
  *   that is decided, and what it cannot yet see.
  * @param isToday whether the session started today, which draws its date rail in the accent.
+ * @param isImported whether it came from Health Connect, which changes what deleting it says.
  */
 @Immutable
 data class HistorySession(
@@ -260,6 +297,7 @@ data class HistorySession(
     val totalDistance: Long = 0,
     val hasRecord: Boolean = false,
     val isToday: Boolean = false,
+    val isImported: Boolean = false,
 )
 
 /**
