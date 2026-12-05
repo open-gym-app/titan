@@ -488,11 +488,19 @@ class SyncToHealthConnectUseCaseTest {
     fun `a rewrite removes the records of a set deleted, a figure cleared and a duration removed`() =
         runTest {
             finished()
-            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L), cardioSet(id = 71L), cardioSet(id = 72L))
+            // Ticked far enough apart that each keeps a span of its own.
+            sessions.cardioSets[7L] = listOf(
+                cardioSet(id = 70L, completedAt = 1_600_000L),
+                cardioSet(id = 71L, completedAt = 3_200_000L),
+                cardioSet(id = 72L, completedAt = 4_600_000L),
+            )
             sync(7L).getOrThrow()
 
             // 70 is gone, 71 lost its steps, 72 its duration.
-            sessions.cardioSets[7L] = listOf(cardioSet(id = 71L, steps = null), cardioSet(id = 72L, duration = null))
+            sessions.cardioSets[7L] = listOf(
+                cardioSet(id = 71L, completedAt = 3_200_000L, steps = null),
+                cardioSet(id = 72L, completedAt = 4_600_000L, duration = null),
+            )
             sync(7L).getOrThrow()
 
             assertEquals(listOf(71L), stored(HealthConnectSetMetric.DISTANCE).map { it.setId })
@@ -614,6 +622,18 @@ class SyncToHealthConnectUseCaseTest {
                 ),
                 healthConnect.calls,
             )
+        }
+
+    @Test
+    fun `a provider that refuses to read the sets' records back still has the write succeed`() =
+        runTest {
+            finished()
+            sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
+            healthConnect.setFigureReadFailure = SecurityException("not allowed to read")
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+            assertEquals(1, healthConnect.setFigureWrites.size)
+            assertTrue(healthConnect.setFigureDeletes.isEmpty())
         }
 
     @Test

@@ -31,8 +31,14 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         // Not a start a session could have, read as "missing" for the same reason: a request
         // built by something other than the scheduler, which a retry would fail the same way.
         val startedAt = inputData.getLong(KEY_STARTED_AT, NO_START)
+        if (sessionId == NO_SESSION || startedAt == NO_START) return Result.failure()
+        // A request queued by a version that did not send the finish — waiting on a retry, or on
+        // Health Connect coming back, across the update — still names the session and its
+        // calories. Its sets' records are read back up to now instead: the session finished
+        // before it was deleted, and the delete before this request was queued.
         val finishedAt = inputData.getLong(KEY_FINISHED_AT, NO_START)
-        if (sessionId == NO_SESSION || startedAt == NO_START || finishedAt == NO_START) return Result.failure()
+            .takeIf { it != NO_START }
+            ?: System.currentTimeMillis()
 
         return HealthConnectSyncWorker.resultFor(
             deleteFromHealthConnect(sessionId, startedAt, finishedAt).exceptionOrNull(),
@@ -50,7 +56,8 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
 
         /**
          * The input key its finish travels under — with the start, the span its sets' records are
-         * read back over.
+         * read back over. Missing from a request an earlier version queued, which reads up to the
+         * time it runs.
          */
         const val KEY_FINISHED_AT: String = "finished_at"
 

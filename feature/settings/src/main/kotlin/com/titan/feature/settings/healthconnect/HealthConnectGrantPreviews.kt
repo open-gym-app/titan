@@ -10,7 +10,8 @@ import com.titan.core.ui.theme.TitanTheme
 /*
  * The Health Connect screen's previews of a grant made before Titan asked for everything it asks
  * for now: a user connected before the calories (#357, #362), a cardio set's distance, elevation
- * and steps (#365) or the heart rate (#363), and one who refused them when asked. Each is a
+ * and steps (#365) or the heart rate (#363), one who refused them when asked, and the cardio
+ * figures granted without the workouts they go with. Each is a
  * screenshot reference and an accessibility check (see docs/ACCESSIBILITY.md). Their own file so
  * the screen's stays under detekt's function count as each permission adds its pair.
  */
@@ -111,6 +112,20 @@ fun HealthConnectWithoutSetFiguresPreview() {
     TitanTheme {
         HealthConnectScreen(
             state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet() - SET_FIGURE_ACCESS),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+        )
+    }
+}
+
+/** A cardio set's figures granted without the exercise write: each row says why nothing is shared. */
+@Preview(name = "Health Connect - cardio figures without workouts", showBackground = true, heightDp = 1300)
+@Composable
+fun HealthConnectSetFiguresWithoutWorkoutsPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(granted = SET_FIGURE_ACCESS + HealthConnectAccess.READ_EXERCISE),
             onEvent = {},
             onBack = {},
             onManageAccess = {},

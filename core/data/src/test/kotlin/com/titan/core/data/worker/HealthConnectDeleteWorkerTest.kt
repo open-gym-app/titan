@@ -93,7 +93,7 @@ class HealthConnectDeleteWorkerTest {
     }
 
     @Test
-    fun `a request missing the session, its start or its finish is dropped without asking Health Connect`() {
+    fun `a request missing the session or its start is dropped without asking Health Connect`() {
         assertEquals(
             ListenableWorker.Result.failure(),
             run(
@@ -109,19 +109,28 @@ class HealthConnectDeleteWorkerTest {
                 workDataOf(
                     HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
                     HealthConnectDeleteWorker.KEY_FINISHED_AT to FINISHED_AT,
-                ),
-            ),
-        )
-        assertEquals(
-            ListenableWorker.Result.failure(),
-            run(
-                workDataOf(
-                    HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
-                    HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT,
                 ),
             ),
         )
         assertTrue(healthConnect.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a request queued without its finish still deletes, reading the sets' records back up to now`() {
+        healthConnect.setIds = setOf(70L)
+        val before = System.currentTimeMillis()
+
+        val result = run(
+            workDataOf(
+                HealthConnectDeleteWorker.KEY_SESSION_ID to SESSION_ID,
+                HealthConnectDeleteWorker.KEY_STARTED_AT to STARTED_AT,
+            ),
+        )
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        val readUntil = healthConnect.setReads.first().substringAfter("..").toLong()
+        assertTrue("read up to $readUntil", readUntil >= before)
+        assertEquals("session $SESSION_ID@$STARTED_AT", healthConnect.deleted.last())
     }
 
     @Test

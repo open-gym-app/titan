@@ -96,6 +96,9 @@ class FakeHealthConnect(
     /** Thrown from [writeSetFigures] alone, when set: the session written and its sets refused. */
     var setFiguresFailure: Throwable? = null
 
+    /** Thrown from [readSetFigureIds] alone, when set: the provider refusing the read back. */
+    var setFigureReadFailure: Throwable? = null
+
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
 
@@ -184,7 +187,7 @@ class FakeHealthConnect(
         sessionStartedAt: Long,
         sessionEndedAt: Long,
     ): Set<Long> {
-        failure?.let { throw it }
+        (failure ?: setFigureReadFailure)?.let { throw it }
         setFigureReads += metric to (sessionStartedAt until sessionEndedAt)
         // Overlapping the span, as the provider's time filter matches an interval record, and
         // this session's own by the key, as the adapter tells them apart.
