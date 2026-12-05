@@ -120,13 +120,26 @@ class RecordSessionEffortUseCaseTest {
         }
 
     @Test
-    fun `cleared calories take their source with them`() =
+    fun `cleared calories stay the user's, so Health Connect does not fill them back in`() =
         runTest {
             val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
 
             recordEffort(id, calories = null, rating = null).getOrThrow()
 
-            assertNull(stored(id)?.caloriesSource)
+            val session = stored(id)
+            assertNull(session?.calories)
+            assertEquals(CalorieSource.USER, session?.caloriesSource)
+            assertEquals(false, session?.acceptsMeasuredCalories)
+        }
+
+    @Test
+    fun `a figure read from Health Connect that the user corrects becomes theirs`() =
+        runTest {
+            val id = finished(calories = 512, caloriesSource = CalorieSource.HEALTH_CONNECT)
+
+            recordEffort(id, calories = 530, rating = null).getOrThrow()
+
+            assertEquals(CalorieSource.USER, stored(id)?.caloriesSource)
         }
 
     @Test

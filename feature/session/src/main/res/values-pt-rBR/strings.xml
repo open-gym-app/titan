@@ -201,6 +201,8 @@
     <string name="summary_calories_description">%1$s, %2$s</string>
     <string name="summary_calories_estimate">Estimativa</string>
     <string name="summary_calories_estimate_description">%1$s, estimativa, %2$s</string>
+    <string name="summary_calories_health_connect">Conexão Saúde</string>
+    <string name="summary_calories_health_connect_description">%1$s, do Conexão Saúde, %2$s</string>
     <string name="summary_calories_edit">Editar calorias</string>
     <string name="summary_calories_label">Calorias (kcal)</string>
     <string name="summary_effort_save">Salvar</string>

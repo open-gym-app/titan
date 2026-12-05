@@ -28,9 +28,12 @@ import kotlinx.coroutines.CancellationException
  * ### A changed figure is the user's
  *
  * Calories that change are stored as [CalorieSource.USER], so the recap stops calling them an
- * estimate, and cleared calories take their source with them. Calories handed back unchanged —
- * a star tapped, or the field saved as it was opened — keep the source they had: an estimate the
- * user did not touch is still an estimate.
+ * estimate and a figure read from Health Connect never replaces them. Cleared calories keep
+ * [CalorieSource.USER] too, with no figure beside it: the user has said the workout was not
+ * measured, and without the marker the next visit to the recap would fill the empty field from
+ * Health Connect again (see [com.titan.core.domain.model.WorkoutSession.acceptsMeasuredCalories]).
+ * Calories handed back unchanged — a star tapped, or the field saved as it was opened — keep the
+ * source they had: an estimate the user did not touch is still an estimate.
  *
  * ### And goes to Health Connect
  *
@@ -70,7 +73,7 @@ class RecordSessionEffortUseCase(
         val caloriesChanged = session.calories != calories
         if (!caloriesChanged && session.rating == rating) return Result.success(Unit)
 
-        val source = if (caloriesChanged) calories?.let { CalorieSource.USER } else session.caloriesSource
+        val source = if (caloriesChanged) CalorieSource.USER else session.caloriesSource
         return runCatching {
             sessionRepository.update(session.copy(calories = calories, caloriesSource = source, rating = rating))
         }.onFailure { failure ->

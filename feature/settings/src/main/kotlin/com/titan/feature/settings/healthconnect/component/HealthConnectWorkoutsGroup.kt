@@ -15,9 +15,10 @@ import com.titan.feature.settings.healthconnect.HealthConnectUiState
  * grant is — a user can allow writing and not reading, and the row that cannot work says why
  * rather than disappearing.
  *
- * The calories have a row of their own, because they have a switch of their own in Health
- * Connect's dialog. Without them it is where they are asked for, as [BodyGroup] asks for the
- * body figures: a user who connected before Titan could share calories has no "Connect" to tap.
+ * The calories have two rows of their own, sharing them and reading them back, because each has a
+ * switch of its own in Health Connect's dialog. Without one, its row is where it is asked for, as
+ * [BodyGroup] asks for the body figures: a user who connected before Titan could share calories, or
+ * read them, has no "Connect" to tap.
  */
 @Composable
 internal fun WorkoutsGroup(
@@ -41,6 +42,13 @@ internal fun WorkoutsGroup(
         CaloriesRow(
             canWrite = state.canWriteCalories,
             canWriteExercise = state.canWriteExercise,
+            refused = state.caloriesRefused,
+            onEvent = onEvent,
+            onManageAccess = onManageAccess,
+        )
+        HairlineDivider()
+        CaloriesReadRow(
+            canRead = state.canReadCalories,
             refused = state.caloriesRefused,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
@@ -95,6 +103,39 @@ private fun CaloriesRow(
 
         else -> PreferenceRow(
             label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    }
+}
+
+/**
+ * Whether a workout's calories are read from the apps that measured them. Not granted, the row asks,
+ * as [CaloriesRow] does — through the rationale and the dialog, or after a refusal through Health
+ * Connect's settings.
+ */
+@Composable
+private fun CaloriesReadRow(
+    canRead: Boolean,
+    refused: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    when {
+        canRead -> PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_calories_read_on),
+            supporting = stringResource(R.string.health_connect_calories_read_on_detail),
+        )
+
+        refused -> PreferenceRow(
+            label = stringResource(R.string.health_connect_calories_read_off),
+            supporting = stringResource(R.string.health_connect_calories_read_off_detail),
+            external = true,
+            onClick = onManageAccess,
+        )
+
+        else -> PreferenceRow(
+            label = stringResource(R.string.health_connect_calories_read_off),
             supporting = stringResource(R.string.health_connect_connect_detail),
             onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
         )

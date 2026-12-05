@@ -5,7 +5,8 @@ import com.titan.core.domain.model.WorkoutActivity
 
 /**
  * Android's Health Connect, as far as Titan uses it: exercise sessions, body weight and body fat,
- * each written and read, and the total calories a workout burned, written beside its session.
+ * each written and read, and the total calories a workout burned, written beside its session and
+ * read back from the other apps that measured it.
  *
  * An interface here and an implementation in `:core:data` for the reason every platform service
  * in the domain is one (compare [com.titan.core.domain.notification.NotificationPermission]):
@@ -38,7 +39,7 @@ interface HealthConnect {
      */
     val permissions: Set<String>
 
-    /** Which of the seven this app holds right now. Empty when Health Connect is not available. */
+    /** Which of the eight this app holds right now. Empty when Health Connect is not available. */
     suspend fun grantedAccess(): Set<HealthConnectAccess>
 
     /**
@@ -111,6 +112,22 @@ interface HealthConnect {
         sessionId: Long,
         startedAt: Long,
     )
+
+    /**
+     * Every `TotalCaloriesBurnedRecord` that overlaps `[from, until)`, from every app, this one
+     * included — as [readSessions], [HealthConnectCaloriesRecord.writtenByThisApp] tells them
+     * apart, and [MeasuredCalories] decides what the ones from other apps add up to.
+     *
+     * Overlapping rather than starting inside, because another app's figure for a workout need
+     * not start when Titan's session did: a watch started a minute late, or an app that records
+     * the whole day in slices, has records that begin before the session and still describe it.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does.
+     */
+    suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord>
 
     /**
      * Every exercise session record that starts in `[startedFrom, startedUntil)`, from every app,
@@ -240,6 +257,20 @@ enum class HealthConnectAccess {
      * be either. Writing it as active would overstate the workout.
      */
     WRITE_TOTAL_CALORIES_BURNED,
+
+    /**
+     * Read total calories burned — what [com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase]
+     * and [com.titan.core.domain.usecase.ImportFromHealthConnectUseCase] need to take a workout's
+     * calories from the app that measured it, a watch most often.
+     *
+     * Total, the record Titan writes, and only total: a figure read here takes the place of the
+     * estimate in one column, and the estimate is gross. `ActiveCaloriesBurnedRecord` leaves out
+     * what the body burns at rest, so an active figure stored there would read as a workout that
+     * burned less than the estimate said, and turning it into a total would mean adding a resting
+     * rate Titan can only guess at. Nor are the two ever added together: an app that writes both
+     * counts its active calories inside its total.
+     */
+    READ_TOTAL_CALORIES_BURNED,
 }
 
 /**
@@ -339,6 +370,32 @@ data class HealthConnectCalories(
     init {
         require(endedAt > startedAt) { "a span must end after it starts, was $startedAt..$endedAt" }
         require(kilocalories > 0) { "nothing to write: $kilocalories kcal" }
+    }
+}
+
+/**
+ * A `TotalCaloriesBurnedRecord` read back from Health Connect, whoever wrote it.
+ *
+ * @property startedAt epoch milliseconds.
+ * @property endedAt epoch milliseconds, strictly after [startedAt], as Health Connect holds every
+ *   interval record to.
+ * @property kilocalories the energy, as Health Connect hands it over: a fraction, since another
+ *   app's figure is rarely a whole number. [MeasuredCalories] works with it as it is and rounds
+ *   once, to the whole kilocalories [com.titan.core.domain.model.WorkoutSession.calories] stores.
+ * @property origin the package name of the app that wrote it — opaque to the domain, and only
+ *   compared, so that two apps' figures for one workout are told apart rather than added up.
+ * @property writtenByThisApp whether Titan wrote it — a copy of a figure already on a session, and
+ *   never a measurement to read back.
+ */
+data class HealthConnectCaloriesRecord(
+    val startedAt: Long,
+    val endedAt: Long,
+    val kilocalories: Double,
+    val origin: String,
+    val writtenByThisApp: Boolean,
+) {
+    init {
+        require(endedAt > startedAt) { "a span must end after it starts, was $startedAt..$endedAt" }
     }
 }
 

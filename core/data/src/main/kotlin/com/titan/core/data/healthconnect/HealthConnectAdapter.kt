@@ -18,6 +18,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -63,6 +64,10 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
                 HealthConnectAccess.WRITE_BODY_FAT -> HealthPermission.getWritePermission(BodyFatRecord::class)
 
                 HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED -> HealthPermission.getWritePermission(
+                    TotalCaloriesBurnedRecord::class,
+                )
+
+                HealthConnectAccess.READ_TOTAL_CALORIES_BURNED -> HealthPermission.getReadPermission(
                     TotalCaloriesBurnedRecord::class,
                 )
             }
@@ -127,6 +132,16 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
             recordIdsList = emptyList(),
             clientRecordIdsList = listOf(caloriesClientRecordIdFor(sessionId, startedAt)),
         )
+    }
+
+    override suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> {
+        val ownPackage = context.packageName
+        // The filter matches a record that overlaps the range, which is the contract: a figure
+        // that began before the session and runs into it is part of what another app measured.
+        return readAll(TotalCaloriesBurnedRecord::class, from, until).map { it.toDomain(ownPackage) }
     }
 
     override suspend fun readSessions(

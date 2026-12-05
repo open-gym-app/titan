@@ -26,6 +26,7 @@ import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.stats.TimedWorkCalculator
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.DeleteSessionUseCase
+import com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.core.ui.component.muscleContributions
@@ -33,6 +34,7 @@ import com.titan.core.ui.state.savedScreenState
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.navigation.SessionSummaryDestination
 import com.titan.feature.session.summary.component.CaloriesInput
+import com.titan.feature.session.summary.component.CaloriesLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
@@ -80,6 +82,15 @@ import kotlin.time.Duration.Companion.seconds
  * shows a logged session. The fallback for a row somehow carrying neither is `lastActiveAt` —
  * the last moment the session is known to have been running — rather than the current time,
  * which would make a static recap's duration tick upwards while it was being read.
+ *
+ * ### Health Connect is read when the recap opens
+ *
+ * Once per visit, in either mode, [readFromHealthConnect] looks for what other apps recorded during
+ * the session — a watch's calories — and stores it where it improves on the row; see
+ * `ReadSessionFromHealthConnectUseCase` for which figures give way and why the read is here rather
+ * than at the finish. Nothing waits on it and nothing is said about it: what it stores reaches the
+ * screen through the same read of the row as every other change, and a refusal, a missing Health
+ * Connect or a provider failure leaves the session as it is.
  */
 @HiltViewModel
 class SessionSummaryViewModel @Inject constructor(
@@ -93,6 +104,7 @@ class SessionSummaryViewModel @Inject constructor(
     progressionHandoff: SessionProgressionHandoff,
     private val healthConnectSync: HealthConnectSyncScheduler,
     private val deleteSession: DeleteSessionUseCase,
+    private val readFromHealthConnect: ReadSessionFromHealthConnectUseCase,
 ) : ViewModel() {
 
     private val destination: SessionSummaryDestination = savedStateHandle.toRoute()
@@ -211,6 +223,11 @@ class SessionSummaryViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
         initialValue = SessionSummaryUiState(mode = mode),
     )
+
+    init {
+        // The `Result` is dropped on purpose: see "Health Connect is read when the recap opens".
+        viewModelScope.launch { readFromHealthConnect(destination.sessionId) }
+    }
 
     /** The read half, with what the user is in the middle of laid over it. */
     val uiState: StateFlow<SessionSummaryUiState> = combine(
@@ -678,7 +695,11 @@ class SessionSummaryViewModel @Inject constructor(
             notes = session.notes,
             rating = session.rating,
             calories = session.calories,
-            caloriesEstimated = session.isCaloriesEstimate,
+            caloriesLabel = when {
+                session.isCaloriesEstimate -> CaloriesLabel.ESTIMATE
+                session.isCaloriesFromHealthConnect -> CaloriesLabel.HEALTH_CONNECT
+                else -> null
+            },
             isLoading = false,
         )
     }

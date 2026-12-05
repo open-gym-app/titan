@@ -21,6 +21,7 @@ import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.ui.theme.TitanTheme
+import com.titan.feature.session.summary.component.CaloriesLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -215,7 +216,7 @@ class SessionSummaryScreenTest {
 
     @Test
     fun `an estimate is read out as one, in the order it is drawn`() {
-        setContent(previewState().copy(calories = 480, caloriesEstimated = true))
+        setContent(previewState().copy(calories = 480, caloriesLabel = CaloriesLabel.ESTIMATE))
 
         val estimate = hasContentDescription("Calories, estimate, 480 kcal")
         scrollTo(estimate)
@@ -224,7 +225,7 @@ class SessionSummaryScreenTest {
 
     @Test
     fun `a figure the user typed is not called an estimate`() {
-        setContent(previewState().copy(calories = 610, caloriesEstimated = false))
+        setContent(previewState().copy(calories = 610, caloriesLabel = null))
 
         val typed = hasContentDescription("Calories, 610 kcal")
         scrollTo(typed)
@@ -233,8 +234,18 @@ class SessionSummaryScreenTest {
     }
 
     @Test
-    fun `no figure is not recorded, whatever the flag says`() {
-        setContent(previewState().copy(calories = null, caloriesEstimated = true))
+    fun `a figure read from Health Connect says so, in the order it is drawn`() {
+        setContent(previewState().copy(calories = 512, caloriesLabel = CaloriesLabel.HEALTH_CONNECT))
+
+        val measured = hasContentDescription("Calories, from Health Connect, 512 kcal")
+        scrollTo(measured)
+        composeTestRule.onNode(measured).assertIsDisplayed()
+        composeTestRule.onAllNodes(hasContentDescription("estimate", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `no figure is not recorded, whatever the label says`() {
+        setContent(previewState().copy(calories = null, caloriesLabel = CaloriesLabel.ESTIMATE))
 
         val empty = hasContentDescription("Calories, Not recorded")
         scrollTo(empty)

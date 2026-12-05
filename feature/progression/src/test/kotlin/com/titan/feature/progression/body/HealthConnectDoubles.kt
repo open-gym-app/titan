@@ -8,6 +8,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -35,6 +36,11 @@ class AvailabilityOnlyHealthConnect(
         startedFrom: Long,
         startedUntil: Long,
     ): List<HealthConnectRecord> = error("the body screen never reads")
+
+    override suspend fun readCalories(
+        from: Long,
+        until: Long,
+    ): List<HealthConnectCaloriesRecord> = error("the body screen never reads")
 
     override suspend fun writeBodyReading(
         measurementId: Long,

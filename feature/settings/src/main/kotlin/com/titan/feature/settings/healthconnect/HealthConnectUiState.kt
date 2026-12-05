@@ -27,7 +27,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   asked for the body figures, came back with none of them. The body row then points at Health
  *   Connect's settings, for the same reason.
  * @param caloriesRefused the same for the calories: the last request, made while connected without
- *   them, came back without them. The calories row then points at Health Connect's settings.
+ *   writing or reading them, still came back without one of the two. The calories row that is still
+ *   missing its permission then points at Health Connect's settings.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
@@ -62,12 +63,16 @@ data class HealthConnectUiState(
     val canWriteCalories: Boolean
         get() = granted.orEmpty().contains(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
 
+    val canReadCalories: Boolean
+        get() = granted.orEmpty().contains(HealthConnectAccess.READ_TOTAL_CALORIES_BURNED)
+
     /**
-     * Connected, without the calories — what every user who connected before Titan could share
-     * them is left with. "Connect" is not drawn once anything is granted, so the calories row is
-     * where they are asked, as the body group is for the body figures.
+     * Connected, without writing or without reading the calories — what every user who connected
+     * before Titan could share them, or read them back, is left with. "Connect" is not drawn once
+     * anything is granted, so the two calories rows are where they are asked, as the body group is
+     * for the body figures.
      */
-    val lacksCaloriesAccess: Boolean get() = isConnected && !canWriteCalories
+    val lacksCaloriesAccess: Boolean get() = isConnected && !(canWriteCalories && canReadCalories)
 
     /** The body figures whose write is granted: weight, body fat, both or neither. */
     val writableBody: Set<HealthConnectBodyMetric>

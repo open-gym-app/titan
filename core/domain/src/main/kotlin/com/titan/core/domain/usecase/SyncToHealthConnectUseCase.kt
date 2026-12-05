@@ -6,6 +6,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
@@ -19,8 +20,9 @@ import kotlinx.coroutines.CancellationException
  * Run from a queued background job (see [com.titan.core.domain.healthconnect.HealthConnectSyncScheduler]),
  * which is asked for by every place a session's records go out of date: [FinishSessionUseCase]
  * when a workout is closed out, whichever way it was closed — the workout screen's END or the
- * idle nudge's "Finish now" — and [RenameSessionUseCase], the recap's note and
- * [RecordSessionEffortUseCase]'s calories when what the records say changes afterwards. It can be
+ * idle nudge's "Finish now" — and [RenameSessionUseCase], the recap's note,
+ * [RecordSessionEffortUseCase]'s calories and [ReadSessionFromHealthConnectUseCase]'s when what the
+ * records say changes afterwards. It can be
  * called again for the same session at any time: the records are keyed by the session, so a
  * second write replaces the first rather than adding a copy.
  *
@@ -53,6 +55,12 @@ import kotlinx.coroutines.CancellationException
  * there is no error. A figure outside [SessionEffortValidator]'s bounds, which only a restored
  * file can carry, is treated as none, since Health Connect refuses an energy below zero and the
  * app would not have accepted it either.
+ *
+ * So is a figure read *from* Health Connect ([CalorieSource.HEALTH_CONNECT]). It is there already,
+ * under the app that measured it, and the same figure again under Titan's name would be one
+ * workout's energy twice in the day's total — an app that adds up the records it reads would show
+ * it so. Its record is removed instead, which is what takes the estimate the finish wrote back out
+ * once a watch's figure has replaced it.
  *
  * Without the calories permission the session is still written, and its calories are left
  * alone. Without the exercise permission nothing is written at all, so Health Connect never
@@ -165,7 +173,8 @@ class SyncToHealthConnectUseCase(
         )
 
         if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
-            val kilocalories = session.calories?.takeIf { it in CALORIES }
+            val kilocalories = session.calories
+                ?.takeIf { it in CALORIES && session.caloriesSource != CalorieSource.HEALTH_CONNECT }
             if (kilocalories == null) {
                 healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
             } else {

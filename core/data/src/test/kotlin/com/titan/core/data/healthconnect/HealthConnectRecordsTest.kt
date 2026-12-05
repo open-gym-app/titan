@@ -2,6 +2,7 @@ package com.titan.core.data.healthconnect
 
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
@@ -156,6 +157,56 @@ class HealthConnectRecordsTest {
 
         assertTrue(record.toDomain(ownPackage = origin).writtenByThisApp)
         assertFalse(record.toDomain(ownPackage = "$origin.other").writtenByThisApp)
+    }
+
+    @Test
+    fun `another app's calories are read back with their span, energy and origin`() {
+        val record = TotalCaloriesBurnedRecord(
+            startTime = Instant.ofEpochMilli(start),
+            startZoneOffset = ZoneOffset.UTC,
+            endTime = Instant.ofEpochMilli(start + 3_600_000L),
+            endZoneOffset = ZoneOffset.UTC,
+            energy = Energy.kilocalories(412.6),
+            metadata = Metadata.manualEntry(),
+        )
+
+        val read = record.toDomain(ownPackage = "com.titan")
+
+        assertEquals(start, read.startedAt)
+        assertEquals(start + 3_600_000L, read.endedAt)
+        // Left as a fraction: the domain rounds once, after cutting the record to the session.
+        assertEquals(412.6, read.kilocalories, 1e-6)
+        assertEquals(record.metadata.dataOrigin.packageName, read.origin)
+        assertFalse(read.writtenByThisApp)
+    }
+
+    @Test
+    fun `calories Titan wrote are read back as its own`() {
+        val calories = HealthConnectCalories(
+            start,
+            start + 3_600_000L,
+            kilocalories = 480,
+            source = CalorieSource.ESTIMATE,
+        )
+        val record = calories.toRecord(sessionId = 42L, version = 7L, zone = paris)
+        val origin = record.metadata.dataOrigin.packageName
+
+        assertTrue(record.toDomain(ownPackage = origin).writtenByThisApp)
+    }
+
+    @Test
+    fun `a calories record a few microseconds long still ends after it starts`() {
+        val begin = Instant.ofEpochMilli(start)
+        val record = TotalCaloriesBurnedRecord(
+            startTime = begin,
+            startZoneOffset = ZoneOffset.UTC,
+            endTime = begin.plusNanos(5_000),
+            endZoneOffset = ZoneOffset.UTC,
+            energy = Energy.kilocalories(1.0),
+            metadata = Metadata.manualEntry(),
+        )
+
+        assertEquals(start + 1, record.toDomain(ownPackage = "com.titan").endedAt)
     }
 
     @Test
