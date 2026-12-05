@@ -67,6 +67,39 @@ class SetFiguresTest {
     }
 
     @Test
+    fun `sets ticked together are laid end to end from the last one back, never over the same minutes`() {
+        val figures = figuresOf(
+            set(id = 1L, completedAt = 80_000L, duration = 20L),
+            set(id = 2L, completedAt = 81_000L, duration = 20L),
+            set(id = 3L, completedAt = 82_000L, duration = 20L, steps = null),
+            set(id = 4L, completedAt = 83_000L, duration = null),
+            metrics = setOf(HealthConnectSetMetric.STEPS),
+        )
+
+        // Set 3 writes no steps and set 4 has no duration: the first still takes its room, the
+        // second takes none.
+        assertEquals(
+            listOf(1L to (22_000L to 42_000L), 2L to (42_000L to 62_000L)),
+            figures.map { it.setId to (it.startedAt to it.endedAt) },
+        )
+    }
+
+    @Test
+    fun `a set pushed back past the session's start keeps only what is inside it`() {
+        val figures = figuresOf(
+            set(id = 1L, completedAt = 30_000L, duration = 20L),
+            set(id = 2L, completedAt = 31_000L, duration = 20L),
+            set(id = 3L, completedAt = 32_000L, duration = 20L),
+        )
+
+        assertEquals(
+            listOf(2L to (10_000L to 12_000L), 3L to (12_000L to 32_000L)),
+            figures.filter { it.metric == HealthConnectSetMetric.DISTANCE }
+                .map { it.setId to (it.startedAt to it.endedAt) },
+        )
+    }
+
+    @Test
     fun `a set with no duration, or none above zero, has no span and writes nothing`() {
         assertTrue(figuresOf(set(duration = null), set(id = 2L, duration = 0L)).isEmpty())
     }

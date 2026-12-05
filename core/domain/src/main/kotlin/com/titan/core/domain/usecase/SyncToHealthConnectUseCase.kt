@@ -116,6 +116,14 @@ import kotlinx.coroutines.withContext
  * would any two step counters; Health Connect's guidance is to use the aggregate for exactly that
  * reason.
  *
+ * Three caveats. The source read is the platform module, Android 14 and later; on Android 13 the
+ * provider is the Health Connect app, which is not open source, and only the documentation above
+ * speaks for it. The same aggregator also keeps one record per stretch among a single app's
+ * records — the most recently modified — so Titan's own sets must not overlap, or the day's total
+ * would lose a set's figure rather than gain one: [SetFigures] lays them end to end. And none of
+ * this has been checked against a phone's own counter on a device; the decision rests on the
+ * documentation and the source.
+ *
  * ### What is not written
  *
  * - A session imported *from* Health Connect, nor its calories. It is already there, under the

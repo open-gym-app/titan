@@ -86,6 +86,29 @@ class DeleteSessionFromHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a provider that refuses to read the sets' figures back still has the calories and the session deleted`() =
+        runTest {
+            healthConnect.setFigureReadFailure = SecurityException("not allowed to read")
+            healthConnect.storeFigure(sessionId = 7L, setId = 70L, HealthConnectSetMetric.DISTANCE)
+
+            delete(sessionId = 7L, startedAt = 1_000L, finishedAt = 3_601_000L).getOrThrow()
+
+            assertEquals(listOf("delete-calories 7", "delete-session 7"), healthConnect.calls)
+        }
+
+    @Test
+    fun `a read back that fails otherwise is reported, so the delete is retried`() =
+        runTest {
+            val thrown = IllegalStateException("the provider went away")
+            healthConnect.setFigureReadFailure = thrown
+
+            val failure = delete(sessionId = 7L, startedAt = 1_000L, finishedAt = 3_601_000L).exceptionOrNull()
+
+            assertEquals(thrown, failure)
+            assertTrue(healthConnect.calls.isEmpty())
+        }
+
+    @Test
     fun `without the calories permission the session alone is deleted`() =
         runTest {
             healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
