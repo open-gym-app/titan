@@ -28,13 +28,19 @@
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "lockFileMaintenance": {
-    "enabled": true
+    "enabled": true,
+    "automerge": true,
+    "autoApprove": true
   },
   "updateInternalDeps": true,
   "cloneSubmodules": true,
   "dependencyDashboard": {
     "autoclose": true,
-    "labels": ["type:chore", "priority:1", "source:bot"]
+    "labels": [
+      "type:chore",
+      "priority:1",
+      "source:bot"
+    ]
   },
   "customManagers": [
     {
@@ -155,5 +161,7 @@
       ],
       "groupName": "compose bom"
     }
-  ]
+  ],
+  "automerge": true,
+  "autoApprove": true
 }
