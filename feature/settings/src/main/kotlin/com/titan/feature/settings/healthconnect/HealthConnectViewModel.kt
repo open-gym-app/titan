@@ -5,8 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.availabilityOrUnsupported
+import com.titan.core.domain.time.Clock
+import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
 import com.titan.core.ui.state.savedScreenState
@@ -24,8 +30,8 @@ import javax.inject.Inject
 /**
  * The Health Connect screen: what is granted, the conversation that grants it — including, for a
  * user already connected, the calories (shared or read), a cardio set's distance, elevation and
- * steps, the heart rate and the body figures they have not been asked for — and the two imports,
- * workouts and weight and body fat.
+ * steps, the heart rate and the body figures they have not been asked for — the two imports,
+ * workouts and weight and body fat, and the sharing of what was logged before connecting.
  *
  * ### The rationale comes first, every time
  *
@@ -44,6 +50,14 @@ import javax.inject.Inject
  * The grant is read on every resume. It changes in Health Connect's own settings, which this
  * screen links to, and the user comes back from there to a screen that has to say what is true
  * now. See [HealthConnect] for why there is no preference to read instead.
+ *
+ * ### Past workouts go only when asked, and after a count
+ *
+ * Sharing what was logged before connecting starts from its own row, never from a grant: see
+ * [HealthConnectBackfillRunner]. Its dialog counts what each range holds before it offers "Share",
+ * so nobody sends a thousand workouts thinking they were sending a month's. The run itself belongs
+ * to the runner, not to this ViewModel — it outlives the screen — so the screen only observes it,
+ * starts it and stops it.
  */
 @HiltViewModel
 class HealthConnectViewModel @Inject constructor(
@@ -51,6 +65,9 @@ class HealthConnectViewModel @Inject constructor(
     private val healthConnect: HealthConnect,
     private val importFromHealthConnect: ImportFromHealthConnectUseCase,
     private val importBodyFromHealthConnect: ImportBodyFromHealthConnectUseCase,
+    private val backfill: BackfillHealthConnectUseCase,
+    private val backfillRunner: HealthConnectBackfillRunner,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
@@ -70,6 +87,14 @@ class HealthConnectViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<HealthConnectUiState> = state.asStateFlow()
+
+    /**
+     * When the dialog's counts were taken. A run starts from the same instant, so the range the
+     * user confirms covers what they were shown rather than a window that moved while they read.
+     */
+    private var countedAt = 0L
+
+    private var countJob: Job? = null
 
     private var importJob: Job? = null
 
@@ -109,6 +134,17 @@ class HealthConnectViewModel @Inject constructor(
     /** [awaitingBodyAnswer], for a dialog asked while connected without reading the heart rate. */
     private var awaitingHeartRateAnswer = false
 
+    init {
+        viewModelScope.launch {
+            backfillRunner.observe().collect { run -> state.update { it.copy(backfill = run) } }
+        }
+        // A dialog that was open when the process died comes back with the choice the user had
+        // made, counted again: the counts are not saved, and would be stale if they were.
+        screenState.value.backfillDialog?.let { saved ->
+            openBackfillDialog(HealthConnectBackfillDialog(saved.range, saved.includeFileImports))
+        }
+    }
+
     fun onEvent(event: HealthConnectEvent) {
         when (event) {
             HealthConnectEvent.Resumed -> recheck()
@@ -134,6 +170,19 @@ class HealthConnectViewModel @Inject constructor(
             HealthConnectEvent.WorkoutsImportRequested -> import()
 
             HealthConnectEvent.BodyImportRequested -> importBody()
+
+            HealthConnectEvent.BackfillRequested -> requestBackfill()
+
+            is HealthConnectEvent.BackfillRangeSelected -> updateBackfillDialog { it.copy(range = event.range) }
+
+            is HealthConnectEvent.BackfillFileImportsToggled ->
+                updateBackfillDialog { it.copy(includeFileImports = event.include) }
+
+            HealthConnectEvent.BackfillConfirmed -> confirmBackfill()
+
+            HealthConnectEvent.BackfillDismissed -> closeBackfillDialog()
+
+            HealthConnectEvent.BackfillStopRequested -> viewModelScope.launch { backfillRunner.cancel() }
 
             HealthConnectEvent.DisconnectRequested -> disconnect()
 
@@ -282,6 +331,77 @@ class HealthConnectViewModel @Inject constructor(
     }
 
     /**
+     * Opens the dialog before sharing past data. Not while a run is going — the row offers "Stop"
+     * instead — nor with nothing writable granted, where the row says what to allow.
+     */
+    private fun requestBackfill() {
+        val current = state.value
+        if (current.backfill is HealthConnectBackfillRun.Running || !current.canShareHistory) return
+        if (current.backfillDialog != null) return
+        openBackfillDialog(HealthConnectBackfillDialog())
+    }
+
+    /**
+     * Shows [dialog] and counts what every range holds — three counts, so the user can compare
+     * them without a wait between each pick. A count that fails closes the dialog and says so: a
+     * "Share" with no number beside it is the blind send the dialog is there to prevent.
+     */
+    private fun openBackfillDialog(dialog: HealthConnectBackfillDialog) {
+        setBackfillDialog(dialog)
+        countJob?.cancel()
+        countJob = viewModelScope.launch {
+            val now = clock.nowMillis()
+            val counts = try {
+                HealthConnectBackfillRange.entries.associateWith { backfill.count(it.startedFrom(now)) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Throwable) {
+                null
+            }
+            if (counts == null) {
+                closeBackfillDialog()
+                post(HealthConnectMessage.BackfillCountFailed)
+                return@launch
+            }
+            countedAt = now
+            state.update { current -> current.copy(backfillDialog = current.backfillDialog?.copy(counts = counts)) }
+        }
+    }
+
+    /**
+     * Starts the run the dialog describes, if it describes anything: a confirm before the counts
+     * are in, or over a range with nothing to send, is a stray tap on a button that is not offered.
+     */
+    private fun confirmBackfill() {
+        val current = state.value
+        val dialog = current.backfillDialog ?: return
+        if (dialog.selectedTotal(current::shareable) == 0) return
+        val request = HealthConnectBackfillRequest(
+            startedFrom = dialog.range.startedFrom(countedAt),
+            includeFileImports = dialog.includeFileImports,
+        )
+        closeBackfillDialog()
+        viewModelScope.launch { backfillRunner.start(request) }
+    }
+
+    private fun updateBackfillDialog(change: (HealthConnectBackfillDialog) -> HealthConnectBackfillDialog) {
+        val dialog = state.value.backfillDialog ?: return
+        setBackfillDialog(change(dialog))
+    }
+
+    private fun closeBackfillDialog() {
+        countJob?.cancel()
+        setBackfillDialog(null)
+    }
+
+    private fun setBackfillDialog(dialog: HealthConnectBackfillDialog?) {
+        screenState.update {
+            it.copy(backfillDialog = dialog?.let { open -> SavedBackfillDialog(open.range, open.includeFileImports) })
+        }
+        state.update { it.copy(backfillDialog = dialog) }
+    }
+
+    /**
      * Takes the grant back, where the app can. From Android 14 the screen sends the user to
      * Health Connect's permission page instead and this is never asked; the guard keeps a stray
      * event from reporting a failure for a button that was not there.
@@ -335,9 +455,10 @@ class HealthConnectViewModel @Inject constructor(
     /**
      * What survives a process death: whether the rationale was up, and whether the last request
      * was refused — the first one, or one asked for the body figures, the calories, a cardio set's
-     * figures or the heart rate. Not the one-shot — re-launching the system dialog unasked on the
-     * way back in is what the notification prompt is careful never to do either — and not the
-     * grant, which is read again on the resume that follows a restore.
+     * figures or the heart rate — and the sharing dialog's choice, if it was open. Not the one-shot —
+     * re-launching the system dialog unasked on the way back in is what the notification prompt is
+     * careful never to do either — and not the grant, which is read again on the resume that
+     * follows a restore.
      */
     @Serializable
     private data class ScreenState(
@@ -347,5 +468,13 @@ class HealthConnectViewModel @Inject constructor(
         val caloriesRefused: Boolean = false,
         val setFiguresRefused: Boolean = false,
         val heartRateRefused: Boolean = false,
+        val backfillDialog: SavedBackfillDialog? = null,
+    )
+
+    /** The part of [HealthConnectBackfillDialog] the user chose; its counts are taken again. */
+    @Serializable
+    private data class SavedBackfillDialog(
+        val range: HealthConnectBackfillRange,
+        val includeFileImports: Boolean,
     )
 }

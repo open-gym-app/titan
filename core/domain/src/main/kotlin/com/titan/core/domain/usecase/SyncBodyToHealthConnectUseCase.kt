@@ -109,7 +109,23 @@ class SyncBodyToHealthConnectUseCase(
         if (writable.isEmpty()) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_WEIGHT))
         }
+        return Result.success(writeGranted(requests, writable))
+    }
 
+    /**
+     * Brings every one of [requests]' records in line with its row for each of [writable], the
+     * figures whose write is granted — everything [invoke] does once it has checked the provider
+     * and read the grant, in one write call and one removal call — and says what was done with
+     * each, in their order.
+     *
+     * Its own entry point for [BackfillHealthConnectUseCase], for the reason
+     * [SyncToHealthConnectUseCase.writeGranted] is one: one read of the grant per batch. It throws
+     * what the provider throws.
+     */
+    internal suspend fun writeGranted(
+        requests: List<HealthConnectBodySyncRequest>,
+        writable: List<HealthConnectBodyMetric>,
+    ): List<HealthConnectBodySyncOutcome> {
         val readings = mutableListOf<Pair<Long, HealthConnectBodyReading>>()
         var latestUpdate = Long.MIN_VALUE
         val removals = mutableListOf<HealthConnectBodyRemoval>()
@@ -147,7 +163,7 @@ class SyncBodyToHealthConnectUseCase(
                 readings.map { (measurementId, reading) -> HealthConnectBodyWrite(measurementId, version, reading) },
             )
         }
-        return Result.success(outcomes)
+        return outcomes
     }
 }
 

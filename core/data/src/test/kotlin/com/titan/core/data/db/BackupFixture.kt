@@ -111,7 +111,9 @@ private suspend fun TitanDatabase.seedTemplates() {
  * through a backup. Losing the id would let the next import bring the same workout in twice. The
  * finished session's calories are an estimate, so the source has something to lose too: a restore
  * that dropped it would stop the recap saying so. Its heart rate was read from Health Connect, and
- * a restore that dropped it would leave nothing to read it back from past thirty days.
+ * a restore that dropped it would leave nothing to read it back from past thirty days. It came from
+ * another app's file, and a restore that dropped the flag would let sharing past workouts send it to
+ * Health Connect beside that app's own copy.
  */
 private suspend fun TitanDatabase.seedSessionsForBackup() {
     backupDao().insertSessions(
@@ -132,6 +134,7 @@ private suspend fun TitanDatabase.seedSessionsForBackup() {
                 updatedAt = FINISHED_AT,
                 heartRateAvg = 138,
                 heartRateMax = 171,
+                importedFromFile = true,
             ),
             session(lastActiveAt = STARTED_AT, createdAt = STARTED_AT).copy(id = 2),
             session(

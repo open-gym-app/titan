@@ -82,7 +82,9 @@ import java.time.Instant
  * an imported workout spends its pet claim and grows nothing, because the pet was not there for
  * training done in another app ([GrowPetUseCase]). No source's own records or points are read:
  * an app that exports records and one that does not end up with the same records here, because
- * both are derived from the sets.
+ * both are derived from the sets. The one mark it carries is [WorkoutSession.importedFromFile],
+ * which nothing above reads: it is for Health Connect, where the app the workout came from may
+ * have written it already.
  *
  * The workouts go in **in the order they finished**, each written and replayed before the next is
  * written, because every step of the pipeline reads what is already on file: a record is a record
@@ -451,6 +453,9 @@ class ImportHistoryUseCase(
                 rating = workout.rating,
                 createdAt = workout.startedAt,
                 updatedAt = workout.finishedAt,
+                // Where it came from, so sharing past workouts with Health Connect can leave it to
+                // the app that recorded it — see WorkoutSession.importedFromFile.
+                importedFromFile = true,
             ),
         )
         val sessionExerciseIds = sessionRepository.insertExercises(

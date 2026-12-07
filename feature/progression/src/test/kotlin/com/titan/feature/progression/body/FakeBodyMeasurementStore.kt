@@ -55,6 +55,15 @@ class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : B
 
     override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
+    override suspend fun countToShare(measuredFrom: Long): Int = error("the body screen never shares the past")
+
+    override suspend fun getToShare(
+        measuredFrom: Long,
+        beforeMeasuredAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<BodyMeasurement> = error("the body screen never shares the past")
+
     override suspend fun saveHealthConnectImport(
         added: List<BodyMeasurement>,
         completed: List<BodyMeasurement>,

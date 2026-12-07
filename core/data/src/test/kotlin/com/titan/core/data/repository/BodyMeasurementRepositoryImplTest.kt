@@ -249,6 +249,26 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `entries to share hold a weight or a body fat, were logged here, and come newest first a page at a time`() =
+        runBlocking {
+            val old = repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100))
+            val fat = repository.insert(BodyMeasurement(bodyFat = 160, createdAt = 200, updatedAt = 200))
+            val tie = repository.insert(BodyMeasurement(weight = 79_000_000, createdAt = 200, updatedAt = 200))
+            repository.insert(BodyMeasurement(waist = 820, createdAt = 300, updatedAt = 300))
+            repository.insert(
+                BodyMeasurement(weight = 78_000_000, createdAt = 400, updatedAt = 400, fromHealthConnect = true),
+            )
+
+            assertEquals(3, repository.countToShare(measuredFrom = 0))
+            assertEquals(2, repository.countToShare(measuredFrom = 150))
+            val first = repository.getToShare(0, Long.MAX_VALUE, Long.MAX_VALUE, limit = 2)
+            val second = repository.getToShare(0, first.last().createdAt, first.last().id, limit = 2)
+            assertEquals(listOf(tie, fat), first.map(BodyMeasurement::id))
+            assertEquals(listOf(old), second.map(BodyMeasurement::id))
+            assertEquals(listOf(tie, fat), repository.getToShare(150, Long.MAX_VALUE, Long.MAX_VALUE, 10).map { it.id })
+        }
+
+    @Test
     fun `an imported record naming a figure this build does not know is left out`() =
         runBlocking {
             db.bodyMeasurementDao().insertImportedRecords(

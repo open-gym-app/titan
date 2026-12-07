@@ -214,7 +214,8 @@ private fun sampleExercises() =
 
 /**
  * One finished session, and one that is unnamed, still running and from no template — the three
- * nullable columns whose null is not the same as a blank. A round trip has to give back nulls.
+ * nullable columns whose null is not the same as a blank. A round trip has to give back nulls. The
+ * finished one came from another app's file, so the flag has something to lose on the way through.
  */
 private fun sampleSessions() =
     listOf(
@@ -233,6 +234,7 @@ private fun sampleSessions() =
             caloriesSource = "ESTIMATE",
             heartRateAvg = 138,
             heartRateMax = 171,
+            importedFromFile = true,
         ),
         WorkoutSessionRow(id = 2, lastActiveAt = STARTED_AT, createdAt = STARTED_AT, updatedAt = STARTED_AT),
     )

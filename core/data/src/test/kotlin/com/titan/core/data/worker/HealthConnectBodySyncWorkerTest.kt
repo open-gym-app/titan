@@ -73,6 +73,28 @@ class HealthConnectBodySyncWorkerTest {
     }
 
     @Test
+    fun `a write the provider refuses for want of a grant is a success, not a retry`() {
+        // The grant was taken back between the use case's check and the write.
+        healthConnect.failure = SecurityException("WRITE_WEIGHT not granted")
+
+        assertEquals(ListenableWorker.Result.success(), run(runAttemptCount = 0))
+    }
+
+    @Test
+    fun `a rate limit is waited out past the attempts a failure gets`() {
+        healthConnect.failure = IllegalStateException("Rate limited request")
+
+        assertEquals(
+            ListenableWorker.Result.retry(),
+            run(runAttemptCount = HealthConnectBodySyncWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectSyncWorker.MAX_RATE_LIMITED_ATTEMPTS - 1),
+        )
+    }
+
+    @Test
     fun `a batch is one pass over every entry in it`() {
         // The second entry is gone: its pass removes its records, and the batch still succeeds.
         val result = run(
@@ -242,6 +264,15 @@ class HealthConnectBodySyncWorkerTest {
 
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
             error("the sync never imports")
+
+        override suspend fun countToShare(measuredFrom: Long): Int = error("the sync never shares the past")
+
+        override suspend fun getToShare(
+            measuredFrom: Long,
+            beforeMeasuredAt: Long,
+            beforeId: Long,
+            limit: Int,
+        ): List<BodyMeasurement> = error("the sync never shares the past")
 
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,

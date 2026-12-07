@@ -51,6 +51,25 @@ interface BodyMeasurementRepository {
         measuredUntil: Long,
     ): List<BodyMeasurement>
 
+    /**
+     * How many entries measured from [measuredFrom] on sharing past data with Health Connect could
+     * send: every one with a weight or a body fat, the two figures Health Connect has a record for,
+     * that was not imported from Health Connect in the first place.
+     */
+    suspend fun countToShare(measuredFrom: Long): Int
+
+    /**
+     * The next [limit] of the entries [countToShare] counts, newest first, starting after the
+     * position `(beforeMeasuredAt, beforeId)` — `Long.MAX_VALUE` for both is the beginning. See
+     * [HealthConnectSessionRepository.getToShare], which pages the sessions the same way.
+     */
+    suspend fun getToShare(
+        measuredFrom: Long,
+        beforeMeasuredAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<BodyMeasurement>
+
     /** Stores a new entry and returns its id. */
     suspend fun insert(measurement: BodyMeasurement): Long
 

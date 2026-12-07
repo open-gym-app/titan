@@ -13,6 +13,7 @@ import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.repository.SessionsToShare
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -324,5 +325,73 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
                 runBlocking { repository.insertImported(listOf(logged)) }
             }
             Unit
+        }
+
+    // ------------------------------------------------------------------ sharing past workouts
+
+    /** A finished session started at [createdAt], logged here or from a file. */
+    private suspend fun shareable(
+        createdAt: Long,
+        importedFromFile: Boolean = false,
+    ): Long =
+        sessionDao.insert(
+            session(
+                isInProgress = false,
+                createdAt = createdAt,
+                lastActiveAt = createdAt + 10,
+                completedAt = createdAt + 10,
+            )
+                .copy(importedFromFile = importedFromFile),
+        )
+
+    @Test
+    fun `the count splits logged sessions from file imports, from a start on`() =
+        runBlocking {
+            shareable(createdAt = 1_000L)
+            shareable(createdAt = 2_000L, importedFromFile = true)
+            shareable(createdAt = 3_000L)
+            repository.insertImported(listOf(imported("run-1", startedAt = 4_000L)))
+            sessionDao.insert(session(isInProgress = true, createdAt = 5_000L))
+
+            assertEquals(SessionsToShare(logged = 2, fromFiles = 1), repository.countToShare(0L))
+            assertEquals(SessionsToShare(logged = 1, fromFiles = 1), repository.countToShare(2_000L))
+            assertEquals(SessionsToShare(logged = 0, fromFiles = 0), repository.countToShare(10_000L))
+        }
+
+    @Test
+    fun `sessions to share come newest first, a page at a time, ties broken by id`() =
+        runBlocking {
+            val a = shareable(createdAt = 1_000L)
+            val b = shareable(createdAt = 2_000L)
+            val c = shareable(createdAt = 2_000L)
+            val d = shareable(createdAt = 3_000L)
+            repository.insertImported(listOf(imported("run-1", startedAt = 2_500L)))
+
+            val first = repository.getToShare(0L, includeFromFiles = false, Long.MAX_VALUE, Long.MAX_VALUE, limit = 2)
+            val last = first.last()
+            val second = repository.getToShare(0L, includeFromFiles = false, last.createdAt, last.id, limit = 2)
+            val end = second.last()
+            val third = repository.getToShare(0L, includeFromFiles = false, end.createdAt, end.id, limit = 2)
+
+            assertEquals(listOf(d, c), first.map(WorkoutSession::id))
+            assertEquals(listOf(b, a), second.map(WorkoutSession::id))
+            assertTrue(third.isEmpty())
+        }
+
+    @Test
+    fun `sessions to share start from the range, and take file imports only when asked`() =
+        runBlocking {
+            shareable(createdAt = 1_000L)
+            val recent = shareable(createdAt = 3_000L)
+            val fromFile = shareable(createdAt = 4_000L, importedFromFile = true)
+
+            assertEquals(
+                listOf(recent),
+                repository.getToShare(2_000L, includeFromFiles = false, Long.MAX_VALUE, Long.MAX_VALUE, 10)
+                    .map(WorkoutSession::id),
+            )
+            val withFiles = repository.getToShare(2_000L, includeFromFiles = true, Long.MAX_VALUE, Long.MAX_VALUE, 10)
+            assertEquals(listOf(fromFile, recent), withFiles.map(WorkoutSession::id))
+            assertTrue(withFiles.first().importedFromFile)
         }
 }

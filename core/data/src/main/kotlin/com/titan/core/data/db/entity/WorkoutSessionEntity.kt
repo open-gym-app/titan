@@ -77,4 +77,11 @@ data class WorkoutSessionEntity(
     /** The highest heart rate over the session, in beats per minute, beside [heartRateAvg]. */
     @ColumnInfo(name = "heart_rate_max")
     val heartRateMax: Int? = null,
+    /**
+     * Whether the session came from another app's export file. See
+     * [com.titan.core.domain.model.WorkoutSession.importedFromFile]. At the end of the table for
+     * [caloriesSource]'s reason, with a default so the `ALTER TABLE` that adds it can be `NOT NULL`.
+     */
+    @ColumnInfo(name = "imported_from_file", defaultValue = "0")
+    val importedFromFile: Boolean = false,
 )

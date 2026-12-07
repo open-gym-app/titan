@@ -5,7 +5,6 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
-import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -16,9 +15,11 @@ import dagger.assisted.AssistedInject
  *
  * The same contract as [HealthConnectSyncWorker], for its reasons: whether to write is
  * [SyncBodyToHealthConnectUseCase]'s, decided when the work runs; a refusal is a success, since a
- * retry would be refused again; a throw from the provider is retried, [MAX_RUN_ATTEMPTS] times in
- * all, and then dropped without a word. A batch is retried whole: the entries written before the
- * throw are written again under the same keys and versions, which changes nothing.
+ * retry would be refused again — a `SecurityException` from the provider included, as it is there;
+ * a throw from the provider is retried, [MAX_RUN_ATTEMPTS] times in all, or longer for a rate
+ * limit, and then dropped without a word. The answer is [HealthConnectSyncWorker.resultFor]'s. A
+ * batch is retried whole: the entries written before the throw are written again under the same
+ * keys and versions, which changes nothing.
  */
 @HiltWorker
 class HealthConnectBodySyncWorker @AssistedInject constructor(
@@ -35,12 +36,7 @@ class HealthConnectBodySyncWorker @AssistedInject constructor(
         if (measurementIds.isEmpty() || measuredAts.size != measurementIds.size) return Result.failure()
 
         val requests = measurementIds.indices.map { HealthConnectBodySyncRequest(measurementIds[it], measuredAts[it]) }
-        val failure = syncBodyToHealthConnect(requests).exceptionOrNull()
-        return when {
-            failure == null || failure is HealthConnectError -> Result.success()
-            runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
-            else -> Result.failure()
-        }
+        return HealthConnectSyncWorker.resultFor(syncBodyToHealthConnect(requests).exceptionOrNull(), runAttemptCount)
     }
 
     companion object {

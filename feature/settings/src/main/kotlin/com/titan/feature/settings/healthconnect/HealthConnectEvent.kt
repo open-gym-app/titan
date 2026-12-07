@@ -1,5 +1,7 @@
 package com.titan.feature.settings.healthconnect
 
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
+
 /** Everything the Health Connect screen can report. */
 sealed interface HealthConnectEvent {
 
@@ -32,6 +34,24 @@ sealed interface HealthConnectEvent {
 
     /** The body group's "Import the last 30 days" was tapped. */
     data object BodyImportRequested : HealthConnectEvent
+
+    /** "Share past workouts" was tapped. Opens its dialog and counts what each range holds. */
+    data object BackfillRequested : HealthConnectEvent
+
+    /** A range was picked in the dialog. */
+    data class BackfillRangeSelected(val range: HealthConnectBackfillRange) : HealthConnectEvent
+
+    /** "Include workouts imported from files" was ticked or cleared. */
+    data class BackfillFileImportsToggled(val include: Boolean) : HealthConnectEvent
+
+    /** The dialog's "Share" was tapped. Starts the run in the background. */
+    data object BackfillConfirmed : HealthConnectEvent
+
+    /** The dialog was dismissed. Nothing is shared. */
+    data object BackfillDismissed : HealthConnectEvent
+
+    /** "Stop sharing" was tapped while a run was going. */
+    data object BackfillStopRequested : HealthConnectEvent
 
     /** "Disconnect" was tapped. */
     data object DisconnectRequested : HealthConnectEvent

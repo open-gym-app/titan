@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
@@ -30,7 +33,7 @@ fun HealthConnectNotConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectConnectedPreview() {
     TitanTheme {
@@ -44,7 +47,7 @@ fun HealthConnectConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectWriteOnlyPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -60,7 +63,7 @@ fun HealthConnectWriteOnlyPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectDisconnectInSettingsPreview() {
     TitanTheme {
@@ -74,7 +77,7 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     TitanTheme {
@@ -90,7 +93,7 @@ fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {
     TitanTheme {
@@ -120,7 +123,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 3400, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 3900, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {
@@ -153,5 +156,49 @@ fun HealthConnectNotInstalledPreview() {
 fun HealthConnectRationalePreview() {
     TitanTheme {
         HealthConnectRationaleDialog(onContinue = {}, onDismiss = {})
+    }
+}
+
+@Preview(name = "Health Connect - sharing past workouts", showBackground = true, heightDp = 1600)
+@Composable
+fun HealthConnectBackfillRunningPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet(),
+                backfill = HealthConnectBackfillRun.Running(done = 75, total = 212, waiting = true),
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - share past workouts dialog", showBackground = true)
+@Composable
+fun HealthConnectBackfillDialogPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet(),
+                backfillDialog = HealthConnectBackfillDialog(
+                    range = HealthConnectBackfillRange.LAST_YEAR,
+                    counts = mapOf(
+                        HealthConnectBackfillRange.LAST_30_DAYS to
+                            HealthConnectBackfillCount(workouts = 12, workoutsFromFiles = 0, measurements = 4),
+                        HealthConnectBackfillRange.LAST_YEAR to
+                            HealthConnectBackfillCount(workouts = 140, workoutsFromFiles = 38, measurements = 52),
+                        HealthConnectBackfillRange.EVERYTHING to
+                            HealthConnectBackfillCount(workouts = 212, workoutsFromFiles = 380, measurements = 75),
+                    ),
+                ),
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
     }
 }

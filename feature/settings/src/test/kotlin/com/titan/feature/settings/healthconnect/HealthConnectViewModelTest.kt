@@ -3,6 +3,11 @@ package com.titan.feature.settings.healthconnect
 import androidx.lifecycle.SavedStateHandle
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
@@ -19,14 +24,19 @@ import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
+import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
+import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
+import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
 import com.titan.feature.settings.FakeHealthConnect
 import com.titan.feature.settings.afterProcessDeath
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -53,7 +63,8 @@ class HealthConnectViewModelTest {
     private val healthConnect = FakeHealthConnect()
     private val sessions = RecordingSessions()
     private val measurements = RecordingMeasurements()
-    private val clock = 100L * 86_400_000L
+    private val clock = 400L * 86_400_000L
+    private val runner = FakeBackfillRunner()
 
     @Before
     fun setUpMainDispatcher() {
@@ -71,6 +82,9 @@ class HealthConnectViewModelTest {
             healthConnect = healthConnect,
             importFromHealthConnect = ImportFromHealthConnectUseCase(healthConnect, sessions) { clock },
             importBodyFromHealthConnect = ImportBodyFromHealthConnectUseCase(healthConnect, measurements) { clock },
+            backfill = backfill(),
+            backfillRunner = runner,
+            clock = { clock },
         ).also { it.onEvent(HealthConnectEvent.Resumed) }
 
     // --- what is granted ------------------------------------------------------
@@ -82,6 +96,9 @@ class HealthConnectViewModelTest {
             healthConnect,
             ImportFromHealthConnectUseCase(healthConnect, sessions) { clock },
             ImportBodyFromHealthConnectUseCase(healthConnect, measurements) { clock },
+            backfill(),
+            runner,
+            { clock },
         )
 
         assertNull(viewModel.uiState.value.granted)
@@ -792,7 +809,197 @@ class HealthConnectViewModelTest {
         assertTrue(viewModel.uiState.value.isConnected)
     }
 
+    // --- sharing past workouts --------------------------------------------------------
+
+    @Test
+    fun `granting everything shares nothing from the past until the user asks`() {
+        val viewModel = viewModel()
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE)))
+
+        assertTrue(viewModel.uiState.value.isConnected)
+        assertTrue(runner.started.isEmpty())
+        assertNull(viewModel.uiState.value.backfillDialog)
+    }
+
+    @Test
+    fun `asking opens the dialog with every range counted from one instant`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { from -> SessionsToShare(logged = if (from == 0L) 40 else 3, fromFiles = 2) }
+        measurements.toShare = { 5 }
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        val dialog = viewModel.uiState.value.backfillDialog!!
+        assertEquals(HealthConnectBackfillRange.LAST_30_DAYS, dialog.range)
+        assertFalse(dialog.includeFileImports)
+        assertEquals(HealthConnectBackfillCount(40, 2, 5), dialog.counts!![HealthConnectBackfillRange.EVERYTHING])
+        assertEquals(HealthConnectBackfillRange.entries.map { it.startedFrom(clock) }, sessions.countReads)
+    }
+
+    @Test
+    fun `the chosen range and file imports are what the run is started with, and the dialog closes`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 2) }
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillRangeSelected(HealthConnectBackfillRange.LAST_YEAR))
+        viewModel.onEvent(HealthConnectEvent.BackfillFileImportsToggled(include = true))
+        viewModel.onEvent(HealthConnectEvent.BackfillConfirmed)
+
+        val expected = HealthConnectBackfillRequest(
+            startedFrom = HealthConnectBackfillRange.LAST_YEAR.startedFrom(clock),
+            includeFileImports = true,
+        )
+        assertEquals(listOf(expected), runner.started)
+        assertNull(viewModel.uiState.value.backfillDialog)
+    }
+
+    @Test
+    fun `file imports only count towards the total when ticked`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 0, fromFiles = 4) }
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillConfirmed)
+        assertTrue(runner.started.isEmpty())
+        val state = viewModel.uiState.value
+        assertEquals(0, state.backfillDialog!!.selectedTotal(state::shareable))
+
+        viewModel.onEvent(HealthConnectEvent.BackfillFileImportsToggled(include = true))
+        val ticked = viewModel.uiState.value
+        assertEquals(4, ticked.backfillDialog!!.selectedTotal(ticked::shareable))
+    }
+
+    @Test
+    fun `a range with nothing to share starts nothing`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillConfirmed)
+
+        assertTrue(runner.started.isEmpty())
+        assertTrue(viewModel.uiState.value.backfillDialog != null)
+    }
+
+    @Test
+    fun `what a pass cannot write is not offered`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_WEIGHT)
+        sessions.toShare = { SessionsToShare(logged = 9, fromFiles = 9) }
+        measurements.toShare = { 2 }
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        val state = viewModel.uiState.value
+        assertTrue(state.canShareHistory)
+        assertEquals(HealthConnectBackfillCount(0, 0, 2), state.shareable(HealthConnectBackfillCount(9, 9, 2)))
+        assertEquals(2, state.backfillDialog!!.selectedTotal(state::shareable))
+    }
+
+    @Test
+    fun `nothing writable, or a run already going, opens no dialog`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE)
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+        assertFalse(viewModel.uiState.value.canShareHistory)
+        assertNull(viewModel.uiState.value.backfillDialog)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+        runner.run.value = HealthConnectBackfillRun.Running(done = 1, total = 10, waiting = false)
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+        assertNull(viewModel.uiState.value.backfillDialog)
+    }
+
+    @Test
+    fun `dismissing the dialog starts nothing`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 0) }
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillDismissed)
+        viewModel.onEvent(HealthConnectEvent.BackfillConfirmed)
+
+        assertNull(viewModel.uiState.value.backfillDialog)
+        assertTrue(runner.started.isEmpty())
+    }
+
+    @Test
+    fun `a count that fails closes the dialog and says so`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { error("disk") }
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        assertNull(viewModel.uiState.value.backfillDialog)
+        assertEquals(HealthConnectMessage.BackfillCountFailed, viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `the run is drawn as the runner reports it, and stopping it goes to the runner`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        val viewModel = viewModel()
+
+        runner.run.value = HealthConnectBackfillRun.Running(done = 25, total = 140, waiting = true)
+        assertEquals(runner.run.value, viewModel.uiState.value.backfill)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillStopRequested)
+        assertEquals(1, runner.cancels)
+    }
+
+    @Test
+    fun `an open dialog survives process death with its choices, counted again`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 1) }
+        val savedState = SavedStateHandle()
+        val first = viewModel(savedState)
+        first.onEvent(HealthConnectEvent.BackfillRequested)
+        first.onEvent(HealthConnectEvent.BackfillRangeSelected(HealthConnectBackfillRange.EVERYTHING))
+        first.onEvent(HealthConnectEvent.BackfillFileImportsToggled(include = true))
+        sessions.countReads.clear()
+
+        val restored = viewModel(savedState.afterProcessDeath()).uiState.value.backfillDialog!!
+
+        assertEquals(HealthConnectBackfillRange.EVERYTHING, restored.range)
+        assertTrue(restored.includeFileImports)
+        assertEquals(3, sessions.countReads.size)
+        assertTrue(restored.counts != null)
+    }
+
     // --- helpers -----------------------------------------------------------------------
+
+    private fun backfill() =
+        BackfillHealthConnectUseCase(
+            healthConnect = healthConnect,
+            sessions = sessions,
+            measurements = measurements,
+            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, { it }, clock = { clock }),
+            syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements) { it },
+        )
+
+    /** The background job as what it reports, the requests it was started with and its stops. */
+    private class FakeBackfillRunner : HealthConnectBackfillRunner {
+        val run = MutableStateFlow<HealthConnectBackfillRun>(HealthConnectBackfillRun.None)
+        val started = mutableListOf<HealthConnectBackfillRequest>()
+        var cancels = 0
+
+        override fun observe(): Flow<HealthConnectBackfillRun> = run
+
+        override suspend fun start(request: HealthConnectBackfillRequest) {
+            started += request
+        }
+
+        override suspend fun cancel() {
+            cancels++
+        }
+    }
 
     private fun record(
         id: String,
@@ -840,6 +1047,18 @@ class HealthConnectViewModelTest {
 
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
+        /** What [countToShare] answers, by the start it is asked from. */
+        var toShare: (Long) -> Int = { 0 }
+
+        override suspend fun countToShare(measuredFrom: Long): Int = toShare(measuredFrom)
+
+        override suspend fun getToShare(
+            measuredFrom: Long,
+            beforeMeasuredAt: Long,
+            beforeId: Long,
+            limit: Int,
+        ): List<BodyMeasurement> = error("the screen never shares the past itself")
+
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,
             completed: List<BodyMeasurement>,
@@ -875,6 +1094,25 @@ class HealthConnectViewModelTest {
             startedFrom: Long,
             startedUntil: Long,
         ): Set<String> = emptySet()
+
+        /** What [countToShare] answers, by the start it is asked from. */
+        var toShare: (Long) -> SessionsToShare = { SessionsToShare(logged = 0, fromFiles = 0) }
+
+        /** Every start [countToShare] was asked from, in order. */
+        val countReads = mutableListOf<Long>()
+
+        override suspend fun countToShare(startedFrom: Long): SessionsToShare {
+            countReads += startedFrom
+            return toShare(startedFrom)
+        }
+
+        override suspend fun getToShare(
+            startedFrom: Long,
+            includeFromFiles: Boolean,
+            beforeStartedAt: Long,
+            beforeId: Long,
+            limit: Int,
+        ): List<WorkoutSession> = error("the screen never shares the past itself")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
             batches++

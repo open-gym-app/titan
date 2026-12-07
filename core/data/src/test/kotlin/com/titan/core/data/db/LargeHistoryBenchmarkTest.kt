@@ -293,6 +293,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             assertSessionRecordQueriesFast(history.sessionIds.last())
             assertHealthConnectSyncQueriesFast(history.sessionIds.first())
             assertHealthConnectImportQueriesFast()
+            assertHealthConnectBackfillQueriesFast()
         }
 
     /**
@@ -470,6 +471,32 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         seedBodyMeasurements(STRESS_SCALE.sessionCount)
         assertUnder("getMeasuredBetween over a one-month range", STRESS_BUDGET_MS) {
             db.bodyMeasurementDao().getMeasuredBetween(0, 30 * DAY_MILLIS)
+        }
+    }
+
+    /**
+     * Sharing past data with Health Connect: the counts the screen shows for its three ranges when
+     * the user opens the dialog — "everything" reads the whole history — and a page of the newest
+     * sessions and weigh-ins, the first and the one deepest into the history, which the job reads
+     * once a batch. Runs after [assertHealthConnectImportQueriesFast] has seeded the weigh-ins.
+     */
+    private suspend fun assertHealthConnectBackfillQueriesFast() {
+        val sessions = db.workoutSessionDao()
+        assertUnder("countToShare over the whole history", STRESS_BUDGET_MS) { sessions.countToShare(0L) }
+        assertUnder("countToShare over a one-month range", STRESS_BUDGET_MS) {
+            sessions.countToShare(WorkoutHistoryFixture.sessionCreatedAt(STRESS_SCALE.sessionCount - 30))
+        }
+        assertUnder("getToShare first page", STRESS_BUDGET_MS) {
+            sessions.getToShare(0L, includeFromFiles = true, Long.MAX_VALUE, Long.MAX_VALUE, limit = 25)
+        }
+        val oldest = WorkoutHistoryFixture.sessionCreatedAt(25)
+        assertUnder("getToShare last page", STRESS_BUDGET_MS) {
+            sessions.getToShare(0L, includeFromFiles = false, oldest, Long.MAX_VALUE, limit = 25)
+        }
+        val measurements = db.bodyMeasurementDao()
+        assertUnder("body countToShare over the whole history", STRESS_BUDGET_MS) { measurements.countToShare(0L) }
+        assertUnder("body getToShare first page", STRESS_BUDGET_MS) {
+            measurements.getToShare(0L, Long.MAX_VALUE, Long.MAX_VALUE, limit = 25)
         }
     }
 

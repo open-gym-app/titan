@@ -40,12 +40,14 @@ class SessionMappersTest {
             caloriesSource = CalorieSource.ESTIMATE,
             heartRateAvg = 138,
             heartRateMax = 171,
+            importedFromFile = true,
         )
         val mapper = SessionMapper()
 
         assertEquals("ESTIMATE", mapper.toEntity(session).caloriesSource)
         assertEquals(138, mapper.toEntity(session).heartRateAvg)
         assertEquals(171, mapper.toEntity(session).heartRateMax)
+        assertEquals(true, mapper.toEntity(session).importedFromFile)
         assertEquals(session, mapper.toDomain(mapper.toEntity(session)))
     }
 

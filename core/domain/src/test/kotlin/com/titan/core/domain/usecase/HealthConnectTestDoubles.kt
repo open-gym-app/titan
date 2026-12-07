@@ -23,6 +23,7 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
 
 /**
  * Health Connect as a list of records, with the two things a test needs to steer: whether it is
@@ -374,6 +375,37 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
             .map(FinishedSessionActivity::session)
             .filter { !it.isInProgress && it.createdAt in startedFrom until startedUntil }
             .sortedBy(WorkoutSession::createdAt)
+
+    override suspend fun countToShare(startedFrom: Long): SessionsToShare {
+        val shareable = shareable(startedFrom)
+        return SessionsToShare(
+            logged = shareable.count { !it.importedFromFile },
+            fromFiles = shareable.count { it.importedFromFile },
+        )
+    }
+
+    /** Every [getToShare] call's limit, in order — how a test sees the batches. */
+    val shareReads = mutableListOf<Int>()
+
+    override suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<WorkoutSession> {
+        shareReads += limit
+        return shareable(startedFrom)
+            .filter { includeFromFiles || !it.importedFromFile }
+            .filter { it.createdAt < beforeStartedAt || (it.createdAt == beforeStartedAt && it.id < beforeId) }
+            .sortedWith(compareByDescending<WorkoutSession> { it.createdAt }.thenByDescending { it.id })
+            .take(limit)
+    }
+
+    /** The finished sessions not imported from Health Connect that started from [startedFrom] on. */
+    private fun shareable(startedFrom: Long): List<WorkoutSession> =
+        sessions.map { it.session }
+            .filter { !it.isInProgress && it.completedAt != null && !it.isImported && it.createdAt >= startedFrom }
 
     override suspend fun getDeletedImportIds(
         startedFrom: Long,

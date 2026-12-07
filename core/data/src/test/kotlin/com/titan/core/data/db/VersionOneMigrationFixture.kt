@@ -141,15 +141,16 @@ private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
  * they are kept and their source is unknown: not claimed as an estimate. The finished session with
  * none may have had its figure cleared by the user, which version 1 left no trace of, so it is
  * marked as cleared, and a figure read from Health Connect stays out of it. The session still
- * running has nothing to clear yet. No session has a heart rate: version 1 never read one.
+ * running has nothing to clear yet. No session has a heart rate: version 1 never read one. Every
+ * session reads as logged here: version 1 never recorded which came from another app's file.
  */
 private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
     assertEquals(listOf(listOf<String?>(null), listOf<String?>(null)), dump("collected_item", listOf("session_id")))
     assertEquals(
         listOf(
-            listOf<String?>(null, null, "320", null, null, null),
-            List<String?>(6) { null },
-            listOf<String?>(null, null, null, "USER", null, null),
+            listOf<String?>(null, null, "320", null, null, null, "0"),
+            List<String?>(6) { null } + "0",
+            listOf<String?>(null, null, null, "USER", null, null, "0"),
         ),
         dump(
             "workout_session",
@@ -160,6 +161,7 @@ private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
                 "calories_source",
                 "heart_rate_avg",
                 "heart_rate_max",
+                "imported_from_file",
             ),
         ),
     )

@@ -16,13 +16,15 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
 import javax.inject.Inject
 
 /**
  * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
  * exercises of a single session, with their disciplines and activities, one for a session's cardio
- * sets and one read of the imports the user deleted — and the two writes that store what a read of
- * Health Connect found: the calories, conditionally, and the heart rate.
+ * sets, one read of the imports the user deleted and the count and pages sharing past workouts
+ * reads — and the two writes that store what a read of Health Connect found: the calories,
+ * conditionally, and the heart rate.
  *
  * The exercises come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, the session would come back once per exercise
@@ -60,6 +62,19 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
         startedUntil: Long,
     ): List<WorkoutSession> =
         sessionDao.getFinishedStartedBetween(startedFrom, startedUntil).map(sessionMapper::toDomain)
+
+    override suspend fun countToShare(startedFrom: Long): SessionsToShare =
+        sessionDao.countToShare(startedFrom).let { SessionsToShare(logged = it.logged, fromFiles = it.fromFiles) }
+
+    override suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<WorkoutSession> =
+        sessionDao.getToShare(startedFrom, includeFromFiles, beforeStartedAt, beforeId, limit)
+            .map(sessionMapper::toDomain)
 
     override suspend fun getDeletedImportIds(
         startedFrom: Long,

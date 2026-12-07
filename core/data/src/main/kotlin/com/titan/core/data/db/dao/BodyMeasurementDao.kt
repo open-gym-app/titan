@@ -66,6 +66,41 @@ interface BodyMeasurementDao {
         measuredUntil: Long,
     ): List<BodyMeasurementEntity>
 
+    /**
+     * How many entries measured from [measuredFrom] on hold a weight or a body fat and were not
+     * imported from Health Connect — what sharing past data with it can send. A range over
+     * `index_body_measurement_created_at`.
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM body_measurement
+        WHERE created_at >= :measuredFrom AND from_health_connect = 0
+            AND (weight IS NOT NULL OR body_fat IS NOT NULL)
+        """,
+    )
+    suspend fun countToShare(measuredFrom: Long): Int
+
+    /**
+     * The next [limit] of the entries [countToShare] counts after `(beforeMeasuredAt, beforeId)`,
+     * newest first — `WorkoutSessionDao.getToShare`'s paging, over the same kind of index.
+     */
+    @Query(
+        """
+        SELECT * FROM body_measurement
+        WHERE created_at >= :measuredFrom AND created_at <= :beforeMeasuredAt
+            AND (created_at < :beforeMeasuredAt OR id < :beforeId)
+            AND from_health_connect = 0 AND (weight IS NOT NULL OR body_fat IS NOT NULL)
+        ORDER BY created_at DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun getToShare(
+        measuredFrom: Long,
+        beforeMeasuredAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<BodyMeasurementEntity>
+
     @Update
     suspend fun update(measurement: BodyMeasurementEntity)
 

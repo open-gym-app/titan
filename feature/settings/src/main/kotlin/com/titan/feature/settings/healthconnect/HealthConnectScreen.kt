@@ -44,7 +44,9 @@ import com.titan.core.ui.component.PreferenceGroup
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
+import com.titan.feature.settings.healthconnect.component.BackfillDialog
 import com.titan.feature.settings.healthconnect.component.BodyGroup
+import com.titan.feature.settings.healthconnect.component.HistoryGroup
 import com.titan.feature.settings.healthconnect.component.WorkoutsGroup
 import kotlinx.coroutines.flow.filterNotNull
 
@@ -98,8 +100,9 @@ fun HealthConnectRoute(
  * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
  * dialog may not come back. Connected, it says what is shared and offers an import, for workouts —
  * with their calories, shared and read back, their cardio sets' distance, elevation and steps,
- * shared, and their heart rate, read — and for weight and body fat each, and then the two ways out.
- * Where Health Connect is missing or too old, it is the way to install or update it instead.
+ * shared, and their heart rate, read — and for weight and body fat each, then the sharing of what
+ * was logged before connecting, and then the two ways out. Where Health Connect is missing or too
+ * old, it is the way to install or update it instead.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.
@@ -167,6 +170,7 @@ fun HealthConnectScreen(
                 state.isConnected -> {
                     WorkoutsGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
                     BodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    HistoryGroup(state = state, onEvent = onEvent)
                     AccessGroup(canDisconnect = state.canDisconnect, onEvent = onEvent, onManageAccess = onManageAccess)
                 }
 
@@ -180,6 +184,12 @@ fun HealthConnectScreen(
             onContinue = { onEvent(HealthConnectEvent.RationaleAccepted) },
             onDismiss = { onEvent(HealthConnectEvent.RationaleDismissed) },
         )
+    }
+
+    // Only while connected: a dialog restored after the grant was taken back offers nothing.
+    val backfillDialog = state.backfillDialog
+    if (backfillDialog != null && state.isConnected) {
+        BackfillDialog(state = state, dialog = backfillDialog, onEvent = onEvent)
     }
 }
 
@@ -342,6 +352,8 @@ private fun HealthConnectMessage.text(): String =
         HealthConnectMessage.ImportFailed -> stringResource(R.string.health_connect_import_failed)
 
         HealthConnectMessage.DisconnectFailed -> stringResource(R.string.health_connect_disconnect_failed)
+
+        HealthConnectMessage.BackfillCountFailed -> stringResource(R.string.health_connect_backfill_count_failed)
 
         HealthConnectMessage.RequestFailed -> stringResource(R.string.health_connect_request_failed)
     }

@@ -42,7 +42,7 @@ import com.titan.core.domain.model.WorkoutSet
  * before 1970 opens an all-time chart of millions of weeks; a heart rate no heart beats at is
  * drawn on the recap as one the user reached.
  *
- * And three rules of the same kind that are about shape rather than range:
+ * And four rules of the same kind that are about shape rather than range:
  *
  * - **At most one session in progress.** The app holds that invariant on every start
  *   (`StartSessionUseCase`), and an export only ever carries the one it had. A file with two
@@ -52,6 +52,11 @@ import com.titan.core.domain.model.WorkoutSet
  *   Health Connect, which never hands back an average above the highest sample it averaged, and
  *   the user cannot type either; a pair the other way round is not a heart rate the recap can
  *   show.
+ * - **A session from one place.** `imported_from_file` and `health_connect_id` each say where a
+ *   session came from, and no build writes both: the file import stores its workouts without a
+ *   record id, and the Health Connect import never sets the flag. A row with both is not a record
+ *   of anything, and the next file import would read it as a Health Connect session to replace —
+ *   deleting a workout that has sets.
  * - **Well-formed text in every text column a unique key covers.** This compares keys as
  *   Kotlin strings, which are UTF-16, and SQLite's index compares the UTF-8 it stores. For
  *   well-formed text the two agree, since the encodings map one to one. For a string holding
@@ -100,6 +105,7 @@ object BackupValidator {
             ?: timestampRanges(document)
             ?: setRanges(document)
             ?: sessionHeartRates(document)
+            ?: sessionOrigins(document)
             ?: sessionsInProgress(document)
             ?: textKeys(document)
 
@@ -390,6 +396,15 @@ object BackupValidator {
         return ImportError.ConstraintViolation(
             "workout_session ${inverted.id} has a heart_rate_avg of ${inverted.heartRateAvg}, above its " +
                 "heart_rate_max of ${inverted.heartRateMax}",
+        )
+    }
+
+    /** No `workout_session` that says it came from a file and from Health Connect at once. */
+    private fun sessionOrigins(document: ExportDocument): ImportError.ConstraintViolation? {
+        val both = document.workoutSession.firstOrNull { it.importedFromFile && it.healthConnectId != null }
+            ?: return null
+        return ImportError.ConstraintViolation(
+            "workout_session ${both.id} has imported_from_file set and a health_connect_id",
         )
     }
 

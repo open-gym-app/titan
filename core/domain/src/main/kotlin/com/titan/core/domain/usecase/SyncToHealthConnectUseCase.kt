@@ -190,11 +190,27 @@ class SyncToHealthConnectUseCase(
         if (HealthConnectAccess.WRITE_EXERCISE !in granted) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE))
         }
+        return Result.success(writeGranted(sessionId, granted))
+    }
 
-        val finished = sessions.getFinished(sessionId)
-            ?: return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
+    /**
+     * Writes session [sessionId]'s records under [granted], which holds
+     * [HealthConnectAccess.WRITE_EXERCISE] — everything [invoke] does once it has checked the
+     * provider and read the grant, and the same in every respect.
+     *
+     * Its own entry point for [BackfillHealthConnectUseCase], which writes a batch of sessions
+     * under one read of the grant rather than one read per session: Health Connect counts every
+     * call against the app's quota, and a year of workouts is hundreds of them. Unlike [invoke] it
+     * throws what the provider throws, cancellation included, since the backfill decides itself
+     * whether a failure is worth waiting out.
+     */
+    internal suspend fun writeGranted(
+        sessionId: Long,
+        granted: Set<HealthConnectAccess>,
+    ): HealthConnectSyncOutcome {
+        val finished = sessions.getFinished(sessionId) ?: return HealthConnectSyncOutcome.NOT_FINISHED
         val session = finished.session
-        if (session.isImported) return Result.success(HealthConnectSyncOutcome.IMPORTED)
+        if (session.isImported) return HealthConnectSyncOutcome.IMPORTED
         // Non-null for a finished row — `getFinished` reads only those.
         val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
         val endedAt = HealthConnectSession.endOf(startedAt = session.createdAt, finishedAt = completedAt)
@@ -221,10 +237,10 @@ class SyncToHealthConnectUseCase(
         }
         if (gone) {
             removeRecords(session, endedAt, granted)
-            return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
+            return HealthConnectSyncOutcome.NOT_FINISHED
         }
         writes.getOrThrow()
-        return Result.success(HealthConnectSyncOutcome.WRITTEN)
+        return HealthConnectSyncOutcome.WRITTEN
     }
 
     /**

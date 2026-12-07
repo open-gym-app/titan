@@ -20,6 +20,7 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -182,4 +183,14 @@ class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStor
     ): Set<String> = error("the recap never imports")
 
     override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the recap never imports")
+
+    override suspend fun countToShare(startedFrom: Long): SessionsToShare = error("the recap never shares the past")
+
+    override suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<WorkoutSession> = error("the recap never shares the past")
 }

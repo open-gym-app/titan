@@ -117,6 +117,12 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
 - Cuando eliges **Importar los últimos 30 días** en Peso y grasa corporal, Titan lee los pesos y
   las mediciones de grasa corporal que otras apps guardaron en Health Connect en los últimos 30
   días y los añade a tus mediciones.
+- Cuando eliges **Compartir entrenamientos anteriores** en Ya registrado, y hasta cuándo,
+  Titan escribe en Health Connect los entrenamientos, pesos y grasa corporal que registraste
+  antes de conectar, lo mismo que escribe de los que registras ahora. Los entrenamientos que
+  importaste desde el archivo de exportación de otra app se quedan fuera salvo que los marques,
+  porque esa app puede haberlos escrito ya en Health Connect. Titan nunca lo hace por su cuenta, y
+  puedes detenerlo cuando quieras; lo que ya escribió se queda en Health Connect.
 
 Cada uno de estos intercambios necesita su propio permiso, que concedes o rechazas en la
 ventana de Health Connect. Titan solo lee y escribe sesiones de ejercicio, peso, grasa

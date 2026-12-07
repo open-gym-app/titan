@@ -40,6 +40,17 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     ): List<BodyMeasurement> =
         bodyMeasurementDao.getMeasuredBetween(measuredFrom, measuredUntil).map(bodyMeasurementMapper::toDomain)
 
+    override suspend fun countToShare(measuredFrom: Long): Int = bodyMeasurementDao.countToShare(measuredFrom)
+
+    override suspend fun getToShare(
+        measuredFrom: Long,
+        beforeMeasuredAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<BodyMeasurement> =
+        bodyMeasurementDao.getToShare(measuredFrom, beforeMeasuredAt, beforeId, limit)
+            .map(bodyMeasurementMapper::toDomain)
+
     override suspend fun insert(measurement: BodyMeasurement): Long =
         bodyMeasurementDao.insert(bodyMeasurementMapper.toEntity(measurement))
 

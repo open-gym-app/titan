@@ -53,6 +53,35 @@ interface HealthConnectSessionRepository {
     ): List<WorkoutSession>
 
     /**
+     * How many finished sessions **started** from [startedFrom] on sharing past workouts with
+     * Health Connect could send: every one logged here or imported from another app's file, and
+     * none imported from Health Connect, which is there already. Counted apart, because the screen
+     * offers the file imports on their own — see [WorkoutSession.importedFromFile].
+     *
+     * A count rather than the rows: the screen shows it for three ranges before anything starts,
+     * and "everything" is the whole history.
+     */
+    suspend fun countToShare(startedFrom: Long): SessionsToShare
+
+    /**
+     * The next [limit] sessions sharing past workouts sends — finished, **started** from
+     * [startedFrom] on, not imported from Health Connect, and imported from a file only where
+     * [includeFromFiles] — newest first, starting after the position `(beforeStartedAt, beforeId)`.
+     *
+     * Newest first, so the workouts a user is most likely to look for in Health Connect are there
+     * first. Keyed on the start and the id together, the order the read walks in, so a run that
+     * stops part way picks up exactly after the last session it wrote however many share a start;
+     * `Long.MAX_VALUE` for both is the beginning.
+     */
+    suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<WorkoutSession>
+
+    /**
      * The Health Connect record id of every imported session the user deleted that **started**
      * in `[startedFrom, startedUntil)` — the ids the import must not bring back.
      *
@@ -134,3 +163,15 @@ data class FinishedSessionActivity(
     val activity: WorkoutActivity
         get() = session.healthConnectActivity ?: WorkoutActivity.of(exercises)
 }
+
+/**
+ * How many past sessions sharing them with Health Connect could send.
+ *
+ * @property logged the sessions logged in Titan.
+ * @property fromFiles the sessions imported from another app's export file, which the app they
+ *   came from may have written to Health Connect already.
+ */
+data class SessionsToShare(
+    val logged: Int,
+    val fromFiles: Int,
+)

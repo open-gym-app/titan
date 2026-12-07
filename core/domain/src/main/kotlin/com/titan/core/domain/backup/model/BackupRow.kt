@@ -164,6 +164,11 @@ data class TemplateSetRow(
  * per minute, or null. A file from before #363 has neither, and reads back as sessions with no
  * heart rate. Unlike the source, they are refused when they cannot be a heart rate — outside
  * `SessionHeartRate`'s bounds, or an average above the highest (see `BackupValidator`).
+ *
+ * [importedFromFile] says the session came from another app's export file. A file from before #366
+ * has no such key, and every session reads back as logged here — which is also what a version 1
+ * install's history reads as after the upgrade, since nothing recorded it then. A session that
+ * says it came from a file and from Health Connect at once is refused (see `BackupValidator`).
  */
 @Serializable
 data class WorkoutSessionRow(
@@ -183,6 +188,7 @@ data class WorkoutSessionRow(
     @SerialName("calories_source") val caloriesSource: String? = null,
     @SerialName("heart_rate_avg") val heartRateAvg: Int? = null,
     @SerialName("heart_rate_max") val heartRateMax: Int? = null,
+    @SerialName("imported_from_file") val importedFromFile: Boolean = false,
 ) : BackupRow
 
 /** A row of `session_exercise`. */

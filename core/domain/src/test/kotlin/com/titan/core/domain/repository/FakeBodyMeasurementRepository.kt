@@ -47,6 +47,25 @@ class FakeBodyMeasurementRepository(
         entries.value.filter { it.createdAt in measuredFrom until measuredUntil }
             .sortedBy(BodyMeasurement::createdAt)
 
+    override suspend fun countToShare(measuredFrom: Long): Int = shareable(measuredFrom).size
+
+    override suspend fun getToShare(
+        measuredFrom: Long,
+        beforeMeasuredAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<BodyMeasurement> =
+        shareable(measuredFrom)
+            .filter { it.createdAt < beforeMeasuredAt || (it.createdAt == beforeMeasuredAt && it.id < beforeId) }
+            .sortedWith(compareByDescending<BodyMeasurement> { it.createdAt }.thenByDescending { it.id })
+            .take(limit)
+
+    /** The entries with a figure Health Connect holds, not imported from it, measured from [measuredFrom]. */
+    private fun shareable(measuredFrom: Long): List<BodyMeasurement> =
+        entries.value.filter {
+            !it.fromHealthConnect && (it.weight != null || it.bodyFat != null) && it.createdAt >= measuredFrom
+        }
+
     override suspend fun insert(measurement: BodyMeasurement): Long {
         val id = nextId++
         entries.value += measurement.copy(id = id)
