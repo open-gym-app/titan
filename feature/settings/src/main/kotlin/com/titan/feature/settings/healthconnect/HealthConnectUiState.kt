@@ -89,14 +89,15 @@ data class HealthConnectUiState(
     val canShareHistory: Boolean get() = canWriteExercise || writableBody.isNotEmpty()
 
     /**
-     * What a run over [count] would write with the grant as it is now: a pass is skipped whole
-     * when its write is not granted, so its rows are not offered either.
+     * What a run over [count] would write with the grant as it is now: the workouts' pass is
+     * skipped whole when its write is not granted, and an entry is sent only for a body figure
+     * whose write is, so neither is offered beyond that.
      */
     fun shareable(count: HealthConnectBackfillCount): HealthConnectBackfillCount =
         HealthConnectBackfillCount(
             workouts = if (canWriteExercise) count.workouts else 0,
             workoutsFromFiles = if (canWriteExercise) count.workoutsFromFiles else 0,
-            measurements = if (writableBody.isNotEmpty()) count.measurements else 0,
+            measurements = count.measurementsWritable(writableBody),
         )
 
     /** Whether the user has allowed anything at all — the line between the two layouts. */
@@ -209,6 +210,9 @@ sealed interface HealthConnectMessage {
 
     /** What there is to share could not be counted, so the dialog that offers it was not opened. */
     data object BackfillCountFailed : HealthConnectMessage
+
+    /** The run sharing past data could not be started, so nothing was sent. */
+    data object BackfillStartFailed : HealthConnectMessage
 
     /** The system dialog could not be opened — Health Connect went away between check and tap. */
     data object RequestFailed : HealthConnectMessage

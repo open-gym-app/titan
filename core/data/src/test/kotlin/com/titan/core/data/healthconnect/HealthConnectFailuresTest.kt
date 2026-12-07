@@ -50,6 +50,9 @@ class HealthConnectFailuresTest {
     /** Android 13 and below: the provider app's message is all there is to go on. */
     @Test
     fun `a provider message naming a rate limit or a quota is a rate limit, anywhere in the causes`() {
+        // The client's own shape for a provider code it has no exception for, which a rate limit is.
+        assertTrue(HealthConnectFailures.isRateLimit(UnsupportedOperationException("API call quota exceeded")))
+        assertFalse(HealthConnectFailures.isRateLimit(UnsupportedOperationException("Provider not installed")))
         assertTrue(HealthConnectFailures.isRateLimit(RemoteException("Rate limited request")))
         assertTrue(HealthConnectFailures.isRateLimit(IllegalStateException("API call quota exceeded")))
         assertTrue(HealthConnectFailures.isRateLimit(RuntimeException("wrapped", IOException("rate-limit hit"))))

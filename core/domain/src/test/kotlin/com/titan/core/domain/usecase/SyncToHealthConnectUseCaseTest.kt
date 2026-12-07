@@ -39,6 +39,7 @@ class SyncToHealthConnectUseCaseTest {
         healthConnectId: String? = null,
         calories: Int? = null,
         caloriesSource: CalorieSource? = calories?.let { CalorieSource.ESTIMATE },
+        importedFromFile: Boolean = false,
     ) = FinishedSessionActivity(
         session = WorkoutSession(
             id = id,
@@ -53,6 +54,7 @@ class SyncToHealthConnectUseCaseTest {
             healthConnectActivity = healthConnectId?.let { WorkoutActivity.RUNNING },
             calories = calories,
             caloriesSource = caloriesSource,
+            importedFromFile = importedFromFile,
         ),
         exercises = exercises,
     ).also { sessions.sessions += it }
@@ -331,6 +333,32 @@ class SyncToHealthConnectUseCaseTest {
 
             assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
             assertTrue(healthConnect.written.isEmpty())
+        }
+
+    /**
+     * The sync runs when such a session is renamed, noted, has its calories corrected or has a
+     * watch's calories read over it — none of them the user's answer to the backfill's question.
+     */
+    @Test
+    fun `a session imported from another app's file is never written by the sync, nor its calories`() =
+        runTest {
+            finished(calories = 412, caloriesSource = CalorieSource.IMPORT, importedFromFile = true)
+
+            assertEquals(HealthConnectSyncOutcome.FROM_FILE, sync(7L).getOrThrow())
+            assertTrue(healthConnect.written.isEmpty())
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertTrue(healthConnect.caloriesDeletes.isEmpty())
+        }
+
+    @Test
+    fun `a session imported from another app's file is written when the backfill was asked for it`() =
+        runTest {
+            finished(importedFromFile = true)
+
+            val outcome = sync.writeGranted(7L, setOf(HealthConnectAccess.WRITE_EXERCISE), includeFromFile = true)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, outcome)
+            assertEquals(7L, healthConnect.written.single().sessionId)
         }
 
     @Test

@@ -51,22 +51,27 @@ internal object HealthConnectBackfillWork {
     /**
      * What [info] — the run's work, or null when there is none — means to the screen.
      *
-     * @param stored where the run last stored its position, if it is [info]'s run: the count a run
-     *   waiting to resume shows, since WorkManager keeps no progress for work that is not running.
-     *   A `RUNNING` record with nothing published yet, or one a process that died left behind,
-     *   reads it too, so the count does not drop to nothing while the attempt starts again.
+     * @param stored what the run last stored, if it is [info]'s run: the count a run waiting to
+     *   resume shows, since WorkManager keeps no progress for work that is not running, and whether
+     *   it is waiting on Health Connect. A `RUNNING` record with nothing published yet, or one a
+     *   process that died left behind, reads the count too, so it does not drop to nothing while
+     *   the attempt starts again.
      */
     fun runOf(
         info: WorkInfo?,
-        stored: HealthConnectBackfillPosition?,
+        stored: HealthConnectBackfillJournal.Entry?,
     ): HealthConnectBackfillRun {
         if (info == null) return HealthConnectBackfillRun.None
+        val position = stored?.position
         return when (info.state) {
             WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> HealthConnectBackfillRun.Running(
-                done = stored?.done ?: 0,
-                total = stored?.total ?: 0,
-                // A first attempt not yet started is not waiting on anything; a later one is.
-                waiting = info.runAttemptCount > 0,
+                done = position?.done ?: 0,
+                total = position?.total ?: 0,
+                // Waiting on Health Connect only where the last attempt ended on one of its
+                // failures: one stopped at WorkManager's time limit, or by the process dying, is
+                // not. With nothing stored, a later attempt is one whose start failed — the grant
+                // or the count could not be read — and a first one has not started yet.
+                waiting = stored?.waiting ?: (info.runAttemptCount > 0),
             )
 
             WorkInfo.State.RUNNING -> if (info.progress.keyValueMap[KEY_TOTAL] is Int) {
@@ -76,7 +81,11 @@ internal object HealthConnectBackfillWork {
                     waiting = false,
                 )
             } else {
-                HealthConnectBackfillRun.Running(done = stored?.done ?: 0, total = stored?.total ?: 0, waiting = false)
+                HealthConnectBackfillRun.Running(
+                    done = position?.done ?: 0,
+                    total = position?.total ?: 0,
+                    waiting = false,
+                )
             }
 
             WorkInfo.State.SUCCEEDED -> HealthConnectBackfillRun.Completed(info.outputData.getInt(KEY_SHARED, 0))

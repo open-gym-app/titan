@@ -496,7 +496,14 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         val measurements = db.bodyMeasurementDao()
         assertUnder("body countToShare over the whole history", STRESS_BUDGET_MS) { measurements.countToShare(0L) }
         assertUnder("body getToShare first page", STRESS_BUDGET_MS) {
-            measurements.getToShare(0L, Long.MAX_VALUE, Long.MAX_VALUE, limit = 25)
+            measurements.getToShare(
+                0L,
+                withWeight = true,
+                withBodyFat = true,
+                Long.MAX_VALUE,
+                Long.MAX_VALUE,
+                limit = 25,
+            )
         }
     }
 

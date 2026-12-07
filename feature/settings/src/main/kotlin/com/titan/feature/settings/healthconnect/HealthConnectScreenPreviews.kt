@@ -151,7 +151,8 @@ fun HealthConnectNotInstalledPreview() {
     }
 }
 
-@Preview(name = "Health Connect - rationale", showBackground = true)
+/** Tall enough for the whole rationale, so every sentence of the consent is in a screenshot. */
+@Preview(name = "Health Connect - rationale", showBackground = true, heightDp = 1500)
 @Composable
 fun HealthConnectRationalePreview() {
     TitanTheme {
@@ -176,7 +177,8 @@ fun HealthConnectBackfillRunningPreview() {
     }
 }
 
-@Preview(name = "Health Connect - share past workouts dialog", showBackground = true)
+/** Tall enough for the dialog to hold the file imports' box and its warning without scrolling. */
+@Preview(name = "Health Connect - share past workouts dialog", showBackground = true, heightDp = 900)
 @Composable
 fun HealthConnectBackfillDialogPreview() {
     TitanTheme {

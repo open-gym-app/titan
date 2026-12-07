@@ -88,8 +88,9 @@ class HealthConnectBackfillWorker @AssistedInject constructor(
                 }
 
                 is HealthConnectBackfillStep.Stopped -> {
-                    // A row written in this attempt means the provider is letting writes through.
-                    val stalledNow = if (step.position.done > start.done) 1 else stalled + 1
+                    // A row written in this attempt means the provider is letting writes through, so
+                    // this attempt is not one that stalled: the count starts again from none.
+                    val stalledNow = if (step.position.done > start.done) 0 else stalled + 1
                     return stopped(step.failure, step.position, stalledNow)
                 }
             }
@@ -120,17 +121,24 @@ class HealthConnectBackfillWorker @AssistedInject constructor(
             withContext(ioDispatcher) { journal.clear() }
             Result.failure()
         } else {
-            store(position, stalled)
+            store(position, stalled, waiting = true)
             Result.retry()
         }
     }
 
-    /** Stores [position] for the next attempt, and publishes its count for the screen. */
+    /**
+     * Stores [position] for the next attempt, and publishes its count for the screen. [waiting]
+     * only when the attempt is ending on a failure from Health Connect, which the screen says it
+     * is waiting out.
+     */
     private suspend fun store(
         position: HealthConnectBackfillPosition,
         stalled: Int,
+        waiting: Boolean = false,
     ) {
-        withContext(ioDispatcher) { journal.write(id, HealthConnectBackfillJournal.Entry(position, stalled)) }
+        withContext(ioDispatcher) {
+            journal.write(id, HealthConnectBackfillJournal.Entry(position, stalled, waiting))
+        }
         setProgress(HealthConnectBackfillWork.progressOf(position))
     }
 

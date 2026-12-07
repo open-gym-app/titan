@@ -182,7 +182,7 @@ class HealthConnectViewModel @Inject constructor(
 
             HealthConnectEvent.BackfillDismissed -> closeBackfillDialog()
 
-            HealthConnectEvent.BackfillStopRequested -> viewModelScope.launch { backfillRunner.cancel() }
+            HealthConnectEvent.BackfillStopRequested -> stopBackfill()
 
             HealthConnectEvent.DisconnectRequested -> disconnect()
 
@@ -381,7 +381,25 @@ class HealthConnectViewModel @Inject constructor(
             includeFileImports = dialog.includeFileImports,
         )
         closeBackfillDialog()
-        viewModelScope.launch { backfillRunner.start(request) }
+        viewModelScope.launch {
+            // Broad, as the import screen's start is: enqueueing is a platform call whose failures
+            // this build cannot enumerate, and every one means the same to the user — nothing was
+            // started, and nothing was sent.
+            runCatching { backfillRunner.start(request) }.onFailure { failure ->
+                if (failure is CancellationException) throw failure
+                post(HealthConnectMessage.BackfillStartFailed)
+            }
+        }
+    }
+
+    /**
+     * Stops the run. A cancel that cannot reach WorkManager leaves the run going, which the row
+     * still shows with its "Stop", so it is not worth a sentence of its own.
+     */
+    private fun stopBackfill() {
+        viewModelScope.launch {
+            runCatching { backfillRunner.cancel() }.onFailure { if (it is CancellationException) throw it }
+        }
     }
 
     private fun updateBackfillDialog(change: (HealthConnectBackfillDialog) -> HealthConnectBackfillDialog) {

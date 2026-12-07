@@ -31,11 +31,13 @@ internal object HealthConnectFailures {
      * only the I/O, remote, security and argument codes, and everything else to that). A platform
      * busy importing a backup answers [HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS] the same
      * way, and that too passes. On Android 13 and below the provider is the Health Connect app,
-     * whose errors the client turns into a `RemoteException` or an `IllegalStateException` with
-     * the provider's message and no code the client exposes; the provider's quota message names a
-     * rate limit or a quota, which is what is matched there. A failure that matches neither is
-     * retried as any other provider failure is, a few times, so a missed match costs a run, not
-     * the history.
+     * whose error codes the client maps to an exception by a table of its own
+     * (`ErrorStatusConverter`: security, argument, I/O and remote exceptions), and a code missing
+     * from that table — a rate limit is one — to an `UnsupportedOperationException` carrying only
+     * the provider's message. So the message is all there is to go on there: the provider's quota
+     * message names a rate limit or a quota, which is what is matched, on any exception in the
+     * chain. A failure that matches neither is retried as any other provider failure is, a few
+     * times, so a missed match costs a run, not the history.
      */
     fun isRateLimit(failure: Throwable): Boolean =
         generateSequence(failure) { it.cause.takeIf { cause -> cause !== it } }

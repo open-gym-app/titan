@@ -36,7 +36,10 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
 
     private val preferences by lazy { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
 
-    /** The position the run [runId] last stored, with its count of stalled attempts, or null. */
+    /**
+     * The position the run [runId] last stored, with its count of stalled attempts and whether it
+     * is waiting on Health Connect, or null.
+     */
     fun read(runId: UUID): Entry? {
         val stored = preferences
         if (stored.getString(KEY_RUN, null) != runId.toString()) return null
@@ -52,6 +55,7 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
                 total = stored.getInt(KEY_TOTAL, 0),
             ),
             stalled = stored.getInt(KEY_STALLED, 0),
+            waiting = stored.getBoolean(KEY_WAITING, false),
         )
     }
 
@@ -68,6 +72,7 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
             .putInt(KEY_DONE, entry.position.done)
             .putInt(KEY_TOTAL, entry.position.total)
             .putInt(KEY_STALLED, entry.stalled)
+            .putBoolean(KEY_WAITING, entry.waiting)
             .commit()
     }
 
@@ -82,10 +87,15 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
      * @property stalled how many attempts in a row have ended without writing a row — what lets the
      *   job give up on a provider that keeps failing, while a run that is getting somewhere between
      *   failures carries on.
+     * @property waiting whether the last attempt ended on a failure from Health Connect — its rate
+     *   limit, or a call that failed — which the next one waits out. False for an attempt that
+     *   ended otherwise: WorkManager stopping it at its time limit, or the process dying, is not
+     *   Health Connect holding the run back, and the screen does not say it is.
      */
     data class Entry(
         val position: HealthConnectBackfillPosition,
         val stalled: Int,
+        val waiting: Boolean = false,
     )
 
     private companion object {
@@ -97,5 +107,6 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
         const val KEY_STALLED = "stalled"
+        const val KEY_WAITING = "waiting"
     }
 }

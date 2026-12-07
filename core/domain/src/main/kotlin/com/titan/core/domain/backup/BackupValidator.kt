@@ -54,9 +54,11 @@ import com.titan.core.domain.model.WorkoutSet
  *   show.
  * - **A session from one place.** `imported_from_file` and `health_connect_id` each say where a
  *   session came from, and no build writes both: the file import stores its workouts without a
- *   record id, and the Health Connect import never sets the flag. A row with both is not a record
- *   of anything, and the next file import would read it as a Health Connect session to replace —
- *   deleting a workout that has sets.
+ *   record id, and the Health Connect import never sets the flag. A row with both contradicts
+ *   itself, and every reader would settle it silently by the record id — sharing past workouts
+ *   and the sync would leave it out as Health Connect's own, and the next file import with a
+ *   workout at its start would delete it as one to replace — so it is refused rather than
+ *   guessed at.
  * - **Well-formed text in every text column a unique key covers.** This compares keys as
  *   Kotlin strings, which are UTF-16, and SQLite's index compares the UTF-8 it stores. For
  *   well-formed text the two agree, since the encodings map one to one. For a string holding

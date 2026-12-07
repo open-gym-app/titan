@@ -47,15 +47,25 @@ class FakeBodyMeasurementRepository(
         entries.value.filter { it.createdAt in measuredFrom until measuredUntil }
             .sortedBy(BodyMeasurement::createdAt)
 
-    override suspend fun countToShare(measuredFrom: Long): Int = shareable(measuredFrom).size
+    override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare {
+        val shareable = shareable(measuredFrom)
+        return MeasurementsToShare(
+            withWeight = shareable.count { it.weight != null },
+            withBodyFat = shareable.count { it.bodyFat != null },
+            withEither = shareable.size,
+        )
+    }
 
     override suspend fun getToShare(
         measuredFrom: Long,
+        withWeight: Boolean,
+        withBodyFat: Boolean,
         beforeMeasuredAt: Long,
         beforeId: Long,
         limit: Int,
     ): List<BodyMeasurement> =
         shareable(measuredFrom)
+            .filter { (withWeight && it.weight != null) || (withBodyFat && it.bodyFat != null) }
             .filter { it.createdAt < beforeMeasuredAt || (it.createdAt == beforeMeasuredAt && it.id < beforeId) }
             .sortedWith(compareByDescending<BodyMeasurement> { it.createdAt }.thenByDescending { it.id })
             .take(limit)

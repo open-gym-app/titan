@@ -99,7 +99,8 @@ fun HealthConnectPrivacyScreen(
     }
 }
 
-@Preview(name = "Health Connect privacy", showBackground = true, heightDp = 1300)
+/** Tall enough for the whole text, so every sentence of the consent is in a screenshot. */
+@Preview(name = "Health Connect privacy", showBackground = true, heightDp = 1500)
 @Composable
 fun HealthConnectPrivacyScreenPreview() {
     TitanTheme {

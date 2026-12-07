@@ -1,6 +1,6 @@
 # Titan privacy policy
 
-*Effective 5 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
+*Effective 7 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
 
 Titan is a workout tracker for Android. It is free, open source, and made by volunteers.
 This policy covers the Titan app (`app.titan.gym`) as published on Google Play and built

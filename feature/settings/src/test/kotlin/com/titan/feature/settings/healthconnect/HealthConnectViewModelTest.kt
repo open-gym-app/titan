@@ -24,6 +24,7 @@ import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.MeasurementsToShare
 import com.titan.core.domain.repository.SessionsToShare
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
@@ -899,6 +900,15 @@ class HealthConnectViewModelTest {
         assertTrue(state.canShareHistory)
         assertEquals(HealthConnectBackfillCount(0, 0, 2), state.shareable(HealthConnectBackfillCount(9, 9, 2)))
         assertEquals(2, state.backfillDialog!!.selectedTotal(state::shareable))
+        // Only the weight's write: an entry holding only a body fat is not offered.
+        val split = HealthConnectBackfillCount(
+            0,
+            0,
+            measurements = 3,
+            measurementsWithWeight = 1,
+            measurementsWithBodyFat = 2,
+        )
+        assertEquals(1, state.shareable(split).measurements)
     }
 
     @Test
@@ -955,6 +965,21 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a run that cannot be started or stopped says so, rather than crashing the screen`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 0) }
+        runner.failure = IllegalStateException("the work database is full")
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.BackfillRequested)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillConfirmed)
+        assertEquals(HealthConnectMessage.BackfillStartFailed, viewModel.uiState.value.message)
+
+        viewModel.onEvent(HealthConnectEvent.BackfillStopRequested)
+        assertEquals(0, runner.cancels)
+    }
+
+    @Test
     fun `an open dialog survives process death with its choices, counted again`() {
         healthConnect.granted = HealthConnectAccess.entries.toSet()
         sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 1) }
@@ -990,13 +1015,18 @@ class HealthConnectViewModelTest {
         val started = mutableListOf<HealthConnectBackfillRequest>()
         var cancels = 0
 
+        /** What [start] and [cancel] throw, as a WorkManager that cannot be written to would. */
+        var failure: Throwable? = null
+
         override fun observe(): Flow<HealthConnectBackfillRun> = run
 
         override suspend fun start(request: HealthConnectBackfillRequest) {
+            failure?.let { throw it }
             started += request
         }
 
         override suspend fun cancel() {
+            failure?.let { throw it }
             cancels++
         }
     }
@@ -1047,13 +1077,16 @@ class HealthConnectViewModelTest {
 
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
-        /** What [countToShare] answers, by the start it is asked from. */
+        /** How many entries [countToShare] answers, each with both figures, by the start it is asked from. */
         var toShare: (Long) -> Int = { 0 }
 
-        override suspend fun countToShare(measuredFrom: Long): Int = toShare(measuredFrom)
+        override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
+            toShare(measuredFrom).let { MeasurementsToShare(withWeight = it, withBodyFat = it, withEither = it) }
 
         override suspend fun getToShare(
             measuredFrom: Long,
+            withWeight: Boolean,
+            withBodyFat: Boolean,
             beforeMeasuredAt: Long,
             beforeId: Long,
             limit: Int,

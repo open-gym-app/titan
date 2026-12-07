@@ -9,6 +9,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.MeasurementsToShare
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -40,15 +41,20 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     ): List<BodyMeasurement> =
         bodyMeasurementDao.getMeasuredBetween(measuredFrom, measuredUntil).map(bodyMeasurementMapper::toDomain)
 
-    override suspend fun countToShare(measuredFrom: Long): Int = bodyMeasurementDao.countToShare(measuredFrom)
+    override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
+        bodyMeasurementDao.countToShare(measuredFrom).let {
+            MeasurementsToShare(withWeight = it.withWeight, withBodyFat = it.withBodyFat, withEither = it.withEither)
+        }
 
     override suspend fun getToShare(
         measuredFrom: Long,
+        withWeight: Boolean,
+        withBodyFat: Boolean,
         beforeMeasuredAt: Long,
         beforeId: Long,
         limit: Int,
     ): List<BodyMeasurement> =
-        bodyMeasurementDao.getToShare(measuredFrom, beforeMeasuredAt, beforeId, limit)
+        bodyMeasurementDao.getToShare(measuredFrom, withWeight, withBodyFat, beforeMeasuredAt, beforeId, limit)
             .map(bodyMeasurementMapper::toDomain)
 
     override suspend fun insert(measurement: BodyMeasurement): Long =

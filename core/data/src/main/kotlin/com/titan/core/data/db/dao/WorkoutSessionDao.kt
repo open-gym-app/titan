@@ -59,6 +59,10 @@ interface WorkoutSessionDao {
      * A range scan on the `created_at` index for a recent start, and a pass over the table for
      * "everything" (zero), which is one read of a few thousand rows when the screen opens its
      * dialog. `TOTAL` rather than `SUM`, so an empty range counts zero instead of NULL.
+     *
+     * The unary `+` on `is_in_progress` and `health_connect_id` keeps the planner off their
+     * indexes, as in [getToShare]: without statistics it takes `health_connect_id IS NULL` for an
+     * equality on a unique index, and walks every session logged here instead of the range.
      */
     @Query(
         """
@@ -66,7 +70,7 @@ interface WorkoutSessionDao {
             CAST(TOTAL(imported_from_file = 1) AS INTEGER) AS from_files
         FROM workout_session
         WHERE created_at >= :startedFrom
-            AND is_in_progress = 0 AND completed_at IS NOT NULL AND health_connect_id IS NULL
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL AND +health_connect_id IS NULL
         """,
     )
     suspend fun countToShare(startedFrom: Long): SessionsToShareRow
@@ -79,14 +83,18 @@ interface WorkoutSessionDao {
      * The position is split into a bound on `created_at` and a tie-break on `id`, rather than one
      * `OR`, so the planner reads it as a range on `index_workout_session_created_at`; the index
      * holds the rowid after the key, so `created_at DESC, id DESC` is its own order walked
-     * backwards and costs no sort. See `LargeHistoryBenchmarkTest`.
+     * backwards and costs no sort. The unary `+` on `is_in_progress` and `health_connect_id` is
+     * what lets it: with no `ANALYZE` statistics the planner prefers an equality on either
+     * column's index to a range, and `health_connect_id IS NULL` reads to it as one on a unique
+     * index — it would walk every session logged here and sort them, for every page of the run.
+     * See `LargeHistoryBenchmarkTest`.
      */
     @Query(
         """
         SELECT * FROM workout_session
         WHERE created_at >= :startedFrom AND created_at <= :beforeStartedAt
             AND (created_at < :beforeStartedAt OR id < :beforeId)
-            AND is_in_progress = 0 AND completed_at IS NOT NULL AND health_connect_id IS NULL
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL AND +health_connect_id IS NULL
             AND (:includeFromFiles OR imported_from_file = 0)
         ORDER BY created_at DESC, id DESC
         LIMIT :limit

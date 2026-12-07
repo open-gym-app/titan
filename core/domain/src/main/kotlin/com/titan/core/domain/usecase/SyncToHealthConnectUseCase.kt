@@ -128,6 +128,15 @@ import kotlinx.coroutines.withContext
  *
  * - A session imported *from* Health Connect, nor its calories. It is already there, under the
  *   id of the app that recorded it, and writing it back would put the same workout in twice.
+ * - A session imported from another app's file
+ *   ([com.titan.core.domain.model.WorkoutSession.importedFromFile]), whatever is edited on it.
+ *   The app it came from may have written it to Health Connect already, which is why sharing
+ *   past workouts leaves these out unless the user ticks them in ([BackfillHealthConnectUseCase]);
+ *   an edit here is no such choice. Without this, renaming one, typing its note, correcting its
+ *   calories — or only opening its recap, when that reads a watch's calories over it and asks for
+ *   a sync — would put a second copy in Health Connect that the user had declined. The cost falls
+ *   on a user who did tick them in: an edit made afterwards reaches Health Connect when they share
+ *   past workouts again, which rewrites each in place.
  * - A session still in progress, or one that does not exist. Neither is a failure: there is
  *   nothing to write yet, or any more.
  *
@@ -190,13 +199,15 @@ class SyncToHealthConnectUseCase(
         if (HealthConnectAccess.WRITE_EXERCISE !in granted) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE))
         }
-        return Result.success(writeGranted(sessionId, granted))
+        return Result.success(writeGranted(sessionId, granted, includeFromFile = false))
     }
 
     /**
      * Writes session [sessionId]'s records under [granted], which holds
      * [HealthConnectAccess.WRITE_EXERCISE] — everything [invoke] does once it has checked the
-     * provider and read the grant, and the same in every respect.
+     * provider and read the grant, and the same in every respect but one: a session imported from
+     * another app's file is written only where [includeFromFile], which is the user's answer to
+     * the backfill's question, and never for [invoke] (see "What is not written").
      *
      * Its own entry point for [BackfillHealthConnectUseCase], which writes a batch of sessions
      * under one read of the grant rather than one read per session: Health Connect counts every
@@ -207,10 +218,12 @@ class SyncToHealthConnectUseCase(
     internal suspend fun writeGranted(
         sessionId: Long,
         granted: Set<HealthConnectAccess>,
+        includeFromFile: Boolean,
     ): HealthConnectSyncOutcome {
         val finished = sessions.getFinished(sessionId) ?: return HealthConnectSyncOutcome.NOT_FINISHED
         val session = finished.session
         if (session.isImported) return HealthConnectSyncOutcome.IMPORTED
+        if (session.importedFromFile && !includeFromFile) return HealthConnectSyncOutcome.FROM_FILE
         // Non-null for a finished row — `getFinished` reads only those.
         val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
         val endedAt = HealthConnectSession.endOf(startedAt = session.createdAt, finishedAt = completedAt)
@@ -365,4 +378,10 @@ enum class HealthConnectSyncOutcome {
 
     /** Came from Health Connect in the first place. Nothing to write back. */
     IMPORTED,
+
+    /**
+     * Came from another app's file, which may have written it to Health Connect already. Not
+     * written unless the user asked for these when sharing past workouts.
+     */
+    FROM_FILE,
 }

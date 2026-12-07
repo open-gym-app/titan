@@ -102,12 +102,35 @@ data class HealthConnectBackfillRequest(
  * @property workouts the finished sessions logged in Titan.
  * @property workoutsFromFiles the finished sessions imported from another app's file.
  * @property measurements the body measurements with a weight or a body fat.
+ * @property measurementsWithWeight those of [measurements] holding a weight; all of them unless
+ *   said otherwise.
+ * @property measurementsWithBodyFat those of [measurements] holding a body fat; all of them
+ *   unless said otherwise.
  */
 data class HealthConnectBackfillCount(
     val workouts: Int,
     val workoutsFromFiles: Int,
     val measurements: Int,
-)
+    val measurementsWithWeight: Int = measurements,
+    val measurementsWithBodyFat: Int = measurements,
+) {
+
+    /**
+     * How many of [measurements] a run sends when only [writable] may be written: each figure has
+     * its own permission, so an entry holding only a figure that is not granted is left out —
+     * counting it would promise a weigh-in the run cannot send.
+     */
+    fun measurementsWritable(writable: Collection<HealthConnectBodyMetric>): Int {
+        val weight = HealthConnectBodyMetric.WEIGHT in writable
+        val bodyFat = HealthConnectBodyMetric.BODY_FAT in writable
+        return when {
+            weight && bodyFat -> measurements
+            weight -> measurementsWithWeight
+            bodyFat -> measurementsWithBodyFat
+            else -> 0
+        }
+    }
+}
 
 /** The two passes of a run, in order, and the end. Persisted by name with a run's position. */
 enum class HealthConnectBackfillPhase {
@@ -181,8 +204,9 @@ sealed interface HealthConnectBackfillRun {
      *
      * @property done how many rows it has dealt with.
      * @property total how many it began with; zero before it has counted them.
-     * @property waiting whether it is waiting to resume — Health Connect's rate limit reached, or
-     *   a call that failed and will be tried again — rather than writing right now.
+     * @property waiting whether it is waiting out a failure from Health Connect — its rate limit
+     *   reached, or a call that failed and will be tried again. A run between attempts for any
+     *   other reason, such as the system's time limit on background work, is not.
      */
     data class Running(
         val done: Int,

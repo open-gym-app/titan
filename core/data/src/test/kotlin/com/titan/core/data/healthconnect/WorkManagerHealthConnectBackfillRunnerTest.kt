@@ -110,6 +110,17 @@ class WorkManagerHealthConnectBackfillRunnerTest {
             assertEquals(HealthConnectBackfillRun.Running(done = 50, total = 140, waiting = true), current())
         }
 
+    /** An attempt the system stopped at its time limit, or a process that died, is not Health Connect's doing. */
+    @Test
+    fun `a run resuming after an attempt that did not fail on Health Connect is not said to wait on it`() =
+        runBlocking {
+            behaviour = Behaviour.STOPPED_BETWEEN_BATCHES
+
+            runner.start(request)
+
+            assertEquals(HealthConnectBackfillRun.Running(done = 75, total = 140, waiting = false), current())
+        }
+
     @Test
     fun `a run that finished reports how many it shared, and a new one replaces it`() =
         runBlocking {
@@ -148,7 +159,7 @@ class WorkManagerHealthConnectBackfillRunnerTest {
     private fun runs(): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWork(HealthConnectBackfillWork.WORK_NAME).get()
 
-    private enum class Behaviour { WAITS, PUBLISHES, WAITS_OUT_A_RATE_LIMIT, FINISHES, FAILS }
+    private enum class Behaviour { WAITS, PUBLISHES, WAITS_OUT_A_RATE_LIMIT, STOPPED_BETWEEN_BATCHES, FINISHES, FAILS }
 
     /** Stands in for `HealthConnectBackfillWorker`, doing what [behaviour] says. */
     class StandInWorker(
@@ -167,7 +178,17 @@ class WorkManagerHealthConnectBackfillRunnerTest {
 
                 Behaviour.WAITS_OUT_A_RATE_LIMIT -> {
                     HealthConnectBackfillJournal(applicationContext)
-                        .write(id, HealthConnectBackfillJournal.Entry(POSITION.copy(done = 50), stalled = 1))
+                        .write(
+                            id,
+                            HealthConnectBackfillJournal.Entry(POSITION.copy(done = 50), stalled = 1, waiting = true),
+                        )
+                    Result.retry()
+                }
+
+                // What a batch leaves behind before the attempt is stopped, standing in for the stop.
+                Behaviour.STOPPED_BETWEEN_BATCHES -> {
+                    HealthConnectBackfillJournal(applicationContext)
+                        .write(id, HealthConnectBackfillJournal.Entry(POSITION.copy(done = 75), stalled = 0))
                     Result.retry()
                 }
 

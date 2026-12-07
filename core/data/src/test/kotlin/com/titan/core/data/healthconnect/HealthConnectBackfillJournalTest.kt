@@ -27,6 +27,7 @@ class HealthConnectBackfillJournalTest {
             total = 300,
         ),
         stalled = 2,
+        waiting = true,
     )
 
     @Test

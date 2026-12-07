@@ -68,12 +68,14 @@ class BackfillHealthConnectUseCaseTest {
     private suspend fun measurement(
         createdAt: Long,
         weight: Long? = 80_000_000L,
+        bodyFat: Int? = null,
         waist: Int? = null,
         fromHealthConnect: Boolean = false,
     ): Long =
         measurements.insert(
             BodyMeasurement(
                 weight = weight,
+                bodyFat = bodyFat,
                 waist = waist,
                 createdAt = createdAt,
                 updatedAt = createdAt,
@@ -105,7 +107,13 @@ class BackfillHealthConnectUseCaseTest {
             measurement(createdAt = 17 * DAY, fromHealthConnect = true)
 
             assertEquals(
-                HealthConnectBackfillCount(workouts = 1, workoutsFromFiles = 1, measurements = 1),
+                HealthConnectBackfillCount(
+                    workouts = 1,
+                    workoutsFromFiles = 1,
+                    measurements = 1,
+                    measurementsWithWeight = 1,
+                    measurementsWithBodyFat = 0,
+                ),
                 backfill.count(0L),
             )
             assertEquals(
@@ -135,6 +143,7 @@ class BackfillHealthConnectUseCaseTest {
         runTest {
             session(id = 1, createdAt = 10 * DAY)
             measurement(createdAt = 15 * DAY)
+            measurement(createdAt = 16 * DAY, weight = null, bodyFat = 150)
 
             healthConnect.granted = setOf(HealthConnectAccess.WRITE_BODY_FAT)
             assertEquals(
@@ -147,6 +156,34 @@ class BackfillHealthConnectUseCaseTest {
                 HealthConnectBackfillPosition(phase = HealthConnectBackfillPhase.WORKOUTS, total = 1),
                 backfill.begin(everything).getOrThrow(),
             )
+        }
+
+    /**
+     * Each body figure's write is granted on its own: with only the weight's, an entry holding
+     * only a body fat has nothing to send, so it is neither counted nor visited.
+     */
+    @Test
+    fun `with one body figure granted, only the entries holding it are counted and sent`() =
+        runTest {
+            val weight = measurement(createdAt = 15 * DAY)
+            measurement(createdAt = 16 * DAY, weight = null, bodyFat = 150)
+            val both = measurement(createdAt = 17 * DAY, bodyFat = 140)
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_WEIGHT)
+
+            val count = backfill.count(0L)
+            assertEquals(3, count.measurements)
+            assertEquals(2, count.measurementsWritable(listOf(HealthConnectBodyMetric.WEIGHT)))
+            assertEquals(2, count.measurementsWritable(listOf(HealthConnectBodyMetric.BODY_FAT)))
+            assertEquals(3, count.measurementsWritable(HealthConnectBodyMetric.entries))
+            assertEquals(0, count.measurementsWritable(emptyList()))
+
+            val end = runToEnd()
+
+            assertEquals(2, end.position.total)
+            assertEquals(2, end.position.done)
+            assertEquals(listOf(both, weight), healthConnect.bodyWrites.map { it.measurementId })
+            assertTrue(healthConnect.bodyWrites.all { it.reading.metric == HealthConnectBodyMetric.WEIGHT })
+            assertTrue(healthConnect.bodyDeletes.isEmpty())
         }
 
     @Test

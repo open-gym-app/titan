@@ -593,6 +593,7 @@
     <string name="health_connect_backfill_file_imports">Incluir entrenamientos importados desde archivos</string>
     <string name="health_connect_backfill_share">Compartir</string>
     <string name="health_connect_backfill_count_failed">No se pudo contar lo que hay que compartir</string>
+    <string name="health_connect_backfill_start_failed">No se pudo empezar a compartir los entrenamientos anteriores</string>
     <plurals name="health_connect_backfill_done_detail">
         <item quantity="one">%d entrenamiento o pesaje compartido</item>
         <item quantity="many">%d entrenamientos y pesajes compartidos</item>

@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.titan.core.data.db.entity.BodyMeasurementEntity
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
+import com.titan.core.data.db.projection.MeasurementsToShareRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -68,34 +69,43 @@ interface BodyMeasurementDao {
 
     /**
      * How many entries measured from [measuredFrom] on hold a weight or a body fat and were not
-     * imported from Health Connect — what sharing past data with it can send. A range over
-     * `index_body_measurement_created_at`.
+     * imported from Health Connect — what sharing past data with it can send — in all and per
+     * figure, since each figure's write is granted on its own. A range over
+     * `index_body_measurement_created_at`. `TOTAL` rather than `SUM`, so an empty range counts zero
+     * instead of NULL.
      */
     @Query(
         """
-        SELECT COUNT(*) FROM body_measurement
+        SELECT CAST(TOTAL(weight IS NOT NULL) AS INTEGER) AS with_weight,
+            CAST(TOTAL(body_fat IS NOT NULL) AS INTEGER) AS with_body_fat,
+            COUNT(*) AS with_either
+        FROM body_measurement
         WHERE created_at >= :measuredFrom AND from_health_connect = 0
             AND (weight IS NOT NULL OR body_fat IS NOT NULL)
         """,
     )
-    suspend fun countToShare(measuredFrom: Long): Int
+    suspend fun countToShare(measuredFrom: Long): MeasurementsToShareRow
 
     /**
-     * The next [limit] of the entries [countToShare] counts after `(beforeMeasuredAt, beforeId)`,
-     * newest first — `WorkoutSessionDao.getToShare`'s paging, over the same kind of index.
+     * The next [limit] of the entries [countToShare] counts that hold a weight where [withWeight]
+     * or a body fat where [withBodyFat], after `(beforeMeasuredAt, beforeId)`, newest first —
+     * `WorkoutSessionDao.getToShare`'s paging, over the same kind of index.
      */
     @Query(
         """
         SELECT * FROM body_measurement
         WHERE created_at >= :measuredFrom AND created_at <= :beforeMeasuredAt
             AND (created_at < :beforeMeasuredAt OR id < :beforeId)
-            AND from_health_connect = 0 AND (weight IS NOT NULL OR body_fat IS NOT NULL)
+            AND from_health_connect = 0
+            AND ((:withWeight AND weight IS NOT NULL) OR (:withBodyFat AND body_fat IS NOT NULL))
         ORDER BY created_at DESC, id DESC
         LIMIT :limit
         """,
     )
     suspend fun getToShare(
         measuredFrom: Long,
+        withWeight: Boolean,
+        withBodyFat: Boolean,
         beforeMeasuredAt: Long,
         beforeId: Long,
         limit: Int,

@@ -4,6 +4,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.MeasurementsToShare
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,10 +56,13 @@ class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : B
 
     override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
-    override suspend fun countToShare(measuredFrom: Long): Int = error("the body screen never shares the past")
+    override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
+        error("the body screen never shares the past")
 
     override suspend fun getToShare(
         measuredFrom: Long,
+        withWeight: Boolean,
+        withBodyFat: Boolean,
         beforeMeasuredAt: Long,
         beforeId: Long,
         limit: Int,

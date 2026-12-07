@@ -24,6 +24,7 @@ import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.MeasurementsToShare
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -265,10 +266,13 @@ class HealthConnectBodySyncWorkerTest {
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
             error("the sync never imports")
 
-        override suspend fun countToShare(measuredFrom: Long): Int = error("the sync never shares the past")
+        override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
+            error("the sync never shares the past")
 
         override suspend fun getToShare(
             measuredFrom: Long,
+            withWeight: Boolean,
+            withBodyFat: Boolean,
             beforeMeasuredAt: Long,
             beforeId: Long,
             limit: Int,

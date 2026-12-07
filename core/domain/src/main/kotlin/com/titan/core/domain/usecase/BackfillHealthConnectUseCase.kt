@@ -41,15 +41,19 @@ import kotlinx.coroutines.CancellationException
  *   app that recorded them. The queries leave them out, and both sync use cases would refuse them
  *   anyway.
  * - **Sessions imported from another app's file**, unless the user asks for them
- *   ([HealthConnectBackfillRequest.includeFileImports]). Strong, Hevy and the others write their
- *   workouts to Health Connect themselves, and a workout imported from one of them would show twice
- *   in every app that reads Health Connect: once under the app it came from, once under Titan.
- *   Titan cannot check — reading another app's records reaches back only 30 days before the first
- *   grant — so the import marks the session ([com.titan.core.domain.model.WorkoutSession.importedFromFile])
- *   and the user, who knows which app they used, decides. A history imported before that mark
- *   existed reads as logged here, which is the one gap in this.
- * - **Workouts, if the exercise write is not granted**, and entries if neither body figure's is:
- *   [begin] counts only what may be written, and a run with nothing writable is refused.
+ *   ([HealthConnectBackfillRequest.includeFileImports]). Apps Titan imports from can write their
+ *   workouts to Health Connect themselves, and a workout imported from one that did would show
+ *   twice in every app that reads Health Connect: once under the app it came from, once under
+ *   Titan. Titan cannot check — reading another app's records reaches back only 30 days before
+ *   the first grant — so the import marks the session
+ *   ([com.titan.core.domain.model.WorkoutSession.importedFromFile]) and the user, who knows which
+ *   app they used, decides. The everyday sync never writes these at all, so an edit cannot send
+ *   one the user left out. A history a version 1 build imported, before that mark existed, reads
+ *   as logged here: nothing on its rows tells it apart, and no published build left one (see
+ *   `docs/PERSISTENCE.md`).
+ * - **Workouts, if the exercise write is not granted**, and entries holding no figure whose
+ *   write is — none at all if neither body figure's is: [begin] counts only what may be written,
+ *   and a run with nothing writable is refused.
  *
  * ### Newest first, a batch at a time
  *
@@ -85,18 +89,21 @@ class BackfillHealthConnectUseCase(
      */
     suspend fun count(startedFrom: Long): HealthConnectBackfillCount {
         val toShare = sessions.countToShare(startedFrom)
+        val entries = measurements.countToShare(startedFrom)
         return HealthConnectBackfillCount(
             workouts = toShare.logged,
             workoutsFromFiles = toShare.fromFiles,
-            measurements = measurements.countToShare(startedFrom),
+            measurements = entries.withEither,
+            measurementsWithWeight = entries.withWeight,
+            measurementsWithBodyFat = entries.withBodyFat,
         )
     }
 
     /**
      * Where a run of [request] starts, with the rows it will deal with counted — the workouts if
-     * the exercise write is granted, the entries if either body figure's is. A refusal when
-     * nothing may be written, or Health Connect is not there; whatever the provider throws
-     * otherwise, except a cancellation.
+     * the exercise write is granted, and the entries holding a body figure whose write is. A
+     * refusal when nothing may be written, or Health Connect is not there; whatever the provider
+     * throws otherwise, except a cancellation.
      */
     suspend fun begin(request: HealthConnectBackfillRequest): Result<HealthConnectBackfillPosition> =
         runCatching {
@@ -106,13 +113,13 @@ class BackfillHealthConnectUseCase(
             }
             val granted = healthConnect.grantedAccess()
             val workouts = HealthConnectAccess.WRITE_EXERCISE in granted
-            val body = writableBody(granted).isNotEmpty()
-            if (!workouts && !body) throw HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE)
+            val body = writableBody(granted)
+            if (!workouts && body.isEmpty()) throw HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE)
 
             val count = count(request.startedFrom)
             val fromFiles = if (request.includeFileImports) count.workoutsFromFiles else 0
             val workoutTotal = if (workouts) count.workouts + fromFiles else 0
-            val measurementTotal = if (body) count.measurements else 0
+            val measurementTotal = count.measurementsWritable(body)
             HealthConnectBackfillPosition(
                 phase = if (workouts) HealthConnectBackfillPhase.WORKOUTS else HealthConnectBackfillPhase.MEASUREMENTS,
                 total = workoutTotal + measurementTotal,
@@ -171,7 +178,9 @@ class BackfillHealthConnectUseCase(
         )
         var current = position
         for (session in batch) {
-            writing(current) { syncSession.writeGranted(session.id, granted) }?.let { return it }
+            writing(current) {
+                syncSession.writeGranted(session.id, granted, includeFromFile = request.includeFileImports)
+            }?.let { return it }
             current = current.copy(beforeAt = session.createdAt, beforeId = session.id, done = current.done + 1)
         }
         if (batch.size < batchSize) {
@@ -190,8 +199,12 @@ class BackfillHealthConnectUseCase(
         writable: List<HealthConnectBodyMetric>,
     ): HealthConnectBackfillStep {
         if (writable.isEmpty()) return finished(position)
+        // Only the entries holding a figure that may be written: one holding only the other has
+        // nothing to send, and [begin] did not count it.
         val batch = measurements.getToShare(
             measuredFrom = request.startedFrom,
+            withWeight = HealthConnectBodyMetric.WEIGHT in writable,
+            withBodyFat = HealthConnectBodyMetric.BODY_FAT in writable,
             beforeMeasuredAt = position.beforeAt,
             beforeId = position.beforeId,
             limit = batchSize,

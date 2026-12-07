@@ -160,6 +160,8 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             val stored = journal.read(RUN)
             assertNotNull(stored)
             assertEquals(3, stored!!.position.done)
+            // The screen says the run is waiting on Health Connect until the next attempt starts.
+            assertTrue(stored.waiting)
 
             healthConnect.sessionWrites = 0
             assertEquals(
@@ -232,6 +234,22 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             assertEquals(ListenableWorker.Result.retry(), run(attempt = 1))
             assertEquals(ListenableWorker.Result.failure(), run(attempt = 2))
             assertNull(journal.read(RUN))
+        }
+
+    @Test
+    fun `an attempt that wrote a row before failing is not counted as one that stalled`() =
+        runBlocking {
+            seed(sessions = 5)
+            // The first attempt gets one session in, then the provider fails.
+            healthConnect.failOnSessionWrite(2, IOException("the provider restarted"))
+            assertEquals(ListenableWorker.Result.retry(), run())
+            assertEquals(0, journal.read(RUN)!!.stalled)
+
+            // From here it writes nothing: three attempts in a row that stalled, then given up.
+            healthConnect.failure = IOException("the provider went away")
+            assertEquals(ListenableWorker.Result.retry(), run(attempt = 1))
+            assertEquals(ListenableWorker.Result.retry(), run(attempt = 2))
+            assertEquals(ListenableWorker.Result.failure(), run(attempt = 3))
         }
 
     @Test

@@ -355,5 +355,7 @@ private fun HealthConnectMessage.text(): String =
 
         HealthConnectMessage.BackfillCountFailed -> stringResource(R.string.health_connect_backfill_count_failed)
 
+        HealthConnectMessage.BackfillStartFailed -> stringResource(R.string.health_connect_backfill_start_failed)
+
         HealthConnectMessage.RequestFailed -> stringResource(R.string.health_connect_request_failed)
     }

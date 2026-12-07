@@ -593,6 +593,7 @@
     <string name="health_connect_backfill_file_imports">Inclure les séances importées depuis des fichiers</string>
     <string name="health_connect_backfill_share">Partager</string>
     <string name="health_connect_backfill_count_failed">Impossible de calculer ce qu’il y a à partager</string>
+    <string name="health_connect_backfill_start_failed">Impossible de lancer le partage des séances passées</string>
     <plurals name="health_connect_backfill_done_detail">
         <item quantity="one">%d séance ou pesée partagée</item>
         <item quantity="many">%d séances et pesées partagées</item>

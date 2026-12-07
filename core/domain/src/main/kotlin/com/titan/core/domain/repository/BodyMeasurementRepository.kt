@@ -54,17 +54,22 @@ interface BodyMeasurementRepository {
     /**
      * How many entries measured from [measuredFrom] on sharing past data with Health Connect could
      * send: every one with a weight or a body fat, the two figures Health Connect has a record for,
-     * that was not imported from Health Connect in the first place.
+     * that was not imported from Health Connect in the first place — counted per figure as well,
+     * because each figure has its own permission, and an entry holding only the one not granted
+     * has nothing to send.
      */
-    suspend fun countToShare(measuredFrom: Long): Int
+    suspend fun countToShare(measuredFrom: Long): MeasurementsToShare
 
     /**
-     * The next [limit] of the entries [countToShare] counts, newest first, starting after the
-     * position `(beforeMeasuredAt, beforeId)` — `Long.MAX_VALUE` for both is the beginning. See
+     * The next [limit] of the entries [countToShare] counts that hold a figure asked for — a
+     * weight where [withWeight], a body fat where [withBodyFat] — newest first, starting after the
+     * position `(beforeMeasuredAt, beforeId)`; `Long.MAX_VALUE` for both is the beginning. See
      * [HealthConnectSessionRepository.getToShare], which pages the sessions the same way.
      */
     suspend fun getToShare(
         measuredFrom: Long,
+        withWeight: Boolean,
+        withBodyFat: Boolean,
         beforeMeasuredAt: Long,
         beforeId: Long,
         limit: Int,
@@ -108,3 +113,18 @@ interface BodyMeasurementRepository {
     /** Removes the entry, or does nothing when no row has that id. */
     suspend fun delete(id: Long)
 }
+
+/**
+ * How many past entries sharing them with Health Connect could send, as
+ * [BodyMeasurementRepository.countToShare] counts them.
+ *
+ * @property withWeight the entries holding a weight.
+ * @property withBodyFat the entries holding a body fat.
+ * @property withEither the entries holding one or both: fewer than the two above added up by the
+ *   entries holding both, which are one row to send.
+ */
+data class MeasurementsToShare(
+    val withWeight: Int,
+    val withBodyFat: Int,
+    val withEither: Int,
+)

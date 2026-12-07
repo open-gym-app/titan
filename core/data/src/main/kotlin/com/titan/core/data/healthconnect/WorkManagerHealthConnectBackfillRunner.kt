@@ -67,7 +67,7 @@ class WorkManagerHealthConnectBackfillRunner @Inject constructor(
         flow { emitAll(workManager.getWorkInfosForUniqueWorkFlow(HealthConnectBackfillWork.WORK_NAME)) }
             .map { infos ->
                 val info = infos.lastOrNull()
-                HealthConnectBackfillWork.runOf(info, info?.let { journal.read(it.id)?.position })
+                HealthConnectBackfillWork.runOf(info, info?.let { journal.read(it.id) })
             }
             .distinctUntilChanged()
             // Never fails, as the port promises: a WorkManager that cannot be read has nothing to
