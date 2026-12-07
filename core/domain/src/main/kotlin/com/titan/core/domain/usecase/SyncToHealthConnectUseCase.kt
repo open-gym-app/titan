@@ -353,7 +353,7 @@ class SyncToHealthConnectUseCase(
                 activity = finished.activity,
                 title = session.name,
                 notes = session.notes,
-                segments = segmentsOf(session.id, session.createdAt, endedAt),
+                segments = segmentsOf(session, endedAt),
             ),
         )
 
@@ -380,12 +380,14 @@ class SyncToHealthConnectUseCase(
     }
 
     private suspend fun segmentsOf(
-        sessionId: Long,
-        startedAt: Long,
+        session: WorkoutSession,
         endedAt: Long,
     ): List<HealthConnectSegment> {
-        if (!healthConnect.supportsSets() || !setsConsent.isGiven()) return emptyList()
-        return SetSegments.of(sessions.getPerformedSets(sessionId), startedAt, endedAt)
+        // A support check that throws reads as no support, as on the settings screen: the session
+        // record is still written, without the sets, rather than not at all.
+        val supported = runCatching { healthConnect.supportsSets() }.getOrDefault(false)
+        if (!supported || !setsConsent.isGiven()) return emptyList()
+        return SetSegments.of(sessions.getPerformedSets(session.id), session.createdAt, endedAt)
     }
 
     /**

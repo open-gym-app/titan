@@ -440,8 +440,9 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     }
 
     /**
-     * The Health Connect sync's read of one session's cardio sets, once per write of a finished
-     * session. Bounded by one session's sets as long as it reaches them through
+     * The Health Connect sync's reads of one session's sets: its completed sets with their
+     * exercises, for the segments, when sets are shared, and its cardio sets, once per write of a
+     * finished session. Each is bounded by one session's sets as long as it reaches them through
      * `session_exercise(session_id)`; a plan that started from `workout_set` would walk the table.
      */
     private suspend fun assertHealthConnectSyncQueriesFast(sessionId: Long) {

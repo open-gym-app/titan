@@ -579,7 +579,7 @@
     <string name="health_connect_sets_on">Sets are shared</string>
     <string name="health_connect_sets_on_detail">Each set’s reps, weight and effort go with its workout. Tap to stop.</string>
     <string name="health_connect_sets_dialog_title">Share your sets?</string>
-    <string name="health_connect_sets_dialog_body">Titan will add each completed set to the workouts it writes to Health Connect: the kind of exercise, when you ticked the set off, its reps, weight and RPE. Other apps you allow to read exercise there can see them.\n\nTitan does not record when a set began: a set without a duration is written as the second before you ticked it off.\n\nThis applies to workouts written from now on. To add sets to earlier ones, share your past workouts again.</string>
+    <string name="health_connect_sets_dialog_body">Titan will add each completed set to the workouts it writes to Health Connect: the kind of exercise, when you ticked the set off, its reps, weight and RPE. Other apps you allow to read exercise there can see them.\n\nTitan does not record when a set began: a set without a duration is written as the second before you ticked it off. A workout imported from another app’s file does not say when its sets were done, so their times are estimated, spaced evenly across the workout.\n\nThis applies to workouts written from now on. To add sets to earlier ones, share your past workouts again.</string>
     <string name="health_connect_sets_dialog_accept">Share sets</string>
     <string name="health_connect_sets_failed">Your choice about sharing sets could not be saved</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
