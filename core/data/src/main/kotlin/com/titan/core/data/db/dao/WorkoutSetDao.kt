@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.projection.ExerciseAttemptRow
 import com.titan.core.data.db.projection.MuscleVolumeRow
+import com.titan.core.data.db.projection.PerformedSetRow
 import com.titan.core.data.db.projection.PreviousSetRow
 import com.titan.core.data.db.projection.SessionTotalsRow
 import com.titan.core.data.db.projection.TrainedExerciseRow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
  * milligram-reps is nine million tonne-reps.
  */
 @Dao
+@Suppress("TooManyFunctions") // One per read or write of `workout_set`.
 interface WorkoutSetDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -111,6 +113,26 @@ interface WorkoutSetDao {
         """,
     )
     suspend fun getCardioSetsOfSession(sessionId: Long): List<WorkoutSetEntity>
+
+    /**
+     * Every completed set of session [sessionId] with its exercise's name, discipline and activity,
+     * oldest first — what the Health Connect sync makes segments from.
+     *
+     * One read per sync, down the same indexes as [getCardioSetsOfSession], plus the exercise by
+     * its primary key.
+     */
+    @Query(
+        """
+        SELECT ws.*, e.name AS exercise_name, e.discipline AS exercise_discipline,
+            e.workout_activity AS exercise_activity
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN exercise e ON se.exercise_id = e.id
+        WHERE se.session_id = :sessionId AND ws.is_completed = 1
+        ORDER BY ws.id
+        """,
+    )
+    suspend fun getPerformedSetsOfSession(sessionId: Long): List<PerformedSetRow>
 
     /**
      * The last set table performed for each exercise [sessionId] holds, from any session but

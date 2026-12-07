@@ -16,6 +16,8 @@ import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
@@ -66,6 +68,7 @@ class HealthConnectViewModelTest {
     private val measurements = RecordingMeasurements()
     private val clock = 400L * 86_400_000L
     private val runner = FakeBackfillRunner()
+    private val setsConsent = FakeSetsConsent()
 
     @Before
     fun setUpMainDispatcher() {
@@ -85,6 +88,7 @@ class HealthConnectViewModelTest {
             importBodyFromHealthConnect = ImportBodyFromHealthConnectUseCase(healthConnect, measurements) { clock },
             backfill = backfill(),
             backfillRunner = runner,
+            setsConsent = setsConsent,
             clock = { clock },
         ).also { it.onEvent(HealthConnectEvent.Resumed) }
 
@@ -99,6 +103,7 @@ class HealthConnectViewModelTest {
             ImportBodyFromHealthConnectUseCase(healthConnect, measurements) { clock },
             backfill(),
             runner,
+            setsConsent,
             { clock },
         )
 
@@ -1011,6 +1016,54 @@ class HealthConnectViewModelTest {
         assertNull(restored.uiState.value.backfillDialog)
     }
 
+    // --- sharing sets ------------------------------------------------------------------
+
+    @Test
+    fun `connecting through the rationale agrees to sharing sets`() {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+
+        assertTrue(setsConsent.given)
+        assertTrue(viewModel.uiState.value.setsShared)
+    }
+
+    @Test
+    fun `a user already connected shares no sets until they say so, whatever else they grant`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        healthConnect.setsSupported = true
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        assertFalse(setsConsent.given)
+
+        viewModel.onEvent(HealthConnectEvent.SetSharingRequested)
+        assertTrue(viewModel.uiState.value.setsDialogOpen)
+        assertFalse(setsConsent.given)
+
+        viewModel.onEvent(HealthConnectEvent.SetSharingAccepted)
+        assertTrue(setsConsent.given)
+        assertFalse(viewModel.uiState.value.setsDialogOpen)
+
+        viewModel.onEvent(HealthConnectEvent.SetSharingStopped)
+        assertFalse(setsConsent.given)
+        assertFalse(viewModel.uiState.value.setsShared)
+    }
+
+    @Test
+    fun `dismissing the sets dialog shares nothing`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.SetSharingRequested)
+        viewModel.onEvent(HealthConnectEvent.SetSharingDismissed)
+
+        assertFalse(setsConsent.given)
+        assertFalse(viewModel.uiState.value.setsDialogOpen)
+    }
+
     // --- helpers -----------------------------------------------------------------------
 
     private fun backfill() =
@@ -1018,7 +1071,7 @@ class HealthConnectViewModelTest {
             healthConnect = healthConnect,
             sessions = sessions,
             measurements = measurements,
-            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, { it }, clock = { clock }),
+            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, { it }, setsConsent, clock = { clock }),
             syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements) { it },
         )
 
@@ -1129,6 +1182,8 @@ class HealthConnectViewModelTest {
 
         override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? = null
 
+        override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> = emptyList()
+
         override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 
         override suspend fun getFinishedStartedBetween(
@@ -1184,3 +1239,12 @@ private val CALORIES = setOf(
     HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
     HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
 )
+
+private class FakeSetsConsent(var given: Boolean = false) : HealthConnectSetsConsent {
+
+    override suspend fun isGiven(): Boolean = given
+
+    override suspend fun set(given: Boolean) {
+        this.given = given
+    }
+}

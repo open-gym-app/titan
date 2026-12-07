@@ -24,6 +24,8 @@ class AvailabilityOnlyHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
 ) : HealthConnect {
 
+    override fun supportsSets(): Boolean = false
+
     override fun availability(): HealthConnectAvailability = availability
 
     override val permissions: Set<String> = emptySet()

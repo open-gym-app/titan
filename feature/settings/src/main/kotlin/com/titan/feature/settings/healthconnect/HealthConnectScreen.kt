@@ -186,6 +186,13 @@ fun HealthConnectScreen(
         )
     }
 
+    if (state.setsDialogOpen && state.isConnected && state.setsSupported) {
+        SetSharingDialog(
+            onAccept = { onEvent(HealthConnectEvent.SetSharingAccepted) },
+            onDismiss = { onEvent(HealthConnectEvent.SetSharingDismissed) },
+        )
+    }
+
     // Only while connected: a dialog restored after the grant was taken back offers nothing.
     val backfillDialog = state.backfillDialog
     if (backfillDialog != null && state.isConnected) {
@@ -305,6 +312,34 @@ internal fun HealthConnectRationaleDialog(
     )
 }
 
+/** What sharing sets sends, said before the user agrees to it. */
+@Composable
+private fun SetSharingDialog(
+    onAccept: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.health_connect_sets_dialog_title)) },
+        text = {
+            Text(
+                text = stringResource(R.string.health_connect_sets_dialog_body),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onAccept) {
+                Text(text = stringResource(R.string.health_connect_sets_dialog_accept))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.health_connect_rationale_cancel))
+            }
+        },
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HealthConnectTopBar(onBack: () -> Unit) {
@@ -350,6 +385,8 @@ private fun HealthConnectMessage.text(): String =
         }
 
         HealthConnectMessage.ImportFailed -> stringResource(R.string.health_connect_import_failed)
+
+        HealthConnectMessage.SetSharingFailed -> stringResource(R.string.health_connect_sets_failed)
 
         HealthConnectMessage.DisconnectFailed -> stringResource(R.string.health_connect_disconnect_failed)
 

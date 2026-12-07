@@ -109,6 +109,13 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             assertEquals(1_500L, sets.first().duration)
             assertEquals(500_000L, sets.first().distance)
             assertTrue(repository.getCardioSets(sessionId = 999L).isEmpty())
+
+            // Every completed set of the session, with its exercise, for its segment.
+            val performed = repository.getPerformedSets(sessionId)
+            assertEquals(ids.take(4), performed.map { it.set.id })
+            assertEquals("Treadmill run", performed.first().exerciseName)
+            assertEquals(Discipline.CARDIO, performed.first().discipline)
+            assertEquals(slot, performed.first().sessionExerciseId)
         }
 
     @Test

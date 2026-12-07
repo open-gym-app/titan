@@ -14,6 +14,7 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
@@ -49,6 +50,8 @@ class FakeSummaryHealthConnect(
     /** How many times [readHeartRate] was asked. */
     var heartRateReads = 0
         private set
+
+    override fun supportsSets(): Boolean = false
 
     override fun availability(): HealthConnectAvailability = availability
 
@@ -149,6 +152,8 @@ class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStor
         store.stored(sessionId)
             ?.takeIf { !it.isInProgress && it.completedAt != null }
             ?.let { FinishedSessionActivity(it, emptyList()) }
+
+    override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> = emptyList()
 
     override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 

@@ -38,7 +38,7 @@ fun HealthConnectNotConnectedPreview() {
 fun HealthConnectConnectedPreview() {
     TitanTheme {
         HealthConnectScreen(
-            state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet()),
+            state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet(), setsSupported = true),
             onEvent = {},
             onBack = {},
             onManageAccess = {},

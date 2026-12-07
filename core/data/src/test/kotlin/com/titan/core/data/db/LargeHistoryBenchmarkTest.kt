@@ -445,6 +445,9 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
      * `session_exercise(session_id)`; a plan that started from `workout_set` would walk the table.
      */
     private suspend fun assertHealthConnectSyncQueriesFast(sessionId: Long) {
+        assertUnder("getPerformedSetsOfSession", STRESS_BUDGET_MS) {
+            db.workoutSetDao().getPerformedSetsOfSession(sessionId)
+        }
         assertUnder("getCardioSetsOfSession", STRESS_BUDGET_MS) {
             db.workoutSetDao().getCardioSetsOfSession(sessionId)
         }

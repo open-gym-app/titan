@@ -49,6 +49,10 @@ import com.titan.core.domain.healthconnect.HealthConnectSetMetric
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
+ * @param setsSupported whether Health Connect here stores sets at all. Where it does not, the screen
+ *   says nothing about them beyond the rationale.
+ * @param setsShared whether the user has agreed to share their sets, reps and weights.
+ * @param setsDialogOpen whether the explanation that comes before agreeing to that is up.
  * @param isImporting the workout import is running; its row is inert until it ends.
  * @param isImportingBody the body import is running; its row is inert until it ends.
  * @param backfill where sharing past workouts and weigh-ins is, as the background job reports it —
@@ -74,6 +78,9 @@ data class HealthConnectUiState(
     val setFiguresRefused: Boolean = false,
     val heartRateRefused: Boolean = false,
     val canDisconnect: Boolean = true,
+    val setsSupported: Boolean = false,
+    val setsShared: Boolean = false,
+    val setsDialogOpen: Boolean = false,
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
     val backfill: HealthConnectBackfillRun = HealthConnectBackfillRun.None,
@@ -205,6 +212,9 @@ sealed interface HealthConnectMessage {
     data class ImportedMeasurements(val count: Int) : HealthConnectMessage
 
     data object ImportFailed : HealthConnectMessage
+
+    /** The choice about sharing sets could not be saved, so it stands as it was. */
+    data object SetSharingFailed : HealthConnectMessage
 
     data object DisconnectFailed : HealthConnectMessage
 

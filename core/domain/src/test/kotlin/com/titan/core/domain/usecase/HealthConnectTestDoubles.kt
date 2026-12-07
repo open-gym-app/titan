@@ -15,8 +15,10 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
@@ -33,6 +35,8 @@ class FakeHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
     var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet(),
 ) : HealthConnect {
+
+    var setsSupported = false
 
     /** Records other apps wrote, as [readSessions] will return them. */
     val records = mutableListOf<HealthConnectRecord>()
@@ -139,6 +143,8 @@ class FakeHealthConnect(
 
     var revoked = false
         private set
+
+    override fun supportsSets(): Boolean = setsSupported
 
     override fun availability(): HealthConnectAvailability = availability
 
@@ -356,6 +362,8 @@ class FakeHealthConnect(
  */
 class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
 
+    val performedSets = mutableMapOf<Long, List<PerformedSet>>()
+
     val sessions = mutableListOf<FinishedSessionActivity>()
 
     /** Every batch [insertImported] was handed, whatever it kept. */
@@ -374,6 +382,8 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
         sessions.firstOrNull { it.session.id == sessionId && !it.session.isInProgress }
+
+    override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> = performedSets[sessionId].orEmpty()
 
     override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = cardioSets[sessionId].orEmpty()
 
@@ -536,5 +546,14 @@ class FakeHealthConnectVersions : HealthConnectVersions {
         last = next
         onNext()
         return next
+    }
+}
+
+class FakeSetsConsent(var given: Boolean = false) : HealthConnectSetsConsent {
+
+    override suspend fun isGiven(): Boolean = given
+
+    override suspend fun set(given: Boolean) {
+        this.given = given
     }
 }

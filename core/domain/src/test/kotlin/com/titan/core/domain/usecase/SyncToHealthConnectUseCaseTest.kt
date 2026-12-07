@@ -7,6 +7,7 @@ import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
@@ -27,7 +28,8 @@ class SyncToHealthConnectUseCaseTest {
     private val sessions = FakeHealthConnectSessionRepository()
     private val clock = MutableClock(now = 4_700_000L)
     private val versions = FakeHealthConnectVersions()
-    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock)
+    private val consent = FakeSetsConsent()
+    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock)
 
     private fun finished(
         id: Long = 7L,
@@ -58,6 +60,43 @@ class SyncToHealthConnectUseCaseTest {
         ),
         exercises = exercises,
     ).also { sessions.sessions += it }
+
+    @Test
+    fun `sets go with the session only where supported and agreed to`() =
+        runTest {
+            finished()
+            sessions.performedSets[7L] = listOf(
+                PerformedSet(
+                    set = WorkoutSet(
+                        id = 1L,
+                        sessionExerciseId = 2L,
+                        setNumber = 1,
+                        reps = 5,
+                        completedAt = 2_000_000L,
+                        isCompleted = true,
+                        createdAt = 0L,
+                        updatedAt = 0L,
+                    ),
+                    sessionExerciseId = 2L,
+                    exerciseName = "Barbell Squat",
+                    discipline = Discipline.STRENGTH,
+                    activity = null,
+                ),
+            )
+
+            suspend fun written(): Int {
+                sync(7L).getOrThrow()
+                return healthConnect.written.last().session.segments.size
+            }
+
+            healthConnect.setsSupported = true
+            assertEquals(0, written())
+            healthConnect.setsSupported = false
+            consent.given = true
+            assertEquals(0, written())
+            healthConnect.setsSupported = true
+            assertEquals(1, written())
+        }
 
     @Test
     fun `a finished session is written with its span, name, notes and activity`() =
@@ -158,7 +197,7 @@ class SyncToHealthConnectUseCaseTest {
         runTest {
             // A retry of this job would find no row and could not name the record it wrote.
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.sessionDeleteFailure = IllegalStateException("provider died")
@@ -173,7 +212,7 @@ class SyncToHealthConnectUseCaseTest {
     fun `a removal cancelled after a session was deleted mid-write is still queued, and the cancellation goes on`() =
         runTest {
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished()
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.sessionDeleteFailure = CancellationException("the job was stopped")
@@ -202,7 +241,7 @@ class SyncToHealthConnectUseCaseTest {
             // The session record landed before the cancellation, and the retry, or the request
             // that replaced this one, would find no row and could not name it.
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.caloriesFailure = CancellationException("the job was stopped")
@@ -218,7 +257,7 @@ class SyncToHealthConnectUseCaseTest {
     fun `a run cancelled mid-write for a session still there queues no removal`() =
         runTest {
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             finished(calories = 300)
             healthConnect.caloriesFailure = CancellationException("the job was stopped")
 

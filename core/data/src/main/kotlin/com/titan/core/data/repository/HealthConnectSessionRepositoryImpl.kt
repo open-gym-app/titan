@@ -7,6 +7,7 @@ import com.titan.core.data.db.dao.WorkoutSetDao
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
@@ -56,6 +57,17 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
 
     override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> =
         setDao.getCardioSetsOfSession(sessionId).map(setMapper::toDomain)
+
+    override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> =
+        setDao.getPerformedSetsOfSession(sessionId).map { row ->
+            PerformedSet(
+                set = setMapper.toDomain(row.set),
+                sessionExerciseId = row.set.sessionExerciseId,
+                exerciseName = row.exerciseName,
+                discipline = decodeEnum<Discipline>(row.discipline),
+                activity = decodeEnum<WorkoutActivity>(row.workoutActivity),
+            )
+        }
 
     override suspend fun getFinishedStartedBetween(
         startedFrom: Long,
