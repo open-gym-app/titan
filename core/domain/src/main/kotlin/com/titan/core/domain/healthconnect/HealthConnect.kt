@@ -29,6 +29,11 @@ import com.titan.core.domain.validation.SetValidator
  * settings — which they can, at any time, without this app hearing about it. So every operation
  * asks [grantedAccess] at the moment it runs, and disconnecting is [revokeAccess] — or, where
  * [canRevokeAccess] is false, turning the permissions off in Health Connect.
+ *
+ * The one setting beside the permissions is whether the sets go inside the session record
+ * ([HealthConnectSetsConsent]). It answers a question no permission does: the sets travel under
+ * [HealthConnectAccess.WRITE_EXERCISE], which a user may have granted when Titan did not send
+ * them, so it narrows what that grant writes and never stands in for it.
  */
 interface HealthConnect {
 

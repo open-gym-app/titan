@@ -179,8 +179,10 @@ class HealthConnectViewModel @Inject constructor(
                 setRationaleOpen(false)
                 // The rationale says the sets are shared, so for someone connecting, "Continue"
                 // agrees to it. Someone already connected is asked on the sets' own row: they
-                // opened this to grant something else.
-                if (!state.value.isConnected) shareSets(true)
+                // opened this to grant something else. Only a grant read back as empty says which:
+                // a rationale restored after the process died can be continued before the first
+                // read lands, and an unread grant must not agree for someone already connected.
+                if (state.value.granted?.isEmpty() == true) shareSets(true)
                 state.update { it.copy(permissionRequest = true) }
             }
 

@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
@@ -96,6 +97,20 @@ class SyncToHealthConnectUseCaseTest {
             assertEquals(0, written())
             healthConnect.setsSupported = true
             assertEquals(1, written())
+        }
+
+    @Test
+    fun `a support check that throws writes the session without its sets`() =
+        runTest {
+            finished()
+            consent.given = true
+            val failing = object : HealthConnect by healthConnect {
+                override fun supportsSets(): Boolean = throw IllegalStateException("provider went away")
+            }
+
+            SyncToHealthConnectUseCase(failing, sessions, versions, consent, clock)(7L).getOrThrow()
+
+            assertTrue(healthConnect.written.single().session.segments.isEmpty())
         }
 
     @Test

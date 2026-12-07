@@ -53,6 +53,11 @@ data class HealthConnectSegment(
  * guess at how fast the reps went. The end is what was recorded; the second before it is the least
  * that can be said around it.
  *
+ * A session imported from another app's file is the exception: those files say which sets were done
+ * but not when, so the import spaces their ticks evenly across the workout and the segments follow
+ * those. That is still an estimate, but writing them is better than leaving the sets out of Health
+ * Connect, and the sets dialog and the privacy policy say so.
+ *
  * ### Never overlapping, never outside the session
  *
  * Health Connect refuses the whole session record otherwise. The spans are laid from the last set
