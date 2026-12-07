@@ -65,7 +65,7 @@ The features below are those of the `main` branch. The latest APK can be behind 
 - **Offline**: Titan does not request Android's `INTERNET` permission, so it cannot open a network connection. It has no analytics or crash reporting. See the [privacy policy](release/PRIVACY.md).
 - **Backup**: export everything except progress photos to one JSON file and restore it on any device, or turn on a weekly automatic backup.
 - **Import** from Strong, Hevy, FitNotes, JEFIT, Fitbod and StrongLifts, or from a spreadsheet in [Titan's CSV format](docs/import-csv.md). Imports add to your history and never replace it.
-- **Health Connect**, off by default: share workouts, weight and body fat with other apps, and read theirs, including calories and heart rate from a watch.
+- **Health Connect**, off by default: share workouts (with their sets, if you agree to it), weight and body fat with other apps, and read theirs, including calories and heart rate from a watch.
 
 Titan has light and dark themes and metric and imperial units, and is available in English, French,
 Spanish and Portuguese. It is checked against [TalkBack and large fonts](docs/ACCESSIBILITY.md).

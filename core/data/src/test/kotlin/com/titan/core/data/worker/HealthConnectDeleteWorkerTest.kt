@@ -254,6 +254,8 @@ class HealthConnectDeleteWorkerTest {
             figures: List<HealthConnectSetFigure>,
         ) = error("a delete never writes")
 
+        override fun supportsSets(): Boolean = false
+
         override fun availability(): HealthConnectAvailability = availability
 
         override val permissions: Set<String> = emptySet()

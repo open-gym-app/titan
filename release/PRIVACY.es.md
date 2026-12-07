@@ -77,8 +77,14 @@ Health Connect y lo permites en la ventana de Health Connect, y puedes desconect
 cualquier momento, ahí o en Health Connect. Una vez conectado:
 
 - Cuando terminas un entrenamiento, Titan lo escribe en Health Connect como una sesión de
-  ejercicio: su tipo, cuándo empezó y terminó, su nombre y sus notas. Tus pesos y repeticiones
-  no se escriben.
+  ejercicio: su tipo, cuándo empezó y terminó, su nombre y sus notas.
+- Si aceptas compartir tus series, y Health Connect en tu teléfono puede guardarlas, la sesión
+  también contiene cada serie completada: el tipo de ejercicio, cuándo la marcaste, sus
+  repeticiones, peso y RPE. Una serie sin duración se escribe como el segundo anterior a
+  marcarla. Conectar después de leer la explicación de Titan supone aceptarlo; si ya estabas
+  conectado antes de que Titan compartiera series, no se escribe nada de ellas hasta que aceptes
+  en la pantalla de Health Connect, donde también puedes dejar de hacerlo. Dejarlo se aplica a lo
+  que Titan escriba desde entonces.
 - Si ese entrenamiento tiene calorías, la estimación de Titan o la cifra que introdujiste o importaste, Titan
   las escribe junto a la sesión como calorías totales quemadas, en el mismo intervalo. Cuando
   cambias la cifra en Esfuerzo, en el resumen del entrenamiento, Titan la reemplaza, y cuando la

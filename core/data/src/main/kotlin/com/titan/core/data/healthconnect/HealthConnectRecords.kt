@@ -90,6 +90,7 @@ internal fun HealthConnectSession.toRecord(
         exerciseType = activity.toExerciseType(),
         title = title,
         notes = notes,
+        segments = segments.map { it.toSegment(activity.toExerciseType()) },
     )
 }
 

@@ -553,8 +553,16 @@
     <string name="health_connect_unavailable">O Conexão Saúde não está disponível neste celular.</string>
     <string name="health_connect_install">Instalar o Conexão Saúde</string>
     <string name="health_connect_install_detail">Instale ou atualize pelo Google Play</string>
+    <string name="health_connect_sets_off">As séries não são compartilhadas</string>
+    <string name="health_connect_sets_off_detail">Toque para ver o que é enviado ao compartilhar suas séries, repetições e cargas</string>
+    <string name="health_connect_sets_on">As séries são compartilhadas</string>
+    <string name="health_connect_sets_on_detail">As repetições, a carga e o esforço de cada série vão com o treino. Toque para parar.</string>
+    <string name="health_connect_sets_dialog_title">Compartilhar suas séries?</string>
+    <string name="health_connect_sets_dialog_body">O Titan vai adicionar cada série concluída aos treinos que grava no Conexão Saúde: o tipo de exercício, quando você marcou a série, repetições, carga e RPE. Outros apps que você autorizar a ler exercícios lá podem vê-las.\n\nO Titan não registra quando uma série começou: uma série sem duração é gravada como o segundo anterior à marcação.\n\nIsso vale para os treinos gravados a partir de agora. Para adicionar séries aos anteriores, compartilhe seus treinos passados de novo.</string>
+    <string name="health_connect_sets_dialog_accept">Compartilhar séries</string>
+    <string name="health_connect_sets_failed">Não foi possível salvar sua escolha sobre o compartilhamento de séries</string>
     <string name="health_connect_rationale_title">Antes de o Conexão Saúde perguntar</string>
-    <string name="health_connect_rationale_body">O Titan pede para:\n\n• Gravar cada treino que você termina: tipo, horários, nome e notas, nunca suas cargas ou repetições.\n• Gravar as calorias de cada treino, e a distância, a elevação e os passos de cada série de cardio.\n• Gravar o peso e a gordura corporal que você registra.\n• Ler as calorias e a frequência cardíaca registradas durante um treino. Elas nunca são gravadas de volta.\n• Ler treinos, peso e gordura corporal dos últimos 30 dias, só quando você os importa.\n\nTreinos anteriores só são compartilhados se você pedir. Nada sai deste celular, e você pode mudar tudo isso no Conexão Saúde.</string>
+    <string name="health_connect_rationale_body">O Titan pede para:\n\n• Gravar cada treino que você termina: tipo, horários, nome e notas. Também o exercício, o horário, as repetições, a carga e o RPE das séries, quando você aceitar compartilhá-las.\n• Gravar as calorias de cada treino, e a distância, a elevação e os passos de cada série de cardio.\n• Gravar o peso e a gordura corporal que você registra.\n• Ler as calorias e a frequência cardíaca registradas durante um treino. Elas nunca são gravadas de volta.\n• Ler treinos, peso e gordura corporal dos últimos 30 dias, só quando você os importa.\n\nTreinos anteriores só são compartilhados se você pedir. Nada sai deste celular, e você pode mudar tudo isso no Conexão Saúde.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Agora não</string>
     <string name="health_connect_privacy_title">O Titan e o Conexão Saúde</string>

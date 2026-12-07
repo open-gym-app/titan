@@ -5,11 +5,14 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectSegment
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.healthconnect.SetFigures
+import com.titan.core.domain.healthconnect.SetSegments
 import com.titan.core.domain.healthconnect.removeSetFiguresExcept
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutSession
@@ -62,9 +65,14 @@ import kotlinx.coroutines.withContext
  * The session's span, its name as the record's title, its notes, and what kind of workout it was
  * ([com.titan.core.domain.model.WorkoutActivity.of], from the disciplines and activities of the
  * exercises with a completed set: a session on the treadmill is a run, one on the rower a row).
- * Not the sets: an `ExerciseSessionRecord` has segments and laps, but no slot for a weight or a
- * rep count, and a segment per exercise would be a timeline Titan never recorded — sets are
- * logged when they are done, not timed from a start.
+ *
+ * ### The sets go inside the session record
+ *
+ * A segment per completed set, with its reps, weight, set index and RPE ([SetSegments], which says
+ * when each one was), where two things hold: Health Connect here stores those fields
+ * ([com.titan.core.domain.healthconnect.HealthConnect.supportsSets]), and the user has agreed to
+ * share them ([HealthConnectSetsConsent]). Otherwise the record is written without segments, and a
+ * rewrite after the user withdraws takes them out of it.
  *
  * ### The calories go with the session, and only with it
  *
@@ -182,6 +190,7 @@ class SyncToHealthConnectUseCase(
     private val healthConnect: HealthConnect,
     private val sessions: HealthConnectSessionRepository,
     private val versions: HealthConnectVersions,
+    private val setsConsent: HealthConnectSetsConsent,
     private val clock: Clock = Clock.SYSTEM,
     private val removals: HealthConnectSyncScheduler? = null,
 ) {
@@ -344,6 +353,7 @@ class SyncToHealthConnectUseCase(
                 activity = finished.activity,
                 title = session.name,
                 notes = session.notes,
+                segments = segmentsOf(session.id, session.createdAt, endedAt),
             ),
         )
 
@@ -367,6 +377,15 @@ class SyncToHealthConnectUseCase(
         }
 
         writeSetFigures(session.id, session.createdAt, endedAt, version, granted)
+    }
+
+    private suspend fun segmentsOf(
+        sessionId: Long,
+        startedAt: Long,
+        endedAt: Long,
+    ): List<HealthConnectSegment> {
+        if (!healthConnect.supportsSets() || !setsConsent.isGiven()) return emptyList()
+        return SetSegments.of(sessions.getPerformedSets(sessionId), startedAt, endedAt)
     }
 
     /**

@@ -53,6 +53,10 @@ internal fun WorkoutsGroup(
                 supporting = stringResource(R.string.health_connect_write_off_detail),
             )
         }
+        if (state.setsSupported && state.canWriteExercise) {
+            HairlineDivider()
+            SetsRow(shared = state.setsShared, onEvent = onEvent)
+        }
         HairlineDivider()
         CaloriesRow(
             canWrite = state.canWriteCalories,
@@ -111,6 +115,26 @@ internal fun WorkoutsGroup(
             onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
         )
     }
+}
+
+/**
+ * Whether each workout's sets go with it. Its own consent rather than a permission, so the row is
+ * where it is given and taken back.
+ */
+@Composable
+private fun SetsRow(
+    shared: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+) {
+    PreferenceRow(
+        label = stringResource(if (shared) R.string.health_connect_sets_on else R.string.health_connect_sets_off),
+        supporting = stringResource(
+            if (shared) R.string.health_connect_sets_on_detail else R.string.health_connect_sets_off_detail,
+        ),
+        onClick = {
+            onEvent(if (shared) HealthConnectEvent.SetSharingStopped else HealthConnectEvent.SetSharingRequested)
+        },
+    )
 }
 
 /**

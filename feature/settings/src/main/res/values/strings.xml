@@ -573,8 +573,16 @@
     <string name="health_connect_unavailable">Health Connect is not available on this phone.</string>
     <string name="health_connect_install">Get Health Connect</string>
     <string name="health_connect_install_detail">Install or update it from Google Play</string>
+    <string name="health_connect_sets_off">Sets are not shared</string>
+    <string name="health_connect_sets_off_detail">Tap to see what sharing your sets, reps and weights sends</string>
+    <string name="health_connect_sets_on">Sets are shared</string>
+    <string name="health_connect_sets_on_detail">Each set’s reps, weight and effort go with its workout. Tap to stop.</string>
+    <string name="health_connect_sets_dialog_title">Share your sets?</string>
+    <string name="health_connect_sets_dialog_body">Titan will add each completed set to the workouts it writes to Health Connect: the kind of exercise, when you ticked the set off, its reps, weight and RPE. Other apps you allow to read exercise there can see them.\n\nTitan does not record when a set began: a set without a duration is written as the second before you ticked it off.\n\nThis applies to workouts written from now on. To add sets to earlier ones, share your past workouts again.</string>
+    <string name="health_connect_sets_dialog_accept">Share sets</string>
+    <string name="health_connect_sets_failed">Your choice about sharing sets could not be saved</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
-    <string name="health_connect_rationale_body">Titan asks to:\n\n• Write each workout you finish: its type, times, name and notes, never your loads or reps.\n• Write each workout’s calories, and each cardio set’s distance, elevation gained and steps.\n• Write the weight and body fat you log.\n• Read the calories and heart rate recorded during a workout. They are never written back.\n• Read workouts, weight and body fat from the last 30 days, only when you import them.\n\nPast workouts are only shared if you ask. Nothing leaves this phone, and you can change any of this in Health Connect.</string>
+    <string name="health_connect_rationale_body">Titan asks to:\n\n• Write each workout you finish: its type, times, name and notes. Its sets’ exercise, time, reps, weight and RPE too, once you agree to share them.\n• Write each workout’s calories, and each cardio set’s distance, elevation gained and steps.\n• Write the weight and body fat you log.\n• Read the calories and heart rate recorded during a workout. They are never written back.\n• Read workouts, weight and body fat from the last 30 days, only when you import them.\n\nPast workouts are only shared if you ask. Nothing leaves this phone, and you can change any of this in Health Connect.</string>
     <string name="health_connect_rationale_continue">Continue</string>
     <string name="health_connect_rationale_cancel">Not now</string>
     <string name="health_connect_privacy_title">Titan and Health Connect</string>

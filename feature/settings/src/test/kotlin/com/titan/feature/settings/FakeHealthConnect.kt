@@ -24,6 +24,8 @@ class FakeHealthConnect(
     var granted: Set<HealthConnectAccess> = emptySet(),
 ) : HealthConnect {
 
+    var setsSupported = false
+
     val records = mutableListOf<HealthConnectRecord>()
 
     val bodyRecords = mutableListOf<HealthConnectBodyRecord>()
@@ -33,6 +35,8 @@ class FakeHealthConnect(
 
     var revokeCount = 0
         private set
+
+    override fun supportsSets(): Boolean = setsSupported
 
     override fun availability(): HealthConnectAvailability = availability
 

@@ -553,8 +553,16 @@
     <string name="health_connect_unavailable">Health Connect no está disponible en este teléfono.</string>
     <string name="health_connect_install">Obtener Health Connect</string>
     <string name="health_connect_install_detail">Instálalo o actualízalo desde Google Play</string>
+    <string name="health_connect_sets_off">Las series no se comparten</string>
+    <string name="health_connect_sets_off_detail">Toca para ver qué se envía al compartir tus series, repeticiones y pesos</string>
+    <string name="health_connect_sets_on">Las series se comparten</string>
+    <string name="health_connect_sets_on_detail">Las repeticiones, el peso y el esfuerzo de cada serie van con su entrenamiento. Toca para dejar de compartirlas.</string>
+    <string name="health_connect_sets_dialog_title">¿Compartir tus series?</string>
+    <string name="health_connect_sets_dialog_body">Titan añadirá cada serie completada a los entrenamientos que escribe en Health Connect: el tipo de ejercicio, cuándo la marcaste, sus repeticiones, peso y RPE. Otras apps a las que permitas leer el ejercicio allí podrán verlas.\n\nTitan no registra cuándo empezó una serie: una serie sin duración se escribe como el segundo anterior a marcarla.\n\nSe aplica a los entrenamientos escritos a partir de ahora. Para añadir las series a los anteriores, vuelve a compartir tus entrenamientos pasados.</string>
+    <string name="health_connect_sets_dialog_accept">Compartir series</string>
+    <string name="health_connect_sets_failed">No se pudo guardar tu elección sobre compartir las series</string>
     <string name="health_connect_rationale_title">Antes de que Health Connect te pregunte</string>
-    <string name="health_connect_rationale_body">Titan pide:\n\n• Escribir cada entrenamiento que terminas: tipo, horas, nombre y notas, nunca tus pesos ni repeticiones.\n• Escribir las calorías de cada entrenamiento, y la distancia, el desnivel y los pasos de cada serie de cardio.\n• Escribir el peso y la grasa corporal que registras.\n• Leer las calorías y la frecuencia cardiaca registradas durante un entrenamiento. Nunca se vuelven a escribir.\n• Leer entrenamientos, peso y grasa corporal de los últimos 30 días, solo cuando los importas.\n\nLos entrenamientos pasados solo se comparten si lo pides. Nada sale de este teléfono, y puedes cambiar todo esto en Health Connect.</string>
+    <string name="health_connect_rationale_body">Titan pide:\n\n• Escribir cada entrenamiento que terminas: tipo, horas, nombre y notas. También el ejercicio, la hora, las repeticiones, el peso y el RPE de sus series, cuando aceptes compartirlas.\n• Escribir las calorías de cada entrenamiento, y la distancia, el desnivel y los pasos de cada serie de cardio.\n• Escribir el peso y la grasa corporal que registras.\n• Leer las calorías y la frecuencia cardiaca registradas durante un entrenamiento. Nunca se vuelven a escribir.\n• Leer entrenamientos, peso y grasa corporal de los últimos 30 días, solo cuando los importas.\n\nLos entrenamientos pasados solo se comparten si lo pides. Nada sale de este teléfono, y puedes cambiar todo esto en Health Connect.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Ahora no</string>
     <string name="health_connect_privacy_title">Titan y Health Connect</string>

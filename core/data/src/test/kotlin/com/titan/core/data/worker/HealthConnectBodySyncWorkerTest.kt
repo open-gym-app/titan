@@ -154,6 +154,8 @@ class HealthConnectBodySyncWorkerTest {
         val written = mutableListOf<Long>()
         var removalCalls = 0
 
+        override fun supportsSets(): Boolean = false
+
         override fun availability(): HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
 
         override val permissions: Set<String> = emptySet()

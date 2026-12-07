@@ -10,6 +10,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.availabilityOrUnsupported
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -37,13 +39,20 @@ import javax.inject.Inject
  *
  * "Connect" opens an explanation of what will be read and written, and only its "Continue"
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
- * who has not been told that Titan writes the type and the times of a workout and not its sets,
- * its calories as total rather than active, that a watch's calories replace its estimate, that a
+ * who has not been told that Titan writes a workout's sets with their reps and weights, its
+ * calories as total rather than active, that a watch's calories replace its estimate, that a
  * watch's heart rate is read and never written, or a weight and not a waist, is being asked to
  * grant something they cannot judge — and Health Connect stops showing its dialog after the second
  * refusal, so an unexplained first ask is one of only two chances. The body row, the calories rows,
  * the distance, elevation and steps rows and the heart rate row, which ask a user already
  * connected for what they have not granted, go through the same explanation.
+ *
+ * ### Sets need a yes of their own
+ *
+ * Sets travel under the exercise write, which a user may have granted when Titan promised not to
+ * send them, so no permission can stand for agreeing to it ([HealthConnectSetsConsent]).
+ * Continuing from the rationale while not connected agrees; anyone already connected is asked on
+ * the sets' row, in a dialog about nothing else, and can stop there.
  *
  * ### Nothing is cached
  *
@@ -67,6 +76,7 @@ class HealthConnectViewModel @Inject constructor(
     private val importBodyFromHealthConnect: ImportBodyFromHealthConnectUseCase,
     private val backfill: BackfillHealthConnectUseCase,
     private val backfillRunner: HealthConnectBackfillRunner,
+    private val setsConsent: HealthConnectSetsConsent,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -83,6 +93,7 @@ class HealthConnectViewModel @Inject constructor(
             setFiguresRefused = screenState.value.setFiguresRefused,
             heartRateRefused = screenState.value.heartRateRefused,
             canDisconnect = healthConnect.canRevokeAccess,
+            setsDialogOpen = screenState.value.setsDialogOpen,
         ),
     )
 
@@ -135,6 +146,10 @@ class HealthConnectViewModel @Inject constructor(
     private var awaitingHeartRateAnswer = false
 
     init {
+        viewModelScope.launch {
+            val given = setsConsent.isGiven()
+            state.update { it.copy(setsShared = given) }
+        }
         // A dialog that was open when the process died comes back with the choice the user had
         // made, counted again: the counts are not saved, and would be stale if they were.
         screenState.value.backfillDialog?.let { saved ->
@@ -162,6 +177,10 @@ class HealthConnectViewModel @Inject constructor(
 
             HealthConnectEvent.RationaleAccepted -> {
                 setRationaleOpen(false)
+                // The rationale says the sets are shared, so for someone connecting, "Continue"
+                // agrees to it. Someone already connected is asked on the sets' own row: they
+                // opened this to grant something else.
+                if (!state.value.isConnected) shareSets(true)
                 state.update { it.copy(permissionRequest = true) }
             }
 
@@ -173,6 +192,17 @@ class HealthConnectViewModel @Inject constructor(
             }
 
             is HealthConnectEvent.PermissionResult -> onPermissionResult(event.granted)
+
+            HealthConnectEvent.SetSharingRequested -> setSetsDialogOpen(true)
+
+            HealthConnectEvent.SetSharingAccepted -> {
+                setSetsDialogOpen(false)
+                shareSets(true)
+            }
+
+            HealthConnectEvent.SetSharingDismissed -> setSetsDialogOpen(false)
+
+            HealthConnectEvent.SetSharingStopped -> shareSets(false)
 
             HealthConnectEvent.WorkoutsImportRequested -> import()
 
@@ -228,7 +258,10 @@ class HealthConnectViewModel @Inject constructor(
     private fun recheck() {
         recheckJob?.cancel()
         val availability = healthConnect.availabilityOrUnsupported()
-        state.update { it.copy(availability = availability) }
+        // Asked again with the rest: an update to Health Connect can bring the support in. A check
+        // that throws reads as no support, as the availability's does.
+        val setsSupported = runCatching { healthConnect.supportsSets() }.getOrDefault(false)
+        state.update { it.copy(availability = availability, setsSupported = setsSupported) }
         if (availability != HealthConnectAvailability.AVAILABLE) {
             // Nothing is granted with no provider, so the answer the dialog gave has nothing left
             // to be judged against — and kept, a resume once Health Connect is back would judge
@@ -472,6 +505,22 @@ class HealthConnectViewModel @Inject constructor(
         }
     }
 
+    private fun shareSets(share: Boolean) {
+        viewModelScope.launch {
+            try {
+                setsConsent.set(share)
+                state.update { it.copy(setsShared = share) }
+            } catch (_: IOException) {
+                post(HealthConnectMessage.SetSharingFailed)
+            }
+        }
+    }
+
+    private fun setSetsDialogOpen(open: Boolean) {
+        screenState.update { it.copy(setsDialogOpen = open) }
+        state.update { it.copy(setsDialogOpen = open) }
+    }
+
     private fun setRationaleOpen(open: Boolean) {
         screenState.update { it.copy(rationaleOpen = open) }
         state.update { it.copy(rationaleOpen = open) }
@@ -493,6 +542,7 @@ class HealthConnectViewModel @Inject constructor(
         val caloriesRefused: Boolean = false,
         val setFiguresRefused: Boolean = false,
         val heartRateRefused: Boolean = false,
+        val setsDialogOpen: Boolean = false,
         val backfillDialog: SavedBackfillDialog? = null,
     )
 
