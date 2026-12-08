@@ -166,7 +166,7 @@ class HealthConnectSyncWorkerTest {
         override suspend fun getFinishedStartedBetween(
             startedFrom: Long,
             startedUntil: Long,
-        ): List<FinishedSessionActivity> = error("the sync never imports")
+        ): List<WorkoutSession> = error("the sync never imports")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
     }

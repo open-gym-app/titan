@@ -514,6 +514,8 @@
     <string name="health_connect_disconnect_failed">Impossible de déconnecter. Retirez l’accès de Titan dans Santé Connect.</string>
     <string name="health_connect_request_failed">Impossible d’ouvrir Santé Connect.</string>
     <string name="health_connect_unavailable">Santé Connect n’est pas disponible sur ce téléphone.</string>
+    <string name="health_connect_install">Obtenir Santé Connect</string>
+    <string name="health_connect_install_detail">Installez-le ou mettez-le à jour depuis Google Play pour partager vos séances</string>
     <string name="health_connect_rationale_title">Avant que Santé Connect ne vous le demande</string>
     <string name="health_connect_rationale_body">Titan demande deux choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos séries ni vos charges.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, seulement quand vous les importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier l’un ou l’autre dans Santé Connect à tout moment.</string>
     <string name="health_connect_rationale_continue">Continuer</string>

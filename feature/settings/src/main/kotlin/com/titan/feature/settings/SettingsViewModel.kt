@@ -99,7 +99,7 @@ class SettingsViewModel @Inject constructor(
         // changing, and it changes in a place the app cannot see.
         ScreenState(
             notificationsAllowed = notificationPermission.areNotificationsAllowed(),
-            healthConnectAvailable = healthConnect.isAvailable(),
+            healthConnectOffered = healthConnect.isOffered(),
         )
     }
 
@@ -125,7 +125,7 @@ class SettingsViewModel @Inject constructor(
                 alreadyRequested = preferences.notifications.permissionRequested,
             ),
             notificationPermissionRequest = screen.notificationPermissionRequest,
-            healthConnectAvailable = screen.healthConnectAvailable,
+            healthConnectOffered = screen.healthConnectOffered,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -170,7 +170,7 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.DeleteAllConfirmed -> deleteAll()
 
             SettingsEvent.HealthConnectRechecked ->
-                screenState.update { it.copy(healthConnectAvailable = healthConnect.isAvailable()) }
+                screenState.update { it.copy(healthConnectOffered = healthConnect.isOffered()) }
 
             SettingsEvent.MessageShown -> screenState.update { it.copy(message = null) }
         }
@@ -392,7 +392,7 @@ class SettingsViewModel @Inject constructor(
      * went with the activity that raised it — re-raising it unasked on the way back in is the
      * one thing this screen is careful never to do (see [RequestNotificationPermissionUseCase]).
      *
-     * [notificationsAllowed] and [healthConnectAvailable] are saved and immediately overwritten
+     * [notificationsAllowed] and [healthConnectOffered] are saved and immediately overwritten
      * by the resume that follows a restore, which is what makes them correct: the initial value
      * is only what the screen draws for the frame before Android is asked again.
      */
@@ -406,7 +406,7 @@ class SettingsViewModel @Inject constructor(
         val notificationsAllowed: Boolean = false,
         @Transient
         val notificationPermissionRequest: Boolean = false,
-        val healthConnectAvailable: Boolean = false,
+        val healthConnectOffered: Boolean = false,
     )
 
     private companion object {
@@ -415,7 +415,9 @@ class SettingsViewModel @Inject constructor(
 }
 
 /**
- * Whether the Health Connect row is drawn: only where Health Connect can be used at all. A status
- * check that throws hides the row rather than taking settings down with it.
+ * Whether the Health Connect row is drawn: wherever Health Connect can be used, or can be once it
+ * is installed or updated — the screen behind the row offers that. Only a phone Health Connect
+ * will never run on hides it, and a status check that throws reads as one, so the row disappears
+ * rather than taking settings down with it.
  */
-private fun HealthConnect.isAvailable(): Boolean = availabilityOrUnsupported() == HealthConnectAvailability.AVAILABLE
+private fun HealthConnect.isOffered(): Boolean = availabilityOrUnsupported() != HealthConnectAvailability.UNSUPPORTED

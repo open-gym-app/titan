@@ -101,7 +101,8 @@ class HealthConnectViewModel @Inject constructor(
      * Read back from Health Connect rather than taken from [granted]: the dialog reports what it
      * granted *this time*, and a user who had allowed writing before and now allowed reading has
      * both. A request that came back empty is remembered as a refusal, so the screen can point at
-     * Health Connect's settings instead of at a dialog that may no longer appear.
+     * Health Connect's settings beside a dialog that may no longer appear — beside, not instead,
+     * because backing out of the dialog comes back empty too, and the dialog will still show.
      */
     private fun onPermissionResult(granted: Set<String>) {
         val refused = granted.isEmpty()

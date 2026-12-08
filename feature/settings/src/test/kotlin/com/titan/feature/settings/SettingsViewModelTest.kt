@@ -550,23 +550,35 @@ class SettingsViewModelTest {
             val viewModel = viewModel()
             collectState(viewModel)
 
-            assertTrue(viewModel.uiState.value.healthConnectAvailable)
+            assertTrue(viewModel.uiState.value.healthConnectOffered)
         }
 
     @Test
-    fun `the Health Connect row is withheld where it is not installed, and offered once it is`() =
+    fun `the Health Connect row is offered where it is only missing, so it can be installed`() =
         runTest {
+            // Android 9 to 13 without the app, or with one too old: installing it makes the
+            // feature work, and the screen behind the row is where that is offered.
             healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
             val viewModel = viewModel()
             collectState(viewModel)
 
-            assertFalse(viewModel.uiState.value.healthConnectAvailable)
+            assertTrue(viewModel.uiState.value.healthConnectOffered)
+        }
 
-            // Installed from the Play Store while settings was in the background.
+    @Test
+    fun `the Health Connect row is withheld where it can never run, and offered once it can`() =
+        runTest {
+            healthConnect.availability = HealthConnectAvailability.UNSUPPORTED
+            val viewModel = viewModel()
+            collectState(viewModel)
+
+            assertFalse(viewModel.uiState.value.healthConnectOffered)
+
+            // A status check that answers differently on the next resume — a system update.
             healthConnect.availability = HealthConnectAvailability.AVAILABLE
             viewModel.onEvent(SettingsEvent.HealthConnectRechecked)
 
-            assertTrue(viewModel.uiState.value.healthConnectAvailable)
+            assertTrue(viewModel.uiState.value.healthConnectOffered)
         }
 
     // --- helpers ----------------------------------------------------------

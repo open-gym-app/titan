@@ -527,6 +527,8 @@
     <string name="health_connect_disconnect_failed">Could not disconnect. Remove Titan’s access in Health Connect instead.</string>
     <string name="health_connect_request_failed">Health Connect could not be opened.</string>
     <string name="health_connect_unavailable">Health Connect is not available on this phone.</string>
+    <string name="health_connect_install">Get Health Connect</string>
+    <string name="health_connect_install_detail">Install or update it from Google Play to share workouts</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
     <string name="health_connect_rationale_body">Titan asks for two things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not your sets or weights.\n\nRead exercise: workouts other apps saved in the last 30 days, only when you import them.\n\nNothing leaves this phone. You can change either in Health Connect at any time.</string>
     <string name="health_connect_rationale_continue">Continue</string>

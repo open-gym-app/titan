@@ -92,10 +92,14 @@ class ImportFromHealthConnectUseCase(
         val records = healthConnect.readSessions(startedFrom = from, startedUntil = now + 1)
         val local = sessions.getFinishedStartedBetween(startedFrom = from, startedUntil = now + 1)
 
-        val (fromHere, withSets) = local.partition { it.session.isImported }
-        val importedIds = fromHere.mapNotNullTo(HashSet()) { it.session.healthConnectId }
-        val setStarts = withSets.mapTo(HashSet()) { it.session.createdAt }
-        val seen = fromHere.mapTo(HashSet()) { DuplicateKey(it.session.createdAt, it.activity) }
+        val (fromHere, withSets) = local.partition(WorkoutSession::isImported)
+        val importedIds = fromHere.mapNotNullTo(HashSet()) { it.healthConnectId }
+        val setStarts = withSets.mapTo(HashSet()) { it.createdAt }
+        // Every imported row carries the type Health Connect gave it; one without would be a row
+        // no import wrote, and has nothing to compare by type.
+        val seen = fromHere.mapNotNullTo(HashSet()) { session ->
+            session.healthConnectActivity?.let { DuplicateKey(session.createdAt, it) }
+        }
 
         val fresh = records
             .sortedBy { it.session.startedAt }

@@ -211,7 +211,7 @@ fun SettingsScreen(
             AppearanceGroup(state.preferences, onEvent)
             WorkoutGroup(state.preferences, state.missingDefaultTemplates, onEvent)
             DataGroup(
-                healthConnectAvailable = state.healthConnectAvailable,
+                healthConnectOffered = state.healthConnectOffered,
                 onEvent = onEvent,
                 onOpenBackup = onOpenBackup,
                 onOpenImport = onOpenImport,
@@ -355,7 +355,7 @@ private fun WorkoutGroup(
 
 @Composable
 private fun DataGroup(
-    healthConnectAvailable: Boolean,
+    healthConnectOffered: Boolean,
     onEvent: (SettingsEvent) -> Unit,
     onOpenBackup: () -> Unit,
     onOpenImport: () -> Unit,
@@ -379,9 +379,10 @@ private fun DataGroup(
             onClick = onOpenImport,
         )
         HairlineDivider()
-        // Hidden, not disabled, where Health Connect is not installed or cannot be: a row that
-        // can never do anything on this phone is not a promise, it is clutter (#54).
-        if (healthConnectAvailable) {
+        // Hidden, not disabled, where Health Connect can never run: a row that can never do
+        // anything on this phone is not a promise, it is clutter (#54). Where it is only missing
+        // or out of date the row stays, and the screen behind it offers the install or update.
+        if (healthConnectOffered) {
             PreferenceRow(
                 label = stringResource(R.string.settings_health_connect),
                 supporting = stringResource(R.string.settings_health_connect_detail),
@@ -704,7 +705,7 @@ private const val FULL_SCREEN_HEIGHT_DP = 1500
 fun SettingsScreenPreview() {
     TitanTheme {
         SettingsScreen(
-            state = SettingsUiState(healthConnectAvailable = true),
+            state = SettingsUiState(healthConnectOffered = true),
             appVersion = "1.0",
             onEvent = {},
             onBack = {},
@@ -737,7 +738,7 @@ fun SettingsScreenPreview() {
 fun SettingsScreenLargeFontPreview() {
     TitanTheme {
         SettingsScreen(
-            state = SettingsUiState(healthConnectAvailable = true),
+            state = SettingsUiState(healthConnectOffered = true),
             appVersion = "1.0",
             onEvent = {},
             onBack = {},
@@ -758,7 +759,7 @@ fun SettingsScreenDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, unitSystem = UnitSystem.IMPERIAL) {
         SettingsScreen(
             state = SettingsUiState(
-                healthConnectAvailable = true,
+                healthConnectOffered = true,
                 preferences = UserPreferences(
                     theme = ThemePreference.DARK,
                     unitSystem = UnitSystem.IMPERIAL,
@@ -790,7 +791,7 @@ fun SettingsScreenDeleteDialogPreview() {
     TitanTheme {
         SettingsScreen(
             state = SettingsUiState(
-                healthConnectAvailable = true,
+                healthConnectOffered = true,
                 dialog = SettingsDialog.DELETE_ALL,
                 footprint = DataFootprint(
                     sessions = 184,
@@ -821,7 +822,7 @@ fun SettingsScreenNotificationsBlockedPreview() {
     TitanTheme {
         SettingsScreen(
             state = SettingsUiState(
-                healthConnectAvailable = true,
+                healthConnectOffered = true,
                 preferences = UserPreferences(
                     notifications = NotificationPreferences(
                         enabled = setOf(NotificationKind.REST_TIMER, NotificationKind.REMINDERS),
@@ -869,7 +870,7 @@ fun SettingsScreenRestoreTemplatesDialogPreview() {
     TitanTheme {
         SettingsScreen(
             state = SettingsUiState(
-                healthConnectAvailable = true,
+                healthConnectOffered = true,
                 dialog = SettingsDialog.RESTORE_TEMPLATES,
                 missingDefaultTemplates = listOf("Legs", "Push", "HIIT"),
             ),

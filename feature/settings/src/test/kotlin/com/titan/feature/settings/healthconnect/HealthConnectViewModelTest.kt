@@ -341,7 +341,7 @@ class HealthConnectViewModelTest {
         override suspend fun getFinishedStartedBetween(
             startedFrom: Long,
             startedUntil: Long,
-        ): List<FinishedSessionActivity> = inserted.map { FinishedSessionActivity(it, emptyList()) }
+        ): List<WorkoutSession> = inserted.toList()
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
             batches++

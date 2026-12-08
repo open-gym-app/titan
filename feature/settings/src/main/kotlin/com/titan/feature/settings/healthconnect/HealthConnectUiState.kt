@@ -7,9 +7,10 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 /**
  * Everything the Health Connect screen draws, as one value.
  *
- * @param availability whether Health Connect is there to talk to. Settings hides the row that
- *   leads here when it is not, but the screen can still be on the back stack when Health Connect
- *   is uninstalled underneath it, and says so rather than offering controls that would fail.
+ * @param availability whether Health Connect is there to talk to. Missing or out of date, the
+ *   screen offers to install or update it instead of controls that would fail. Settings hides the
+ *   row that leads here only where it can never run, but the screen says so too, for a status
+ *   check that fails while it is open.
  * @param granted what the user has allowed, or **null** before the first answer arrives — drawn
  *   as nothing at all rather than as "not connected" for the frame it takes to ask.
  * @param permissions the platform permission names to hand the system dialog. See
@@ -20,8 +21,9 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
  *   [HealthConnectEvent.PermissionRequestLaunched] — the pattern the notification prompt uses.
  * @param refused whether the last request came back with nothing granted. Health Connect stops
  *   showing its dialog after two refusals, and an empty answer does not say whether this was the
- *   first or the second, so the screen points at Health Connect's own settings — the one way
- *   forward that works either way — instead of offering a button that may do nothing.
+ *   first, the second, or a dialog the user only backed out of, so the screen adds the way to
+ *   Health Connect's own settings — the one way forward that works in every case — above the
+ *   "Connect" that still works in the first and the last.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].

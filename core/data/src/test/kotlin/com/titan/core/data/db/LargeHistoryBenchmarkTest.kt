@@ -361,9 +361,10 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     }
 
     /**
-     * The Health Connect import's comparison set: a month of sessions by start, then the
-     * disciplines of what was done in them. Not a screen's read, but it runs while the user
-     * watches the import button, and the second query fans out over every session the first found.
+     * The Health Connect queries: the import's comparison set, a month of sessions by start, and
+     * the disciplines of what was done in a session, which the sync reads one session at a time.
+     * Neither is a screen's read, but the first runs while the user watches the import button, and
+     * timing the second over a month of sessions bounds the one-session read with room to spare.
      */
     private suspend fun assertHealthConnectImportQueriesFast() {
         val month = WorkoutHistoryFixture.sessionCreatedAt(30)

@@ -3,6 +3,7 @@ package com.titan.feature.settings.healthconnect
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,7 @@ fun HealthConnectRoute(
         onEvent = viewModel::onEvent,
         onBack = onBack,
         onManageAccess = { context.startHealthConnectSettings() },
+        onInstall = { context.startHealthConnectInstall() },
         modifier = modifier,
     )
 }
@@ -100,11 +102,14 @@ fun HealthConnectRoute(
  * The whole screen, stateless: it renders [state] and reports [HealthConnectEvent]s.
  *
  * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
- * conversation — or, after a refusal, the way to Health Connect's settings, since its dialog will
- * not come back. Connected, it says what is shared, offers the import, and the two ways out.
+ * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
+ * dialog may not come back. Connected, it says what is shared, offers the import, and the two ways
+ * out. Where Health Connect is missing or too old, it is the way to install or update it instead.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.
+ * @param onInstall opens Health Connect's store listing, to install or update it. Hoisted for the
+ *   same reason.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,6 +118,7 @@ fun HealthConnectScreen(
     onEvent: (HealthConnectEvent) -> Unit,
     onBack: () -> Unit,
     onManageAccess: () -> Unit,
+    onInstall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -148,6 +154,10 @@ fun HealthConnectScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             when {
+                // Android 9 to 13, where Health Connect is an app: missing or out of date, it is
+                // one install away, and the resume on the way back from the store redraws this.
+                state.availability == HealthConnectAvailability.NOT_INSTALLED -> InstallGroup(onInstall = onInstall)
+
                 state.availability != HealthConnectAvailability.AVAILABLE -> Text(
                     text = stringResource(R.string.health_connect_unavailable),
                     style = MaterialTheme.typography.bodyMedium,
@@ -176,6 +186,26 @@ fun HealthConnectScreen(
 }
 
 @Composable
+private fun InstallGroup(onInstall: () -> Unit) {
+    PreferenceGroup(title = stringResource(R.string.health_connect_group_connection)) {
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_install),
+            supporting = stringResource(R.string.health_connect_install_detail),
+            external = true,
+            onClick = onInstall,
+        )
+    }
+}
+
+/**
+ * "Connect", and after a refusal the way to Health Connect's settings above it.
+ *
+ * Both rather than one in place of the other: an empty answer is what Health Connect returns for a
+ * dialog the user backed out of as well as for one they refused, and only the second refusal stops
+ * the dialog from appearing. "Connect" stays for the user who only dismissed it; the settings row is
+ * the way forward that works either way.
+ */
+@Composable
 private fun ConnectGroup(
     refused: Boolean,
     onEvent: (HealthConnectEvent) -> Unit,
@@ -189,13 +219,13 @@ private fun ConnectGroup(
                 external = true,
                 onClick = onManageAccess,
             )
-        } else {
-            PreferenceRow(
-                label = stringResource(R.string.health_connect_connect),
-                supporting = stringResource(R.string.health_connect_connect_detail),
-                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-            )
+            HairlineDivider()
         }
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_connect),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
     }
 }
 
@@ -377,6 +407,39 @@ private fun Context.startHealthConnectSettings() {
     }
 }
 
+/**
+ * Health Connect's store listing, or nothing if no store can open it.
+ *
+ * The Play Store first, with the `onboarding` deep link Health Connect's own documentation gives,
+ * which brings the user back into its setup once it is installed; then the same listing on the web,
+ * for a phone without the Play Store. Nothing rather than a crash, as for
+ * [startHealthConnectSettings]: the resume that follows redraws the screen as it then is.
+ */
+private fun Context.startHealthConnectInstall() {
+    val playStore = Intent(Intent.ACTION_VIEW)
+        .setPackage(PLAY_STORE_PACKAGE)
+        .setData(Uri.parse("market://details?id=$HEALTH_CONNECT_PACKAGE&url=healthconnect%3A%2F%2Fonboarding"))
+        .putExtra("overlay", true)
+        .putExtra("callerId", packageName)
+    val web = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE"),
+    )
+    for (intent in listOf(playStore, web)) {
+        try {
+            startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Try the next one. Past the last, there is no store and no browser to send them to.
+        }
+    }
+}
+
+/** The Health Connect app's package on Android 13 and below, where it is installed from the store. */
+private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
+
+private const val PLAY_STORE_PACKAGE = "com.android.vending"
+
 /** `HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS`, an API 34 constant. */
 private const val ACTION_MANAGE_HEALTH_PERMISSIONS = "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS"
 
@@ -391,6 +454,7 @@ fun HealthConnectNotConnectedPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }
@@ -404,6 +468,7 @@ fun HealthConnectConnectedPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }
@@ -417,6 +482,7 @@ fun HealthConnectWriteOnlyPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }
@@ -430,6 +496,7 @@ fun HealthConnectDisconnectInSettingsPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }
@@ -443,6 +510,7 @@ fun HealthConnectRefusedPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }
@@ -456,6 +524,21 @@ fun HealthConnectLargeFontPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - not installed", showBackground = true)
+@Composable
+fun HealthConnectNotInstalledPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
         )
     }
 }

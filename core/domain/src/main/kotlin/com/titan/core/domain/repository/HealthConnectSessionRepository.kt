@@ -8,10 +8,10 @@ import com.titan.core.domain.model.WorkoutSession
  * The local history, as the Health Connect sync needs to see it.
  *
  * A repository of its own rather than three more methods on [SessionRepository], because what it
- * answers is narrow and joined: a finished session together with the disciplines of what was
- * done in it, which is the one thing [WorkoutActivity.of] needs and the one thing the session
- * repository has no single read for. The import's duplicate check asks it for every session in a
- * month, so it is one query per question here rather than a query per session over there.
+ * answers is narrow: a finished session together with the disciplines of what was done in it,
+ * which is the one thing [WorkoutActivity.of] needs and the one thing the session repository has
+ * no single read for, and the month of finished sessions the import's duplicate check compares
+ * against — by start time and stored type only, so without the disciplines.
  */
 interface HealthConnectSessionRepository {
 
@@ -26,12 +26,15 @@ interface HealthConnectSessionRepository {
      * included, oldest first.
      *
      * By start, because that is what the duplicate check compares: an `ExerciseSessionRecord` and
-     * the session it duplicates agree on when the workout began.
+     * the session it duplicates agree on when the workout began. Sessions alone, without the
+     * disciplines [getFinished] joins in: the check compares a logged session by its start only,
+     * and an imported one by its stored [WorkoutSession.healthConnectActivity], so a join over a
+     * month of sessions would be read and thrown away.
      */
     suspend fun getFinishedStartedBetween(
         startedFrom: Long,
         startedUntil: Long,
-    ): List<FinishedSessionActivity>
+    ): List<WorkoutSession>
 
     /**
      * Stores sessions read from Health Connect, and says how many were new.

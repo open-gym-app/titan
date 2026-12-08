@@ -94,7 +94,8 @@ interface WorkoutSessionDao {
      *
      * The same "finished" the analytics queries use — `is_in_progress = 0` **and** a
      * `completed_at`, the pair `FinishSessionUseCase` writes together — so this figure and the
-     * per-week counts below can never disagree about which rows count. A one-shot rather than
+     * per-week counts below agree on what finished means, with the one exception the last
+     * paragraph gives. A one-shot rather than
      * a `Flow`: its caller is the post-session cascade, which needs the total including the
      * session it has just closed out. `completed_at <= :atMillis` already excludes a NULL, so
      * the bound is the whole of the "has a `completed_at`" half.

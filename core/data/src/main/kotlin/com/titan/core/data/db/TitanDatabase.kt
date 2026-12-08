@@ -171,7 +171,8 @@ abstract class TitanDatabase : RoomDatabase() {
             }
 
         /**
-         * Version 2: the Titans milestone's tables, added once for the whole milestone.
+         * Version 2: the Titans milestone's tables and the Health Connect sync's columns, added
+         * once for both.
          *
          * Additive only — new tables, plus a nullable `session_id` column and two indexes on
          * `collected_item`, and the two nullable Health Connect columns and their unique index on

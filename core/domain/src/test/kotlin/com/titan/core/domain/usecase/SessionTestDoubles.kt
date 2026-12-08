@@ -90,10 +90,13 @@ class FakeSessionRepository : SessionRepository {
     /**
      * The same "finished" the real query counts — closed out *and* stamped — rather than
      * "not in progress", so a row that was never finished cannot inflate the figure the
-     * achievement thresholds are read against.
+     * achievement thresholds are read against. A session imported from Health Connect is left
+     * out, as the real query leaves it out: it earns nothing, at the next cascade included.
      */
     override suspend fun countFinishedBy(atMillis: Long): Int =
-        sessions.value.values.count { !it.isInProgress && (it.completedAt ?: Long.MAX_VALUE) <= atMillis }
+        sessions.value.values.count {
+            !it.isInProgress && !it.isImported && (it.completedAt ?: Long.MAX_VALUE) <= atMillis
+        }
 
     override fun getById(id: Long): Flow<WorkoutSession?> = sessions.map { it[id] }
 

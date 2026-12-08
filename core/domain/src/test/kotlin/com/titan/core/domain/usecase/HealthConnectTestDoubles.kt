@@ -99,10 +99,11 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
     override suspend fun getFinishedStartedBetween(
         startedFrom: Long,
         startedUntil: Long,
-    ): List<FinishedSessionActivity> =
+    ): List<WorkoutSession> =
         sessions
-            .filter { !it.session.isInProgress && it.session.createdAt in startedFrom until startedUntil }
-            .sortedBy { it.session.createdAt }
+            .map(FinishedSessionActivity::session)
+            .filter { !it.isInProgress && it.createdAt in startedFrom until startedUntil }
+            .sortedBy(WorkoutSession::createdAt)
 
     override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
         insertBatches += sessions

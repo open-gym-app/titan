@@ -514,6 +514,8 @@
     <string name="health_connect_disconnect_failed">Não foi possível desconectar. Remova o acesso do Titan no Conexão Saúde.</string>
     <string name="health_connect_request_failed">Não foi possível abrir o Conexão Saúde.</string>
     <string name="health_connect_unavailable">O Conexão Saúde não está disponível neste celular.</string>
+    <string name="health_connect_install">Instalar o Conexão Saúde</string>
+    <string name="health_connect_install_detail">Instale ou atualize pelo Google Play para compartilhar seus treinos</string>
     <string name="health_connect_rationale_title">Antes de o Conexão Saúde perguntar</string>
     <string name="health_connect_rationale_body">O Titan pede duas coisas.\n\nGravar exercícios: cada treino que você termina, com o tipo, quando começou e terminou, o nome e as notas. Não as suas séries nem as cargas.\n\nLer exercícios: os treinos que outros apps salvaram nos últimos 30 dias, só quando você os importa.\n\nNada sai deste celular. Você pode mudar qualquer um dos dois no Conexão Saúde a qualquer momento.</string>
     <string name="health_connect_rationale_continue">Continuar</string>

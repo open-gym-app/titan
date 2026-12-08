@@ -102,10 +102,12 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             repository.insertImported(listOf(imported("run-1", activity = WorkoutActivity.HIKING)))
 
             val stored = repository.getFinishedStartedBetween(0, Long.MAX_VALUE).single()
+            val finished = repository.getFinished(stored.id)!!
 
-            assertEquals("run-1", stored.session.healthConnectId)
-            assertEquals(WorkoutActivity.HIKING, stored.activity)
-            assertEquals(emptyList<Discipline?>(), stored.disciplines)
+            assertEquals("run-1", stored.healthConnectId)
+            assertEquals(WorkoutActivity.HIKING, stored.healthConnectActivity)
+            assertEquals(WorkoutActivity.HIKING, finished.activity)
+            assertEquals(emptyList<Discipline?>(), finished.disciplines)
         }
 
     @Test
@@ -117,7 +119,7 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             val after = finishedSession(2_000L, "STRENGTH" to true)
             sessionDao.insert(session(isInProgress = true, createdAt = 1_500L))
 
-            val window = repository.getFinishedStartedBetween(1_000L, 2_000L).map { it.session.id }
+            val window = repository.getFinishedStartedBetween(1_000L, 2_000L).map { it.id }
 
             assertEquals(listOf(first, last), window)
             assertEquals(false, before in window || after in window)

@@ -32,7 +32,7 @@ The database is deliberately **not** built with `fallbackToDestructiveMigration`
 
 **Version 1 was amended in place while it was the only version, and that has ended.** Before anything had to be carried forward, an entity added to version 1 re-exported `1.json` over the committed one and steps 2, 3 and 5 had nothing to do. The Titans milestone opened **version 2** (`MIGRATION_1_2`: `pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, `collected_item.session_id`, and `workout_session`'s two Health Connect columns), so `1.json` is now the start of a migration and a record of what the release candidates installed: it is not edited again, and the five steps above are the only way to change the schema.
 
-**Version 2 is amended in place for the length of the Titans milestone, and no longer.** The milestone adds its tables to the one bump - each issue extends `MIGRATION_1_2`, the `MigrationFixture` and `2.json` rather than opening a version of its own. That holds only while no release containing version 2 has been tagged; from the first one that has, a further table is version 3.
+**Version 2 is amended in place for the Titans milestone and the Health Connect sync, and no longer.** The milestone adds its tables to the one bump, and the sync (#54) its two `workout_session` columns - each issue extends `MIGRATION_1_2`, the `MigrationFixture` and `2.json` rather than opening a version of its own. That holds only while no release containing version 2 has been tagged; from the first one that has, a further table is version 3.
 
 `DatabaseMigrationTest` enforces every step - it reads the current version and the exported schema list at runtime, so it never needs editing for a new version, only a fixture:
 

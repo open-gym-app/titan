@@ -350,15 +350,15 @@ class SettingsScreenTest {
     // --- Health Connect ---------------------------------------------------
 
     @Test
-    fun `the Health Connect row is hidden where Health Connect is not available`() {
-        setContent(healthConnectAvailable = false)
+    fun `the Health Connect row is hidden where Health Connect is not offered`() {
+        setContent(healthConnectOffered = false)
 
         composeTestRule.onNodeWithText("Health Connect").assertDoesNotExist()
     }
 
     @Test
     fun `the Health Connect row navigates rather than reporting an event`() {
-        setContent(healthConnectAvailable = true)
+        setContent(healthConnectOffered = true)
 
         composeTestRule.onNodeWithText("Health Connect").performScrollTo().assertIsEnabled().performClick()
 
@@ -786,7 +786,7 @@ class SettingsScreenTest {
         notificationPermission: NotificationPermissionState = NotificationPermissionState.GRANTED,
         missingDefaultTemplates: List<String> = emptyList(),
         message: SettingsMessage? = null,
-        healthConnectAvailable: Boolean = false,
+        healthConnectOffered: Boolean = false,
     ) {
         composeTestRule.setContent {
             TitanTheme {
@@ -799,7 +799,7 @@ class SettingsScreenTest {
                         notificationPermission = notificationPermission,
                         missingDefaultTemplates = missingDefaultTemplates,
                         message = message,
-                        healthConnectAvailable = healthConnectAvailable,
+                        healthConnectOffered = healthConnectOffered,
                     ),
                     appVersion = appVersion,
                     onEvent = events::add,
