@@ -29,7 +29,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   asked for the body figures, came back with none of them. The body group then adds the way to
  *   Health Connect's settings above the row that asks again, for the same reason.
  * @param caloriesRefused the same for the calories: the last request, made while connected without
- *   them, came back without them. The calories row then points at Health Connect's settings.
+ *   them, came back without them. The workouts group then adds the way to Health Connect's settings
+ *   above the row that asks again, for the same reason.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].

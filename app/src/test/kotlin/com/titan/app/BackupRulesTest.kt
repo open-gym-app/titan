@@ -44,8 +44,9 @@ class BackupRulesTest {
      * word and not ours.
      *
      * `no_backup/` is exempt by the platform, so the auto-backup schedule store
-     * (`AutoBackupModule`) and WorkManager's own database are deliberately absent — they are
-     * excluded by where they live rather than by a line here.
+     * (`AutoBackupModule`), the Health Connect version store (`HealthConnectModule`) and
+     * WorkManager's own database are deliberately absent — they are excluded by where they live
+     * rather than by a line here.
      */
     private val persistedPaths = listOf(
         // The database, and the sidecars that make restoring it corrupting rather than merely

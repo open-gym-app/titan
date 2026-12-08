@@ -6,6 +6,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.validation.SessionEffortValidator
@@ -23,16 +24,16 @@ import kotlinx.coroutines.CancellationException
  * called again for the same session at any time: the records are keyed by the session, so a
  * second write replaces the first rather than adding a copy.
  *
- * ### The version is the time of the write
+ * ### The version is the time of the write, and only climbs
  *
  * Health Connect keeps the write with the higher version, so the version has to grow with every
  * write that should win — and every write here should, since each one reads the row as it is
  * now. The row's `updated_at` does not grow with a rename or a note: both leave it alone on
  * purpose, as a change to how the workout is described rather than to what was performed (see
  * [RenameSessionUseCase]). The clock does. It is held to at least `updated_at`, so the first
- * write is never below what the row itself says. What it cannot cover is a clock set back
- * between two writes: Health Connect ignores the second, and the record stays stale until an
- * edit after the clock has caught up — the same trade every timestamp in this app makes.
+ * write is never below what the row itself says, and handed to [versions], which raises it above
+ * every version written before: a clock set back between two writes would otherwise give the
+ * second a lower version, which Health Connect ignores, and leave the record stale.
  *
  * ### What is written
  *
@@ -75,6 +76,7 @@ import kotlinx.coroutines.CancellationException
 class SyncToHealthConnectUseCase(
     private val healthConnect: HealthConnect,
     private val sessions: HealthConnectSessionRepository,
+    private val versions: HealthConnectVersions,
     private val clock: Clock = Clock.SYSTEM,
 ) {
 
@@ -110,7 +112,7 @@ class SyncToHealthConnectUseCase(
 
         // Non-null for a finished row — `getFinished` reads only those.
         val completedAt = checkNotNull(session.completedAt) { "finished session $sessionId has no completed_at" }
-        val version = clock.nowMillis().coerceAtLeast(session.updatedAt)
+        val version = versions.next(atLeast = clock.nowMillis().coerceAtLeast(session.updatedAt))
         // At least a second long. Health Connect refuses a session that ends where it starts, and
         // a backwards clock adjustment mid-workout can leave a finish stamped before its start —
         // `FinishSessionUseCase` clamps the duration it reports for the same reason. The workout

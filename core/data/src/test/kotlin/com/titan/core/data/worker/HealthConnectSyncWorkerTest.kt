@@ -100,7 +100,7 @@ class HealthConnectSyncWorkerTest {
         sessionId: Long? = SESSION_ID,
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
-        val sync = SyncToHealthConnectUseCase(healthConnect, OneFinishedSession()) { NOW }
+        val sync = SyncToHealthConnectUseCase(healthConnect, OneFinishedSession(), { it }) { NOW }
         val worker = TestListenableWorkerBuilder<HealthConnectSyncWorker>(context)
             .setInputData(
                 sessionId?.let { workDataOf(HealthConnectSyncWorker.KEY_SESSION_ID to it) } ?: workDataOf(),

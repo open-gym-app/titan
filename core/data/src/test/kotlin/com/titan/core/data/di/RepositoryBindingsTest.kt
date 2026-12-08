@@ -1,6 +1,7 @@
 package com.titan.core.data.di
 
 import com.titan.core.data.backup.WorkManagerAutoBackupScheduler
+import com.titan.core.data.healthconnect.DataStoreHealthConnectVersions
 import com.titan.core.data.importer.WorkManagerHistoryImportRunner
 import com.titan.core.data.repository.AutoBackupRepositoryImpl
 import com.titan.core.data.repository.BackupRepositoryImpl
@@ -17,6 +18,7 @@ import com.titan.core.data.repository.TemplateDraftRepositoryImpl
 import com.titan.core.data.repository.TemplateRepositoryImpl
 import com.titan.core.data.repository.UserPreferencesRepositoryImpl
 import com.titan.core.domain.backup.AutoBackupScheduler
+import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.importer.HistoryImportRunner
 import com.titan.core.domain.repository.AutoBackupRepository
 import com.titan.core.domain.repository.BackupRepository
@@ -125,6 +127,11 @@ class RepositoryBindingsTest {
     @Inject
     lateinit var historyImportRunner: Provider<HistoryImportRunner>
 
+    // Reached only from the Health Connect syncs' workers, so a missing binding would first be
+    // seen on a device that had connected it.
+    @Inject
+    lateinit var healthConnectVersions: Provider<HealthConnectVersions>
+
     @Before
     fun inject() {
         hilt.inject()
@@ -148,6 +155,14 @@ class RepositoryBindingsTest {
         assertTrue(historyImportRepository.get() is HistoryImportRepositoryImpl)
         assertTrue(autoBackupScheduler.get() is WorkManagerAutoBackupScheduler)
         assertTrue(historyImportRunner.get() is WorkManagerHistoryImportRunner)
+        assertTrue(healthConnectVersions.get() is DataStoreHealthConnectVersions)
+    }
+
+    @Test
+    fun `the Health Connect version store is one shared instance, so its sequence is one sequence`() {
+        // DataStore refuses two live instances over one file, and two sequences could hand out
+        // the same version twice.
+        assertSame(healthConnectVersions.get(), healthConnectVersions.get())
     }
 
     @Test

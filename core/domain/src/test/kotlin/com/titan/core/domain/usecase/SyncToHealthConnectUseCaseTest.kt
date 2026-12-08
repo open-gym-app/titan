@@ -21,7 +21,8 @@ class SyncToHealthConnectUseCaseTest {
     private val healthConnect = FakeHealthConnect()
     private val sessions = FakeHealthConnectSessionRepository()
     private val clock = MutableClock(now = 4_700_000L)
-    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, clock)
+    private val versions = FakeHealthConnectVersions()
+    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock)
 
     private fun finished(
         id: Long = 7L,
@@ -93,6 +94,24 @@ class SyncToHealthConnectUseCaseTest {
             sync(7L)
 
             assertEquals(4_600_005L, healthConnect.written.single().version)
+        }
+
+    @Test
+    fun `a clock set back between two writes still gives the second a higher version`() =
+        runTest {
+            // Health Connect ignores a rewrite whose version is not above the record's, so a
+            // calories correction made after the clock was put back an hour would never land.
+            finished(calories = 400)
+            sync(7L)
+            sessions.sessions.clear()
+            finished(calories = 550, caloriesSource = CalorieSource.USER)
+            clock.now = 4_700_000L - 3_600_000L
+
+            sync(7L)
+
+            assertEquals(listOf(4_700_000L, 4_700_001L), healthConnect.written.map { it.version })
+            assertEquals(listOf(4_700_000L, 4_700_001L), healthConnect.caloriesWrites.map { it.version })
+            assertEquals(550, healthConnect.caloriesWrites.last().calories.kilocalories)
         }
 
     @Test

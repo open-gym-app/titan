@@ -12,6 +12,7 @@ import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
+import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -46,6 +47,7 @@ class FakeHealthConnect(
     /** How many times [writeBodyReadings] and [deleteBodyReadings] were called, together. */
     var bodyCalls = 0
         private set
+
     /** Every [writeCalories] call, in order. */
     val caloriesWrites = mutableListOf<CaloriesWrite>()
 
@@ -221,5 +223,21 @@ class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
     override fun requestSync(sessionId: Long) {
         failure?.let { throw it }
         requested += sessionId
+    }
+}
+
+/**
+ * The version sequence in memory, as the app's keeps it on disk: at least what is asked for, and
+ * above every version it has returned before.
+ */
+class FakeHealthConnectVersions : HealthConnectVersions {
+
+    /** The last version returned, or null before the first. */
+    var last: Long? = null
+
+    override suspend fun next(atLeast: Long): Long {
+        val next = last?.let { maxOf(atLeast, it + 1) } ?: atLeast
+        last = next
+        return next
     }
 }

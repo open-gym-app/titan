@@ -47,8 +47,9 @@ interface HealthConnect {
      * Keyed by [sessionId] together with the session's start, so a second write for the same
      * session replaces the first rather than adding a copy: Health Connect upserts by the client
      * record id, and keeps whichever write carries the higher [version]. A version that grows
-     * with every write — the sync passes the time of the write — is what makes a retry
-     * harmless and the latest write win. The start is part of the key because an id can be
+     * with every write — the sync passes the time of the write, raised by [HealthConnectVersions]
+     * above every version written before — is what makes a retry harmless and the latest write
+     * win. The start is part of the key because an id can be
      * given out again — after "delete all data", or a restore over a reinstall — and a new
      * workout under an old number must not replace the record of the one that had it.
      *
@@ -108,7 +109,7 @@ interface HealthConnect {
      * [HealthConnectBodyReading.measuredAt], for [writeSession]'s reason: an id can be given out
      * again, and the time a measurement was taken is fixed for the life of its row — the form
      * shows it and does not edit it. Health Connect keeps the write with the higher
-     * [HealthConnectBodyWrite.version], so an edit, which carries a later one, replaces the record
+     * [HealthConnectBodyWrite.version], so an edit, which carries a higher one, replaces the record
      * rather than adding a copy.
      *
      * Many at once because Health Connect limits how often an app may call it from the
@@ -261,7 +262,8 @@ data class HealthConnectBodyReading(
 /**
  * One figure of one Titan body measurement to write: [HealthConnect.writeBodyReadings]'s unit.
  *
- * @property version the measurement's `updated_at` — the later write wins.
+ * @property version at least the measurement's `updated_at`, and above every version written
+ *   before (see [HealthConnectVersions]) — the later write wins.
  */
 data class HealthConnectBodyWrite(
     val measurementId: Long,

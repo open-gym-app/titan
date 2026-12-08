@@ -29,7 +29,8 @@ class SyncBodyToHealthConnectUseCaseTest {
             ),
         ),
     )
-    private val sync = SyncBodyToHealthConnectUseCase(healthConnect, measurements)
+    private val versions = FakeHealthConnectVersions()
+    private val sync = SyncBodyToHealthConnectUseCase(healthConnect, measurements, versions)
 
     @Test
     fun `an entry is written as a weight and a body fat, versioned by updated_at`() =
@@ -67,6 +68,39 @@ class SyncBodyToHealthConnectUseCaseTest {
             assertEquals(listOf(ID, ID), weights.map { it.measurementId })
             assertEquals(listOf(MEASURED_AT, MEASURED_AT), weights.map { it.reading.measuredAt })
             assertEquals(listOf(UPDATED_AT, UPDATED_AT + 60_000L), weights.map { it.version })
+        }
+
+    @Test
+    fun `an edit saved after the clock was set back still replaces the record`() =
+        runTest {
+            // Its `updated_at` is below the first write's version, which Health Connect would keep.
+            sync(ID, MEASURED_AT)
+            measurements.update(measurements.get(ID)!!.copy(weight = 79_000_000L, updatedAt = UPDATED_AT - 3_600_000L))
+
+            sync(ID, MEASURED_AT)
+
+            val weights = healthConnect.bodyWrites.filter { it.reading.metric == HealthConnectBodyMetric.WEIGHT }
+            assertEquals(listOf(UPDATED_AT, UPDATED_AT + 1), weights.map { it.version })
+            assertEquals(79_000_000L, weights.last().reading.value)
+        }
+
+    @Test
+    fun `a pass writes every figure under one version, at least its latest update`() =
+        runTest {
+            measurements.update(measurements.get(ID)!!.copy(updatedAt = UPDATED_AT + 60_000L))
+            val older = measurements.insert(
+                BodyMeasurement(weight = 81_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
+            )
+
+            sync(
+                listOf(
+                    HealthConnectBodySyncRequest(ID, MEASURED_AT),
+                    HealthConnectBodySyncRequest(older, MEASURED_AT + 1),
+                ),
+            )
+
+            assertEquals(3, healthConnect.bodyWrites.size)
+            assertEquals(setOf(UPDATED_AT + 60_000L), healthConnect.bodyWrites.map { it.version }.toSet())
         }
 
     @Test

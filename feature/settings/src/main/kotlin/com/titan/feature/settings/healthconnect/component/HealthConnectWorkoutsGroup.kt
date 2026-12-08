@@ -72,8 +72,11 @@ internal fun WorkoutsGroup(
 
 /**
  * Whether each workout's calories go with it. Not granted, the row asks — through the rationale and
- * the dialog, or after a refusal through Health Connect's settings, since its dialog will not come
- * back.
+ * the dialog, and after a refusal the way to Health Connect's settings above it.
+ *
+ * Both after a refusal rather than one in place of the other, for the "Connect" group's reason: an
+ * empty answer is also what a dialog the user only backed out of returns, and that dialog will
+ * still show.
  *
  * Granted without the exercise write, the calories are not shared either, since a figure is only
  * ever written with its workout, and the row says so rather than claiming they are.
@@ -97,12 +100,20 @@ private fun CaloriesRow(
             supporting = stringResource(R.string.health_connect_calories_without_workouts_detail),
         )
 
-        refused -> PreferenceRow(
-            label = stringResource(R.string.health_connect_calories_off),
-            supporting = stringResource(R.string.health_connect_calories_off_detail),
-            external = true,
-            onClick = onManageAccess,
-        )
+        refused -> {
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_calories_off),
+                supporting = stringResource(R.string.health_connect_calories_off_detail),
+                external = true,
+                onClick = onManageAccess,
+            )
+            HairlineDivider()
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_connect),
+                supporting = stringResource(R.string.health_connect_connect_detail),
+                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+            )
+        }
 
         else -> PreferenceRow(
             label = stringResource(R.string.health_connect_calories_off),
