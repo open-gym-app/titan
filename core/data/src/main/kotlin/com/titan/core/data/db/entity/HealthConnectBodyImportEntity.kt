@@ -13,7 +13,9 @@ import androidx.room.PrimaryKey
  * The duplicate check by timestamp can only see entries still in the history. An imported entry
  * the user deleted — a bogus reading from a scale — would otherwise come back on the next import
  * of the same month, and a weight cleared from one would be put back. A record id here is
- * skipped whatever has become of the entry it went into.
+ * skipped whatever has become of the entry it went into, and so is any other record of the same
+ * [metric] at the same [measuredAt]: another app's copy of the reading, which the import would
+ * otherwise take as new now that the entry no longer shows the figure.
  *
  * ### Why it is a table of its own and not a column on `body_measurement`
  *
@@ -37,4 +39,7 @@ data class HealthConnectBodyImportEntity(
     val recordId: String,
     @ColumnInfo(name = "measured_at")
     val measuredAt: Long,
+    /** A `HealthConnectBodyMetric` name, as every enum column holds one. */
+    @ColumnInfo(name = "metric")
+    val metric: String,
 )

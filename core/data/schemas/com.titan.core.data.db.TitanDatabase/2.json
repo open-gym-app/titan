@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "c0c1940ed8316d8c34fc4620e1b2ecf1",
+    "identityHash": "f6e16685a7c6e1fd28d908ff349f15c0",
     "entities": [
       {
         "tableName": "exercise",
@@ -1950,7 +1950,7 @@
       },
       {
         "tableName": "health_connect_body_import",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, PRIMARY KEY(`record_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`record_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL, `metric` TEXT NOT NULL, PRIMARY KEY(`record_id`))",
         "fields": [
           {
             "fieldPath": "recordId",
@@ -1962,6 +1962,12 @@
             "fieldPath": "measuredAt",
             "columnName": "measured_at",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "metric",
+            "columnName": "metric",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -1975,7 +1981,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c0c1940ed8316d8c34fc4620e1b2ecf1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f6e16685a7c6e1fd28d908ff349f15c0')"
     ]
   }
 }

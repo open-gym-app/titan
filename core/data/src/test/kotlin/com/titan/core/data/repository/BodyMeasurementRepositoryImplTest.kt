@@ -1,10 +1,12 @@
 package com.titan.core.data.repository
 
 import com.titan.core.data.db.RoomTestBase
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -199,7 +201,11 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
                         fromHealthConnect = true,
                     ),
                 ),
-                records = listOf(bodyRecord("w-1", 100), bodyRecord("f-1", 200), bodyRecord("f-0", 50)),
+                records = listOf(
+                    bodyRecord("w-1", 100),
+                    bodyRecord("f-1", 200, HealthConnectBodyMetric.BODY_FAT),
+                    bodyRecord("f-0", 50, HealthConnectBodyMetric.BODY_FAT),
+                ),
                 forgetBefore = 0,
             )
 
@@ -207,7 +213,14 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             assertEquals(listOf(200L, 100L, 50L), all.map { it.createdAt })
             assertTrue(all.all { it.fromHealthConnect })
             assertEquals(170, repository.get(earlier)?.bodyFat)
-            assertEquals(setOf("w-1", "f-1", "f-0"), repository.getImportedRecordIds(measuredFrom = 0))
+            assertEquals(
+                setOf(
+                    HealthConnectImportedBodyRecord("w-1", 100, HealthConnectBodyMetric.WEIGHT),
+                    HealthConnectImportedBodyRecord("f-1", 200, HealthConnectBodyMetric.BODY_FAT),
+                    HealthConnectImportedBodyRecord("f-0", 50, HealthConnectBodyMetric.BODY_FAT),
+                ),
+                repository.getImportedRecords(measuredFrom = 0).toSet(),
+            )
         }
 
     @Test
@@ -221,8 +234,8 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             )
             repository.delete(repository.getAll().first().single().id)
 
-            assertEquals(setOf("old", "recent"), repository.getImportedRecordIds(measuredFrom = 0))
-            assertEquals(setOf("recent"), repository.getImportedRecordIds(measuredFrom = 200))
+            assertEquals(setOf("old", "recent"), importedIds(measuredFrom = 0))
+            assertEquals(setOf("recent"), importedIds(measuredFrom = 200))
 
             // A record dealt with again keeps its row; the one now out of the window goes.
             repository.saveHealthConnectImport(
@@ -232,15 +245,32 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
                 forgetBefore = 200,
             )
 
-            assertEquals(setOf("recent"), repository.getImportedRecordIds(measuredFrom = 0))
+            assertEquals(setOf("recent"), importedIds(measuredFrom = 0))
         }
+
+    @Test
+    fun `an imported record naming a figure this build does not know is left out`() =
+        runBlocking {
+            db.bodyMeasurementDao().insertImportedRecords(
+                listOf(
+                    HealthConnectBodyImportEntity("known", 100, HealthConnectBodyMetric.WEIGHT.name),
+                    HealthConnectBodyImportEntity("unknown", 100, "HEIGHT"),
+                ),
+            )
+
+            assertEquals(setOf("known"), importedIds(measuredFrom = 0))
+        }
+
+    private suspend fun importedIds(measuredFrom: Long): Set<String> =
+        repository.getImportedRecords(measuredFrom).map(HealthConnectImportedBodyRecord::id).toSet()
 
     private fun bodyRecord(
         id: String,
         measuredAt: Long,
+        metric: HealthConnectBodyMetric = HealthConnectBodyMetric.WEIGHT,
     ) = HealthConnectBodyRecord(
         id = id,
-        reading = HealthConnectBodyReading(HealthConnectBodyMetric.WEIGHT, measuredAt = measuredAt, value = 80_000_000),
+        reading = HealthConnectBodyReading(metric, measuredAt = measuredAt, value = 150),
         writtenByThisApp = false,
     )
 }

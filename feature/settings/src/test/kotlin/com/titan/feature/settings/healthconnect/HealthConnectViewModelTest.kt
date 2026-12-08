@@ -6,6 +6,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.BodyMeasurement
@@ -536,7 +537,7 @@ class HealthConnectViewModelTest {
 
         override suspend fun insert(measurement: BodyMeasurement): Long = error("the import inserts in one batch")
 
-        override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> = emptySet()
+        override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,

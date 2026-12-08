@@ -4,8 +4,9 @@ import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -53,19 +54,11 @@ class FakeHealthConnect(
         return records.filter { it.session.startedAt in startedFrom until startedUntil }
     }
 
-    override suspend fun writeBodyReading(
-        measurementId: Long,
-        version: Long,
-        reading: HealthConnectBodyReading,
-    ) {
+    override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
         failure?.let { throw it }
     }
 
-    override suspend fun deleteBodyReading(
-        measurementId: Long,
-        measuredAt: Long,
-        metric: HealthConnectBodyMetric,
-    ) {
+    override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
         failure?.let { throw it }
     }
 

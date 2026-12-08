@@ -5,20 +5,31 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import kotlinx.coroutines.CancellationException
 
 /**
- * Brings one body measurement's Health Connect records in line with its row: a `WeightRecord`
- * for its weight and a `BodyFatRecord` for its body fat, each where the entry has one and the
- * user has allowed it.
+ * Brings body measurements' Health Connect records in line with their rows: a `WeightRecord`
+ * for an entry's weight and a `BodyFatRecord` for its body fat, each where the entry has one and
+ * the user has allowed it.
  *
  * Run from a queued background job (see
  * [com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler]), asked for by the body
- * screen whenever an entry is logged, edited, deleted or put back. It reads the row as it is
- * when it runs, so it can be called again for the same entry at any time.
+ * screen whenever an entry is logged, edited, deleted or put back, and by a file import for every
+ * entry it stores. It reads the rows as they are when it runs, so it can be called again for the
+ * same entries at any time.
+ *
+ * ### Many entries, few calls
+ *
+ * A pass can cover any number of entries: the grant is read once for all of them, and their
+ * writes go to Health Connect in one [HealthConnect.writeBodyReadings] and their removals in one
+ * [HealthConnect.deleteBodyReadings]. That is what keeps a file import of years of weigh-ins
+ * inside the provider's limit on background calls.
  *
  * ### Each figure on its own
  *
@@ -34,7 +45,7 @@ import kotlinx.coroutines.CancellationException
  * An entry that is gone — deleted, or replaced under its id by a new one after "delete all
  * data" — has its records removed. That is why the job carries the entry's `created_at` as well
  * as its id: there is no row left to read it from, and the records are keyed by both (see
- * [HealthConnect.writeBodyReading]). An undo puts the row back under the same id and date, and
+ * [HealthConnect.writeBodyReadings]). An undo puts the row back under the same id and date, and
  * the job that follows writes the records back.
  *
  * ### The version is `updated_at`
@@ -61,17 +72,24 @@ class SyncBodyToHealthConnectUseCase(
     private val measurements: BodyMeasurementRepository,
 ) {
 
+    /** One entry's pass: [invoke] over a list of one, and what was done with it. */
     suspend operator fun invoke(
         measurementId: Long,
         measuredAt: Long,
-    ): Result<HealthConnectBodySyncOutcome> {
+    ): Result<HealthConnectBodySyncOutcome> =
+        invoke(listOf(HealthConnectBodySyncRequest(measurementId, measuredAt))).map { it.single() }
+
+    /** A pass over every one of [requests], and what was done with each, in their order. */
+    suspend operator fun invoke(
+        requests: List<HealthConnectBodySyncRequest>,
+    ): Result<List<HealthConnectBodySyncOutcome>> {
         // `runCatching` with a cancellation put back, for `SyncToHealthConnectUseCase`'s reasons.
         return runCatching {
             val availability = healthConnect.availability()
             if (availability != HealthConnectAvailability.AVAILABLE) {
                 Result.failure(HealthConnectError.Unavailable(availability))
             } else {
-                sync(measurementId, measuredAt)
+                sync(requests)
             }
         }.getOrElse { failure ->
             if (failure is CancellationException) throw failure
@@ -79,39 +97,52 @@ class SyncBodyToHealthConnectUseCase(
         }
     }
 
-    private suspend fun sync(
-        measurementId: Long,
-        measuredAt: Long,
-    ): Result<HealthConnectBodySyncOutcome> {
+    private suspend fun sync(requests: List<HealthConnectBodySyncRequest>): Result<List<HealthConnectBodySyncOutcome>> {
         val granted = healthConnect.grantedAccess()
         val writable = HealthConnectBodyMetric.entries.filter { it.writeAccess in granted }
         if (writable.isEmpty()) {
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_WEIGHT))
         }
 
-        // A row under the same id with another date is a different measurement: the one the job
-        // was asked about is gone, and the records it left are what this pass removes. The new
-        // one has had a job of its own asked for when it was saved.
-        val entry = measurements.get(measurementId)?.takeIf { it.createdAt == measuredAt }
-        if (entry == null) {
-            writable.forEach { healthConnect.deleteBodyReading(measurementId, measuredAt, it) }
-            return Result.success(HealthConnectBodySyncOutcome.REMOVED)
-        }
-        if (entry.fromHealthConnect) return Result.success(HealthConnectBodySyncOutcome.IMPORTED)
+        val writes = mutableListOf<HealthConnectBodyWrite>()
+        val removals = mutableListOf<HealthConnectBodyRemoval>()
+        val outcomes = requests.map { (measurementId, measuredAt) ->
+            // A row under the same id with another date is a different measurement: the one the
+            // job was asked about is gone, and the records it left are what this pass removes.
+            // The new one has had a job of its own asked for when it was saved.
+            val entry = measurements.get(measurementId)?.takeIf { it.createdAt == measuredAt }
+            when {
+                entry == null -> {
+                    writable.forEach { removals += HealthConnectBodyRemoval(measurementId, measuredAt, it) }
+                    HealthConnectBodySyncOutcome.REMOVED
+                }
 
-        writable.forEach { metric ->
-            val value = entry.valueOf(metric)
-            if (value == null) {
-                healthConnect.deleteBodyReading(measurementId, measuredAt, metric)
-            } else {
-                healthConnect.writeBodyReading(
-                    measurementId = measurementId,
-                    version = entry.updatedAt,
-                    reading = HealthConnectBodyReading(metric = metric, measuredAt = measuredAt, value = value),
-                )
+                entry.fromHealthConnect -> HealthConnectBodySyncOutcome.IMPORTED
+
+                else -> {
+                    writable.forEach { metric ->
+                        val value = entry.valueOf(metric)
+                        if (value == null) {
+                            removals += HealthConnectBodyRemoval(measurementId, measuredAt, metric)
+                        } else {
+                            writes += HealthConnectBodyWrite(
+                                measurementId = measurementId,
+                                version = entry.updatedAt,
+                                reading = HealthConnectBodyReading(
+                                    metric = metric,
+                                    measuredAt = measuredAt,
+                                    value = value,
+                                ),
+                            )
+                        }
+                    }
+                    HealthConnectBodySyncOutcome.WRITTEN
+                }
             }
         }
-        return Result.success(HealthConnectBodySyncOutcome.WRITTEN)
+        if (removals.isNotEmpty()) healthConnect.deleteBodyReadings(removals)
+        if (writes.isNotEmpty()) healthConnect.writeBodyReadings(writes)
+        return Result.success(outcomes)
     }
 }
 

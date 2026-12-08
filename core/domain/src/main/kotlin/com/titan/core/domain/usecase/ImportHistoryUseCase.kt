@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.importer.ExerciseRef
 import com.titan.core.domain.importer.ExistingTemplate
@@ -135,11 +136,13 @@ import java.time.Instant
  * session finishes between the counters the replay reads and the rows it writes. A workout in
  * progress is left alone and finishes normally afterwards.
  *
- * The body measurements' Health Connect passes are asked for after the commit too, one per entry
- * stored, as the body screen asks for one per entry saved: an imported weigh-in is the user's own
- * history from then on, written to Health Connect as one logged here is, and asking before the
- * commit could run a pass that finds no row and has nothing to write. Whether anything is written
- * is the pass's decision, by what is granted when it runs.
+ * The body measurements' Health Connect passes are asked for after the commit too, for every
+ * entry stored, as the body screen asks for one per entry saved: an imported weigh-in is the
+ * user's own history from then on, written to Health Connect as one logged here is, and asking
+ * before the commit could run a pass that finds no row and has nothing to write. They are asked
+ * for together ([HealthConnectBodySyncScheduler.requestSyncAll]), so years of weigh-ins become a
+ * few batched passes rather than one call to Health Connect each. Whether anything is written is
+ * the pass's decision, by what is granted when it runs.
  *
  * Parsing happens before the locks, so a large file does not hold up a backup while it is being
  * read. Planning cannot: it is judged against what the device holds, and that has to be read
@@ -211,8 +214,14 @@ class ImportHistoryUseCase(
                 }
                 // After the commit, outside the transaction and the session lock but still under
                 // the backup lock: see the class doc. A photo that will not store is counted, not
-                // fatal — the history it came with is already in.
-                written.measurements.forEach { healthConnectBodySync?.requestSync(it.id, it.createdAt) }
+                // fatal — the history it came with is already in. Nor is a Health Connect request
+                // the queue refused, for the finish's reason: the rows have committed, and a throw
+                // here would be reported as "nothing was imported".
+                runCatching {
+                    healthConnectBodySync?.requestSyncAll(
+                        written.measurements.map { HealthConnectBodySyncRequest(it.id, it.createdAt) },
+                    )
+                }
                 storePhotos(plan.photos, written.report)
             }.let(HistoryImportProgress::Complete)
         } catch (failure: CancellationException) {

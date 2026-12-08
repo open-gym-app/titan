@@ -11,8 +11,10 @@ import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.BodyMeasurement
@@ -66,21 +68,39 @@ class HealthConnectBodySyncWorkerTest {
     }
 
     @Test
-    fun `a request missing its id or its date is dropped without asking Health Connect`() {
-        assertEquals(ListenableWorker.Result.failure(), run(measurementId = null))
-        assertEquals(ListenableWorker.Result.failure(), run(measuredAt = null))
+    fun `a batch is one pass over every entry in it`() {
+        // The second entry is gone: its pass removes its records, and the batch still succeeds.
+        val result = run(
+            measurementIds = longArrayOf(MEASUREMENT_ID, MEASUREMENT_ID + 1),
+            measuredAts = longArrayOf(MEASURED_AT, MEASURED_AT),
+        )
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(listOf(MEASUREMENT_ID), healthConnect.written)
+        assertEquals(1, healthConnect.removalCalls)
+    }
+
+    @Test
+    fun `a request missing its ids or its dates is dropped without asking Health Connect`() {
+        assertEquals(ListenableWorker.Result.failure(), run(measurementIds = null))
+        assertEquals(ListenableWorker.Result.failure(), run(measuredAts = null))
+        assertEquals(ListenableWorker.Result.failure(), run(measurementIds = longArrayOf()))
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(measuredAts = longArrayOf(MEASURED_AT, MEASURED_AT)),
+        )
         assertTrue(healthConnect.written.isEmpty())
     }
 
     private fun run(
-        measurementId: Long? = MEASUREMENT_ID,
-        measuredAt: Long? = MEASURED_AT,
+        measurementIds: LongArray? = longArrayOf(MEASUREMENT_ID),
+        measuredAts: LongArray? = longArrayOf(MEASURED_AT),
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
         val sync = SyncBodyToHealthConnectUseCase(healthConnect, OneMeasurement())
         val input = listOfNotNull(
-            measurementId?.let { HealthConnectBodySyncWorker.KEY_MEASUREMENT_ID to it },
-            measuredAt?.let { HealthConnectBodySyncWorker.KEY_MEASURED_AT to it },
+            measurementIds?.let { HealthConnectBodySyncWorker.KEY_MEASUREMENT_IDS to it },
+            measuredAts?.let { HealthConnectBodySyncWorker.KEY_MEASURED_ATS to it },
         )
         val worker = TestListenableWorkerBuilder<HealthConnectBodySyncWorker>(context)
             .setInputData(workDataOf(*input.toTypedArray()))
@@ -98,12 +118,13 @@ class HealthConnectBodySyncWorkerTest {
         return runBlocking { worker.doWork() }
     }
 
-    /** Health Connect as the measurement ids written to it. */
+    /** Health Connect as the measurement ids written to it, and how often it was asked to remove. */
     private class BodyWritingHealthConnect : HealthConnect {
 
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
         var failure: Throwable? = null
         val written = mutableListOf<Long>()
+        var removalCalls = 0
 
         override fun availability(): HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
 
@@ -122,21 +143,14 @@ class HealthConnectBodySyncWorkerTest {
             startedUntil: Long,
         ): List<HealthConnectRecord> = error("the sync never reads")
 
-        override suspend fun writeBodyReading(
-            measurementId: Long,
-            version: Long,
-            reading: HealthConnectBodyReading,
-        ) {
+        override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
             failure?.let { throw it }
-            if (measurementId !in written) written += measurementId
+            writes.forEach { if (it.measurementId !in written) written += it.measurementId }
         }
 
-        override suspend fun deleteBodyReading(
-            measurementId: Long,
-            measuredAt: Long,
-            metric: HealthConnectBodyMetric,
-        ) {
+        override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
             failure?.let { throw it }
+            removalCalls++
         }
 
         override suspend fun readBodyReadings(
@@ -174,7 +188,8 @@ class HealthConnectBodySyncWorkerTest {
 
         override suspend fun insert(measurement: BodyMeasurement): Long = error("the sync never writes the history")
 
-        override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> = error("the sync never imports")
+        override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
+            error("the sync never imports")
 
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,

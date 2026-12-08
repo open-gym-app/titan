@@ -4,9 +4,10 @@ import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -35,17 +36,11 @@ class AvailabilityOnlyHealthConnect(
         startedUntil: Long,
     ): List<HealthConnectRecord> = error("the body screen never reads")
 
-    override suspend fun writeBodyReading(
-        measurementId: Long,
-        version: Long,
-        reading: HealthConnectBodyReading,
-    ) = error("the body screen queues its writes")
+    override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
+        error("the body screen queues its writes")
 
-    override suspend fun deleteBodyReading(
-        measurementId: Long,
-        measuredAt: Long,
-        metric: HealthConnectBodyMetric,
-    ) = error("the body screen queues its writes")
+    override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) =
+        error("the body screen queues its writes")
 
     override suspend fun readBodyReadings(
         metric: HealthConnectBodyMetric,

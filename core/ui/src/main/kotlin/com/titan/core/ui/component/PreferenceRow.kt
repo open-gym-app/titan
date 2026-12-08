@@ -226,16 +226,17 @@ fun PreferenceInfoRow(
  * Present, in its final position, and visibly unavailable — the decision recorded in #M4-23:
  * the information architecture is fixed now so that later milestones fill rows in rather than
  * rearranging the screen under people who have learned where things are. #M5-15's Health
- * Connect row is the same promise on a second screen, held to the same shape.
+ * Connect row held the same promise on the body screen until it shipped, and became a
+ * [PreferenceRow] in the same place, keeping its mark.
  *
  * Being *announced* as unavailable is the part that needs the code rather than the colour.
  * `Modifier.semantics { disabled() }` is what puts "disabled" in the semantics tree; dimming
  * alone tells a sighted user and nobody else, and a row that is merely un-clickable reads to
  * TalkBack as ordinary text with no hint that it is going to do something one day.
  *
- * @param leading a mark drawn before the label — the wireframes' Health Connect heart. Null on
- *   a settings row, where a column of icons down a list of a dozen settings would be a column
- *   of decoration.
+ * @param leading a mark drawn before the label, in the neutral tile [PreferenceRow]'s own
+ *   `leading` shares. Null on a settings row, where a column of icons down a list of a dozen
+ *   settings would be a column of decoration.
  */
 @Composable
 fun PreferenceSoonRow(

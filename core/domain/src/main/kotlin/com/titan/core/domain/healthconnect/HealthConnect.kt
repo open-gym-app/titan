@@ -71,33 +71,33 @@ interface HealthConnect {
     ): List<HealthConnectRecord>
 
     /**
-     * Writes, or rewrites, one figure of one Titan body measurement.
+     * Writes, or rewrites, figures of Titan body measurements — one per [writes], in as few calls
+     * to the provider as their number allows.
      *
-     * Keyed by [measurementId] together with the reading's [HealthConnectBodyReading.measuredAt],
-     * for [writeSession]'s reason: an id can be given out again, and the time a measurement was
-     * taken is fixed for the life of its row — the form shows it and does not edit it. Health
-     * Connect keeps the write with the higher [version], so an edit, which carries a later one,
-     * replaces the record rather than adding a copy.
+     * Each is keyed by its [HealthConnectBodyWrite.measurementId] together with the reading's
+     * [HealthConnectBodyReading.measuredAt], for [writeSession]'s reason: an id can be given out
+     * again, and the time a measurement was taken is fixed for the life of its row — the form
+     * shows it and does not edit it. Health Connect keeps the write with the higher
+     * [HealthConnectBodyWrite.version], so an edit, which carries a later one, replaces the record
+     * rather than adding a copy.
      *
-     * @throws Exception whatever the provider throws, as [writeSession] does.
+     * Many at once because Health Connect limits how often an app may call it from the
+     * background, and a file import can hand over years of weigh-ins: one call each would spend
+     * that allowance long before the last of them.
+     *
+     * @throws Exception whatever the provider throws, as [writeSession] does. Readings already
+     *   written by then stay written, and writing them again is harmless.
      */
-    suspend fun writeBodyReading(
-        measurementId: Long,
-        version: Long,
-        reading: HealthConnectBodyReading,
-    )
+    suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>)
 
     /**
-     * Removes the record [writeBodyReading] wrote for this figure of this measurement, if there is
-     * one. Nothing else: Health Connect lets an app delete only what it wrote itself.
+     * Removes the records [writeBodyReadings] wrote for these figures of these measurements,
+     * where there are any, in as few calls as [writeBodyReadings] makes. Nothing else: Health
+     * Connect lets an app delete only what it wrote itself.
      *
      * @throws Exception whatever the provider throws, as [writeSession] does.
      */
-    suspend fun deleteBodyReading(
-        measurementId: Long,
-        measuredAt: Long,
-        metric: HealthConnectBodyMetric,
-    )
+    suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>)
 
     /**
      * Every [metric] record measured in `[measuredFrom, measuredUntil)`, from every app, this one
@@ -217,6 +217,29 @@ data class HealthConnectBodyReading(
 )
 
 /**
+ * One figure of one Titan body measurement to write: [HealthConnect.writeBodyReadings]'s unit.
+ *
+ * @property version the measurement's `updated_at` — the later write wins.
+ */
+data class HealthConnectBodyWrite(
+    val measurementId: Long,
+    val version: Long,
+    val reading: HealthConnectBodyReading,
+)
+
+/**
+ * One figure of one Titan body measurement to remove: [HealthConnect.deleteBodyReadings]'s unit,
+ * keyed as the write was.
+ *
+ * @property measuredAt the measurement's `created_at`, epoch milliseconds.
+ */
+data class HealthConnectBodyRemoval(
+    val measurementId: Long,
+    val measuredAt: Long,
+    val metric: HealthConnectBodyMetric,
+)
+
+/**
  * A body reading read back from Health Connect.
  *
  * @property id Health Connect's own id for the record.
@@ -227,6 +250,20 @@ data class HealthConnectBodyRecord(
     val id: String,
     val reading: HealthConnectBodyReading,
     val writtenByThisApp: Boolean,
+)
+
+/**
+ * A body record an earlier import dealt with, as the import remembers it: which record, and which
+ * figure at which instant it held. Not its value — whatever the user has since done with that
+ * figure is theirs, and the import only needs to know it has been offered.
+ *
+ * @property id Health Connect's own id for the record.
+ * @property measuredAt epoch milliseconds.
+ */
+data class HealthConnectImportedBodyRecord(
+    val id: String,
+    val measuredAt: Long,
+    val metric: HealthConnectBodyMetric,
 )
 
 /**

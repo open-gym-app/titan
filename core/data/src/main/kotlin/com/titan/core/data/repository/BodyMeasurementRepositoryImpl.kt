@@ -3,7 +3,10 @@ package com.titan.core.data.repository
 import com.titan.core.data.db.dao.BodyMeasurementDao
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
+import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import kotlinx.coroutines.flow.Flow
@@ -40,8 +43,14 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     override suspend fun insert(measurement: BodyMeasurement): Long =
         bodyMeasurementDao.insert(bodyMeasurementMapper.toEntity(measurement))
 
-    override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> =
-        bodyMeasurementDao.getImportedRecordIds(measuredFrom).toSet()
+    // A row naming a figure this build does not know is left out: it can only hold a reading of a
+    // record type this build never imports.
+    override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
+        bodyMeasurementDao.getImportedRecords(measuredFrom).mapNotNull { row ->
+            decodeEnum<HealthConnectBodyMetric>(row.metric)?.let {
+                HealthConnectImportedBodyRecord(id = row.recordId, measuredAt = row.measuredAt, metric = it)
+            }
+        }
 
     override suspend fun saveHealthConnectImport(
         added: List<BodyMeasurement>,
@@ -52,7 +61,9 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
         bodyMeasurementDao.saveHealthConnectImport(
             added = added.map(bodyMeasurementMapper::toEntity),
             completed = completed.map(bodyMeasurementMapper::toEntity),
-            records = records.map { HealthConnectBodyImportEntity(it.id, it.reading.measuredAt) },
+            records = records.map {
+                HealthConnectBodyImportEntity(it.id, it.reading.measuredAt, it.reading.metric.name)
+            },
             forgetBefore = forgetBefore,
         )
     }

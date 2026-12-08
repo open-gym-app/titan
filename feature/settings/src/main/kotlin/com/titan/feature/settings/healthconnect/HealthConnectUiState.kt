@@ -26,8 +26,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   Health Connect's own settings — the one way forward that works in every case — above the
  *   "Connect" that still works in the first and the last.
  * @param bodyRefused [refused]'s counterpart for a screen already connected: the last request,
- *   asked for the body figures, came back with none of them. The body row then points at Health
- *   Connect's settings, for the same reason.
+ *   asked for the body figures, came back with none of them. The body group then adds the way to
+ *   Health Connect's settings above the row that asks again, for the same reason.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].

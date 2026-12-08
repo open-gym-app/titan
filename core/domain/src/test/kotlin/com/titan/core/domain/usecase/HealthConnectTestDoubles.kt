@@ -6,6 +6,8 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
@@ -34,11 +36,15 @@ class FakeHealthConnect(
     /** Body records other apps wrote, as [readBodyReadings] will return them. */
     val bodyRecords = mutableListOf<HealthConnectBodyRecord>()
 
-    /** Every [writeBodyReading] call, in order. */
+    /** Every figure [writeBodyReadings] was handed, in order. */
     val bodyWrites = mutableListOf<BodyWrite>()
 
-    /** Every [deleteBodyReading] call, in order. */
+    /** Every figure [deleteBodyReadings] was handed, in order. */
     val bodyDeletes = mutableListOf<BodyDelete>()
+
+    /** How many times [writeBodyReadings] and [deleteBodyReadings] were called, together. */
+    var bodyCalls = 0
+        private set
 
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
@@ -50,22 +56,16 @@ class FakeHealthConnect(
 
     override val permissions: Set<String> = setOf(READ_PERMISSION, WRITE_PERMISSION)
 
-    override suspend fun writeBodyReading(
-        measurementId: Long,
-        version: Long,
-        reading: HealthConnectBodyReading,
-    ) {
+    override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
         failure?.let { throw it }
-        bodyWrites += BodyWrite(measurementId, version, reading)
+        bodyCalls++
+        writes.forEach { bodyWrites += BodyWrite(it.measurementId, it.version, it.reading) }
     }
 
-    override suspend fun deleteBodyReading(
-        measurementId: Long,
-        measuredAt: Long,
-        metric: HealthConnectBodyMetric,
-    ) {
+    override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
         failure?.let { throw it }
-        bodyDeletes += BodyDelete(measurementId, measuredAt, metric)
+        bodyCalls++
+        removals.forEach { bodyDeletes += BodyDelete(it.measurementId, it.measuredAt, it.metric) }
     }
 
     override suspend fun readBodyReadings(

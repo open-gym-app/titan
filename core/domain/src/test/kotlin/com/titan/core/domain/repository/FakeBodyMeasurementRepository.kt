@@ -1,6 +1,7 @@
 package com.titan.core.domain.repository
 
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +25,8 @@ class FakeBodyMeasurementRepository(
     /** Every non-empty batch of new entries [saveHealthConnectImport] was handed. */
     val insertBatches = mutableListOf<List<BodyMeasurement>>()
 
-    /** The Health Connect records the imports dealt with, by id, to when they were measured. */
-    val importedRecords = mutableMapOf<String, Long>()
+    /** The Health Connect records the imports dealt with, by id. */
+    val importedRecords = mutableMapOf<String, HealthConnectImportedBodyRecord>()
 
     val all: List<BodyMeasurement> get() = entries.value
 
@@ -52,8 +53,8 @@ class FakeBodyMeasurementRepository(
         return id
     }
 
-    override suspend fun getImportedRecordIds(measuredFrom: Long): Set<String> =
-        importedRecords.filterValues { it >= measuredFrom }.keys.toSet()
+    override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
+        importedRecords.values.filter { it.measuredAt >= measuredFrom }
 
     override suspend fun saveHealthConnectImport(
         added: List<BodyMeasurement>,
@@ -64,8 +65,13 @@ class FakeBodyMeasurementRepository(
         if (added.isNotEmpty()) insertBatches += added
         added.forEach { insert(it) }
         completed.forEach { update(it) }
-        records.forEach { importedRecords.putIfAbsent(it.id, it.reading.measuredAt) }
-        importedRecords.values.removeAll { it < forgetBefore }
+        records.forEach {
+            importedRecords.putIfAbsent(
+                it.id,
+                HealthConnectImportedBodyRecord(it.id, it.reading.measuredAt, it.reading.metric),
+            )
+        }
+        importedRecords.values.removeAll { it.measuredAt < forgetBefore }
     }
 
     override suspend fun update(measurement: BodyMeasurement) {

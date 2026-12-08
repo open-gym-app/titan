@@ -12,8 +12,10 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.titan.core.data.worker.HealthConnectBodySyncWorker
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,8 +24,9 @@ import org.robolectric.annotation.Config
 
 /**
  * What a body sync request hands WorkManager: one pass per entry, carrying its id and its date,
- * waiting on nothing. Built as [WorkManagerHealthConnectSyncSchedulerTest] is, through a stand-in
- * worker that records what it was handed.
+ * waiting on nothing — or, for many entries, a pass per batch of them. Built as
+ * [WorkManagerHealthConnectSyncSchedulerTest] is, through a stand-in worker that records what it
+ * was handed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -35,6 +38,9 @@ class WorkManagerHealthConnectBodySyncSchedulerTest {
 
     /** The id and date pairs the stand-in worker was run for, in order. */
     private val ran = mutableListOf<Pair<Long, Long>>()
+
+    /** How many entries each pass the stand-in worker ran was handed, in order. */
+    private val passes = mutableListOf<Int>()
 
     @Before
     fun initialiseWorkManager() {
@@ -70,6 +76,27 @@ class WorkManagerHealthConnectBodySyncSchedulerTest {
     }
 
     @Test
+    fun `many entries are passed over in batches, every one of them once`() {
+        val entries = (1L..ENTRIES).map { HealthConnectBodySyncRequest(measurementId = it, measuredAt = it * 1_000L) }
+
+        scheduler.requestSyncAll(entries)
+
+        assertEquals(entries.map { it.measurementId to it.measuredAt }.toSet(), ran.toSet())
+        assertEquals(ENTRIES.toInt(), ran.size)
+        assertEquals(
+            listOf(WorkManagerHealthConnectBodySyncScheduler.ENTRIES_PER_PASS, 10),
+            passes.sortedDescending(),
+        )
+    }
+
+    @Test
+    fun `no entries enqueue nothing`() {
+        scheduler.requestSyncAll(emptyList())
+
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test
     fun `a body pass is not named like a session's`() {
         // One id can be a session and a measurement both, and neither may replace the other.
         assertFalse(
@@ -97,11 +124,18 @@ class WorkManagerHealthConnectBodySyncSchedulerTest {
             assertEquals(HealthConnectBodySyncWorker::class.java.name, workerClassName)
             return object : Worker(appContext, workerParameters) {
                 override fun doWork(): Result {
-                    ran += inputData.getLong(HealthConnectBodySyncWorker.KEY_MEASUREMENT_ID, 0L) to
-                        inputData.getLong(HealthConnectBodySyncWorker.KEY_MEASURED_AT, 0L)
+                    val ids = checkNotNull(inputData.getLongArray(HealthConnectBodySyncWorker.KEY_MEASUREMENT_IDS))
+                    val times = checkNotNull(inputData.getLongArray(HealthConnectBodySyncWorker.KEY_MEASURED_ATS))
+                    passes += ids.size
+                    ran += ids.zip(times)
                     return Result.success()
                 }
             }
         }
+    }
+
+    private companion object {
+        /** One batch and part of another. */
+        const val ENTRIES = WorkManagerHealthConnectBodySyncScheduler.ENTRIES_PER_PASS + 10L
     }
 }

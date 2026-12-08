@@ -3,6 +3,8 @@ package com.titan.feature.settings.healthconnect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
@@ -32,6 +34,24 @@ class HealthConnectScreenTest {
 
         composeTestRule.onNodeWithText("Access not granted").performClick()
         composeTestRule.onNodeWithText("Connect").performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `a refused body request adds the way to Health Connect's settings and keeps Connect`() {
+        // Connected for workouts alone: the body group is where the figures are asked for, and a
+        // dialog the user only backed out of answers as a refusal does there too.
+        setContent(
+            HealthConnectUiState(
+                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE),
+                bodyRefused = true,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Weight and body fat are not shared").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Connect").performScrollTo().performClick()
 
         assertEquals(1, manageAccessOpened)
         assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)

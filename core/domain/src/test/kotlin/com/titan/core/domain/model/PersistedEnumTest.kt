@@ -1,5 +1,6 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -158,6 +159,14 @@ class PersistedEnumTest {
                 "OTHER",
             ),
             WorkoutActivity.entries.map(WorkoutActivity::name).toSet(),
+        )
+    }
+
+    @Test
+    fun `body metric names are the ones health_connect_body_import metric holds`() {
+        assertEquals(
+            setOf("WEIGHT", "BODY_FAT"),
+            HealthConnectBodyMetric.entries.map(HealthConnectBodyMetric::name).toSet(),
         )
     }
 }

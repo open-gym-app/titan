@@ -14,8 +14,9 @@ import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -96,32 +97,34 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
             .filter { it.session.startedAt in startedFrom until startedUntil }
     }
 
-    override suspend fun writeBodyReading(
-        measurementId: Long,
-        version: Long,
-        reading: HealthConnectBodyReading,
-    ) {
+    override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
         // The zone the phone is in now, for `writeSession`'s reason: the instant is the record.
         val zone = ZoneId.systemDefault()
-        val record = when (reading.metric) {
-            HealthConnectBodyMetric.WEIGHT -> reading.toWeightRecord(measurementId, version, zone)
-            HealthConnectBodyMetric.BODY_FAT -> reading.toBodyFatRecord(measurementId, version, zone)
+        writes.chunked(MAX_RECORDS_PER_CALL).forEach { chunk ->
+            client.insertRecords(
+                chunk.map { (measurementId, version, reading) ->
+                    when (reading.metric) {
+                        HealthConnectBodyMetric.WEIGHT -> reading.toWeightRecord(measurementId, version, zone)
+                        HealthConnectBodyMetric.BODY_FAT -> reading.toBodyFatRecord(measurementId, version, zone)
+                    }
+                },
+            )
         }
-        client.insertRecords(listOf(record))
     }
 
-    override suspend fun deleteBodyReading(
-        measurementId: Long,
-        measuredAt: Long,
-        metric: HealthConnectBodyMetric,
-    ) {
+    override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
         // By client record id, which only ever names a record this app wrote; an id with no
         // record behind it — a figure the entry never had — is no error, and deletes nothing.
-        client.deleteRecords(
-            recordType = metric.recordType,
-            recordIdsList = emptyList(),
-            clientRecordIdsList = listOf(bodyClientRecordIdFor(metric, measurementId, measuredAt)),
-        )
+        // One call per record type, since a delete names the type its ids belong to.
+        removals.groupBy { it.metric }.forEach { (metric, ofMetric) ->
+            ofMetric.chunked(MAX_RECORDS_PER_CALL).forEach { chunk ->
+                client.deleteRecords(
+                    recordType = metric.recordType,
+                    recordIdsList = emptyList(),
+                    clientRecordIdsList = chunk.map { bodyClientRecordIdFor(metric, it.measurementId, it.measuredAt) },
+                )
+            }
+        }
     }
 
     override suspend fun readBodyReadings(
@@ -178,6 +181,13 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
     private companion object {
         /** Health Connect's maximum. A month of anybody's workouts or weigh-ins fits in one page. */
         const val PAGE_SIZE = 5_000
+
+        /**
+         * The most body records one insert or delete carries. Well under [PAGE_SIZE], because a
+         * write travels as one binder transaction with every record in it, and a transaction
+         * that outgrows its buffer fails whole.
+         */
+        const val MAX_RECORDS_PER_CALL = 1_000
 
         val HealthConnectBodyMetric.recordType: KClass<out Record>
             get() = when (this) {

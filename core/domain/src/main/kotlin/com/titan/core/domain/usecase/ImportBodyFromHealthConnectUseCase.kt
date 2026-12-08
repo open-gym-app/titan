@@ -31,19 +31,22 @@ import kotlin.time.Duration.Companion.days
  *
  * ### Each record once, whatever the user does with it
  *
- * The id of every record an import deals with — brought in, or passed over as a duplicate — is
- * kept beside the entries, in the same transaction ([BodyMeasurementRepository.saveHealthConnectImport]),
- * and a later import skips it. Deleting an imported entry, clearing a figure from it or moving it
- * to another time is the user's word on that reading, and the next import does not undo it. The
- * ids are kept for as long as a record can be read again: those measured before the window are
- * dropped by the import that leaves them behind.
+ * Every record an import deals with — brought in, or passed over as a duplicate — is kept beside
+ * the entries, in the same transaction ([BodyMeasurementRepository.saveHealthConnectImport]): its
+ * id, and the figure and the instant it held. A later import skips that id, and any other record
+ * of the same figure at the same instant, which is another app's copy of the same reading.
+ * Deleting an imported entry or clearing a figure from it is the user's word on that reading, and
+ * the next import does not undo it — the entries still there could not say so, since a cleared
+ * figure leaves nothing to match. The records are kept for as long as one can be read again:
+ * those measured before the window are dropped by the import that leaves them behind.
  *
  * ### What is skipped
  *
  * A record is not imported when it is:
  *
  * 1. **Titan's own.** [SyncBodyToHealthConnectUseCase] wrote it from an entry in the history.
- * 2. **Already dealt with.** An earlier import kept its id, as above.
+ * 2. **Already dealt with.** An earlier import kept its id, or a record of the same figure at
+ *    the same instant, as above.
  * 3. **A duplicate by timestamp.** An entry already in the history — logged here or imported
  *    before — was measured at the same instant and holds the same figure. Records within one
  *    import are checked against each other the same way, so two apps that wrote one weigh-in
@@ -101,7 +104,8 @@ class ImportBodyFromHealthConnectUseCase(
             )
         }
         val local = measurements.getMeasuredBetween(measuredFrom = from, measuredUntil = now + 1)
-        val known = measurements.getImportedRecordIds(measuredFrom = from)
+        val dealtWithBefore = measurements.getImportedRecords(measuredFrom = from)
+        val known = dealtWithBefore.mapTo(HashSet()) { it.id }
 
         val seen = HashSet<DuplicateKey>()
         local.forEach { entry ->
@@ -109,6 +113,10 @@ class ImportBodyFromHealthConnectUseCase(
                 if (entry.valueOf(metric) != null) seen += DuplicateKey(entry.createdAt, metric)
             }
         }
+        // A figure an earlier import offered stays offered when the user has deleted it or cleared
+        // it from its entry, and the entries above no longer show it: a copy under a new id —
+        // another app's, or the same app's rewrite — is the same reading.
+        dealtWithBefore.forEach { seen += DuplicateKey(it.measuredAt, it.metric) }
 
         // Every record this import deals with, and so keeps the id of: a duplicate as much as a
         // reading brought in, or deleting the entry would let the duplicate in on the next run.

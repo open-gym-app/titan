@@ -24,8 +24,8 @@ interface BodyMeasurementDao {
 
     // Not a range over an index: the import drops every row older than its window before it
     // reads again, so the table holds a month of records at most. See the entity.
-    @Query("SELECT record_id FROM health_connect_body_import WHERE measured_at >= :measuredFrom")
-    suspend fun getImportedRecordIds(measuredFrom: Long): List<String>
+    @Query("SELECT * FROM health_connect_body_import WHERE measured_at >= :measuredFrom")
+    suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectBodyImportEntity>
 
     // IGNORE because a record already here was dealt with by an earlier import, and still is.
     @Insert(onConflict = OnConflictStrategy.IGNORE)

@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
-import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.PreferenceGroup
@@ -54,6 +53,7 @@ import com.titan.core.ui.component.PreferenceInfoRow
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
+import com.titan.feature.settings.healthconnect.component.HealthConnectBodyGroup
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
@@ -171,7 +171,7 @@ fun HealthConnectScreen(
 
                 state.isConnected -> {
                     WorkoutsGroup(state = state, onEvent = onEvent)
-                    BodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    HealthConnectBodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
                     AccessGroup(canDisconnect = state.canDisconnect, onEvent = onEvent, onManageAccess = onManageAccess)
                 }
 
@@ -266,82 +266,6 @@ private fun WorkoutsGroup(
             onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
         )
     }
-}
-
-/**
- * The body measurements' half, in [WorkoutsGroup]'s shape. Weight and body fat are two switches
- * in Health Connect's dialog, so the line about writing says which of them is shared when only
- * one is, and what to allow for the other.
- *
- * With neither figure allowed either way, that line is where they are asked for — through the
- * rationale and the dialog, as "Connect" does, or after a refusal through Health Connect's
- * settings, as [ConnectGroup] does. A user who connected for workouts alone would otherwise have
- * no way to it on this screen but "Manage access".
- */
-@Composable
-private fun BodyGroup(
-    state: HealthConnectUiState,
-    onEvent: (HealthConnectEvent) -> Unit,
-    onManageAccess: () -> Unit,
-) {
-    PreferenceGroup(title = stringResource(R.string.health_connect_group_body)) {
-        if (state.lacksBodyAccess) {
-            BodyAccessRow(refused = state.bodyRefused, onEvent = onEvent, onManageAccess = onManageAccess)
-        } else {
-            BodyWriteRow(writable = state.writableBody)
-        }
-        HairlineDivider()
-        PreferenceRow(
-            label = stringResource(R.string.health_connect_import),
-            supporting = when {
-                state.isImportingBody -> stringResource(R.string.health_connect_importing)
-                state.canReadBody -> stringResource(R.string.health_connect_body_import_detail)
-                else -> stringResource(R.string.health_connect_body_import_blocked_detail)
-            },
-            enabled = state.canReadBody && !state.isImportingBody,
-            onClick = { onEvent(HealthConnectEvent.BodyImportRequested) },
-        )
-    }
-}
-
-@Composable
-private fun BodyAccessRow(
-    refused: Boolean,
-    onEvent: (HealthConnectEvent) -> Unit,
-    onManageAccess: () -> Unit,
-) {
-    if (refused) {
-        PreferenceRow(
-            label = stringResource(R.string.health_connect_body_write_off),
-            supporting = stringResource(R.string.health_connect_body_write_off_detail),
-            external = true,
-            onClick = onManageAccess,
-        )
-    } else {
-        PreferenceRow(
-            label = stringResource(R.string.health_connect_body_write_off),
-            supporting = stringResource(R.string.health_connect_connect_detail),
-            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-        )
-    }
-}
-
-/** Which of the body figures are shared, and what to allow for the rest. */
-@Composable
-private fun BodyWriteRow(writable: Set<HealthConnectBodyMetric>) {
-    val (label, supporting) = when {
-        writable.size == HealthConnectBodyMetric.entries.size ->
-            R.string.health_connect_body_write_on to R.string.health_connect_body_write_on_detail
-
-        HealthConnectBodyMetric.WEIGHT in writable ->
-            R.string.health_connect_body_write_weight to R.string.health_connect_body_write_weight_detail
-
-        HealthConnectBodyMetric.BODY_FAT in writable ->
-            R.string.health_connect_body_write_body_fat to R.string.health_connect_body_write_body_fat_detail
-
-        else -> R.string.health_connect_body_write_off to R.string.health_connect_body_write_off_detail
-    }
-    PreferenceInfoRow(label = stringResource(label), supporting = stringResource(supporting))
 }
 
 /**
@@ -599,6 +523,7 @@ fun HealthConnectWorkoutsOnlyPreview() {
             onEvent = {},
             onBack = {},
             onManageAccess = {},
+            onInstall = {},
         )
     }
 }

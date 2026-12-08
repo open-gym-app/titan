@@ -202,11 +202,16 @@ class BackupRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the wipe forgets the Health Connect records the replaced history imported`() =
         runBlocking {
-            db.bodyMeasurementDao().insertImportedRecords(listOf(HealthConnectBodyImportEntity("record-1", 100)))
+            db.bodyMeasurementDao().insertImportedRecords(
+                listOf(HealthConnectBodyImportEntity("record-1", 100, "WEIGHT")),
+            )
 
             repository.replaceAll(emptyDocument()) { _, _ -> }
 
-            assertEquals(emptyList<String>(), db.bodyMeasurementDao().getImportedRecordIds(measuredFrom = 0))
+            assertEquals(
+                emptyList<HealthConnectBodyImportEntity>(),
+                db.bodyMeasurementDao().getImportedRecords(measuredFrom = 0),
+            )
         }
 
     /** Progress is reported per table, as a running total, with every table named. */

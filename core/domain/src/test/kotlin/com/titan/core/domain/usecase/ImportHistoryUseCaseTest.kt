@@ -4,6 +4,8 @@ import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.importer.HistoryImportError
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportReport
@@ -129,6 +131,8 @@ class ImportHistoryUseCaseTest {
     private fun useCase(
         maxSourceBytes: Long = 1_000,
         maxSets: Int = MAX_IMPORT_SETS,
+        healthConnectBodySync: HealthConnectBodySyncScheduler =
+            HealthConnectBodySyncScheduler { id, measuredAt -> bodySyncRequests += id to measuredAt },
     ) = ImportHistoryUseCase(
         historyImportRepository = store,
         exerciseRepository = exercises,
@@ -142,7 +146,7 @@ class ImportHistoryUseCaseTest {
         sessionLock = SessionLifecycleLock(),
         maxSourceBytes = maxSourceBytes,
         maxSets = maxSets,
-        healthConnectBodySync = { id, measuredAt -> bodySyncRequests += id to measuredAt },
+        healthConnectBodySync = healthConnectBodySync,
     )
 
     private val bench = ImportedExercise(name = "bench press")
@@ -254,6 +258,48 @@ class ImportHistoryUseCaseTest {
             val stored = measurements.getAll().first()
             assertEquals(stored.map { it.id to it.createdAt }.toSet(), bodySyncRequests.toSet())
             assertEquals(2, bodySyncRequests.size)
+        }
+
+    @Test
+    fun `the measurements' Health Connect passes are asked for together, not one by one`() =
+        runBlocking {
+            val batches = mutableListOf<List<HealthConnectBodySyncRequest>>()
+            val batching = object : HealthConnectBodySyncScheduler {
+                override fun requestSync(
+                    measurementId: Long,
+                    measuredAt: Long,
+                ) = error("a file import asks for its passes together")
+
+                override fun requestSyncAll(requests: List<HealthConnectBodySyncRequest>) {
+                    batches += requests
+                }
+            }
+
+            useCase(healthConnectBodySync = batching)(
+                ImportedHistory(
+                    bodyMeasurements = listOf(
+                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
+                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                    ),
+                ),
+            ).toList()
+
+            assertEquals(listOf(DAY, 2 * DAY), batches.single().map { it.measuredAt }.sorted())
+        }
+
+    @Test
+    fun `a Health Connect queue that refuses does not turn a committed import into a failure`() =
+        runBlocking {
+            val refusing = HealthConnectBodySyncScheduler { _, _ -> throw IllegalStateException("no WorkManager") }
+
+            val progress = useCase(healthConnectBodySync = refusing)(
+                ImportedHistory(
+                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                ),
+            ).toList()
+
+            assertEquals(1, progress.report().measurementsImported)
+            assertEquals(listOf(DAY), measurements.getAll().first().map(BodyMeasurement::createdAt))
         }
 
     @Test

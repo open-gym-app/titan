@@ -4,6 +4,7 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.FakeBodyMeasurementRepository
@@ -147,6 +148,65 @@ class SyncBodyToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `many entries are written in one call and removed in another, each with its outcome`() =
+        runTest {
+            val weightOnly = measurements.insert(
+                BodyMeasurement(weight = 79_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
+            )
+            val imported = measurements.insert(
+                BodyMeasurement(
+                    weight = 78_000_000L,
+                    createdAt = MEASURED_AT + 2,
+                    updatedAt = UPDATED_AT,
+                    fromHealthConnect = true,
+                ),
+            )
+            val requests = listOf(
+                HealthConnectBodySyncRequest(ID, MEASURED_AT),
+                HealthConnectBodySyncRequest(weightOnly, MEASURED_AT + 1),
+                HealthConnectBodySyncRequest(imported, MEASURED_AT + 2),
+                HealthConnectBodySyncRequest(GONE, MEASURED_AT + 3),
+            )
+
+            assertEquals(
+                listOf(
+                    HealthConnectBodySyncOutcome.WRITTEN,
+                    HealthConnectBodySyncOutcome.WRITTEN,
+                    HealthConnectBodySyncOutcome.IMPORTED,
+                    HealthConnectBodySyncOutcome.REMOVED,
+                ),
+                sync(requests).getOrThrow(),
+            )
+            assertEquals(2, healthConnect.bodyCalls)
+            assertEquals(listOf(ID, ID, weightOnly), healthConnect.bodyWrites.map { it.measurementId })
+            assertEquals(
+                listOf(
+                    FakeHealthConnect.BodyDelete(weightOnly, MEASURED_AT + 1, HealthConnectBodyMetric.BODY_FAT),
+                    FakeHealthConnect.BodyDelete(GONE, MEASURED_AT + 3, HealthConnectBodyMetric.WEIGHT),
+                    FakeHealthConnect.BodyDelete(GONE, MEASURED_AT + 3, HealthConnectBodyMetric.BODY_FAT),
+                ),
+                healthConnect.bodyDeletes,
+            )
+        }
+
+    @Test
+    fun `entries with nothing to write or remove make no call`() =
+        runTest {
+            val imported = measurements.insert(
+                BodyMeasurement(
+                    weight = 78_000_000L,
+                    createdAt = MEASURED_AT,
+                    updatedAt = UPDATED_AT,
+                    fromHealthConnect = true,
+                ),
+            )
+
+            sync(listOf(HealthConnectBodySyncRequest(imported, MEASURED_AT))).getOrThrow()
+
+            assertEquals(0, healthConnect.bodyCalls)
+        }
+
+    @Test
     fun `nothing is written when Health Connect is not installed`() =
         runTest {
             healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
@@ -176,6 +236,7 @@ class SyncBodyToHealthConnectUseCaseTest {
 
     private companion object {
         const val ID = 3L
+        const val GONE = 99L
         const val MEASURED_AT = 1_700_000_000_000L
         const val UPDATED_AT = 1_700_000_100_000L
     }

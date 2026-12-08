@@ -15,6 +15,8 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
+import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
+import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.runBlocking
@@ -76,7 +78,9 @@ class HealthConnectAdapterTest {
                 recordIdsList = emptyList(),
                 clientRecordIdsList = listOf(clientRecordIdFor(sessionId, start)),
             )
-            HealthConnectBodyMetric.entries.forEach { adapter.deleteBodyReading(sessionId, start, it) }
+            adapter.deleteBodyReadings(
+                HealthConnectBodyMetric.entries.map { HealthConnectBodyRemoval(sessionId, start, it) },
+            )
         }
     }
 
@@ -136,8 +140,10 @@ class HealthConnectAdapterTest {
             val weight = HealthConnectBodyReading(HealthConnectBodyMetric.WEIGHT, start, 80_512_000L)
             val bodyFat = HealthConnectBodyReading(HealthConnectBodyMetric.BODY_FAT, start, 155L)
 
-            adapter.writeBodyReading(sessionId, version = 1L, reading = weight)
-            adapter.writeBodyReading(sessionId, version = 1L, reading = bodyFat)
+            // One call for both, as the sync makes it.
+            adapter.writeBodyReadings(
+                listOf(HealthConnectBodyWrite(sessionId, 1L, weight), HealthConnectBodyWrite(sessionId, 1L, bodyFat)),
+            )
 
             val weights = adapter.readBodyReadings(
                 HealthConnectBodyMetric.WEIGHT,
@@ -215,4 +221,16 @@ class HealthConnectAdapterTest {
             title = title,
             notes = "felt strong",
         )
+
+    private suspend fun HealthConnectAdapter.writeBodyReading(
+        measurementId: Long,
+        version: Long,
+        reading: HealthConnectBodyReading,
+    ) = writeBodyReadings(listOf(HealthConnectBodyWrite(measurementId, version, reading)))
+
+    private suspend fun HealthConnectAdapter.deleteBodyReading(
+        measurementId: Long,
+        measuredAt: Long,
+        metric: HealthConnectBodyMetric,
+    ) = deleteBodyReadings(listOf(HealthConnectBodyRemoval(measurementId, measuredAt, metric)))
 }
