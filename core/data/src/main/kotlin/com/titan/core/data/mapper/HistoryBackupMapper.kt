@@ -17,8 +17,7 @@ import com.titan.core.domain.backup.model.WorkoutSetRow
 
 /**
  * The workout history, its claim tables and its deleted Health Connect sessions, to backup rows
- * and back. See
- * [CatalogueBackupMapper.kt]'s note on why these are top-level functions.
+ * and back. See [CatalogueBackupMapper.kt]'s note on why these are top-level functions.
  *
  * `name` passes through as it is, null included: docs/PERSISTENCE.md is explicit that a null
  * `workout_session.name` means genuinely unnamed and is not the same value as `''`, which is

@@ -10,9 +10,10 @@ import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 
 /**
- * Whole-table reads, inserts and deletes over the workout history — the claim tables that fence
- * it, and the Health Connect sessions deleted from it. See [CatalogueBackupDao] for why backup
- * has DAOs of its own.
+ * Whole-table reads, inserts and deletes over the workout history — and the claim tables that
+ * fence it. See [CatalogueBackupDao] for why backup has DAOs of its own. The Health Connect
+ * sessions deleted from the history are [ProgressionBackupDao]'s, beside the body import's
+ * memory.
  *
  * The claims are here rather than with the gamification tables because that is what they are
  * about: one row per session whose XP has been paid and whose drop table has been rolled, both

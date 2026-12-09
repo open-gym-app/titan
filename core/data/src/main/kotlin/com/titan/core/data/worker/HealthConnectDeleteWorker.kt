@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -14,10 +16,32 @@ import dagger.assisted.AssistedInject
  *
  * Everything about *whether* to delete is [DeleteSessionFromHealthConnectUseCase]'s, and runs
  * here rather than when the delete was asked for, so the grant that counts is the one held now.
- * Its failures are mapped to WorkManager's answers as [HealthConnectSyncWorker] maps a write's —
- * a refusal is the end of it, a provider that threw is retried a few times and then dropped —
- * since they come from the same provider for the same reasons. Nothing is shown either way: the
- * session is already gone from the history, and that is the part the user asked for.
+ * Nothing is shown either way: the session is already gone from the history, and that is the part
+ * the user asked for.
+ *
+ * ### Which failures are retried, and for how long
+ *
+ * Not [HealthConnectSyncWorker]'s answer, although the failures come from the same provider. A
+ * write that is dropped is made good by the next edit or finish, which writes the record again;
+ * a delete that is dropped is never asked for again, because the session it would be asked from
+ * is gone, and the records stay in Health Connect for a workout that no longer exists. So:
+ *
+ * - **A refusal of the grant ends it**, as it ends a write: [HealthConnectError.NotPermitted], or
+ *   the provider's own `SecurityException` for a grant revoked between the check and the call.
+ *   Without the write permission this app cannot delete the record however often it asks.
+ * - **A device that cannot run Health Connect ends it**:
+ *   [HealthConnectAvailability.UNSUPPORTED] holds no records of this app's to delete.
+ * - **A provider that is missing or out of date is retried.** [HealthConnectAvailability.NOT_INSTALLED]
+ *   is also what the status check answers while the provider is being updated, and the records
+ *   are still there once it is back.
+ * - **A provider that threw is retried**, a process that died mid-call or a rate limit being
+ *   usually gone later.
+ *
+ * Both retries run [MAX_RUN_ATTEMPTS] times in all under WorkManager's default exponential
+ * backoff, which spaces them over about four hours rather than the minute and a half a write's
+ * three attempts cover — long enough for a provider update or a rate limit's window to pass. For a
+ * phone on Android 13 or below that never had Health Connect installed, that is a handful of
+ * status checks for each session deleted, which is rare enough to cost nothing worth saving.
  */
 @HiltWorker
 class HealthConnectDeleteWorker @AssistedInject constructor(
@@ -33,11 +57,21 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         val startedAt = inputData.getLong(KEY_STARTED_AT, NO_START)
         if (sessionId == NO_SESSION || startedAt == NO_START) return Result.failure()
 
-        return HealthConnectSyncWorker.resultFor(
-            deleteFromHealthConnect(sessionId, startedAt).exceptionOrNull(),
-            runAttemptCount,
-        )
+        // A cancellation is rethrown by the use case, not returned, so it never reaches here
+        // as a failure to retry.
+        val failure = deleteFromHealthConnect(sessionId, startedAt).exceptionOrNull()
+        return when {
+            failure == null || isFinal(failure) -> Result.success()
+            runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
+            else -> Result.failure()
+        }
     }
+
+    /** Whether [failure] is one a retry would meet again — see "Which failures are retried". */
+    private fun isFinal(failure: Throwable): Boolean =
+        failure is HealthConnectError.NotPermitted ||
+            failure is SecurityException ||
+            (failure is HealthConnectError.Unavailable && failure.availability == HealthConnectAvailability.UNSUPPORTED)
 
     companion object {
 
@@ -46,6 +80,14 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
 
         /** The input key its start travels under — the other half of its records' key. */
         const val KEY_STARTED_AT: String = "started_at"
+
+        /**
+         * Attempts one delete gets before it is dropped. `runAttemptCount` is zero on the first
+         * run, so the comparison in [doWork] counts *this* attempt. Under the default backoff of
+         * 30 seconds doubled at each retry, the last of them runs a little over four hours after
+         * the first.
+         */
+        const val MAX_RUN_ATTEMPTS: Int = 10
 
         /** Not a session id: Room hands out ids from one. */
         private const val NO_SESSION = 0L

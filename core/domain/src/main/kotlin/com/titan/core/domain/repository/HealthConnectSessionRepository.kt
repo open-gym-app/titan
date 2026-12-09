@@ -7,11 +7,12 @@ import com.titan.core.domain.model.WorkoutSession
 /**
  * The local history, as the Health Connect sync needs to see it.
  *
- * A repository of its own rather than three more methods on [SessionRepository], because what it
+ * A repository of its own rather than more methods on [SessionRepository], because what it
  * answers is narrow: a finished session together with the disciplines of what was done in it,
  * which is the one thing [WorkoutActivity.of] needs and the one thing the session repository has
- * no single read for, and the month of finished sessions the import's duplicate check compares
- * against — by start time and stored type only, so without the disciplines.
+ * no single read for, the month of finished sessions the import's duplicate check compares
+ * against — by start time and stored type only, so without the disciplines — and the imported
+ * sessions the user deleted, which the import must not bring back.
  */
 interface HealthConnectSessionRepository {
 

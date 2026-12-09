@@ -28,8 +28,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * What the queued removal of a deleted session's records reports back to WorkManager — the same
- * mapping `HealthConnectSyncWorkerTest` pins for a write, and the input it is read from.
+ * What the queued removal of a deleted session's records reports back to WorkManager, and the
+ * input it is read from. Not the mapping `HealthConnectSyncWorkerTest` pins for a write: nothing
+ * asks for a delete again, so it retries longer, and through a provider being updated.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -63,14 +64,38 @@ class HealthConnectDeleteWorkerTest {
     }
 
     @Test
-    fun `a provider that throws is retried, and dropped on the last attempt`() {
+    fun `a provider that throws is retried past a write's attempts, and dropped on the last`() {
         healthConnect.failure = IllegalStateException("the provider went away")
 
         assertEquals(ListenableWorker.Result.retry(), run(runAttemptCount = 0))
         assertEquals(
-            ListenableWorker.Result.failure(),
+            ListenableWorker.Result.retry(),
             run(runAttemptCount = HealthConnectSyncWorker.MAX_RUN_ATTEMPTS - 1),
         )
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectDeleteWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+    }
+
+    @Test
+    fun `a provider missing or being updated is retried, since the records are still there`() {
+        healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
+
+        assertEquals(ListenableWorker.Result.retry(), run(runAttemptCount = 0))
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectDeleteWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+        assertTrue(healthConnect.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a device that cannot run Health Connect is a success, not a retry`() {
+        healthConnect.availability = HealthConnectAvailability.UNSUPPORTED
+
+        assertEquals(ListenableWorker.Result.success(), run())
+        assertTrue(healthConnect.deleted.isEmpty())
     }
 
     @Test
@@ -125,11 +150,12 @@ class HealthConnectDeleteWorkerTest {
     /** Health Connect as the records deleted from it, as `"session 7@1000"`. */
     private class DeletingHealthConnect : HealthConnect {
 
+        var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
         var failure: Throwable? = null
         val deleted = mutableListOf<String>()
 
-        override fun availability(): HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
+        override fun availability(): HealthConnectAvailability = availability
 
         override val permissions: Set<String> = emptySet()
 
