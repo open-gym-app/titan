@@ -210,7 +210,11 @@ class SyncToHealthConnectUseCase(
             if (failure !is CancellationException) return@let
             if (gone) {
                 runCatching {
-                    removals?.requestDelete(sessionId = session.id, startedAt = session.createdAt, finishedAt = completedAt)
+                    removals?.requestDelete(
+                        sessionId = session.id,
+                        startedAt = session.createdAt,
+                        finishedAt = completedAt,
+                    )
                 }
             }
             throw failure
@@ -242,7 +246,11 @@ class SyncToHealthConnectUseCase(
             healthConnect.deleteSession(sessionId = session.id, startedAt = session.createdAt)
         }.exceptionOrNull() ?: return
         val queue = removals ?: throw failure
-        queue.requestDelete(sessionId = session.id, startedAt = session.createdAt, finishedAt = checkNotNull(session.completedAt))
+        queue.requestDelete(
+            sessionId = session.id,
+            startedAt = session.createdAt,
+            finishedAt = checkNotNull(session.completedAt),
+        )
         if (failure is CancellationException) throw failure
     }
 

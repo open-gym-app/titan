@@ -72,10 +72,11 @@
       user starts, from a screen, and reaches back the thirty days Health Connect allows by default,
       and a workout's calories and heart rate are read when its summary is opened, in the foreground
       too.
-      The writes run in the background and need neither: background access is a rule about reads
-      of other apps' data. The one read the sync makes there, of the set figures Titan wrote itself
-      so a rewrite can remove the ones that no longer apply, names only this app's package, which
-      Health Connect allows any app that holds the write permission for the type.
+      The writes and deletes run in the background and need neither: background access is a rule
+      about reads of other apps' data. The one read they make there, of the set figures Titan wrote
+      itself, so that a rewrite can remove the ones that no longer apply and a deleted workout's go
+      with it, names only this app's package, which Health Connect allows any app that holds the
+      write permission for the type.
     -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />

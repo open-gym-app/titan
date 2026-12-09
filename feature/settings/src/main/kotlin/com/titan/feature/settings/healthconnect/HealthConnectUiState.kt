@@ -133,9 +133,9 @@ data class HealthConnectUiState(
 
     /**
      * [lacksBodyAccess]'s counterpart: connected with neither half of the exercise grant — only
-     * the body figures, the calories or the heart rate allowed, which is what a user who turned
-     * both exercise switches off in the first dialog is left with. The workouts group is then
-     * where they are asked for.
+     * the body figures, the calories, a cardio set's figures or the heart rate allowed, which is
+     * what a user who turned both exercise switches off in the first dialog is left with. The
+     * workouts group is then where they are asked for.
      */
     val lacksExerciseAccess: Boolean
         get() = isConnected && !canReadExercise && !canWriteExercise
