@@ -137,7 +137,7 @@ class DatabaseSeedTest {
         assertEquals(null, activities.getValue("Rope Jumping"))
         assertEquals(
             0,
-            count("SELECT COUNT(*) FROM exercise WHERE workout_activity IS NOT NULL AND discipline <> 'CARDIO'"),
+            count("SELECT COUNT(*) FROM exercise WHERE workout_activity IS NOT NULL AND discipline IS NOT 'CARDIO'"),
         )
     }
 

@@ -14,6 +14,7 @@ import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.Tag
+import com.titan.core.domain.model.isMobility
 import com.titan.core.domain.repository.ExerciseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -143,11 +144,11 @@ class ExerciseRepositoryImpl @Inject constructor(
     private companion object {
 
         /**
-         * The two disciplines a warm-up or a cool-down is built from.
+         * The two disciplines a warm-up or a cool-down is built from, as [isMobility] names them.
          *
          * Here rather than in the DAO because they are domain constants: the `discipline` column
          * stores [Discipline] by name, and the SQL should not be the place that spells them.
          */
-        val MOBILITY_DISCIPLINES = listOf(Discipline.STRETCHING, Discipline.PLYOMETRICS)
+        val MOBILITY_DISCIPLINES = Discipline.entries.filter { it.isMobility }
     }
 }

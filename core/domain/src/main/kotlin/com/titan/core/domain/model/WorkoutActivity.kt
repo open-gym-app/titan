@@ -71,7 +71,7 @@ enum class WorkoutActivity {
          * so it can only come from a session somebody else's code closed out without one.
          */
         fun of(exercises: Collection<ExerciseActivity>): WorkoutActivity {
-            val work = exercises.filterNot { it.discipline.isWarmUp }
+            val work = exercises.filterNot { it.discipline.isMobility }
             return when {
                 exercises.isEmpty() -> STRENGTH_TRAINING
 
@@ -87,10 +87,6 @@ enum class WorkoutActivity {
                 else -> STRENGTH_TRAINING
             }
         }
-
-        /** The two disciplines Titan's warm-up and cool-down are drawn from. */
-        private val Discipline?.isWarmUp: Boolean
-            get() = this == Discipline.STRETCHING || this == Discipline.PLYOMETRICS
     }
 }
 

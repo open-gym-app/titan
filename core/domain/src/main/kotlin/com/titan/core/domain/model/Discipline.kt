@@ -20,3 +20,12 @@ enum class Discipline {
     STRETCHING,
     CARDIO,
 }
+
+/**
+ * Whether this is one of the two disciplines Titan's warm-up and cool-down are drawn from,
+ * [Discipline.STRETCHING] and [Discipline.PLYOMETRICS]: mobility work rather than the training a
+ * warm-up prepares for. `WarmupPlanner` and [WorkoutActivity.of] both leave these movements out of
+ * what they take a session to be, because accepting a suggested warm-up appends them to it.
+ */
+val Discipline?.isMobility: Boolean
+    get() = this == Discipline.STRETCHING || this == Discipline.PLYOMETRICS

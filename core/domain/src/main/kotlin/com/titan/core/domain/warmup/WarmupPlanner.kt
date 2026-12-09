@@ -10,6 +10,7 @@ import com.titan.core.domain.model.SessionMovement
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WarmupSuggestion
+import com.titan.core.domain.model.isMobility
 import com.titan.core.domain.plate.PlateSolution
 import com.titan.core.domain.plate.Rack
 
@@ -230,10 +231,6 @@ object WarmupPlanner {
         key = (key xor (key ushr SHUFFLE_SHIFT_HIGH)) * SHUFFLE_MULTIPLIER
         return key xor (key ushr SHUFFLE_SHIFT_LOW)
     }
-
-    /** Whether a discipline is mobility work rather than the training a warm-up prepares for. */
-    private val Discipline?.isMobility: Boolean
-        get() = this == Discipline.STRETCHING || this == Discipline.PLYOMETRICS
 
     /** One ramp-up set as a fraction of the working weight, and how many reps of it to do. */
     private class Step(

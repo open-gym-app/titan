@@ -73,9 +73,8 @@ import kotlin.time.Duration.Companion.days
  *    says [WorkoutActivity.WEIGHTLIFTING] where Titan says [WorkoutActivity.STRENGTH_TRAINING],
  *    and [WorkoutActivity.RUNNING] for a run with a cool-down walk, which Titan calls
  *    [WorkoutActivity.OTHER]; comparing the two would put an empty row beside the session.
- *    That row is also what a file import
- *    replaces (`ImportHistoryUseCase`), so it would come back at every import from here and go
- *    again at every file import.
+ *    That row is also what a file import replaces (`ImportHistoryUseCase`), so it would come
+ *    back at every import from here and go again at every file import.
  * 5. **A duplicate by start time and type.** A session imported from here started at the same
  *    instant and was the same [WorkoutActivity]. That is two apps recording one workout, and it is
  *    kept once. Records within one import are checked against each other the same way. The type
