@@ -11,7 +11,8 @@ import com.titan.core.ui.theme.TitanTheme
  * The Health Connect screen's previews: each is a screenshot reference and an accessibility check
  * (see docs/ACCESSIBILITY.md). One per state the screen draws — not connected, connected with each
  * grant the user can leave out, refused, not installed — plus the rationale, a dark variant and the
- * twice-the-font capture. Their own file so the screen's file stays about the screen.
+ * twice-the-font capture. Their own file so the screen's file stays about the screen; a grant made
+ * before Titan asked for the calories or the heart rate is in `HealthConnectGrantPreviews.kt`.
  */
 
 @Preview(name = "Health Connect - not connected", showBackground = true)

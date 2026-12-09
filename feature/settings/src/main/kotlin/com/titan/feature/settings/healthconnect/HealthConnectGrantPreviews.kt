@@ -52,7 +52,7 @@ fun HealthConnectWithoutCaloriesReadPreview() {
     }
 }
 
-@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1100)
 @Composable
 fun HealthConnectCaloriesRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -85,7 +85,7 @@ fun HealthConnectWithoutHeartRatePreview() {
     }
 }
 
-@Preview(name = "Health Connect - heart rate refused, dark", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - heart rate refused, dark", showBackground = true, heightDp = 1100)
 @Composable
 fun HealthConnectHeartRateRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {

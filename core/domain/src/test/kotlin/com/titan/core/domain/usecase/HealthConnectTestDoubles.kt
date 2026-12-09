@@ -69,6 +69,7 @@ class FakeHealthConnect(
 
     /** Thrown from [readSessions] alone, when set: the calories readable and the sessions not. */
     var sessionsReadFailure: Throwable? = null
+
     /**
      * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it has no
      * heart rate recorded.

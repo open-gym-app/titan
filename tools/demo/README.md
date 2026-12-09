@@ -24,7 +24,8 @@ app's next-target line suggested before each session, with the odd rep missed, s
 progression is the app's own. Personal records, XP, quests, achievements and loot are not
 written by hand: the real post-session cascade derived them from the sets. Each session's
 calories are the app's own estimate too, marked as one, as a finish without a figure writes
-them.
+them. The sessions of the last thirty days also hold an average and highest heart rate, as the
+recap stores them once it has read a watch's samples from Health Connect.
 
 The last session is a push day on Monday 28 September. Everything generated from the dataset
 treats Wednesday 30 September, 17:40 UTC, as "now" — the next workout in the rotation.

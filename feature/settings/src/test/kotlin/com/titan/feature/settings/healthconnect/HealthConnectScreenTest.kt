@@ -120,6 +120,39 @@ class HealthConnectScreenTest {
     }
 
     @Test
+    fun `a refused heart rate read adds the way to Health Connect's settings and keeps Connect`() {
+        // Everything else is allowed, so the heart rate row is the only one left to ask again, and
+        // a dialog the user only backed out of answers as a refusal does.
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE,
+                heartRateRefused = true,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Heart rate from other apps is not read").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Connect").performScrollTo().performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `heart rate refused with the calories draws one Connect for every row`() {
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() -
+                    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED -
+                    HealthConnectAccess.READ_HEART_RATE,
+                caloriesRefused = true,
+                heartRateRefused = true,
+            ),
+        )
+
+        composeTestRule.onAllNodesWithText("Connect").assertCountEquals(1)
+    }
+
+    @Test
     fun `Health Connect missing or out of date is offered to install`() {
         setContent(HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED))
 

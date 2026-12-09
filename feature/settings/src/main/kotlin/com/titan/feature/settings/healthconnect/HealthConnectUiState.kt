@@ -33,8 +33,9 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   its permission then adds the way to Health Connect's settings, for the same reason, above a
  *   "Connect" that asks again — one for both rows when both are missing, under the sharing row.
  * @param heartRateRefused the same for the heart rate: the last request, made while connected
- *   without reading it, still came back without it. Its row then points at Health Connect's
- *   settings.
+ *   without reading it, still came back without it. Its row then adds the way to Health Connect's
+ *   settings, for the same reason, above a "Connect" that asks again — left out when a refused
+ *   calories row above already ends with one, since the dialog asks for everything missing at once.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
