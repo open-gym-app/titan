@@ -93,9 +93,10 @@ enum class HealthConnectSegmentType {
         private val NAME_RULES: List<Pair<HealthConnectSegmentType, Regex>> = listOf(
             // First, because each names another movement inside its own: an upright row is a
             // shoulder lift, a rear lateral raise a rear-delt fly, a calf press on the leg press
-            // machine a calf raise, and a Turkish get-up or a step-up with a knee raise neither a
-            // lunge, a squat nor a leg raise.
-            OTHER_WORKOUT to "\\bupright rows?\\b|\\brear lateral\\b|\\bcalf\\b|\\bturkish get-up|\\bstep-ups?\\b",
+            // machine a calf raise, a squat jerk an overhead lift, and a Turkish get-up or a
+            // step-up with a knee raise neither a lunge, a squat nor a leg raise.
+            OTHER_WORKOUT to
+                "\\bupright rows?\\b|\\brear lateral\\b|\\bcalf\\b|\\bjerk\\b|\\bturkish get-up|\\bstep-ups?\\b",
             LEG_CURL to "\\b(leg|hamstring) curls?\\b",
             LEG_EXTENSION to "\\bleg extensions?\\b",
             LEG_PRESS to "\\bleg press",

@@ -86,7 +86,9 @@ Connect. Une fois connecté :
 - Si vous acceptez de partager vos séries, et que Santé Connect sur votre téléphone peut les
   enregistrer, la session contient aussi chaque série terminée : le type d’exercice, le moment où
   vous l’avez validée, ses répétitions, sa charge et son RPE. Une série sans durée est écrite
-  comme la seconde qui précède sa validation. Vous connecter après avoir lu l’explication de
+  comme la seconde qui précède sa validation. Une séance importée depuis le fichier d’une autre
+  application ne dit pas quand ses séries ont été faites : leurs horaires sont donc estimés,
+  répartis régulièrement sur la séance. Vous connecter après avoir lu l’explication de
   Titan vaut accord ; si vous étiez connecté avant que Titan partage les séries, rien à leur sujet
   n’est écrit tant que vous n’avez pas accepté sur l’écran Santé Connect, où vous pouvez aussi
   arrêter. L’arrêt s’applique à ce que Titan écrit ensuite.

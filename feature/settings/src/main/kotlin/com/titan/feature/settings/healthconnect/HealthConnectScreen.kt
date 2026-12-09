@@ -186,7 +186,9 @@ fun HealthConnectScreen(
         )
     }
 
-    if (state.setsDialogOpen && state.isConnected && state.setsSupported) {
+    // Only where the sets' row is: a dialog restored after the exercise write was taken back
+    // would agree to sharing what nothing writes.
+    if (state.setsDialogOpen && state.canWriteExercise && state.setsSupported) {
         SetSharingDialog(
             onAccept = { onEvent(HealthConnectEvent.SetSharingAccepted) },
             onDismiss = { onEvent(HealthConnectEvent.SetSharingDismissed) },

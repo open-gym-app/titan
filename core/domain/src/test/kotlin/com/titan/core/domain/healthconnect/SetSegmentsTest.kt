@@ -140,6 +140,7 @@ class SetSegmentsTest {
             "Calf Press On The Leg Press Machine" to HealthConnectSegmentType.OTHER_WORKOUT,
             "Kettlebell Turkish Get-Up (Lunge style)" to HealthConnectSegmentType.OTHER_WORKOUT,
             "Step-up with Knee Raise" to HealthConnectSegmentType.OTHER_WORKOUT,
+            "Squat Jerk" to HealthConnectSegmentType.OTHER_WORKOUT,
         )
 
         expected.forEach { (name, type) ->

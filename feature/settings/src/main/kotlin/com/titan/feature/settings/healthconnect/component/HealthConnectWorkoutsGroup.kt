@@ -36,23 +36,7 @@ internal fun WorkoutsGroup(
     onManageAccess: () -> Unit,
 ) {
     PreferenceGroup(title = stringResource(R.string.health_connect_group_workouts)) {
-        if (state.canWriteExercise) {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_on),
-                supporting = stringResource(R.string.health_connect_write_on_detail),
-            )
-        } else if (state.lacksExerciseAccess) {
-            PreferenceRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_connect_detail),
-                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-            )
-        } else {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_write_off_detail),
-            )
-        }
+        ExerciseWriteRow(state = state, onEvent = onEvent)
         if (state.setsSupported && state.canWriteExercise) {
             HairlineDivider()
             SetsRow(shared = state.setsShared, onEvent = onEvent)
@@ -135,6 +119,34 @@ private fun SetsRow(
             onEvent(if (shared) HealthConnectEvent.SetSharingStopped else HealthConnectEvent.SetSharingRequested)
         },
     )
+}
+
+/**
+ * Whether finished workouts are written: said when they are, asked for when neither half of the
+ * workouts is allowed (see [WorkoutsGroup]), and said to be off when only the reading half is.
+ */
+@Composable
+private fun ExerciseWriteRow(
+    state: HealthConnectUiState,
+    onEvent: (HealthConnectEvent) -> Unit,
+) {
+    if (state.canWriteExercise) {
+        PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_write_on),
+            supporting = stringResource(R.string.health_connect_write_on_detail),
+        )
+    } else if (state.lacksExerciseAccess) {
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_write_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    } else {
+        PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_write_off),
+            supporting = stringResource(R.string.health_connect_write_off_detail),
+        )
+    }
 }
 
 /**
