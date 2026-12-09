@@ -42,6 +42,12 @@ interface HealthConnectSyncScheduler {
      *
      * Only for a session Titan wrote. One imported from Health Connect is another app's record,
      * and is never asked for here.
+     *
+     * Asked for by [com.titan.core.domain.usecase.DeleteSessionUseCase], and again by
+     * [com.titan.core.domain.usecase.SyncToHealthConnectUseCase] for records it wrote while the
+     * session was being deleted and could not remove itself. A second request for the same session
+     * runs the removal again from the start, even over one already running, since that one may
+     * have gone past the records the second is for.
      */
     fun requestDelete(
         sessionId: Long,

@@ -31,11 +31,15 @@ import javax.inject.Singleton
  * row as it is by then. A first write that reaches Health Connect anyway loses to the second,
  * whose version is the later time.
  *
- * ### A delete under a name of its own, kept rather than replaced
+ * ### A delete under a name of its own, replaced too
  *
- * A session is deleted once, so a second request for the same one is the same work, and
- * [ExistingWorkPolicy.KEEP] leaves the first to run rather than restarting it. See
- * [deleteWorkNameFor] for why the name is not the sync's.
+ * The user deletes a session once, but the removal can be asked for twice: a sync that wrote the
+ * records while the session was being deleted, and could not remove them itself, hands them over
+ * here (`SyncToHealthConnectUseCase`). The first removal may already be running by then, past the
+ * records that write made, so [ExistingWorkPolicy.REPLACE] stops it and runs the second from the
+ * start, which deletes everything again — a removal is harmless to repeat. `KEEP` would drop the
+ * second while the first runs, and leave those records behind. See [deleteWorkNameFor] for why the
+ * name is not the sync's.
  */
 @Singleton
 class WorkManagerHealthConnectSyncScheduler @Inject constructor(
@@ -59,7 +63,7 @@ class WorkManagerHealthConnectSyncScheduler @Inject constructor(
     ) {
         workManager.enqueueUniqueWork(
             deleteWorkNameFor(sessionId, startedAt),
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             deleteRequest(sessionId, startedAt),
         )
     }

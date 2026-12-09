@@ -69,6 +69,9 @@ class FakeHealthConnect(
     /** Thrown from [writeCalories] alone, when set: a session written and its calories refused. */
     var caloriesFailure: Throwable? = null
 
+    /** Thrown from [deleteSession] alone, when set: a session record the provider would not remove. */
+    var sessionDeleteFailure: Throwable? = null
+
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
 
@@ -115,7 +118,7 @@ class FakeHealthConnect(
         sessionId: Long,
         startedAt: Long,
     ) {
-        failure?.let { throw it }
+        (failure ?: sessionDeleteFailure)?.let { throw it }
         sessionDeletes += sessionId to startedAt
         calls += "delete-session $sessionId"
     }

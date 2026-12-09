@@ -115,6 +115,81 @@ class SyncToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a removal that fails after a session was deleted mid-write is handed to the delete queue`() =
+        runTest {
+            // A retry of this job would find no row and could not name the record it wrote.
+            val removals = RecordingHealthConnectSyncScheduler()
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val row = finished(calories = 300)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.sessionDeleteFailure = IllegalStateException("provider died")
+
+            val outcome = sync(7L).getOrThrow()
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, outcome)
+            assertEquals(listOf(7L to 1_000_000L), removals.deletes)
+        }
+
+    @Test
+    fun `a removal cancelled after a session was deleted mid-write is still queued, and the cancellation goes on`() =
+        runTest {
+            val removals = RecordingHealthConnectSyncScheduler()
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val row = finished()
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.sessionDeleteFailure = CancellationException("the job was stopped")
+
+            val thrown = runCatching { sync(7L) }.exceptionOrNull()
+
+            assertTrue(thrown is CancellationException)
+            assertEquals(listOf(7L to 1_000_000L), removals.deletes)
+        }
+
+    @Test
+    fun `a removal that fails after a session was deleted mid-write is a failure without a queue`() =
+        runTest {
+            val row = finished()
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.sessionDeleteFailure = IllegalStateException("provider died")
+
+            val failure = sync(7L).exceptionOrNull()
+
+            assertTrue(failure is IllegalStateException)
+        }
+
+    @Test
+    fun `a run cancelled mid-write for a session deleted meanwhile hands the removal to the delete queue`() =
+        runTest {
+            // The session record landed before the cancellation, and the retry, or the request
+            // that replaced this one, would find no row and could not name it.
+            val removals = RecordingHealthConnectSyncScheduler()
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val row = finished(calories = 300)
+            healthConnect.afterWrite = { sessions.sessions -= row }
+            healthConnect.caloriesFailure = CancellationException("the job was stopped")
+
+            val thrown = runCatching { sync(7L) }.exceptionOrNull()
+
+            assertTrue(thrown is CancellationException)
+            assertEquals(listOf(7L to 1_000_000L), removals.deletes)
+            assertTrue(healthConnect.sessionDeletes.isEmpty())
+        }
+
+    @Test
+    fun `a run cancelled mid-write for a session still there queues no removal`() =
+        runTest {
+            val removals = RecordingHealthConnectSyncScheduler()
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            finished(calories = 300)
+            healthConnect.caloriesFailure = CancellationException("the job was stopped")
+
+            val thrown = runCatching { sync(7L) }.exceptionOrNull()
+
+            assertTrue(thrown is CancellationException)
+            assertTrue(removals.deletes.isEmpty())
+        }
+
+    @Test
     fun `the record is versioned by the time of the write so a later write wins`() =
         runTest {
             // A rename or a note leaves `updated_at` alone, so the row's own stamp would give the

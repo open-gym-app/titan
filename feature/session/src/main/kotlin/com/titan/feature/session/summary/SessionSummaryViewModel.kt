@@ -150,14 +150,18 @@ class SessionSummaryViewModel @Inject constructor(
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
 
     /**
-     * Held by every write of the session row from this screen — the name, the note and the effort
-     * figures — so they run one after the other.
+     * Held by every write of the session row from this screen — the name, the note, the effort
+     * figures and the delete — so they run one after the other.
      *
-     * Each of them reads the whole row and writes the whole row back with its own field changed.
+     * Each edit reads the whole row and writes the whole row back with its own field changed.
      * A note saved while a star tap is in flight would otherwise read the row before the rating
      * lands and write it back after, putting the old calories, their source and the old rating
      * back — and the effort card, which waits for the store to carry what it wrote, would stay
      * inert for good.
+     *
+     * The delete holds it so that an edit still in flight lands, and asks for its Health Connect
+     * write, before the row goes. A write asked for after the delete would replace a sync that
+     * may be the one writing the session's records, cancelled before it could take them back out.
      */
     private val rowWrites = Mutex()
 
@@ -383,7 +387,7 @@ class SessionSummaryViewModel @Inject constructor(
 
         viewModelScope.launch {
             val outcome = try {
-                deleteSession(destination.sessionId)
+                rowWrites.withLock { deleteSession(destination.sessionId) }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -467,12 +471,13 @@ class SessionSummaryViewModel @Inject constructor(
                 // Over the row as it stands, not as [loaded] last drew it: an effort save that
                 // landed a moment ago is not on screen yet, and writing the drawn copy back would
                 // put the old calories, their source and the old rating back with the note. Under
-                // [rowWrites], so one still in flight lands before the row is read.
+                // [rowWrites], so one still in flight lands before the row is read. The sync is
+                // asked for under it too, so a delete waiting on it comes after.
                 rowWrites.withLock {
                     val current = sessionRepository.getById(session.id).first() ?: session
                     sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                    if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 }
-                if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 // Closed on success only. The re-read from Room is what draws the new note;
                 // nothing is copied into local state to be kept in step with it.
                 screenState.update { it.copy(noteDraft = null, isSavingNotes = false) }

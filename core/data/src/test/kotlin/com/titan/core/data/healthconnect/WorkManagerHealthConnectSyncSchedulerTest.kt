@@ -104,6 +104,16 @@ class WorkManagerHealthConnectSyncSchedulerTest {
     }
 
     @Test
+    fun `a second delete of the same session runs the removal again`() {
+        // A sync that wrote the records while the session was being deleted hands their removal
+        // over again, and the unique name must not swallow it.
+        scheduler.requestDelete(7L, startedAt = 1_000L)
+        scheduler.requestDelete(7L, startedAt = 1_000L)
+
+        assertEquals(listOf(7L to 1_000L, 7L to 1_000L), deleted)
+    }
+
+    @Test
     fun `a delete is not under the session's sync name, so a later sync cannot replace it`() {
         assertNotEquals(
             WorkManagerHealthConnectSyncScheduler.workNameFor(7L),

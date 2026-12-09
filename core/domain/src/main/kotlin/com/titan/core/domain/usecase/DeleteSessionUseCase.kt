@@ -51,10 +51,13 @@ import kotlinx.coroutines.withContext
  * nothing on file says the later lift was the best. So those records are derived again: the ones
  * set over the stretch the deleted session shaped are forgotten, and every session in it is run
  * through detection again, for the exercises concerned alone, in the order the sessions finished.
- * Afterwards the records are exactly the ones the remaining sets would have set, which is what a
- * history the session was never logged in would hold. Their XP is not paid — this calls
- * detection, not [SessionCompletionPipeline] — since the sessions that set them were paid when
- * they finished.
+ * Afterwards the records are the ones the remaining sets would have set, which is what a history
+ * the session was never logged in would hold — judged, like every detection, by the settings in
+ * force now. A user who has changed the one-rep-max formula since gets the stretch's estimated
+ * records worked out with the new one, against records on either side of it worked out with the
+ * old: which formula set a record is not stored, so the old one cannot be used again. Their XP is
+ * not paid — this calls detection, not [SessionCompletionPipeline] — since the sessions that set
+ * them were paid when they finished.
  *
  * The stretch is as short as the records allow, because detection compares with the record on
  * file and nothing else:

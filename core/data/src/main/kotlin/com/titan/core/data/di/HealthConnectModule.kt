@@ -113,7 +113,10 @@ abstract class HealthConnectModule {
             sessions: HealthConnectSessionRepository,
             versions: HealthConnectVersions,
             clock: Clock,
-        ): SyncToHealthConnectUseCase = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock)
+            // The removal of a deleted session's records, which a sync that wrote them while the
+            // session was being deleted hands over when it cannot remove them itself.
+            removals: HealthConnectSyncScheduler,
+        ): SyncToHealthConnectUseCase = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
 
         @Provides
         fun provideDeleteSessionFromHealthConnectUseCase(

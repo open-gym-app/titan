@@ -6,12 +6,16 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
+import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.validation.SessionEffortValidator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Writes one finished session to Health Connect as an `ExerciseSessionRecord`, with its calories
@@ -80,6 +84,13 @@ import kotlinx.coroutines.CancellationException
  * permission is granted, then the session. Whichever of the two jobs runs last, Health Connect
  * ends without them.
  *
+ * A removal here that fails is handed to [removals], the queue [DeleteSessionUseCase] asks,
+ * rather than to this job's retry, for the same reason: the retry would find no row and could
+ * not name the records, where the queued delete carries the start they are keyed by. So is the
+ * removal for a run cancelled mid-write — stopped by WorkManager, or replaced by a later request
+ * — once the row is found gone: a write that landed before the cancellation is a record the
+ * delete's own job may already have looked for and missed.
+ *
  * ### Refusals
  *
  * [HealthConnectError.Unavailable] and [HealthConnectError.NotPermitted] come back in the
@@ -92,6 +103,7 @@ class SyncToHealthConnectUseCase(
     private val sessions: HealthConnectSessionRepository,
     private val versions: HealthConnectVersions,
     private val clock: Clock = Clock.SYSTEM,
+    private val removals: HealthConnectSyncScheduler? = null,
 ) {
 
     suspend operator fun invoke(sessionId: Long): Result<HealthConnectSyncOutcome> {
@@ -127,17 +139,44 @@ class SyncToHealthConnectUseCase(
         // Read again once the writes are over, whether or not they all landed: see "A session
         // deleted while it was being written". A write that threw after an earlier one landed is
         // checked too, because its retry would find no row and could not name what to remove.
+        // A cancelled run reads it too, past its cancellation, for the same reason: its retry, or
+        // the request that replaced it, would find no row either.
         val writes = runCatching { writeRecords(finished, granted) }
-        writes.exceptionOrNull()?.let { if (it is CancellationException) throw it }
-        if (sessions.getFinished(sessionId) == null) {
-            if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
-                healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
-            }
-            healthConnect.deleteSession(sessionId = session.id, startedAt = session.createdAt)
+        val gone = withContext(NonCancellable) { sessions.getFinished(sessionId) == null }
+        writes.exceptionOrNull()?.let { failure ->
+            if (failure !is CancellationException) return@let
+            if (gone) runCatching { removals?.requestDelete(sessionId = session.id, startedAt = session.createdAt) }
+            throw failure
+        }
+        if (gone) {
+            removeRecords(session, granted)
             return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
         }
         writes.getOrThrow()
         return Result.success(HealthConnectSyncOutcome.WRITTEN)
+    }
+
+    /**
+     * Removes the records this run wrote for [session], deleted while they were being written:
+     * the calories where their permission is [granted], then the session.
+     *
+     * A removal that fails, or is cancelled, is queued with [removals] before the failure goes
+     * on, because a retry of this job would find no row and could not name the records. Without
+     * a queue the failure goes on alone.
+     */
+    private suspend fun removeRecords(
+        session: WorkoutSession,
+        granted: Set<HealthConnectAccess>,
+    ) {
+        val failure = runCatching {
+            if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
+                healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
+            }
+            healthConnect.deleteSession(sessionId = session.id, startedAt = session.createdAt)
+        }.exceptionOrNull() ?: return
+        val queue = removals ?: throw failure
+        queue.requestDelete(sessionId = session.id, startedAt = session.createdAt)
+        if (failure is CancellationException) throw failure
     }
 
     /** Writes [finished]'s session record, then its calories where their permission is [granted]. */

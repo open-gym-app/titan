@@ -1143,6 +1143,31 @@ class SessionSummaryViewModelTest {
         }
 
     @Test
+    fun `a delete waits for a note still being written, and its Health Connect write, before the row goes`() =
+        runTest {
+            val store = effortStore()
+            val viewModel = viewModel(store = store)
+            val gate = CompletableDeferred<Unit>()
+            store.writeGate = gate
+
+            viewModel.onEvent(SessionSummaryEvent.NoteEditRequested)
+            viewModel.onEvent(SessionSummaryEvent.NoteChanged("Felt strong"))
+            viewModel.onEvent(SessionSummaryEvent.NoteSaved)
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+            viewModel.onEvent(SessionSummaryEvent.DeleteConfirmed)
+
+            assertEquals(SESSION_ID, store.stored(SESSION_ID)?.id)
+            assertTrue(viewModel.uiState.value.isDeleting)
+
+            gate.complete(Unit)
+
+            assertNull(store.stored(SESSION_ID))
+            assertTrue(viewModel.uiState.value.isDeleted)
+            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
+            assertEquals(listOf(SESSION_ID to STARTED_AT), healthConnectDeletes)
+        }
+
+    @Test
     fun `a delete the store refuses keeps the session and says so`() =
         runTest {
             val store = FakeSummarySessionStore(finishedSession(), pushDayExercises(), pushDaySets())
