@@ -2,6 +2,7 @@ package com.titan.core.data.repository
 
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.MuscleGroupDao
+import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
@@ -115,17 +116,26 @@ class ExerciseRepositoryImpl @Inject constructor(
             links = muscleGroups.map(::linkEntity),
         )
 
-    override suspend fun update(exercise: Exercise) = exerciseDao.update(exerciseMapper.toEntity(exercise))
+    override suspend fun update(exercise: Exercise) = exerciseDao.update(replacing(exercise))
 
     override suspend fun update(
         exercise: Exercise,
         muscleGroups: List<ExerciseMuscleGroupLink>,
     ) = exerciseDao.updateWithMuscleGroups(
-        exercise = exerciseMapper.toEntity(exercise),
+        exercise = replacing(exercise),
         links = muscleGroups.map(::linkEntity),
     )
 
     override suspend fun delete(id: Long) = exerciseDao.delete(id)
+
+    /**
+     * [exercise] as the row an update writes, keeping what the stored row holds that this build
+     * cannot name — see [ExerciseMapper.toEntity]'s two-argument form.
+     */
+    private suspend fun replacing(exercise: Exercise): ExerciseEntity {
+        val stored = exerciseDao.getByIds(listOf(exercise.id)).singleOrNull()
+        return if (stored == null) exerciseMapper.toEntity(exercise) else exerciseMapper.toEntity(exercise, stored)
+    }
 
     /**
      * A domain link as a join row, with the exercise id left for the DAO to fill in.

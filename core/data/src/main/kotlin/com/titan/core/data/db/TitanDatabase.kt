@@ -220,7 +220,7 @@ abstract class TitanDatabase : RoomDatabase() {
         }
 
         /**
-         * What [MIGRATION_1_2] runs, in order. Three changes to version 1 tables, all additive:
+         * What [MIGRATION_1_2] runs, in order. Four changes to version 1 tables, all additive:
          * `collected_item` gains a nullable column, so every drop already held reads back with no
          * session, and two indexes; `workout_session` gains the two nullable columns of a session
          * imported from Health Connect, and a unique index over the record id, which every row

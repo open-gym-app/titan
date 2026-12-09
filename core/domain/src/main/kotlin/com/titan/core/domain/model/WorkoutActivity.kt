@@ -60,8 +60,10 @@ enum class WorkoutActivity {
          *   jumping, which Health Connect has no type for — counts as one more activity, so a
          *   session of only those is [OTHER] too. Guessing would write a wrong label into another
          *   app.
-         * - Every exercise [Discipline.POWERLIFTING] or [Discipline.OLYMPIC_WEIGHTLIFTING]:
-         *   [WEIGHTLIFTING].
+         * - Every exercise [Discipline.POWERLIFTING] or [Discipline.OLYMPIC_WEIGHTLIFTING] but the
+         *   warm-up: [WEIGHTLIFTING]. Titan suggests a warm-up for a squat session as it does for
+         *   a run, so a session of squats and deadlifts with the stretches it was offered is
+         *   still one of the two.
          * - Anything else, a mix included: [STRENGTH_TRAINING]. A session that is mostly
          *   lifting with a stretch or a run at the end is a lifting session, and an exercise with
          *   no discipline — a custom one — is one the user made in a weightlifting log. A session
@@ -80,9 +82,10 @@ enum class WorkoutActivity {
                 work.isNotEmpty() && work.all { it.discipline == Discipline.CARDIO } ->
                     work.mapTo(HashSet()) { it.activity }.singleOrNull() ?: OTHER
 
-                exercises.all {
-                    it.discipline == Discipline.POWERLIFTING || it.discipline == Discipline.OLYMPIC_WEIGHTLIFTING
-                } -> WEIGHTLIFTING
+                work.isNotEmpty() &&
+                    work.all {
+                        it.discipline == Discipline.POWERLIFTING || it.discipline == Discipline.OLYMPIC_WEIGHTLIFTING
+                    } -> WEIGHTLIFTING
 
                 else -> STRENGTH_TRAINING
             }

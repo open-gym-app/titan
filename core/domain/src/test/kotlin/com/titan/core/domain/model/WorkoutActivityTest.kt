@@ -21,6 +21,18 @@ class WorkoutActivityTest {
         assertEquals(WorkoutActivity.WEIGHTLIFTING, WorkoutActivity.of(exercises))
     }
 
+    /** Titan suggests a warm-up for a squat session as it does for a run. */
+    @Test
+    fun `weightlifting with a warm-up and a cool-down stretch is still weightlifting`() {
+        val exercises = listOf(
+            lift(Discipline.PLYOMETRICS),
+            lift(Discipline.POWERLIFTING),
+            lift(Discipline.STRETCHING),
+        )
+
+        assertEquals(WorkoutActivity.WEIGHTLIFTING, WorkoutActivity.of(exercises))
+    }
+
     @Test
     fun `a session of only stretches is stretching`() {
         val exercises = listOf(lift(Discipline.STRETCHING), lift(Discipline.STRETCHING))
