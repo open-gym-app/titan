@@ -1053,6 +1053,20 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a grant that could not be read does not agree to sharing sets`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        healthConnect.failure = IllegalStateException("provider gone")
+        val viewModel = viewModel()
+        assertEquals(emptySet<HealthConnectAccess>(), viewModel.uiState.value.granted)
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+
+        assertFalse(setsConsent.given)
+        assertFalse(viewModel.uiState.value.setsShared)
+    }
+
+    @Test
     fun `dismissing the sets dialog shares nothing`() {
         healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
         val viewModel = viewModel()

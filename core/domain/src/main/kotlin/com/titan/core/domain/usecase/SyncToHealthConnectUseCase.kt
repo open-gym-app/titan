@@ -57,8 +57,10 @@ import kotlinx.coroutines.withContext
  * a write that read it before the rename could take its version after the rename's job took one,
  * and the old name would win over the new one. So the row is read once, for whether it is written
  * at all and the `updated_at` the version must reach, the version is taken, and the row is read
- * again: what is written is what that second read found. A write that read before an edit then
- * writes the edit, or loses to the edit's own job, which takes its version later still.
+ * again: what is written is what that second read found, and the sets the segments and the
+ * cardio figures are made from are read after it, so a set edited between the two reads goes out
+ * as edited. A write that read before an edit then writes the edit, or loses to the edit's own
+ * job, which takes its version later still.
  *
  * ### What is written
  *

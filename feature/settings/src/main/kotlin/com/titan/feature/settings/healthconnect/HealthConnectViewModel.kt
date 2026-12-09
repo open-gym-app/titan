@@ -145,10 +145,23 @@ class HealthConnectViewModel @Inject constructor(
     /** [awaitingBodyAnswer], for a dialog asked while connected without reading the heart rate. */
     private var awaitingHeartRateAnswer = false
 
+    /**
+     * Whether the last grant read came back from the provider, and came back empty. Not the same
+     * as [HealthConnectUiState.granted] being empty: a read that fails, or a provider that is not
+     * there, is drawn as nothing granted too, and neither says the user is not connected.
+     */
+    private var grantReadEmpty = false
+
+    /**
+     * Whether the consent has been written since this screen opened. The first read of it can
+     * land after a write, and must not draw the choice the write replaced.
+     */
+    private var setsConsentWritten = false
+
     init {
         viewModelScope.launch {
             val given = setsConsent.isGiven()
-            state.update { it.copy(setsShared = given) }
+            if (!setsConsentWritten) state.update { it.copy(setsShared = given) }
         }
         // A dialog that was open when the process died comes back with the choice the user had
         // made, counted again: the counts are not saved, and would be stale if they were.
@@ -181,8 +194,9 @@ class HealthConnectViewModel @Inject constructor(
                 // agrees to it. Someone already connected is asked on the sets' own row: they
                 // opened this to grant something else. Only a grant read back as empty says which:
                 // a rationale restored after the process died can be continued before the first
-                // read lands, and an unread grant must not agree for someone already connected.
-                if (state.value.granted?.isEmpty() == true) shareSets(true)
+                // read lands, and a read that failed is drawn as empty, and neither must agree for
+                // someone already connected.
+                if (grantReadEmpty) shareSets(true)
                 state.update { it.copy(permissionRequest = true) }
             }
 
@@ -272,19 +286,22 @@ class HealthConnectViewModel @Inject constructor(
             awaitingCaloriesAnswer = false
             awaitingSetFiguresAnswer = false
             awaitingHeartRateAnswer = false
+            grantReadEmpty = false
             state.update { it.copy(granted = emptySet()) }
             return
         }
         recheckJob = viewModelScope.launch {
-            val granted = try {
+            val read = try {
                 healthConnect.grantedAccess()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Throwable) {
-                // A provider that will not answer is drawn as nothing granted: every control
-                // behind a grant would fail the same way, and "Connect" is the one that can fix it.
-                emptySet()
+                null
             }
+            grantReadEmpty = read?.isEmpty() == true
+            // A provider that will not answer is drawn as nothing granted: every control behind a
+            // grant would fail the same way, and "Connect" is the one that can fix it.
+            val granted = read.orEmpty()
             val judgesBodyAnswer = awaitingBodyAnswer
             val judgesCaloriesAnswer = awaitingCaloriesAnswer
             val judgesSetFiguresAnswer = awaitingSetFiguresAnswer
@@ -511,6 +528,7 @@ class HealthConnectViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 setsConsent.set(share)
+                setsConsentWritten = true
                 state.update { it.copy(setsShared = share) }
             } catch (_: IOException) {
                 post(HealthConnectMessage.SetSharingFailed)

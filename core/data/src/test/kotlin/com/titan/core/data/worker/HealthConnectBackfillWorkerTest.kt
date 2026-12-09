@@ -73,7 +73,13 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             healthConnect = healthConnect,
             sessions = sessions,
             measurements = measurements,
-            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, { it }, NoBackfillSetsConsent, clock = { NOW }),
+            syncSession = SyncToHealthConnectUseCase(
+                healthConnect,
+                sessions,
+                { it },
+                NoBackfillSetsConsent,
+                clock = { NOW },
+            ),
             syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements) { it },
             batchSize = 2,
         )

@@ -62,28 +62,29 @@ class SyncToHealthConnectUseCaseTest {
         exercises = exercises,
     ).also { sessions.sessions += it }
 
+    private fun squat(reps: Int) =
+        PerformedSet(
+            set = WorkoutSet(
+                id = 1L,
+                sessionExerciseId = 2L,
+                setNumber = 1,
+                reps = reps,
+                completedAt = 2_000_000L,
+                isCompleted = true,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+            sessionExerciseId = 2L,
+            exerciseName = "Barbell Squat",
+            discipline = Discipline.STRENGTH,
+            activity = null,
+        )
+
     @Test
     fun `sets go with the session only where supported and agreed to`() =
         runTest {
             finished()
-            sessions.performedSets[7L] = listOf(
-                PerformedSet(
-                    set = WorkoutSet(
-                        id = 1L,
-                        sessionExerciseId = 2L,
-                        setNumber = 1,
-                        reps = 5,
-                        completedAt = 2_000_000L,
-                        isCompleted = true,
-                        createdAt = 0L,
-                        updatedAt = 0L,
-                    ),
-                    sessionExerciseId = 2L,
-                    exerciseName = "Barbell Squat",
-                    discipline = Discipline.STRENGTH,
-                    activity = null,
-                ),
-            )
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
 
             suspend fun written(): Int {
                 sync(7L).getOrThrow()
@@ -96,6 +97,42 @@ class SyncToHealthConnectUseCaseTest {
             consent.given = true
             assertEquals(0, written())
             healthConnect.setsSupported = true
+            assertEquals(1, written())
+        }
+
+    @Test
+    fun `a set edited while the write takes its version is what the segments carry`() =
+        runTest {
+            // The segments are read with the rest of the second read, so a write that started
+            // before the edit sends the edit rather than the reps it would have read first.
+            finished()
+            healthConnect.setsSupported = true
+            consent.given = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+            versions.onNext = {
+                versions.onNext = {}
+                sessions.performedSets[7L] = listOf(squat(reps = 8))
+            }
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertEquals(listOf(8), healthConnect.written.single().session.segments.map { it.repetitions })
+        }
+
+    @Test
+    fun `a file import shared by the backfill carries its sets only where agreed to`() =
+        runTest {
+            finished(importedFromFile = true)
+            healthConnect.setsSupported = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+
+            suspend fun written(): Int {
+                sync.writeGranted(7L, setOf(HealthConnectAccess.WRITE_EXERCISE), includeFromFile = true)
+                return healthConnect.written.last().session.segments.size
+            }
+
+            assertEquals(0, written())
+            consent.given = true
             assertEquals(1, written())
         }
 
