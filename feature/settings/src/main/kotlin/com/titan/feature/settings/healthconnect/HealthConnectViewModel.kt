@@ -157,8 +157,11 @@ class HealthConnectViewModel @Inject constructor(
             state.update { it.copy(isImporting = false, message = message) }
             // A refusal means the grant or the provider changed under the screen — read access
             // taken back in Health Connect's settings, or the app uninstalled — so what it draws
-            // is read again rather than left offering an import that will fail the same way.
-            if (result.exceptionOrNull() is HealthConnectError) recheck()
+            // is read again rather than left offering an import that will fail the same way. The
+            // provider's own `SecurityException` is the same refusal arriving after the check
+            // rather than before it, as `HealthConnectSyncWorker` reads it too.
+            val failure = result.exceptionOrNull()
+            if (failure is HealthConnectError || failure is SecurityException) recheck()
         }
     }
 

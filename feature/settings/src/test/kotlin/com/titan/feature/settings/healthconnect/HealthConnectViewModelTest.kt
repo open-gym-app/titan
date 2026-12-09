@@ -260,6 +260,19 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `an import the provider refuses reads the grant again`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ)
+        val viewModel = viewModel()
+        healthConnect.failure = SecurityException("read access revoked")
+
+        viewModel.onEvent(HealthConnectEvent.ImportRequested)
+
+        assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
+        // Read again, and the provider that refused answers nothing granted: the import row goes inert.
+        assertFalse(viewModel.uiState.value.canRead)
+    }
+
+    @Test
     fun `a message is shown once`() {
         healthConnect.granted = setOf(HealthConnectAccess.READ)
         val viewModel = viewModel()

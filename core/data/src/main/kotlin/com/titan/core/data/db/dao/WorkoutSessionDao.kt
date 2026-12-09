@@ -95,10 +95,10 @@ interface WorkoutSessionDao {
      * The same "finished" the analytics queries use — `is_in_progress = 0` **and** a
      * `completed_at`, the pair `FinishSessionUseCase` writes together — so this figure and the
      * per-week counts below agree on what finished means, with the one exception the last
-     * paragraph gives. A one-shot rather than
-     * a `Flow`: its caller is the post-session cascade, which needs the total including the
-     * session it has just closed out. `completed_at <= :atMillis` already excludes a NULL, so
-     * the bound is the whole of the "has a `completed_at`" half.
+     * paragraph gives. A one-shot rather than a `Flow`: its caller is the post-session cascade,
+     * which needs the total including the session it has just closed out.
+     * `completed_at <= :atMillis` already excludes a NULL, so the bound is the whole of the
+     * "has a `completed_at`" half.
      *
      * Sessions imported from Health Connect are left out, and that is the one way this differs
      * from the charts. The figure is what the session-count achievements are judged against, and
@@ -262,8 +262,8 @@ interface WorkoutSessionDao {
      *
      * The same filter as every other aggregate here, except that a session imported from Health
      * Connect is not counted: a quest pays XP, and an import earns nothing. It still counts towards
-     * the charts — it was a day trained — which is why that exception is here and nowhere else in
-     * this file. See [countFinishedBy], which makes it for the achievements.
+     * the charts — it was a day trained — which is why the only other place in this file that
+     * makes the exception is [countFinishedBy], for the achievements.
      */
     @Query(
         """

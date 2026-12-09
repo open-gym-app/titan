@@ -99,7 +99,7 @@ class BodyMeasurementsScreenTest {
     fun `the Health Connect row is present and says it is not ready`() {
         show(populated())
 
-        // Workouts sync with Health Connect and measurements do not yet (#350): the row is in its
+        // Workouts sync with Health Connect and measurements do not (#350): the row is in its
         // final position and disabled, drawn by the same component the settings screen's
         // unshipped rows use.
         scrollTo(hasText("Sync with Health Connect")).assertIsNotEnabled()
