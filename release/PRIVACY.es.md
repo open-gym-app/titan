@@ -78,8 +78,9 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
   ejercicio que otras apps guardaron en Health Connect en los últimos 30 días y las añade a tu
   historial.
 - Cuando registras, editas o borras una medición, o la importas desde el archivo de exportación
-  de otra app, Titan escribe su peso y su grasa corporal en Health Connect, o los retira, con el momento en que la tomaste. Tus otras medidas (pecho,
-  cintura, brazo, muslo) y tus notas no se escriben.
+  de otra app, Titan escribe su peso y su grasa corporal en Health Connect, o los retira, con
+  el momento en que la tomaste. Tus otras medidas (cuello, hombros, pecho, cintura, cadera,
+  brazo, antebrazo, muslo, pantorrilla) y tus notas no se escriben.
 - Cuando eliges **Importar los últimos 30 días** en Peso y grasa corporal, Titan lee los pesos y
   las mediciones de grasa corporal que otras apps guardaron en Health Connect en los últimos 30
   días y los añade a tus mediciones.

@@ -124,14 +124,16 @@ fun HealthConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val message = state.message?.text()
+    // With its id, so the same sentence posted twice is two messages — see
+    // `HealthConnectUiState.messageId`.
+    val message = state.message?.let { state.messageId to it.text() }
 
     // Marked shown before it is shown, keyed on Unit — see `SettingsScreen` for both halves.
     val currentMessage by rememberUpdatedState(message)
     LaunchedEffect(Unit) {
         snapshotFlow { currentMessage }
             .filterNotNull()
-            .collect { text ->
+            .collect { (_, text) ->
                 onEvent(HealthConnectEvent.MessageShown)
                 snackbarHostState.showSnackbar(text)
             }
@@ -236,6 +238,11 @@ private fun ConnectGroup(
  * What is shared and what can be brought in, each saying what is missing when its half of the
  * grant is — a user can allow writing and not reading, and the row that cannot work says why
  * rather than disappearing.
+ *
+ * With neither half allowed, the line about writing asks for them, through the rationale and the
+ * dialog, as the body group's does for its figures: "Connect" is not drawn once anything is
+ * granted, and a user who connected for their weight alone would otherwise have no way to it here
+ * but "Manage access".
  */
 @Composable
 private fun WorkoutsGroup(
@@ -247,6 +254,12 @@ private fun WorkoutsGroup(
             PreferenceInfoRow(
                 label = stringResource(R.string.health_connect_write_on),
                 supporting = stringResource(R.string.health_connect_write_on_detail),
+            )
+        } else if (state.lacksExerciseAccess) {
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_write_off),
+                supporting = stringResource(R.string.health_connect_connect_detail),
+                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
             )
         } else {
             PreferenceInfoRow(

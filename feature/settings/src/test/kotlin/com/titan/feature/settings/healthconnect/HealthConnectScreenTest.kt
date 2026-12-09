@@ -58,6 +58,17 @@ class HealthConnectScreenTest {
     }
 
     @Test
+    fun `connected for the body figures alone, the workouts group asks for exercise`() {
+        setContent(
+            HealthConnectUiState(granted = setOf(HealthConnectAccess.READ_WEIGHT, HealthConnectAccess.WRITE_WEIGHT)),
+        )
+
+        composeTestRule.onNodeWithText("Finished workouts are not shared").performScrollTo().performClick()
+
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
     fun `Health Connect missing or out of date is offered to install`() {
         setContent(HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED))
 

@@ -35,6 +35,10 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  * @param isImportingBody the body import is running; its row is inert until it ends.
  * @param message a sentence to show once. [HealthConnectEvent.MessageShown] replaces it with the
  *   next one waiting, or clears it.
+ * @param messageId which posting [message] is, counted up each time one is set. The screen
+ *   watches the pair rather than the message alone: a sentence posted again while its first
+ *   snackbar is still up would otherwise read as the one already shown, and sit in the slot with
+ *   every later message queued behind it.
  */
 @Immutable
 data class HealthConnectUiState(
@@ -49,6 +53,7 @@ data class HealthConnectUiState(
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
     val message: HealthConnectMessage? = null,
+    val messageId: Long = 0L,
 ) {
 
     /** Whether the user has allowed anything at all — the line between the two layouts. */
@@ -72,6 +77,14 @@ data class HealthConnectUiState(
      */
     val lacksBodyAccess: Boolean
         get() = isConnected && HealthConnectBodyMetric.entries.none { it.isGrantedIn(granted.orEmpty()) }
+
+    /**
+     * [lacksBodyAccess]'s counterpart: connected with only the body figures allowed, and neither
+     * half of the exercise grant — what a user who turned both exercise switches off in the first
+     * dialog is left with. The workouts group is then where they are asked for.
+     */
+    val lacksExerciseAccess: Boolean
+        get() = isConnected && !canReadExercise && !canWriteExercise
 
     private fun HealthConnectBodyMetric.isGrantedIn(granted: Set<HealthConnectAccess>): Boolean =
         readAccess in granted || writeAccess in granted

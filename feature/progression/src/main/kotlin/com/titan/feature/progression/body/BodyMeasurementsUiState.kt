@@ -35,9 +35,11 @@ import com.titan.feature.progression.stats.StatsTimeframe
  * @param deleted the entry behind the undo offer, held until the offer is taken or lapses. The
  *   store no longer has it, so this is the only copy — and the offer is what makes a row thrown
  *   away by a short drag a slip rather than a loss.
- * @param healthConnectAvailable whether Health Connect can be used on this phone, and so whether
- *   the row that leads to it is drawn — hidden where it cannot, as the settings row is. True by
- *   default so a preview draws the row; the ViewModel asks the platform before its first frame.
+ * @param healthConnectAvailable whether Health Connect can be used on this phone right now, and
+ *   so whether the row that leads to it is drawn. Stricter than the settings row, which is also
+ *   drawn where Health Connect can still be installed or updated: this one waits until it is
+ *   installed and up to date. True by default so a preview draws the row; the ViewModel asks the
+ *   platform before its first frame.
  */
 @Immutable
 data class BodyMeasurementsUiState(

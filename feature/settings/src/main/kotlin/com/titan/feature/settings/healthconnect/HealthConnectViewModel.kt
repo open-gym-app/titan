@@ -73,6 +73,9 @@ class HealthConnectViewModel @Inject constructor(
      */
     private val pendingMessages = ArrayDeque<HealthConnectMessage>()
 
+    /** The last [HealthConnectUiState.messageId] given out. */
+    private var lastMessageId = 0L
+
     /**
      * The grant read in flight. One at a time, the newest winning: a resume, a dialog's answer
      * and a disconnect can each ask within the same moment, and an older answer landing last
@@ -116,7 +119,7 @@ class HealthConnectViewModel @Inject constructor(
 
             HealthConnectEvent.DisconnectRequested -> disconnect()
 
-            HealthConnectEvent.MessageShown -> state.update { it.copy(message = pendingMessages.removeFirstOrNull()) }
+            HealthConnectEvent.MessageShown -> show(pendingMessages.removeFirstOrNull())
         }
     }
 
@@ -144,6 +147,9 @@ class HealthConnectViewModel @Inject constructor(
         val availability = healthConnect.availabilityOrUnsupported()
         state.update { it.copy(availability = availability) }
         if (availability != HealthConnectAvailability.AVAILABLE) {
+            // No grant to judge an answer by, and a read that lands after a reinstall must not
+            // take this one's answer for its own.
+            awaitingBodyAnswer = false
             state.update { it.copy(granted = emptySet()) }
             return
         }
@@ -245,15 +251,25 @@ class HealthConnectViewModel @Inject constructor(
     /**
      * Shows [message] now if nothing is waiting to be shown, or queues it behind what is.
      *
-     * A message equal to one already waiting is dropped: the same sentence twice says nothing the
-     * first did not, and the screen only shows a message it has not just shown, so an equal one
-     * moved up by [HealthConnectEvent.MessageShown] would sit in the slot forever.
+     * A message equal to one already waiting is dropped: the same sentence twice in a row says
+     * nothing the first did not.
      */
     private fun post(message: HealthConnectMessage) {
         val current = state.value.message
         when {
-            current == null -> state.update { it.copy(message = message) }
+            current == null -> show(message)
             current != message && message !in pendingMessages -> pendingMessages.addLast(message)
+        }
+    }
+
+    /** Puts [message] in the slot under a new id, or empties the slot when it is null. */
+    private fun show(message: HealthConnectMessage?) {
+        if (message == null) {
+            state.update { it.copy(message = null) }
+        } else {
+            lastMessageId += 1
+            val id = lastMessageId
+            state.update { it.copy(message = message, messageId = id) }
         }
     }
 

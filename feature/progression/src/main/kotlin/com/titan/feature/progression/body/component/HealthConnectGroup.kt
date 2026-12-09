@@ -24,7 +24,7 @@ import com.titan.feature.progression.R
  * Drawn for a user with an empty history too. Somebody who has logged nothing is exactly the
  * user deciding whether to type their measurements in by hand or bring them in from the app
  * their scale writes to, and the row is the answer to that question. Not drawn at all where
- * Health Connect cannot be used — the settings row's rule, see
+ * Health Connect cannot be used right now, installed or not — see
  * [com.titan.feature.progression.body.BodyMeasurementsUiState.healthConnectAvailable].
  *
  * The heart is the one mark on this screen that is purely a mark, and it is drawn in the

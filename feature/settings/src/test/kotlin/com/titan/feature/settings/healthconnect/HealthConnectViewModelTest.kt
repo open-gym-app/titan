@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -375,6 +376,22 @@ class HealthConnectViewModelTest {
         assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
         viewModel.onEvent(HealthConnectEvent.MessageShown)
         assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `the same message posted again after it was shown is a new message`() {
+        healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.READ_WEIGHT)
+        val viewModel = viewModel()
+        healthConnect.failure = IllegalStateException("provider died")
+
+        viewModel.onEvent(HealthConnectEvent.WorkoutsImportRequested)
+        val first = viewModel.uiState.value.messageId
+        // Marked shown while its snackbar is still up, and the other import fails the same way.
+        viewModel.onEvent(HealthConnectEvent.MessageShown)
+        viewModel.onEvent(HealthConnectEvent.BodyImportRequested)
+
+        assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
+        assertNotEquals(first, viewModel.uiState.value.messageId)
     }
 
     // --- the body import --------------------------------------------------------------

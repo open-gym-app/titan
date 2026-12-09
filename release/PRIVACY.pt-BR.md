@@ -77,8 +77,9 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
 - Quando você registra, edita ou apaga uma medida, ou a importa do arquivo de exportação de
-  outro app, o Titan grava o peso e a gordura corporal dela no Conexão Saúde, ou os retira, com o momento em que você a tirou. Suas outras medidas
-  (peito, cintura, braço, coxa) e suas notas não são gravadas.
+  outro app, o Titan grava o peso e a gordura corporal dela no Conexão Saúde, ou os retira,
+  com o momento em que você a tirou. Suas outras medidas (pescoço, ombros, peito, cintura,
+  quadril, braço, antebraço, coxa, panturrilha) e suas notas não são gravadas.
 - Quando você escolhe **Importar os últimos 30 dias** em Peso e gordura corporal, o Titan lê os
   pesos e as medidas de gordura corporal que outros apps salvaram no Conexão Saúde nos últimos
   30 dias e os adiciona às suas medidas.
