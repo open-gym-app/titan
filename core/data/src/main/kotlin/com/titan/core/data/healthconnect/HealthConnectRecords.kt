@@ -200,13 +200,16 @@ internal fun caloriesClientRecordIdFor(
 ): String = "$CALORIES_RECORD_PREFIX$sessionId-$startedAt"
 
 /**
- * The calories of one session, recorded on this phone in [zone], over the span of its session
- * record.
+ * The calories of one session, in [zone], over the span of its session record.
  *
  * `manualEntry` for a figure the user typed, which is what it is; every other figure — an
  * estimate the app worked out, one read from a file, one of unknown origin — has no recording
  * method Health Connect could name truthfully, so it says so rather than claiming the phone
  * measured it, which `activelyRecorded` would.
+ *
+ * The phone is named as the device only for a figure that came from it: one the user typed into
+ * it, or one it worked out. A figure read from another app's export may have come from a watch,
+ * and one of unknown origin from anywhere, so neither names a device rather than a wrong one.
  */
 internal fun HealthConnectCalories.toRecord(
     sessionId: Long,
@@ -216,7 +219,10 @@ internal fun HealthConnectCalories.toRecord(
     val start = Instant.ofEpochMilli(startedAt)
     val end = Instant.ofEpochMilli(endedAt)
     val clientRecordId = caloriesClientRecordIdFor(sessionId, startedAt)
-    val device = Device(type = Device.TYPE_PHONE)
+    val device = when (source) {
+        CalorieSource.USER, CalorieSource.ESTIMATE -> Device(type = Device.TYPE_PHONE)
+        CalorieSource.IMPORT, null -> null
+    }
     return TotalCaloriesBurnedRecord(
         startTime = start,
         startZoneOffset = zone.rules.getOffset(start),

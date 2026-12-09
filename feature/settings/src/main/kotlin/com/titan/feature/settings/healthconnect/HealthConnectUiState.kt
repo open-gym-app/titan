@@ -93,9 +93,10 @@ data class HealthConnectUiState(
         get() = isConnected && HealthConnectBodyMetric.entries.none { it.isGrantedIn(granted.orEmpty()) }
 
     /**
-     * [lacksBodyAccess]'s counterpart: connected with only the body figures allowed, and neither
-     * half of the exercise grant — what a user who turned both exercise switches off in the first
-     * dialog is left with. The workouts group is then where they are asked for.
+     * [lacksBodyAccess]'s counterpart: connected with neither half of the exercise grant — only
+     * the body figures or the calories allowed, which is what a user who turned both exercise
+     * switches off in the first dialog is left with. The workouts group is then where they are
+     * asked for.
      */
     val lacksExerciseAccess: Boolean
         get() = isConnected && !canReadExercise && !canWriteExercise

@@ -95,7 +95,14 @@ class FakeSummarySessionStore(
         return sets.map { stored -> stored.filter { it.sessionExerciseId in owned } }
     }
 
+    /**
+     * When set, a session write waits for it before landing — a write in flight, held there so
+     * another can be started beside it.
+     */
+    var writeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun update(session: WorkoutSession) {
+        writeGate?.await()
         writeFailure?.let { throw it }
         sessions.update { it + (session.id to session) }
         if (!holdsReads) releaseReads()

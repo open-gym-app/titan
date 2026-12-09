@@ -477,6 +477,29 @@ class SessionSummaryViewModelTest {
         }
 
     @Test
+    fun `a note saved while the calories are being written keeps the new figure`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val viewModel = viewModel(store = store)
+            val gate = CompletableDeferred<Unit>()
+            store.writeGate = gate
+
+            viewModel.onEvent(SessionSummaryEvent.CaloriesEditRequested)
+            viewModel.onEvent(SessionSummaryEvent.CaloriesChanged("520"))
+            viewModel.onEvent(SessionSummaryEvent.CaloriesSaved)
+            viewModel.onEvent(SessionSummaryEvent.NoteEditRequested)
+            viewModel.onEvent(SessionSummaryEvent.NoteChanged("Felt strong"))
+            viewModel.onEvent(SessionSummaryEvent.NoteSaved)
+            gate.complete(Unit)
+
+            val stored = store.stored(SESSION_ID)
+            assertEquals("Felt strong", stored?.notes)
+            assertEquals(520, stored?.calories)
+            assertEquals(CalorieSource.USER, stored?.caloriesSource)
+            assertFalse(viewModel.uiState.value.isSavingEffort)
+        }
+
+    @Test
     fun `an emptied calories field clears the figure`() =
         runTest {
             val store = effortStore(finishedSession().copy(calories = 400))

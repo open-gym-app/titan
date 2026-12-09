@@ -3,6 +3,7 @@ package com.titan.core.data.healthconnect
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
@@ -16,6 +17,7 @@ import com.titan.core.domain.model.WorkoutActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +107,21 @@ class HealthConnectRecordsTest {
         assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(CalorieSource.ESTIMATE))
         assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(CalorieSource.IMPORT))
         assertEquals(Metadata.RECORDING_METHOD_UNKNOWN, methodOf(null))
+    }
+
+    @Test
+    fun `only calories that came from this phone name it as their device`() {
+        fun deviceOf(source: CalorieSource?) =
+            HealthConnectCalories(start, start + 3_600_000L, kilocalories = 412, source = source)
+                .toRecord(sessionId = 42L, version = 7L, zone = paris)
+                .metadata
+                .device
+
+        assertEquals(Device.TYPE_PHONE, deviceOf(CalorieSource.USER)?.type)
+        assertEquals(Device.TYPE_PHONE, deviceOf(CalorieSource.ESTIMATE)?.type)
+        // Another app's export may have had it from a watch; an unknown figure from anywhere.
+        assertNull(deviceOf(CalorieSource.IMPORT))
+        assertNull(deviceOf(null))
     }
 
     @Test

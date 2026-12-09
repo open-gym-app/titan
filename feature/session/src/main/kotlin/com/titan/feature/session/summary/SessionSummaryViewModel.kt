@@ -40,6 +40,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import javax.inject.Inject
@@ -143,6 +145,18 @@ class SessionSummaryViewModel @Inject constructor(
      * likelier places in the app for the process to be killed (#183).
      */
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
+
+    /**
+     * Held by every write of the session row from this screen — the name, the note and the effort
+     * figures — so they run one after the other.
+     *
+     * Each of them reads the whole row and writes the whole row back with its own field changed.
+     * A note saved while a star tap is in flight would otherwise read the row before the rating
+     * lands and write it back after, putting the old calories, their source and the old rating
+     * back — and the effort card, which waits for the store to carry what it wrote, would stay
+     * inert for good.
+     */
+    private val rowWrites = Mutex()
 
     /**
      * The session itself: the row, its exercises, every set logged against it and the records
@@ -336,7 +350,7 @@ class SessionSummaryViewModel @Inject constructor(
         screenState.update { it.copy(isSavingName = true) }
 
         viewModelScope.launch {
-            renameSession(destination.sessionId, draft)
+            rowWrites.withLock { renameSession(destination.sessionId, draft) }
                 // Closed on success only. The new title is drawn from the re-read; nothing is
                 // copied into local state to be kept in step with it.
                 .onSuccess { screenState.update { it.copy(nameDraft = null, isSavingName = false) } }
@@ -385,9 +399,12 @@ class SessionSummaryViewModel @Inject constructor(
             try {
                 // Over the row as it stands, not as [loaded] last drew it: an effort save that
                 // landed a moment ago is not on screen yet, and writing the drawn copy back would
-                // put the old calories, their source and the old rating back with the note.
-                val current = sessionRepository.getById(session.id).first() ?: session
-                sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                // put the old calories, their source and the old rating back with the note. Under
+                // [rowWrites], so one still in flight lands before the row is read.
+                rowWrites.withLock {
+                    val current = sessionRepository.getById(session.id).first() ?: session
+                    sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                }
                 if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 // Closed on success only. The re-read from Room is what draws the new note;
                 // nothing is copied into local state to be kept in step with it.
@@ -449,7 +466,7 @@ class SessionSummaryViewModel @Inject constructor(
         screenState.update { it.copy(isSavingEffort = true) }
 
         viewModelScope.launch {
-            recordEffort(session.id, calories = calories, rating = rating).onFailure { failure ->
+            rowWrites.withLock { recordEffort(session.id, calories = calories, rating = rating) }.onFailure { failure ->
                 if (failure is CancellationException) throw failure
                 screenState.update {
                     it.copy(
