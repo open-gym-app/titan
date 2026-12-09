@@ -38,6 +38,7 @@ class FakeSummaryHealthConnect(
 
     /** When set, [readCalories] waits on it before answering, so a test can act mid-read. */
     var readGate: CompletableDeferred<Unit>? = null
+
     /** What [readHeartRate] returns, whatever the window: null for nothing recorded. */
     var heartRate: HealthConnectHeartRate? = null
 

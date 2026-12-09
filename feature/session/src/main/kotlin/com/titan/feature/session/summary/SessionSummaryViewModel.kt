@@ -510,9 +510,9 @@ class SessionSummaryViewModel @Inject constructor(
                 // [rowWrites], so one still in flight lands before the row is read. Read and written
                 // in one transaction too, as the use cases write theirs: a heart rate or a watch's
                 // calories stored by anything outside this screen's lock and landing between the
-                // two would be written over, and the sync below would put the old figures back into
-                // Health Connect. The sync is asked for under the lock, so a delete waiting on it
-                // comes after.
+                // two would be written over, and the sync below would put the old calories back
+                // into Health Connect. The sync is asked for under the lock, so a delete waiting on
+                // it comes after.
                 rowWrites.withLock {
                     sessionRepository.atomically {
                         val current = sessionRepository.getById(session.id).first() ?: session
