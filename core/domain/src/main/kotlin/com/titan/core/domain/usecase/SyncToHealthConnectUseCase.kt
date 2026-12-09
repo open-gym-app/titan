@@ -140,9 +140,9 @@ import kotlinx.coroutines.withContext
  * record this write is about to make. So the row is read again once the writes are over — a
  * write that threw included, since a retry would find no row and could not name the record an
  * earlier write of this run had made — and a session gone by then has those records removed, on
- * the terms [DeleteSessionFromHealthConnectUseCase] removes them: the sets' figures and the calories where
- * their permission is granted, then the session. Whichever of the two jobs runs last, Health
- * Connect ends without them.
+ * the terms [DeleteSessionFromHealthConnectUseCase] removes them: the sets' figures and the
+ * calories where their permission is granted, then the session. Whichever of the two jobs runs
+ * last, Health Connect ends without them.
  *
  * A removal here that fails is handed to [removals], the queue [DeleteSessionUseCase] asks,
  * rather than to this job's retry, for the same reason: the retry would find no row and could

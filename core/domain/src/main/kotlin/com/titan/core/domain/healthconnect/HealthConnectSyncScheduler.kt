@@ -28,8 +28,8 @@ interface HealthConnectSyncScheduler {
 
     /**
      * Writes [sessionId]'s records — the session, its calories and its cardio sets' figures — as
-     * they stand when the work runs. A second request for the same session before the first has run replaces it, so a
-     * burst of edits ends in one write of the last state.
+     * they stand when the work runs. A second request for the same session before the first has
+     * run replaces it, so a burst of edits ends in one write of the last state.
      */
     fun requestSync(sessionId: Long)
 

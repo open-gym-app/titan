@@ -698,7 +698,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
 // --- previews -------------------------------------------------------------------------
 
 /** Tall enough to capture the whole screen; a preview clips at the device height otherwise. */
-private const val FULL_SCREEN_HEIGHT_DP = 1500
+private const val FULL_SCREEN_HEIGHT_DP = 2400
 
 @Preview(name = "Settings", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable

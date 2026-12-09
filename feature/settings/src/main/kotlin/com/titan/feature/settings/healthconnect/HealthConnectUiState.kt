@@ -35,11 +35,14 @@ import com.titan.core.domain.healthconnect.HealthConnectSetMetric
  *   "Connect" that asks again — one for both rows when both are missing, under the sharing row.
  * @param setFiguresRefused the same for a cardio set's distance, elevation and steps: the last
  *   request, made while connected without writing one of them, still came back without one. The
- *   rows still missing their permission then point at Health Connect's settings.
+ *   rows still missing their permission then point at Health Connect's settings, for the same
+ *   reason, above one "Connect" under the three that asks again — left out when a refused calories
+ *   sharing row above already ends with one.
  * @param heartRateRefused the same for the heart rate: the last request, made while connected
  *   without reading it, still came back without it. Its row then adds the way to Health Connect's
  *   settings, for the same reason, above a "Connect" that asks again — left out when a refused
- *   calories row above already ends with one, since the dialog asks for everything missing at once.
+ *   calories or cardio figure row above already ends with one, since the dialog asks for everything
+ *   missing at once.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].

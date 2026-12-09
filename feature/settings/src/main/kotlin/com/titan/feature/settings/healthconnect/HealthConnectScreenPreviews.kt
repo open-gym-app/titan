@@ -12,7 +12,8 @@ import com.titan.core.ui.theme.TitanTheme
  * (see docs/ACCESSIBILITY.md). One per state the screen draws — not connected, connected with each
  * grant the user can leave out, refused, not installed — plus the rationale, a dark variant and the
  * twice-the-font capture. Their own file so the screen's file stays about the screen; a grant made
- * before Titan asked for the calories or the heart rate is in `HealthConnectGrantPreviews.kt`.
+ * before Titan asked for the calories, a cardio set's distance, elevation and steps or the heart
+ * rate is in `HealthConnectGrantPreviews.kt`.
  */
 
 @Preview(name = "Health Connect - not connected", showBackground = true)

@@ -140,7 +140,7 @@ fun HealthConnectSetFiguresWithoutWorkoutsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - steps refused, dark", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - steps refused, dark", showBackground = true, heightDp = 1400)
 @Composable
 fun HealthConnectStepsRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {

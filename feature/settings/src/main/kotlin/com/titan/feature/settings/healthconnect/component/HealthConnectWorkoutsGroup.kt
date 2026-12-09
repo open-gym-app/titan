@@ -72,11 +72,22 @@ internal fun WorkoutsGroup(
                 onManageAccess = onManageAccess,
             )
         }
+        // One "Connect" under the cardio figures after a refusal, for CaloriesRow's reason, unless
+        // the calories sharing row above, refused too, already ends with one.
+        val setFiguresAskAgain = state.setFiguresRefused && state.lacksSetFigureAccess
+        if (setFiguresAskAgain && !(state.caloriesRefused && !state.canWriteCalories)) {
+            HairlineDivider()
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_connect),
+                supporting = stringResource(R.string.health_connect_connect_detail),
+                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+            )
+        }
         HairlineDivider()
         CaloriesReadRow(
             canRead = state.canReadCalories,
             refused = state.caloriesRefused,
-            askedAbove = !state.canWriteCalories,
+            askedAbove = !state.canWriteCalories || setFiguresAskAgain,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
         )
@@ -84,7 +95,7 @@ internal fun WorkoutsGroup(
         HeartRateRow(
             canRead = state.canReadHeartRate,
             refused = state.heartRateRefused,
-            askedAbove = state.caloriesRefused && state.lacksCaloriesAccess,
+            askedAbove = (state.caloriesRefused && state.lacksCaloriesAccess) || setFiguresAskAgain,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
         )
@@ -194,6 +205,10 @@ private data class SetFigureText(
  * workout, as [CaloriesRow] says for the calories and asks the same way when it is not granted.
  * Granted without the exercise write, the figure is not shared either, since it is only ever
  * written with its workout, and the row says so.
+ *
+ * After a refusal the row points at Health Connect's settings and leaves the "Connect" that asks
+ * again to [WorkoutsGroup], which draws one under the three rather than one per figure: the dialog
+ * asks for every figure still missing at once.
  */
 @Composable
 private fun SetFigureRow(
@@ -236,8 +251,9 @@ private fun SetFigureRow(
  * Connect's settings above it.
  *
  * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
- * [askedAbove], the sharing row is missing its permission too and already ends with one, which asks
- * for both. With sharing granted, this row is the only one left to ask again.
+ * [askedAbove], the sharing row is missing its permission too, or a cardio figure was refused
+ * too, and one already ends above, which asks for everything missing. Otherwise this row is the
+ * only one left to ask again.
  */
 @Composable
 private fun CaloriesReadRow(
@@ -284,8 +300,8 @@ private fun CaloriesReadRow(
  * Health Connect's settings above it.
  *
  * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
- * [askedAbove], a calories row refused too already ends with one, which asks for everything
- * missing at once.
+ * [askedAbove], a calories row or a cardio figure refused too already ends with one, which asks for
+ * everything missing at once.
  */
 @Composable
 private fun HeartRateRow(
