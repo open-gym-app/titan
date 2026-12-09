@@ -159,6 +159,17 @@ class ReadSessionFromHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `an imported session whose record cannot be read back still gets the best-fitting figure`() =
+        runTest {
+            finished(calories = null, healthConnectId = "watch-1")
+            watch(kilocalories = 450.0, origin = "com.phone")
+            healthConnect.sessionsReadFailure = IllegalStateException("provider refused the read")
+
+            assertEquals(CaloriesRead.STORED, read(7L).getOrThrow().calories)
+            assertEquals(450, stored()?.calories)
+        }
+
+    @Test
     fun `a figure the user typed is never replaced, nor read for`() =
         runTest {
             finished(calories = 450, caloriesSource = CalorieSource.USER)

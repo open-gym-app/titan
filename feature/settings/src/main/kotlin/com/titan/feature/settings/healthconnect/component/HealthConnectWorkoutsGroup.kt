@@ -61,6 +61,7 @@ internal fun WorkoutsGroup(
         CaloriesReadRow(
             canRead = state.canReadCalories,
             refused = state.caloriesRefused,
+            askedAbove = !state.canWriteCalories,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
         )
@@ -133,13 +134,18 @@ private fun CaloriesRow(
 
 /**
  * Whether a workout's calories are read from the apps that measured them. Not granted, the row asks,
- * as [CaloriesRow] does — through the rationale and the dialog, or after a refusal through Health
- * Connect's settings.
+ * as [CaloriesRow] does — through the rationale and the dialog, and after a refusal the way to Health
+ * Connect's settings above it.
+ *
+ * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
+ * [askedAbove], the sharing row is missing its permission too and already ends with one, which asks
+ * for both. With sharing granted, this row is the only one left to ask again.
  */
 @Composable
 private fun CaloriesReadRow(
     canRead: Boolean,
     refused: Boolean,
+    askedAbove: Boolean,
     onEvent: (HealthConnectEvent) -> Unit,
     onManageAccess: () -> Unit,
 ) {
@@ -149,12 +155,22 @@ private fun CaloriesReadRow(
             supporting = stringResource(R.string.health_connect_calories_read_on_detail),
         )
 
-        refused -> PreferenceRow(
-            label = stringResource(R.string.health_connect_calories_read_off),
-            supporting = stringResource(R.string.health_connect_calories_read_off_detail),
-            external = true,
-            onClick = onManageAccess,
-        )
+        refused -> {
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_calories_read_off),
+                supporting = stringResource(R.string.health_connect_calories_read_off_detail),
+                external = true,
+                onClick = onManageAccess,
+            )
+            if (!askedAbove) {
+                HairlineDivider()
+                PreferenceRow(
+                    label = stringResource(R.string.health_connect_connect),
+                    supporting = stringResource(R.string.health_connect_connect_detail),
+                    onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+                )
+            }
+        }
 
         else -> PreferenceRow(
             label = stringResource(R.string.health_connect_calories_read_off),

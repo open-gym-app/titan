@@ -65,6 +65,9 @@ class FakeHealthConnect(
     /** Thrown from [readCalories] alone, when set: sessions read and their calories refused. */
     var caloriesReadFailure: Throwable? = null
 
+    /** Thrown from [readSessions] alone, when set: the calories readable and the sessions not. */
+    var sessionsReadFailure: Throwable? = null
+
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
 
@@ -174,7 +177,7 @@ class FakeHealthConnect(
         startedFrom: Long,
         startedUntil: Long,
     ): List<HealthConnectRecord> {
-        failure?.let { throw it }
+        (failure ?: sessionsReadFailure)?.let { throw it }
         reads += startedFrom until startedUntil
         return records.filter { it.session.startedAt in startedFrom until startedUntil }
     }

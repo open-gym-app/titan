@@ -106,7 +106,8 @@ class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStor
         sessionId: Long,
         kilocalories: Int,
     ): Boolean {
-        val session = store.stored(sessionId)?.takeIf { it.completedAt != null && it.acceptsMeasuredCalories }
+        val session = store.stored(sessionId)
+            ?.takeIf { !it.isInProgress && it.completedAt != null && it.acceptsMeasuredCalories }
             ?: return false
         store.update(session.copy(calories = kilocalories, caloriesSource = CalorieSource.HEALTH_CONNECT))
         return true

@@ -596,6 +596,25 @@ class SessionSummaryViewModelTest {
             assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
         }
 
+    @Test
+    fun `a calories field saved as it was opened keeps a watch's figure read while it was open`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect()
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            viewModel.onEvent(SessionSummaryEvent.CaloriesEditRequested)
+            assertEquals("400", viewModel.uiState.value.caloriesDraft)
+            // The watch syncs while the field is open, and the recap reads it.
+            healthConnect.caloriesRecords += watchCalories(512.0)
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+            viewModel.onEvent(SessionSummaryEvent.CaloriesSaved)
+
+            assertEquals(512, store.stored(SESSION_ID)?.calories)
+            assertEquals(CalorieSource.HEALTH_CONNECT, store.stored(SESSION_ID)?.caloriesSource)
+            assertNull(viewModel.uiState.value.caloriesDraft)
+        }
+
     /** Another app's figure over the whole of [finishedSession]'s span. */
     private fun watchCalories(kilocalories: Double): HealthConnectCaloriesRecord {
         val session = finishedSession()

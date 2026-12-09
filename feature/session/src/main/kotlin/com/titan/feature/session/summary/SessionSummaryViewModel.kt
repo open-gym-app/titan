@@ -303,7 +303,7 @@ class SessionSummaryViewModel @Inject constructor(
                 screenState.update { it.copy(caloriesDraft = event.text) }
 
             SessionSummaryEvent.CaloriesEditCancelled ->
-                screenState.update { it.copy(caloriesDraft = null) }
+                screenState.update { it.copy(caloriesDraft = null, caloriesOpenedOn = null) }
 
             SessionSummaryEvent.CaloriesSaved -> saveCalories()
 
@@ -530,21 +530,35 @@ class SessionSummaryViewModel @Inject constructor(
         writeEffort(calories = null, rating = star.takeUnless { it == session.rating }, keepCalories = true)
     }
 
-    /** Opens the calories field on the figure already stored, or empty. */
+    /** Opens the calories field on the figure already stored, or empty, and remembers that figure. */
     private fun openCalories() {
         val session = loaded.value?.session ?: return
-        screenState.update { it.copy(caloriesDraft = session.calories?.toString().orEmpty()) }
+        screenState.update {
+            it.copy(caloriesDraft = session.calories?.toString().orEmpty(), caloriesOpenedOn = session.calories)
+        }
     }
 
-    /** Writes the typed calories, refusing — silently, the button is dead — a figure that is not one. */
+    /**
+     * Writes the typed calories, refusing — silently, the button is dead — a figure that is not one.
+     *
+     * A figure saved as the field was opened is passed as kept rather than as typed, for the star's
+     * reason: the read of Health Connect can store a watch's figure while the field is open, and
+     * the estimate it was opened on, handed back, would replace the measurement as the user's.
+     */
     private fun saveCalories() {
         val session = loaded.value?.session ?: return
-        val calories = when (val input = CaloriesInput.of(screenState.value.caloriesDraft ?: return)) {
+        val screen = screenState.value
+        val calories = when (val input = CaloriesInput.of(screen.caloriesDraft ?: return)) {
             CaloriesInput.Empty -> null
             is CaloriesInput.Figure -> input.kilocalories
             CaloriesInput.Invalid -> return
         }
-        writeEffort(calories = calories, rating = session.rating, closesCalories = true)
+        writeEffort(
+            calories = calories,
+            rating = session.rating,
+            closesCalories = true,
+            keepCalories = calories == screen.caloriesOpenedOn,
+        )
     }
 
     /**
@@ -556,7 +570,8 @@ class SessionSummaryViewModel @Inject constructor(
      * re-emits a moment after the write lands: a calories save made in that gap would send the old
      * rating with it and quietly undo the save.
      *
-     * A star passes [keepCalories] rather than the figure on screen, which may be behind the row:
+     * A star, and a calories field saved as it was opened, pass [keepCalories] rather than the
+     * figure on screen, which may be behind the row:
      * the read of Health Connect made as the recap opens can store a watch's figure a moment
      * before the tap, and the estimate handed back with the star would replace it as the user's.
      * Such a write waits for the rating alone, since it does not know the calories it leaves.
@@ -592,7 +607,11 @@ class SessionSummaryViewModel @Inject constructor(
                 (keepCalories || stored.calories == calories) && stored.rating == rating
             }
             screenState.update {
-                it.copy(isSavingEffort = false, caloriesDraft = if (closesCalories) null else it.caloriesDraft)
+                it.copy(
+                    isSavingEffort = false,
+                    caloriesDraft = if (closesCalories) null else it.caloriesDraft,
+                    caloriesOpenedOn = if (closesCalories) null else it.caloriesOpenedOn,
+                )
             }
         }
     }
@@ -771,6 +790,8 @@ private data class ScreenState(
     @Transient
     val isSavingNotes: Boolean = false,
     val caloriesDraft: String? = null,
+    /** The figure stored when the calories field was opened, so a draft saved unchanged keeps the row's. */
+    val caloriesOpenedOn: Int? = null,
     @Transient
     val isSavingEffort: Boolean = false,
     val templateName: String? = null,

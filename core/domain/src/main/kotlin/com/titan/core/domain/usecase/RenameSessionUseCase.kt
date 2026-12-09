@@ -34,6 +34,14 @@ import kotlinx.coroutines.CancellationException
  * [healthConnectSync] to write the record again. A session still running is left alone: its
  * record is written when it finishes, under whatever it is called then.
  *
+ * ### Read and written as one
+ *
+ * The row is read and written back whole, so the two go through one
+ * [SessionRepository.atomically]: the store is single-writer, and nothing lands between them. A
+ * figure the recap reads from Health Connect while the rename is saved would otherwise be written
+ * over with the estimate the row held when it was read, and the sync the rename asks for would put
+ * that estimate back into Health Connect.
+ *
  * @param healthConnectSync what queues the rewrite, or **null** to queue nothing. The app always
  *   passes one; null is for the tests of the rename itself.
  */
@@ -61,23 +69,22 @@ class RenameSessionUseCase(
         sessionId: Long,
         name: String?,
     ): Result<String?> {
-        val session = sessionRepository.loadSession(sessionId)
-            .getOrElse { return Result.failure(it) }
-
         val normalized = WorkoutSession.normalizeName(name)
-        if (normalized == session.name) return Result.success(normalized)
-
         return runCatching {
-            sessionRepository.update(session.copy(name = normalized))
-            normalized
+            sessionRepository.atomically {
+                val session = sessionRepository.loadSession(sessionId).getOrThrow()
+                if (normalized != session.name) sessionRepository.update(session.copy(name = normalized))
+                normalized != session.name && session.completedAt != null
+            }
         }.onFailure { failure ->
             // A cancellation is not a failed rename: a caller whose scope has gone must not be
             // told the call came back.
             if (failure is CancellationException) throw failure
-        }.onSuccess {
+        }.map { needsSync ->
             // Best-effort: the rename is saved, and a queue that refused the request leaves an
             // old title in Health Connect rather than a rename that did not happen.
-            if (session.completedAt != null) runCatching { healthConnectSync?.requestSync(sessionId) }
+            if (needsSync) runCatching { healthConnectSync?.requestSync(sessionId) }
+            normalized
         }
     }
 }

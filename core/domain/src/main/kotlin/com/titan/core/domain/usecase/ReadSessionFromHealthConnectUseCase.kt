@@ -125,10 +125,13 @@ class ReadSessionFromHealthConnectUseCase(
     /**
      * The package of the app that recorded an imported [session], so its figure is the one taken,
      * as the import takes it — or null for a session logged here, or when its record cannot be
-     * read back: without [HealthConnectAccess.READ_EXERCISE], or gone from Health Connect.
+     * read back: without [HealthConnectAccess.READ_EXERCISE], gone from Health Connect, or when
+     * the provider fails that read.
      *
      * The row keeps the record's id and not its app, so the record is looked up again, by the
-     * instant it started: the import stored that as the session's `created_at`.
+     * instant it started: the import stored that as the session's `created_at`. Only a preference
+     * among the apps that measured the workout, so a failure here does not cost the calories read
+     * that has already succeeded: the best-fitting app's figure is taken instead.
      */
     private suspend fun recordedBy(
         session: WorkoutSession,
@@ -136,9 +139,14 @@ class ReadSessionFromHealthConnectUseCase(
     ): String? {
         val id = session.healthConnectId ?: return null
         if (HealthConnectAccess.READ_EXERCISE !in granted) return null
-        return healthConnect.readSessions(startedFrom = session.createdAt, startedUntil = session.createdAt + 1)
-            .firstOrNull { it.id == id }
-            ?.origin
+        val records = try {
+            healthConnect.readSessions(startedFrom = session.createdAt, startedUntil = session.createdAt + 1)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return null
+        }
+        return records.firstOrNull { it.id == id }?.origin
     }
 }
 

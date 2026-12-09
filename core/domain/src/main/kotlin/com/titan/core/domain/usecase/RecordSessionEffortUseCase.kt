@@ -42,6 +42,14 @@ import kotlinx.coroutines.CancellationException
  * [CalorieSource.USER], keep every later measurement out. Kept, the calories stay as the row holds
  * them now.
  *
+ * ### Read and written as one
+ *
+ * The row is read, compared and written back whole, in one [SessionRepository.atomically]: the
+ * store is single-writer, so nothing lands between the read and the write. Without it, a
+ * measurement the recap's read of Health Connect stores in that gap would be written over with
+ * the row as it was read — the estimate again, under its old source — however carefully
+ * `keepCalories` kept the figure.
+ *
  * ### And goes to Health Connect
  *
  * A finished session's calories are written to Health Connect beside its session record, so a
@@ -73,32 +81,44 @@ class RecordSessionEffortUseCase(
         calories: Int?,
         rating: Int?,
         keepCalories: Boolean = false,
-    ): Result<Unit> {
-        val session = sessionRepository.loadSession(sessionId)
-            .getOrElse { return Result.failure(it) }
+    ): Result<Unit> =
+        runCatching {
+            sessionRepository.atomically { write(sessionId, calories, rating, keepCalories) }
+        }.onFailure { failure ->
+            // A cancellation is not a failed save: a caller whose scope has gone must not be told
+            // the call came back.
+            if (failure is CancellationException) throw failure
+        }.map { needsSync ->
+            // Best-effort: the figure is saved, and a queue that refused the request leaves the old
+            // one in Health Connect rather than a save that did not happen.
+            if (needsSync) runCatching { healthConnectSync?.requestSync(sessionId) }
+        }
+
+    /**
+     * The read and the write, as one transaction — see "Read and written as one". Throws what the
+     * caller fails with, before anything is written.
+     *
+     * @return whether the calories of a finished session changed, which Health Connect is told of.
+     */
+    private suspend fun write(
+        sessionId: Long,
+        calories: Int?,
+        rating: Int?,
+        keepCalories: Boolean,
+    ): Boolean {
+        val session = sessionRepository.loadSession(sessionId).getOrThrow()
 
         val written = if (keepCalories) session.calories else calories
         val verdict = SessionEffortValidator.validate(
             calories = written.takeUnless { it == session.calories },
             rating = rating.takeUnless { it == session.rating },
         )
-        if (verdict is ValidationResult.Invalid) return Result.failure(SessionError.EffortRejected(verdict.reason))
+        if (verdict is ValidationResult.Invalid) throw SessionError.EffortRejected(verdict.reason)
         val caloriesChanged = session.calories != written
-        if (!caloriesChanged && session.rating == rating) return Result.success(Unit)
+        if (!caloriesChanged && session.rating == rating) return false
 
         val source = if (caloriesChanged) CalorieSource.USER else session.caloriesSource
-        return runCatching {
-            sessionRepository.update(session.copy(calories = written, caloriesSource = source, rating = rating))
-        }.onFailure { failure ->
-            // A cancellation is not a failed save: a caller whose scope has gone must not be told
-            // the call came back.
-            if (failure is CancellationException) throw failure
-        }.onSuccess {
-            // Best-effort: the figure is saved, and a queue that refused the request leaves the old
-            // one in Health Connect rather than a save that did not happen.
-            if (caloriesChanged && session.completedAt != null) {
-                runCatching { healthConnectSync?.requestSync(sessionId) }
-            }
-        }
+        sessionRepository.update(session.copy(calories = written, caloriesSource = source, rating = rating))
+        return caloriesChanged && session.completedAt != null
     }
 }

@@ -48,6 +48,18 @@ class RecordSessionEffortUseCaseTest {
         }
 
     @Test
+    fun `the figures are read and written in one transaction`() =
+        runTest {
+            // The row goes back whole: read outside the write, a measurement stored between the
+            // two would be written over with the estimate read.
+            val id = finished(calories = 400, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
+
+            assertTrue(sessions.lastUpdateWasAtomic)
+        }
+
+    @Test
     fun `null clears a figure`() =
         runTest {
             val id = finished()
