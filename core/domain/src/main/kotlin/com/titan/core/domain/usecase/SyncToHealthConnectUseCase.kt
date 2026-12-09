@@ -46,6 +46,17 @@ import kotlinx.coroutines.withContext
  * every version written before: a clock set back between two writes would otherwise give the
  * second a lower version, which Health Connect ignores, and leave the record stale.
  *
+ * ### Read again under the version
+ *
+ * The version decides which of two writes of a session Health Connect keeps, so it has to be
+ * taken before the row it is written with is read, not after. Two writes can be over the same
+ * session at once: the job of a rename, and the sharing of past workouts. Were the row read first,
+ * a write that read it before the rename could take its version after the rename's job took one,
+ * and the old name would win over the new one. So the row is read once, for whether it is written
+ * at all and the `updated_at` the version must reach, the version is taken, and the row is read
+ * again: what is written is what that second read found. A write that read before an edit then
+ * writes the edit, or loses to the edit's own job, which takes its version later still.
+ *
  * ### What is written
  *
  * The session's span, its name as the record's title, its notes, and what kind of workout it was
@@ -142,7 +153,7 @@ import kotlinx.coroutines.withContext
  *
  * ### A session deleted while it was being written
  *
- * The row is read once, before the writes, and the user can delete the session while they are
+ * The row is read before the writes, and the user can delete the session while they are
  * in flight — the recap of a workout just finished is a screen with a delete on it, and this job
  * runs within seconds of the finish. [DeleteSessionUseCase] queues the removal of the records,
  * but that job can run before a write here lands, and would then delete nothing and leave the
@@ -220,10 +231,26 @@ class SyncToHealthConnectUseCase(
         granted: Set<HealthConnectAccess>,
         includeFromFile: Boolean,
     ): HealthConnectSyncOutcome {
+        val read = sessions.getFinished(sessionId) ?: return HealthConnectSyncOutcome.NOT_FINISHED
+        notWritten(read.session, includeFromFile)?.let { return it }
+        val version = versions.next(atLeast = clock.nowMillis().coerceAtLeast(read.session.updatedAt))
+        // What is written is what a read after the version was taken finds: see "Read again under
+        // the version".
         val finished = sessions.getFinished(sessionId) ?: return HealthConnectSyncOutcome.NOT_FINISHED
+        return notWritten(finished.session, includeFromFile) ?: writeFinished(finished, version, granted)
+    }
+
+    /**
+     * Writes [finished]'s records under [version] and [granted], and removes them again if the
+     * session was deleted while they were being written.
+     */
+    private suspend fun writeFinished(
+        finished: FinishedSessionActivity,
+        version: Long,
+        granted: Set<HealthConnectAccess>,
+    ): HealthConnectSyncOutcome {
         val session = finished.session
-        if (session.isImported) return HealthConnectSyncOutcome.IMPORTED
-        if (session.importedFromFile && !includeFromFile) return HealthConnectSyncOutcome.FROM_FILE
+        val sessionId = session.id
         // Non-null for a finished row — `getFinished` reads only those.
         val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
         val endedAt = HealthConnectSession.endOf(startedAt = session.createdAt, finishedAt = completedAt)
@@ -233,7 +260,7 @@ class SyncToHealthConnectUseCase(
         // checked too, because its retry would find no row and could not name what to remove.
         // A cancelled run reads it too, past its cancellation, for the same reason: its retry, or
         // the request that replaced it, would find no row either.
-        val writes = runCatching { writeRecords(finished, endedAt, granted) }
+        val writes = runCatching { writeRecords(finished, endedAt, version, granted) }
         val gone = withContext(NonCancellable) { sessions.getFinished(sessionId) == null }
         writes.exceptionOrNull()?.let { failure ->
             if (failure !is CancellationException) return@let
@@ -284,16 +311,30 @@ class SyncToHealthConnectUseCase(
     }
 
     /**
-     * Writes [finished]'s session record over `[createdAt, endedAt)`, then its calories and its
-     * sets' figures, each where its permission is [granted].
+     * Why [session] is not written — Health Connect's own, or a file import the user did not ask
+     * to share — or null when it is.
+     */
+    private fun notWritten(
+        session: WorkoutSession,
+        includeFromFile: Boolean,
+    ): HealthConnectSyncOutcome? =
+        when {
+            session.isImported -> HealthConnectSyncOutcome.IMPORTED
+            session.importedFromFile && !includeFromFile -> HealthConnectSyncOutcome.FROM_FILE
+            else -> null
+        }
+
+    /**
+     * Writes [finished]'s session record over `[createdAt, endedAt)` under [version], then its
+     * calories and its sets' figures, each where its permission is [granted].
      */
     private suspend fun writeRecords(
         finished: FinishedSessionActivity,
         endedAt: Long,
+        version: Long,
         granted: Set<HealthConnectAccess>,
     ) {
         val session = finished.session
-        val version = versions.next(atLeast = clock.nowMillis().coerceAtLeast(session.updatedAt))
         healthConnect.writeSession(
             sessionId = session.id,
             version = version,

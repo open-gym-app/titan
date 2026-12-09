@@ -15,6 +15,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,11 +71,13 @@ class WorkManagerHealthConnectBackfillRunner @Inject constructor(
                 HealthConnectBackfillWork.runOf(info, info?.let { journal.read(it.id) })
             }
             .distinctUntilChanged()
-            // Never fails, as the port promises: a WorkManager that cannot be read has nothing to
-            // show, and the screen offers a fresh start.
+            // Never fails nor completes, as the port promises: a WorkManager that cannot be read
+            // has nothing to show, and the screen offers a fresh start. The flow then stays open
+            // rather than ending, so a collector is not left believing nothing will change.
             .catch { failure ->
                 if (failure is CancellationException) throw failure
                 emit(HealthConnectBackfillRun.None)
+                awaitCancellation()
             }
             .flowOn(ioDispatcher)
 

@@ -98,6 +98,21 @@ class HealthConnectDeleteWorkerTest {
         )
     }
 
+    /** Sharing past workouts can hold the quota for hours; a delete dropped first is never asked again. */
+    @Test
+    fun `a rate limit is waited out past a delete's attempts, then dropped`() {
+        healthConnect.failure = IllegalStateException("Rate limited request")
+
+        assertEquals(
+            ListenableWorker.Result.retry(),
+            run(runAttemptCount = HealthConnectDeleteWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectDeleteWorker.MAX_RATE_LIMITED_ATTEMPTS - 1),
+        )
+    }
+
     @Test
     fun `a provider missing or being updated is retried, since the records are still there`() {
         healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED

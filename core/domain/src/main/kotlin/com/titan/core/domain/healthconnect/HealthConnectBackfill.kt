@@ -182,10 +182,11 @@ sealed interface HealthConnectBackfillStep {
     data class Finished(override val position: HealthConnectBackfillPosition) : HealthConnectBackfillStep
 
     /**
-     * A write failed with [failure]; [position] is just after the last row that was written, so
-     * the run can pick up there. A [HealthConnectError] or a `SecurityException` is a refusal —
-     * access was taken back — and the rest are the provider's own failures, a rate limit among
-     * them, which the runner tells apart.
+     * A write failed with [failure]; [position] is just after the last session written, or before
+     * the batch of entries whose write failed, so the run can pick up there. A [HealthConnectError]
+     * or a `SecurityException` says access was taken back or Health Connect is not there, and the
+     * rest are the provider's own failures, a rate limit among them; the runner tells apart which
+     * of them end the run.
      */
     data class Stopped(
         override val position: HealthConnectBackfillPosition,

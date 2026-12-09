@@ -18,8 +18,9 @@ import dagger.assisted.AssistedInject
  * retry would be refused again — a `SecurityException` from the provider included, as it is there;
  * a throw from the provider is retried, [MAX_RUN_ATTEMPTS] times in all, or longer for a rate
  * limit, and then dropped without a word. The answer is [HealthConnectSyncWorker.resultFor]'s. A
- * batch is retried whole: the entries written before the throw are written again under the same
- * keys and versions, which changes nothing.
+ * batch is retried whole: an entry whose records landed before the throw is written again under
+ * the same keys, as its row stands then and under a later version, which replaces the records
+ * rather than adding any.
  */
 @HiltWorker
 class HealthConnectBodySyncWorker @AssistedInject constructor(

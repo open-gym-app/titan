@@ -21,16 +21,15 @@ import dagger.assisted.AssistedInject
  *
  * A refusal — Health Connect not installed, the write not granted, or a grant revoked between the
  * check and the write, which the provider reports as a `SecurityException` — is the ordinary
- * state of most users, and a retry would only be refused again. It ends the work as a success: there is
- * nothing wrong, just nothing to do. A throw from the provider is different: a provider process
- * that died mid-call is usually gone a minute later. Those are retried under WorkManager's default
- * backoff, [MAX_RUN_ATTEMPTS] times in all, and then dropped. Health Connect's rate limit is gone
- * later than that — sharing past workouts can spend the app's quota for a while — and is not the
- * write failing, so it is waited out for longer, [MAX_RATE_LIMITED_ATTEMPTS] attempts in all, under
- * the same backoff, which doubles each time. Nothing is
- * shown either way, for the reason `BackupWorker` shows nothing: a background failure is not
- * something the user can act on when it interrupts them, and the next edit or finish writes the
- * record again.
+ * state of most users, and a retry would only be refused again. It ends the work as a success:
+ * there is nothing wrong, just nothing to do. A throw from the provider is different: a provider
+ * process that died mid-call is usually gone a minute later. Those are retried under WorkManager's
+ * default backoff, [MAX_RUN_ATTEMPTS] times in all, and then dropped. Health Connect's rate limit
+ * is gone later than that — sharing past workouts can spend the app's quota for a while — and is
+ * not the write failing, so it is waited out for longer, [MAX_RATE_LIMITED_ATTEMPTS] attempts in
+ * all, under the same backoff, which doubles each time. Nothing is shown either way, for the
+ * reason `BackupWorker` shows nothing: a background failure is not something the user can act on
+ * when it interrupts them, and the next edit or finish writes the record again.
  */
 @HiltWorker
 class HealthConnectSyncWorker @AssistedInject constructor(
@@ -85,10 +84,10 @@ class HealthConnectSyncWorker @AssistedInject constructor(
         const val MAX_RUN_ATTEMPTS: Int = 3
 
         /**
-         * Attempts one write, or one delete, gets while Health Connect's rate limit is what stops
-         * it. Under WorkManager's default backoff — 30 seconds, doubled each time — the last of
-         * them waits about two hours, and all of them together a little over four: past any quota
-         * window the provider keeps.
+         * Attempts one session's write, or one pass of the body sync, gets while Health Connect's
+         * rate limit is what stops it; the delete's worker has its own count. Under WorkManager's
+         * default backoff — 30 seconds, doubled each time — the last of them waits about two hours,
+         * and all of them together a little over four: past any quota window the provider keeps.
          */
         const val MAX_RATE_LIMITED_ATTEMPTS: Int = 10
 

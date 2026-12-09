@@ -596,6 +596,7 @@
     <string name="health_connect_backfill_cancelled_detail">Stopped. Share again to finish: nothing is sent twice</string>
     <string name="health_connect_backfill_running">Sharing past workouts</string>
     <string name="health_connect_backfill_starting">Counting what to share…</string>
+    <string name="health_connect_backfill_waiting_to_start">Waiting for Health Connect</string>
     <string name="health_connect_backfill_progress">%1$d of %2$d shared</string>
     <string name="health_connect_backfill_waiting">Waiting for Health Connect to accept more. %1$d of %2$d shared</string>
     <string name="health_connect_backfill_stop">Stop sharing</string>

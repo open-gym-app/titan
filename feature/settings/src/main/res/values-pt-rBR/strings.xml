@@ -578,6 +578,7 @@
     <string name="health_connect_backfill_cancelled_detail">Interrompido. Compartilhe de novo para terminar: nada é enviado duas vezes</string>
     <string name="health_connect_backfill_running">Compartilhando treinos anteriores</string>
     <string name="health_connect_backfill_starting">Contando o que compartilhar…</string>
+    <string name="health_connect_backfill_waiting_to_start">Aguardando o Conexão Saúde</string>
     <string name="health_connect_backfill_progress">%1$d de %2$d compartilhados</string>
     <string name="health_connect_backfill_waiting">Aguardando o Conexão Saúde. %1$d de %2$d compartilhados</string>
     <string name="health_connect_backfill_stop">Parar de compartilhar</string>

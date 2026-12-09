@@ -85,6 +85,47 @@ class SyncBodyToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `an edit saved while the pass takes its version is what the pass writes`() =
+        runTest {
+            // The edit's own job takes a version after this one, so this pass writing the figure it
+            // read first would leave Health Connect holding it only until that job ran — and for
+            // good if this pass took the higher version.
+            val edited = measurements.get(ID)!!.copy(weight = 79_000_000L, bodyFat = null, updatedAt = UPDATED_AT + 1)
+            versions.onNext = {
+                versions.onNext = {}
+                measurements.update(edited)
+            }
+
+            assertEquals(HealthConnectBodySyncOutcome.WRITTEN, sync(ID, MEASURED_AT).getOrThrow())
+
+            assertEquals(
+                listOf(HealthConnectBodyReading(HealthConnectBodyMetric.WEIGHT, MEASURED_AT, 79_000_000L)),
+                healthConnect.bodyWrites.map { it.reading },
+            )
+            assertEquals(
+                listOf(FakeHealthConnect.BodyDelete(ID, MEASURED_AT, HealthConnectBodyMetric.BODY_FAT)),
+                healthConnect.bodyDeletes,
+            )
+        }
+
+    @Test
+    fun `an entry deleted while the pass takes its version has its records removed, not written`() =
+        runTest {
+            versions.onNext = {
+                versions.onNext = {}
+                measurements.delete(ID)
+            }
+
+            assertEquals(HealthConnectBodySyncOutcome.REMOVED, sync(ID, MEASURED_AT).getOrThrow())
+
+            assertTrue(healthConnect.bodyWrites.isEmpty())
+            assertEquals(
+                listOf(HealthConnectBodyMetric.WEIGHT, HealthConnectBodyMetric.BODY_FAT),
+                healthConnect.bodyDeletes.map { it.metric },
+            )
+        }
+
+    @Test
     fun `a pass writes every figure under one version, at least its latest update`() =
         runTest {
             measurements.update(measurements.get(ID)!!.copy(updatedAt = UPDATED_AT + 60_000L))

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.titan.core.data.healthconnect.HealthConnectFailures
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
@@ -34,14 +35,18 @@ import dagger.assisted.AssistedInject
  * - **A provider that is missing or out of date is retried.** [HealthConnectAvailability.NOT_INSTALLED]
  *   is also what the status check answers while the provider is being updated, and the records
  *   are still there once it is back.
- * - **A provider that threw is retried**, a process that died mid-call or a rate limit being
- *   usually gone later.
+ * - **A provider that threw is retried**, a process that died mid-call being usually gone later.
+ * - **A rate limit is waited out for longer still.** Sharing past workouts spends the app's quota
+ *   for as long as the history takes to write, and waits out the limit itself for hours before it
+ *   gives up; a delete that gave up first would leave its records behind for good.
  *
- * Both retries run [MAX_RUN_ATTEMPTS] times in all under WorkManager's default exponential
+ * The first two retry [MAX_RUN_ATTEMPTS] times in all under WorkManager's default exponential
  * backoff, which spaces them over about four hours rather than the minute and a half a write's
- * three attempts cover — long enough for a provider update or a rate limit's window to pass. For a
- * phone on Android 13 or below that never had Health Connect installed, that is a handful of
- * status checks for each session deleted, which is rare enough to cost nothing worth saving.
+ * three attempts cover — long enough for a provider update to finish. For a phone on Android 13 or
+ * below that never had Health Connect installed, that is a handful of status checks for each
+ * session deleted, which is rare enough to cost nothing worth saving. A rate limit gets
+ * [MAX_RATE_LIMITED_ATTEMPTS], about a day under the same backoff, so a share of past workouts
+ * running for hours does not cost a delete queued behind it.
  */
 @HiltWorker
 class HealthConnectDeleteWorker @AssistedInject constructor(
@@ -69,7 +74,12 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         val failure = deleteFromHealthConnect(sessionId, startedAt, finishedAt).exceptionOrNull()
         return when {
             failure == null || isFinal(failure) -> Result.success()
+
             runAttemptCount + 1 < MAX_RUN_ATTEMPTS -> Result.retry()
+
+            HealthConnectFailures.isRateLimit(failure) && runAttemptCount + 1 < MAX_RATE_LIMITED_ATTEMPTS ->
+                Result.retry()
+
             else -> Result.failure()
         }
     }
@@ -102,6 +112,13 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
          * the first.
          */
         const val MAX_RUN_ATTEMPTS: Int = 10
+
+        /**
+         * Attempts one delete gets while Health Connect's rate limit is what stops it. WorkManager
+         * holds a backoff at five hours at most, so the attempts past [MAX_RUN_ATTEMPTS] come about
+         * five hours apart, and the last runs about a day after the first.
+         */
+        const val MAX_RATE_LIMITED_ATTEMPTS: Int = 14
 
         /** Not a session id: Room hands out ids from one. */
         private const val NO_SESSION = 0L

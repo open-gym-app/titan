@@ -8,9 +8,11 @@ import com.titan.core.data.di.IoDispatcher
 import com.titan.core.data.healthconnect.HealthConnectBackfillJournal
 import com.titan.core.data.healthconnect.HealthConnectBackfillWork
 import com.titan.core.data.healthconnect.HealthConnectFailures
+import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBackfillPosition
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
 import com.titan.core.domain.healthconnect.HealthConnectBackfillStep
+import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -33,8 +35,9 @@ import kotlinx.coroutines.withContext
  * ### What ends a run
  *
  * - **Everything written**: a success, whose output says how many rows it dealt with.
- * - **A refusal** — access taken back, Health Connect uninstalled: a failure at once, since a
- *   retry would be refused again. What was written stays.
+ * - **A refusal** — access taken back: a failure at once, since a retry would be refused again.
+ *   What was written stays. Health Connect reported missing is not one, since an update of its app
+ *   reads the same while it lasts: it is retried as the failures below are.
  * - **A rate limit**: not a failure. The attempt ends in a retry, and WorkManager's backoff is the
  *   wait; the run goes on from where it stopped. It gives up only after [MAX_RATE_LIMITED_ATTEMPTS]
  *   attempts in a row that wrote nothing, which is hours of waiting on a provider that never lets
@@ -100,7 +103,7 @@ class HealthConnectBackfillWorker @AssistedInject constructor(
     /** What a run that has not begun — the grant or the count could not be read — does next. */
     private fun beginFailed(failure: Throwable): Result =
         when {
-            HealthConnectFailures.isRefusal(failure) -> Result.failure()
+            endsRun(failure) -> Result.failure()
 
             HealthConnectFailures.isRateLimit(failure) && runAttemptCount + 1 < MAX_RATE_LIMITED_ATTEMPTS ->
                 Result.retry()
@@ -117,13 +120,26 @@ class HealthConnectBackfillWorker @AssistedInject constructor(
         stalled: Int,
     ): Result {
         val limit = if (HealthConnectFailures.isRateLimit(failure)) MAX_RATE_LIMITED_ATTEMPTS else MAX_STALLED_ATTEMPTS
-        return if (HealthConnectFailures.isRefusal(failure) || stalled >= limit) {
+        return if (endsRun(failure) || stalled >= limit) {
             withContext(ioDispatcher) { journal.clear() }
             Result.failure()
         } else {
             store(position, stalled, waiting = true)
             Result.retry()
         }
+    }
+
+    /**
+     * Whether [failure] is a refusal a retry would meet again — access taken back, or a device that
+     * cannot run Health Connect. A provider reported missing is not one: on Android 13 and below
+     * that is also what the status check answers while the Health Connect app is being updated
+     * (see `HealthConnectDeleteWorker`), so it is retried as any other provider failure is, and a
+     * provider that really was uninstalled ends the run after [MAX_STALLED_ATTEMPTS].
+     */
+    private fun endsRun(failure: Throwable): Boolean {
+        val missing = failure is HealthConnectError.Unavailable &&
+            failure.availability == HealthConnectAvailability.NOT_INSTALLED
+        return HealthConnectFailures.isRefusal(failure) && !missing
     }
 
     /**

@@ -98,13 +98,15 @@ private fun backfillDetail(
 /**
  * How far a run has got, drawn and spoken as one line: a progress bar a screen reader skips is
  * a run the user cannot follow. Polite, so a batch landing does not cut off what is being read.
- * Indeterminate until the run has counted its rows, and the count is clamped: rows logged or
+ * Indeterminate until the run has counted its rows — waiting rather than counting when Health
+ * Connect held the count back — and the count is clamped: rows logged or
  * deleted since it began can leave [HealthConnectBackfillRun.Running.done] past its total.
  */
 @Composable
 private fun BackfillProgress(run: HealthConnectBackfillRun.Running) {
     val done = run.done.coerceAtMost(run.total)
     val label = when {
+        run.total == 0 && run.waiting -> stringResource(R.string.health_connect_backfill_waiting_to_start)
         run.total == 0 -> stringResource(R.string.health_connect_backfill_starting)
         run.waiting -> stringResource(R.string.health_connect_backfill_waiting, done, run.total)
         else -> stringResource(R.string.health_connect_backfill_progress, done, run.total)

@@ -216,6 +216,31 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             assertNull(journal.read(RUN))
         }
 
+    /**
+     * On Android 13 and below a provider being updated reads as missing while the update lasts, so
+     * the run waits for it rather than ending; one that stays missing is given up as any provider
+     * that keeps failing is.
+     */
+    @Test
+    fun `Health Connect reported missing is retried, not a refusal`() =
+        runBlocking {
+            seed(sessions = 3)
+            healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
+
+            assertEquals(ListenableWorker.Result.retry(), run())
+            healthConnect.availability = HealthConnectAvailability.AVAILABLE
+            assertEquals(
+                ListenableWorker.Result.success(HealthConnectBackfillWork.completedOutput(3)),
+                run(attempt = 1),
+            )
+
+            healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
+            val stillMissing = UUID.randomUUID()
+            assertEquals(ListenableWorker.Result.retry(), run(id = stillMissing))
+            assertEquals(ListenableWorker.Result.retry(), run(id = stillMissing, attempt = 1))
+            assertEquals(ListenableWorker.Result.failure(), run(id = stillMissing, attempt = 2))
+        }
+
     @Test
     fun `nothing writable is a failure before anything is counted`() =
         runBlocking {
@@ -355,7 +380,9 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
 
         fun allKeys(): Set<String> = sessions + weights
 
-        override fun availability(): HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
+        var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
+
+        override fun availability(): HealthConnectAvailability = availability
 
         override val permissions: Set<String> = emptySet()
 

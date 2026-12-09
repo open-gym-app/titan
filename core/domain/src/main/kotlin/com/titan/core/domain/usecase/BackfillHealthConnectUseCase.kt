@@ -61,14 +61,15 @@ import kotlinx.coroutines.CancellationException
  * Connect, and a run stopped part way has sent those. A batch is [batchSize] rows under one read
  * of the grant: the grant is read again for every batch, so access taken back in Health Connect's
  * settings stops the run within a batch, while a grant read per row would be one more call against
- * the quota per workout.
+ * the quota per workout. A batch of sessions is written a session at a time, each its own records;
+ * a batch of entries goes in one pass of the body sync, one write call for all of them.
  *
  * ### Failures
  *
  * [step] never throws, except a cancellation: a write that fails comes back as
- * [HealthConnectBackfillStep.Stopped], positioned just after the last row that was written, so
- * whoever runs it can decide what the failure means — a refusal ends the run, a rate limit is
- * waited out — and pick up from there.
+ * [HealthConnectBackfillStep.Stopped], positioned just after the last session written, or before
+ * the batch of entries whose pass threw, so whoever runs it can decide what the failure means — a
+ * refusal ends the run, a rate limit is waited out — and pick up from there.
  */
 class BackfillHealthConnectUseCase(
     private val healthConnect: HealthConnect,
@@ -209,21 +210,24 @@ class BackfillHealthConnectUseCase(
             beforeId = position.beforeId,
             limit = batchSize,
         )
-        var current = position
-        for (entry in batch) {
-            writing(current) {
-                syncBody.writeGranted(listOf(HealthConnectBodySyncRequest(entry.id, entry.createdAt)), writable)
-            }?.let { return it }
-            current = current.copy(beforeAt = entry.createdAt, beforeId = entry.id, done = current.done + 1)
-        }
+        // The whole batch in one pass, as the body sync's own job writes its entries: one write
+        // call and at most one removal call for the batch, rather than up to two for every entry,
+        // against the quota the run is waiting on. A pass that throws stops before the batch,
+        // which the next attempt writes again under the same keys.
+        val last = batch.lastOrNull() ?: return finished(position)
+        writing(position) {
+            syncBody.writeGranted(batch.map { HealthConnectBodySyncRequest(it.id, it.createdAt) }, writable)
+        }?.let { return it }
+        val current = position.copy(beforeAt = last.createdAt, beforeId = last.id, done = position.done + batch.size)
         return if (batch.size < batchSize) finished(current) else HealthConnectBackfillStep.Advanced(current)
     }
 
     /**
-     * Runs one row's [write], answering null when it landed and a [HealthConnectBackfillStep.Stopped]
-     * at [position] — just before that row — when it threw. A cancellation is rethrown. Every
-     * other failure is caught, because which of them is a rate limit, a refusal or a provider gone
-     * away is the runner's to tell apart: the step only says where it stopped, and with what.
+     * Runs one session's or one batch of entries' [write], answering null when it landed and a
+     * [HealthConnectBackfillStep.Stopped] at [position] — just before what it wrote — when it threw.
+     * A cancellation is rethrown. Every other failure is caught, because which of them is a rate
+     * limit, a refusal or a provider gone away is the runner's to tell apart: the step only says
+     * where it stopped, and with what.
      */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun writing(

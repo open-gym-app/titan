@@ -515,9 +515,16 @@ class FakeHealthConnectVersions : HealthConnectVersions {
     /** The last version returned, or null before the first. */
     var last: Long? = null
 
+    /**
+     * Run as each version is taken, before it is returned: for an edit, or another pass, that
+     * lands between a pass reading its rows and writing them.
+     */
+    var onNext: suspend () -> Unit = {}
+
     override suspend fun next(atLeast: Long): Long {
         val next = last?.let { maxOf(atLeast, it + 1) } ?: atLeast
         last = next
+        onNext()
         return next
     }
 }

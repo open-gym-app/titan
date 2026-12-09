@@ -578,6 +578,7 @@
     <string name="health_connect_backfill_cancelled_detail">Arrêté. Partagez à nouveau pour terminer : rien n’est envoyé deux fois</string>
     <string name="health_connect_backfill_running">Partage des séances passées</string>
     <string name="health_connect_backfill_starting">Calcul de ce qu’il y a à partager…</string>
+    <string name="health_connect_backfill_waiting_to_start">En attente de Santé Connect</string>
     <string name="health_connect_backfill_progress">%1$d sur %2$d partagés</string>
     <string name="health_connect_backfill_waiting">En attente de Santé Connect. %1$d sur %2$d partagés</string>
     <string name="health_connect_backfill_stop">Arrêter le partage</string>

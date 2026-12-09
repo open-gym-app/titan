@@ -60,6 +60,17 @@ import kotlinx.coroutines.CancellationException
  * pass rather than one per entry, because a version only has to beat its own record's last one,
  * and asking for each would be a write to storage per entry in a pass of hundreds.
  *
+ * ### Read again under the version
+ *
+ * The version decides which of two passes over an entry Health Connect keeps, so it has to be
+ * taken before the row it is written with is read, not after. Two passes can be over the same
+ * entry at once: the job of an edit, and one of a file import, or the sharing of past weigh-ins.
+ * Were the row read first, a pass that read it before the edit could take its version after the
+ * edit's job took one, and the old figure would win over the new one. So the rows are read once to
+ * learn the latest `updated_at` the version must reach, the version is taken, and they are read
+ * again: what is written is what that second read found. A pass that read before an edit then
+ * writes the edit, or loses to the edit's own job, which takes its version later still.
+ *
  * ### What is not written
  *
  * An entry imported from Health Connect ([BodyMeasurement.fromHealthConnect]). It is there
@@ -126,6 +137,35 @@ class SyncBodyToHealthConnectUseCase(
         requests: List<HealthConnectBodySyncRequest>,
         writable: List<HealthConnectBodyMetric>,
     ): List<HealthConnectBodySyncOutcome> {
+        val read = plan(requests, writable)
+        if (read.readings.isEmpty()) {
+            if (read.removals.isNotEmpty()) healthConnect.deleteBodyReadings(read.removals)
+            return read.outcomes
+        }
+        val version = versions.next(atLeast = read.latestUpdate)
+        // What is written is what a read after the version was taken finds: see "Read again under
+        // the version".
+        val pass = plan(requests, writable)
+        if (pass.removals.isNotEmpty()) healthConnect.deleteBodyReadings(pass.removals)
+        if (pass.readings.isNotEmpty()) {
+            healthConnect.writeBodyReadings(
+                pass.readings.map { (measurementId, reading) ->
+                    HealthConnectBodyWrite(
+                        measurementId,
+                        version,
+                        reading,
+                    )
+                },
+            )
+        }
+        return pass.outcomes
+    }
+
+    /** What a pass over [requests] would write and remove for each of [writable], from the rows as they are now. */
+    private suspend fun plan(
+        requests: List<HealthConnectBodySyncRequest>,
+        writable: List<HealthConnectBodyMetric>,
+    ): BodyPass {
         val readings = mutableListOf<Pair<Long, HealthConnectBodyReading>>()
         var latestUpdate = Long.MIN_VALUE
         val removals = mutableListOf<HealthConnectBodyRemoval>()
@@ -156,15 +196,19 @@ class SyncBodyToHealthConnectUseCase(
                 }
             }
         }
-        if (removals.isNotEmpty()) healthConnect.deleteBodyReadings(removals)
-        if (readings.isNotEmpty()) {
-            val version = versions.next(atLeast = latestUpdate)
-            healthConnect.writeBodyReadings(
-                readings.map { (measurementId, reading) -> HealthConnectBodyWrite(measurementId, version, reading) },
-            )
-        }
-        return outcomes
+        return BodyPass(outcomes, readings, removals, latestUpdate)
     }
+
+    /**
+     * One pass's writes, by measurement id, and removals, with what was done with each entry and
+     * the latest `updated_at` among the entries it writes.
+     */
+    private class BodyPass(
+        val outcomes: List<HealthConnectBodySyncOutcome>,
+        val readings: List<Pair<Long, HealthConnectBodyReading>>,
+        val removals: List<HealthConnectBodyRemoval>,
+        val latestUpdate: Long,
+    )
 }
 
 /** What [SyncBodyToHealthConnectUseCase] did with an entry it was allowed to look at. */

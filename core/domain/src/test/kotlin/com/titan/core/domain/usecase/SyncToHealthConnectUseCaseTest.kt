@@ -243,6 +243,49 @@ class SyncToHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a rename saved while the write takes its version is what the write sends`() =
+        runTest {
+            // The rename's own job takes a version after this one: this write sending the name it
+            // read first would leave Health Connect with the old one until that job ran.
+            val row = finished()
+            versions.onNext = {
+                versions.onNext = {}
+                sessions.sessions -= row
+                sessions.sessions += row.copy(session = row.session.copy(name = "Pull day"))
+            }
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertEquals("Pull day", healthConnect.written.single().session.title)
+        }
+
+    @Test
+    fun `a session deleted while the write takes its version is not written`() =
+        runTest {
+            val row = finished(calories = 300)
+            versions.onNext = { sessions.sessions -= row }
+
+            assertEquals(HealthConnectSyncOutcome.NOT_FINISHED, sync(7L).getOrThrow())
+
+            assertTrue(healthConnect.written.isEmpty())
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+        }
+
+    @Test
+    fun `a session replaced by Health Connect's own while the write takes its version is not written`() =
+        runTest {
+            val row = finished()
+            versions.onNext = {
+                sessions.sessions -= row
+                sessions.sessions += row.copy(session = row.session.copy(healthConnectId = "hc-7"))
+            }
+
+            assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
+
+            assertTrue(healthConnect.written.isEmpty())
+        }
+
+    @Test
     fun `the version is never below the row's updated_at`() =
         runTest {
             // A clock that reads earlier than the row was last stamped.
