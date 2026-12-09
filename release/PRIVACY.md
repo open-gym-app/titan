@@ -82,7 +82,9 @@ connected:
   calories burned that other apps, such as your watch, saved in Health Connect during that
   workout. It takes one app's figure, never the sum of two, and never reads back its own. The
   figure replaces Titan's estimate and is labelled as coming from Health Connect; it never
-  replaces a figure you entered or cleared, or one you imported from a file.
+  replaces a figure you entered or cleared, or one you imported from a file. For a workout
+  imported from Health Connect, Titan also reads its exercise session again when you open its
+  summary, to take the figure of the app that recorded it.
 - When you choose **Import the last 30 days** under Workouts, Titan reads the exercise sessions
   other apps saved in Health Connect over the last 30 days and adds them to your history.
 - When you delete a workout from your history, Titan removes the exercise session and the
@@ -152,7 +154,7 @@ the progress of an import, which is in Android's settings only.
 | `POST_NOTIFICATIONS` | To show the notifications above. Android 13+ asks you first. |
 | `SCHEDULE_EXACT_ALARM` (Android 12 and below) / `USE_EXACT_ALARM` | To end a rest timer on the second, and to fire a workout reminder at the time you set. |
 | `RECEIVE_BOOT_COMPLETED` | To schedule your workout reminders and the weekly backup again after the phone restarts. |
-| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | To import workouts from Health Connect and to write the ones you finish to it, as described in § Health data. Health Connect asks you first, and neither is granted unless you connect it. |
+| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | To import workouts from Health Connect, to know which app recorded one you imported, and to write the ones you finish to it, as described in § Health data. Health Connect asks you first, and neither is granted unless you connect it. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | To import body weight and body fat from Health Connect and to write the ones you log to it, as described in § Health data. Granted the same way as the two above. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | To write the calories of the workouts you finish to Health Connect beside them, and to read the calories other apps recorded during your workouts, as described in § Health data. Granted the same way as the ones above. |
 | `VIBRATE` | To buzz when a rest period ends. |

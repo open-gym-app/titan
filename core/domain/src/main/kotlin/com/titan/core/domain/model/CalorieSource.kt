@@ -13,7 +13,9 @@ package com.titan.core.domain.model
  *
  * A session with no figure has no source either, with one exception: calories the user cleared on
  * the recap keep [USER] with no figure beside them, which is their word that the workout was not
- * measured. A figure stored before this marker existed — a version 1 install, a version 1 backup —
+ * measured. A finished session a version 1 install or backup holds without a figure is given [USER]
+ * on its way in, since version 1 cleared a figure without a trace and the empty field may be the
+ * user's. A figure stored before this marker existed — a version 1 install, a version 1 backup —
  * has none: **null reads as unknown**, never as an estimate, so nothing the user may have typed is
  * ever labelled as a guess or replaced. A name this build does not know reads back as null too, as
  * every enum column does.

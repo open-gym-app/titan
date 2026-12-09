@@ -90,7 +90,9 @@ Connect. Une fois connecté :
   Santé Connect pendant cette séance. Il retient le chiffre d’une seule appli, jamais la somme de
   deux, et ne relit jamais le sien. Ce chiffre remplace l’estimation de Titan et est indiqué
   comme venant de Santé Connect ; il ne remplace jamais un chiffre que vous avez saisi ou effacé,
-  ni un chiffre importé depuis un fichier.
+  ni un chiffre importé depuis un fichier. Pour une séance importée depuis Santé Connect, Titan
+  relit aussi sa séance d’exercice quand vous ouvrez son récapitulatif, pour retenir le chiffre de
+  l’appli qui l’a enregistrée.
 - Quand vous choisissez **Importer les 30 derniers jours** sous Séances, Titan lit les séances
   que d’autres applis ont enregistrées dans Santé Connect au cours des 30 derniers jours et les
   ajoute à votre historique.
@@ -168,7 +170,7 @@ qui ne se règle que dans les paramètres d’Android.
 | `POST_NOTIFICATIONS` | Pour afficher les notifications ci-dessus. Android 13 et plus vous le demande d’abord. |
 | `SCHEDULE_EXACT_ALARM` (Android 12 et antérieur) / `USE_EXACT_ALARM` | Pour terminer un repos à la seconde près, et déclencher un rappel d’entraînement à l’heure choisie. |
 | `RECEIVE_BOOT_COMPLETED` | Pour reprogrammer vos rappels et la sauvegarde hebdomadaire après un redémarrage du téléphone. |
-| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Pour importer des séances depuis Santé Connect et y écrire celles que vous terminez, comme décrit dans § Données de santé. Santé Connect vous le demande d’abord, et aucune n’est accordée si vous ne le connectez pas. |
+| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Pour importer des séances depuis Santé Connect, savoir quelle appli a enregistré une séance importée, et y écrire celles que vous terminez, comme décrit dans § Données de santé. Santé Connect vous le demande d’abord, et aucune n’est accordée si vous ne le connectez pas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Pour importer le poids et la masse grasse depuis Santé Connect et y écrire ceux que vous notez, comme décrit dans § Données de santé. Accordées de la même manière que les deux précédentes. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Pour écrire dans Santé Connect les calories des séances que vous terminez, à côté d’elles, et lire les calories que d’autres applis ont enregistrées pendant vos séances, comme décrit dans § Données de santé. Accordées de la même manière que les précédentes. |
 | `VIBRATE` | Pour vibrer à la fin d’un repos. |

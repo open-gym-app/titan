@@ -187,8 +187,8 @@ abstract class TitanDatabase : RoomDatabase() {
          * nullable `calories_source` on `workout_session`, and a `from_health_connect` flag on
          * `body_measurement` that defaults to 0 — so every row a version 1 install holds is where it
          * was afterwards, a drop from before the upgrade reading back with no session, a session
-         * with no Health Connect record and calories of unknown origin, and a measurement logged by
-         * hand. The statements are the ones Room generates for the entities (`schemas/2.json`),
+         * with no Health Connect record and calories of unknown origin (or, with none, cleared),
+         * and a measurement logged by hand. The statements are the ones Room generates for the entities (`schemas/2.json`),
          * which `DatabaseMigrationTest` holds this to.
          *
          * The statements write one kind of row: a `session_pet_claim` for every session already finished.
@@ -196,6 +196,12 @@ abstract class TitanDatabase : RoomDatabase() {
          * `GrowPetUseCase` spends one with no pet to pay: without it, a later re-entry of their
          * cascade (a history import replaying them, a recovery pass) would bill the first pet
          * hatched for the whole of the history before it.
+         *
+         * And they mark one kind of row: a finished session with no calories gets the `USER`
+         * source of calories the user cleared. Version 1 cleared a figure without a trace, so an
+         * empty one may be the user's word that the workout was not measured, and only that marker
+         * keeps a figure read from Health Connect out of it (`WorkoutSession.acceptsMeasuredCalories`).
+         * A session that only had nothing to estimate from loses no more than that read.
          *
          * Then it stores what the install's training has already unlocked for the titan, stamped
          * with the moment of the upgrade — see [PetUnlockBackfill].
@@ -213,10 +219,12 @@ abstract class TitanDatabase : RoomDatabase() {
          * session, and two indexes; `workout_session` gains the two nullable columns of a session
          * imported from Health Connect, and a unique index over the record id, which every row
          * already held passes with its NULL, and the nullable source of its calories, unknown on
-         * every row already held — version 1 never recorded whether a figure was an estimate;
+         * every row already held but a finished one without a figure — version 1 never recorded
+         * whether a figure was an estimate;
          * `body_measurement` gains the flag of an entry imported from Health Connect, 0 on every
-         * entry already held. Everything else is a new table, except the last
-         * statement, which spends the pet claim of every session already finished.
+         * entry already held. Everything else is a new table, except the last two
+         * statements, which spend the pet claim of every session already finished and mark the
+         * calories of every finished one without a figure as cleared.
          */
         private val MIGRATION_1_2_STATEMENTS: List<String> = listOf(
             """
@@ -298,6 +306,8 @@ abstract class TitanDatabase : RoomDatabase() {
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",
             "INSERT INTO `session_pet_claim` (`session_id`) " +
                 "SELECT `id` FROM `workout_session` WHERE `is_in_progress` = 0",
+            "UPDATE `workout_session` SET `calories_source` = 'USER' " +
+                "WHERE `is_in_progress` = 0 AND `calories` IS NULL",
         )
 
         /**

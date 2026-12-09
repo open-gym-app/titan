@@ -26,8 +26,8 @@ import kotlin.time.Duration.Companion.days
  *
  * Where [HealthConnectAccess.READ_TOTAL_CALORIES_BURNED] is granted, each session comes in with
  * the calories recorded over its span, marked [CalorieSource.HEALTH_CONNECT]: the figure of the
- * app that recorded the session, if that app wrote one over its span, and otherwise of the app
- * whose records fit the workout best (see [MeasuredCalories]). Titan's own records are
+ * app that recorded the session, if its records fit the span well enough to stand for the workout,
+ * and otherwise of the app whose records fit it best (see [MeasuredCalories]). Titan's own records are
  * not read back, and two apps' figures are never added together. One read covers every session
  * of the import, rather than one read per session.
  *

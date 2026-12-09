@@ -83,7 +83,9 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
   calorias queimadas que outros apps, como o seu relógio, salvaram no Conexão Saúde durante esse
   treino. Ele usa o número de um só app, nunca a soma de dois, e nunca lê de volta o seu próprio.
   Esse número substitui a estimativa do Titan e é indicado como vindo do Conexão Saúde; ele nunca
-  substitui um número que você informou ou apagou, nem um que você importou de um arquivo.
+  substitui um número que você informou ou apagou, nem um que você importou de um arquivo. Para um
+  treino importado do Conexão Saúde, o Titan também lê de novo a sessão de exercício dele quando
+  você abre o resumo, para usar o número do app que o registrou.
 - Quando você escolhe **Importar os últimos 30 dias** em Treinos, o Titan lê as sessões de
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
@@ -159,7 +161,7 @@ somente nas configurações do Android.
 | `POST_NOTIFICATIONS` | Para mostrar as notificações acima. O Android 13 ou superior pergunta a você antes. |
 | `SCHEDULE_EXACT_ALARM` (Android 12 ou anterior) / `USE_EXACT_ALARM` | Para encerrar um descanso no segundo exato e disparar um lembrete de treino no horário escolhido. |
 | `RECEIVE_BOOT_COMPLETED` | Para agendar de novo os lembretes e o backup semanal depois que o celular reinicia. |
-| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar treinos do Conexão Saúde e gravar nele os que você termina, como descrito em § Dados de saúde. O Conexão Saúde pergunta a você antes, e nenhuma é concedida se você não conectar. |
+| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar treinos do Conexão Saúde, saber qual app registrou um treino importado, e gravar nele os que você termina, como descrito em § Dados de saúde. O Conexão Saúde pergunta a você antes, e nenhuma é concedida se você não conectar. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar peso e gordura corporal do Conexão Saúde e gravar nele os que você registra, como descrito em § Dados de saúde. Concedidas da mesma forma que as duas anteriores. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Para gravar no Conexão Saúde as calorias dos treinos que você termina, ao lado deles, e ler as calorias que outros apps registraram durante os seus treinos, como descrito em § Dados de saúde. Concedidas da mesma forma que as anteriores. |
 | `VIBRATE` | Para vibrar no fim de um descanso. |

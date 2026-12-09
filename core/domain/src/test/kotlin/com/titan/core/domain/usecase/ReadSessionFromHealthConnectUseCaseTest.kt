@@ -220,6 +220,17 @@ class ReadSessionFromHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a session deleted while Health Connect is read is reported gone, not kept`() =
+        runTest {
+            val row = finished()
+            watch()
+            sessions.beforeStoreMeasuredCalories = { sessions.sessions.remove(row) }
+
+            assertEquals(CaloriesRead.NOT_FINISHED, read(7L).getOrThrow().calories)
+            assertTrue(healthConnectSync.requested.isEmpty())
+        }
+
+    @Test
     fun `a later read updates an earlier figure from Health Connect`() =
         runTest {
             // The watch synced half the workout the first time the recap opened.

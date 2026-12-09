@@ -85,6 +85,8 @@ cualquier momento, ahí o en Health Connect. Una vez conectado:
   ese entrenamiento. Toma la cifra de una sola app, nunca la suma de dos, y nunca vuelve a leer
   la suya. Esa cifra sustituye la estimación de Titan y se indica que viene de Health Connect;
   nunca sustituye una cifra que introdujiste o borraste, ni una que importaste desde un archivo.
+  Para un entrenamiento importado de Health Connect, Titan también vuelve a leer su sesión de
+  ejercicio cuando abres su resumen, para tomar la cifra de la app que lo registró.
 - Cuando eliges **Importar los últimos 30 días** en Entrenamientos, Titan lee las sesiones de
   ejercicio que otras apps guardaron en Health Connect en los últimos 30 días y las añade a tu
   historial.
@@ -158,7 +160,7 @@ en los ajustes de Android.
 | `POST_NOTIFICATIONS` | Para mostrar las notificaciones anteriores. Android 13 o superior te lo pregunta antes. |
 | `SCHEDULE_EXACT_ALARM` (Android 12 o inferior) / `USE_EXACT_ALARM` | Para terminar un descanso al segundo exacto y lanzar un recordatorio a la hora que elegiste. |
 | `RECEIVE_BOOT_COMPLETED` | Para volver a programar los recordatorios y la copia semanal después de reiniciar el teléfono. |
-| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar entrenamientos de Health Connect y escribir en él los que terminas, como se describe en § Datos de salud. Health Connect te lo pregunta antes, y ninguno se concede si no lo conectas. |
+| `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar entrenamientos de Health Connect, saber qué app registró uno importado, y escribir en él los que terminas, como se describe en § Datos de salud. Health Connect te lo pregunta antes, y ninguno se concede si no lo conectas. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar el peso y la grasa corporal de Health Connect y escribir en él los que registras, como se describe en § Datos de salud. Se conceden igual que los dos anteriores. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Para escribir en Health Connect las calorías de los entrenamientos que terminas, junto a ellos, y leer las calorías que otras apps registraron durante tus entrenamientos, como se describe en § Datos de salud. Se conceden igual que los anteriores. |
 | `VIBRATE` | Para vibrar al terminar un descanso. |

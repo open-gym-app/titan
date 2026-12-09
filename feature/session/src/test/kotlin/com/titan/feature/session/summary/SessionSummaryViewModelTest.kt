@@ -615,6 +615,32 @@ class SessionSummaryViewModelTest {
             assertNull(viewModel.uiState.value.caloriesDraft)
         }
 
+    @Test
+    fun `a delete waits for a read of Health Connect still storing a watch's figure`() =
+        runTest {
+            val store = effortStore(finishedSession().copy(calories = 400, caloriesSource = CalorieSource.ESTIMATE))
+            val healthConnect = FakeSummaryHealthConnect().apply { caloriesRecords += watchCalories(512.0) }
+            val gate = CompletableDeferred<Unit>()
+            healthConnect.readGate = gate
+            val viewModel = viewModel(store = store, healthConnect = healthConnect)
+
+            viewModel.onEvent(SessionSummaryEvent.ScreenShown)
+            viewModel.onEvent(SessionSummaryEvent.DeleteRequested)
+            viewModel.onEvent(SessionSummaryEvent.DeleteConfirmed)
+
+            assertEquals(SESSION_ID, store.stored(SESSION_ID)?.id)
+            assertTrue(viewModel.uiState.value.isDeleting)
+
+            gate.complete(Unit)
+
+            // The figure was stored and its rewrite asked for before the row went, so the removal
+            // the delete asks for is the last word on the session's records.
+            assertNull(store.stored(SESSION_ID))
+            assertTrue(viewModel.uiState.value.isDeleted)
+            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
+            assertEquals(listOf(SESSION_ID to STARTED_AT), healthConnectDeletes)
+        }
+
     /** Another app's figure over the whole of [finishedSession]'s span. */
     private fun watchCalories(kilocalories: Double): HealthConnectCaloriesRecord {
         val session = finishedSession()

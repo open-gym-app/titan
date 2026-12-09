@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 
 /**
  * A version 1 install with a row in each kind of table the Titans milestone sits beside: the
- * catalogue, a finished session and its claims, a session still running, the progress row, the
- * inventory an egg lives in, and a body measurement.
+ * catalogue, a finished session and its claims, one finished with no calories, a session still
+ * running, the progress row, the inventory an egg lives in, and a body measurement.
  *
  * "Preserved" is asserted on **every table the version 1 database had**, compared whole against
  * a dump taken before the upgrade, so a migration that touched a table it had no business in
@@ -63,7 +63,7 @@ internal fun versionOneFixture(): MigrationFixture {
 
             // Every session finished before the pet existed has its claim spent, so no later
             // re-entry bills a pet for it; the one still running is left to pay when it finishes.
-            assertEquals(listOf(listOf<String?>("1")), db.dump("session_pet_claim"))
+            assertEquals(listOf(listOf<String?>("1"), listOf<String?>("3")), db.dump("session_pet_claim"))
 
             // The pet claim fences a session that exists, and goes with it.
             assertThrows(SQLiteConstraintException::class.java) {
@@ -72,7 +72,7 @@ internal fun versionOneFixture(): MigrationFixture {
             db.execSQL("DELETE FROM session_xp_claim")
             db.execSQL("DELETE FROM session_loot_claim")
             db.execSQL("DELETE FROM workout_session WHERE id = 1")
-            assertEquals(emptyList<List<String?>>(), db.dump("session_pet_claim"))
+            assertEquals(listOf(listOf<String?>("3")), db.dump("session_pet_claim"))
         },
     )
 }
@@ -84,7 +84,8 @@ private val SEED_STATEMENTS = listOf(
         "(id, template_id, name, completed_at, is_in_progress, last_active_at, notes, calories, created_at, " +
         "updated_at) " +
         "VALUES (1, NULL, 'Push day', 2000, 0, 2000, NULL, 320, 1000, 2000), " +
-        "(2, NULL, NULL, NULL, 1, 3000, NULL, NULL, 3000, 3000)",
+        "(2, NULL, NULL, NULL, 1, 3000, NULL, NULL, 3000, 3000), " +
+        "(3, NULL, 'Legs', 2600, 0, 2600, NULL, NULL, 2100, 2600)",
     "INSERT INTO session_xp_claim (session_id) VALUES (1)",
     "INSERT INTO session_loot_claim (session_id) VALUES (1)",
     "INSERT INTO user_progress " +
@@ -117,15 +118,23 @@ private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
     }
 
 /**
- * The columns version 1 tables gained, null (or, for the flag, 0) on every row they already held.
+ * The columns version 1 tables gained, null (or, for the flag, 0) on every row they already held —
+ * but for the calories' source of a finished session without a figure.
  *
  * The finished session's calories were stored before anything said where a figure came from, so
- * they are kept and their source is unknown: not claimed as an estimate.
+ * they are kept and their source is unknown: not claimed as an estimate. The finished session with
+ * none may have had its figure cleared by the user, which version 1 left no trace of, so it is
+ * marked as cleared, and a figure read from Health Connect stays out of it. The session still
+ * running has nothing to clear yet.
  */
 private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
     assertEquals(listOf(listOf<String?>(null), listOf<String?>(null)), dump("collected_item", listOf("session_id")))
     assertEquals(
-        listOf(listOf<String?>(null, null, "320", null), listOf<String?>(null, null, null, null)),
+        listOf(
+            listOf<String?>(null, null, "320", null),
+            listOf<String?>(null, null, null, null),
+            listOf<String?>(null, null, null, "USER"),
+        ),
         dump("workout_session", listOf("health_connect_id", "health_connect_activity", "calories", "calories_source")),
     )
     assertEquals(listOf(listOf<String?>("0")), dump("body_measurement", listOf("from_health_connect")))

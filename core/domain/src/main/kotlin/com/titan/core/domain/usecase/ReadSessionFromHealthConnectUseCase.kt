@@ -112,8 +112,10 @@ class ReadSessionFromHealthConnectUseCase(
             figure == session.calories && session.caloriesSource == CalorieSource.HEALTH_CONNECT ->
                 CaloriesRead.UNCHANGED
 
-            // Refused by the row itself: the user saved a figure of their own while this read.
-            !sessions.storeMeasuredCalories(session.id, figure) -> CaloriesRead.KEPT
+            // Refused by the row itself: the user saved a figure of their own while this read, or
+            // the session was deleted meanwhile, which a second look tells apart.
+            !sessions.storeMeasuredCalories(session.id, figure) ->
+                if (sessions.getFinished(session.id) == null) CaloriesRead.NOT_FINISHED else CaloriesRead.KEPT
 
             else -> {
                 if (!session.isImported) runCatching { healthConnectSync.requestSync(session.id) }
@@ -164,7 +166,10 @@ enum class CaloriesRead {
     /** Another app's figure is the one already stored. Nothing written. */
     UNCHANGED,
 
-    /** The session holds a figure a measurement does not replace. Not read. */
+    /**
+     * The session holds a figure a measurement does not replace. Not read — or read, when the user
+     * saved their own figure while it was, and nothing written.
+     */
     KEPT,
 
     /** No other app recorded a figure that fits the session. Nothing written. */
@@ -173,6 +178,9 @@ enum class CaloriesRead {
     /** [HealthConnectAccess.READ_TOTAL_CALORIES_BURNED] is not granted. Not read. */
     NOT_PERMITTED,
 
-    /** The session is still in progress, or gone. Not read. */
+    /**
+     * The session is still in progress, or gone. Not read — or read, when it was deleted while it
+     * was, and nothing written.
+     */
     NOT_FINISHED,
 }

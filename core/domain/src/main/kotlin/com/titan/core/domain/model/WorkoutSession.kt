@@ -64,7 +64,9 @@ data class WorkoutSession(
      * from Health Connect, which the app that measured it may since have completed. Yes over no
      * figure at all — a session with nothing to estimate from, or one imported without calories —
      * unless the user cleared it: their [CalorieSource.USER] with no figure says the workout was not
-     * measured, and a figure that came back on every visit to the recap would overrule them.
+     * measured, and a figure that came back on every visit to the recap would overrule them. A
+     * finished session from version 1 without a figure carries that marker too, as it may have
+     * been cleared there (see [CalorieSource]).
      *
      * Never over anything else: a figure the user typed, one from an imported file, or one of
      * unknown origin, which may be the user's. `WorkoutSessionDao` holds the same rule in the

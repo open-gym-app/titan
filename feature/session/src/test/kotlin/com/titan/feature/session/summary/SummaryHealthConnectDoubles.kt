@@ -15,6 +15,7 @@ import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Health Connect as the recap reads it when it opens: the calories other apps recorded, and
@@ -32,6 +33,9 @@ class FakeSummaryHealthConnect(
     var caloriesReads = 0
         private set
 
+    /** When set, [readCalories] waits on it before answering, so a test can act mid-read. */
+    var readGate: CompletableDeferred<Unit>? = null
+
     override fun availability(): HealthConnectAvailability = availability
 
     override val permissions: Set<String> = emptySet()
@@ -44,6 +48,7 @@ class FakeSummaryHealthConnect(
         until: Long,
     ): List<HealthConnectCaloriesRecord> {
         caloriesReads++
+        readGate?.await()
         return caloriesRecords.toList()
     }
 

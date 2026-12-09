@@ -94,9 +94,13 @@ import kotlin.time.Duration.Companion.seconds
  * for which figures give way and why the read is here rather than at the finish. On every start
  * rather than once per ViewModel, because the likeliest moment a watch's figure appears is while
  * the recap is open: the user switches to the watch's app to sync it and comes back. A start while
- * a read is still running is not a second read. Nothing waits on it and nothing is said about it:
- * what it stores reaches the screen through the same read of the row as every other change, and a
- * refusal, a missing Health Connect or a provider failure leaves the session as it is.
+ * a read is still running is not a second read. Nothing is said about it: what it stores reaches
+ * the screen through the same read of the row as every other change, and a refusal, a missing
+ * Health Connect or a provider failure leaves the session as it is.
+ *
+ * It holds [rowWrites] like every other write of the row, since it is one: a figure it stores asks
+ * for the session's Health Connect records to be written again, and that request must not come
+ * after a delete's. An edit made while it reads waits for it, the effort card inert meanwhile.
  */
 @HiltViewModel
 class SessionSummaryViewModel @Inject constructor(
@@ -167,7 +171,8 @@ class SessionSummaryViewModel @Inject constructor(
 
     /**
      * Held by every write of the session row from this screen — the name, the note, the effort
-     * figures and the delete — so they run one after the other.
+     * figures, the read of Health Connect that can store a watch's calories, and the delete — so
+     * they run one after the other.
      *
      * Each edit reads the whole row and writes the whole row back with its own field changed.
      * A note saved while a star tap is in flight would otherwise read the row before the rating
@@ -341,7 +346,9 @@ class SessionSummaryViewModel @Inject constructor(
     private fun readHealthConnect() {
         if (healthConnectRead?.isActive == true) return
         // The `Result` is dropped on purpose: what the read stores arrives through the row.
-        healthConnectRead = viewModelScope.launch { readFromHealthConnect(destination.sessionId) }
+        healthConnectRead = viewModelScope.launch {
+            rowWrites.withLock { readFromHealthConnect(destination.sessionId) }
+        }
     }
 
     /**
@@ -499,11 +506,17 @@ class SessionSummaryViewModel @Inject constructor(
                 // Over the row as it stands, not as [loaded] last drew it: an effort save that
                 // landed a moment ago is not on screen yet, and writing the drawn copy back would
                 // put the old calories, their source and the old rating back with the note. Under
-                // [rowWrites], so one still in flight lands before the row is read. The sync is
-                // asked for under it too, so a delete waiting on it comes after.
+                // [rowWrites], so one still in flight lands before the row is read. Read and written
+                // in one transaction too, as the use cases write theirs: a watch's calories stored
+                // by anything outside this screen's lock and landing between the two would be
+                // written over with the estimate, and the sync below would put that estimate back
+                // into Health Connect. The sync is asked for under the lock, so a delete waiting on
+                // it comes after.
                 rowWrites.withLock {
-                    val current = sessionRepository.getById(session.id).first() ?: session
-                    sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                    sessionRepository.atomically {
+                        val current = sessionRepository.getById(session.id).first() ?: session
+                        sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                    }
                     if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 }
                 // Closed on success only. The re-read from Room is what draws the new note;
