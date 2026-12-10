@@ -199,6 +199,16 @@ sealed class SessionError(
         SessionError(
             "session $sessionId does not exist",
         )
+
+    /**
+     * A finished session's operation was asked of one still in progress — deleting it from the
+     * history, which is for workouts that are over. A running workout is thrown away with a
+     * discard, which also ends it.
+     */
+    data class SessionStillInProgress(val sessionId: Long) :
+        SessionError(
+            "session $sessionId is still in progress",
+        )
 }
 
 /** Short, message-safe rendering of a state: names the case without dumping a whole summary. */

@@ -66,6 +66,21 @@ class FakePersonalRecordRepository : PersonalRecordRepository {
     override suspend fun count(): Int = records.value.size
 
     /**
+     * Drops every record [predicate] matches and says how many went — what a cascade or a
+     * forget does to the table, for a fake store that holds sessions beside this one.
+     */
+    fun forget(predicate: (PersonalRecord) -> Boolean): Int {
+        val gone = records.value.count(predicate)
+        records.value = records.value.filterNot(predicate)
+        return gone
+    }
+
+    /** Puts back a row [forget] took, as it was, id included. */
+    fun restore(record: PersonalRecord) {
+        records.value += record
+    }
+
+    /**
      * Puts [record] on file without going through [insertIfBetter], for a test that wants a
      * history rather than to exercise the detection rule — the quest board reading a period's
      * records, say. Stamped with an id, as a stored row is.

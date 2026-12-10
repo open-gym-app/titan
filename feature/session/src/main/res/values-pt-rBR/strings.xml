@@ -222,6 +222,7 @@
     <string name="summary_error_rename">Não foi possível renomear o treino</string>
     <string name="summary_template_saved">Salvo como modelo</string>
     <string name="summary_error_template">Não foi possível salvar o modelo</string>
+    <string name="summary_error_delete">Não foi possível excluir o treino</string>
 
     <!-- ─── The post-workout payoff (#111) ───────────────────────────────────────────── -->
 

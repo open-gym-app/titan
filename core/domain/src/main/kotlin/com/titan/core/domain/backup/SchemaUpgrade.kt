@@ -54,6 +54,7 @@ internal object SchemaUpgrade {
                 petFeed = emptyList(),
                 foodSeen = emptyList(),
                 petUnlock = emptyList(),
+                deletedHealthConnectSession = emptyList(),
             )
 
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")

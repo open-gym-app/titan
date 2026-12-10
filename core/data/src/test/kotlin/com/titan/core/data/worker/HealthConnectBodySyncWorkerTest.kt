@@ -165,6 +165,11 @@ class HealthConnectBodySyncWorkerTest {
             startedAt: Long,
         ) = error("the body sync never deletes calories")
 
+        override suspend fun deleteSession(
+            sessionId: Long,
+            startedAt: Long,
+        ) = error("the body sync never deletes a session")
+
         override suspend fun readBodyReadings(
             metric: HealthConnectBodyMetric,
             measuredFrom: Long,

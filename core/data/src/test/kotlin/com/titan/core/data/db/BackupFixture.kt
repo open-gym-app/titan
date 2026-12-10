@@ -2,6 +2,7 @@ package com.titan.core.data.db
 
 import com.titan.core.data.db.entity.AchievementEntity
 import com.titan.core.data.db.entity.CollectedItemEntity
+import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.FoodSeenEntity
 import com.titan.core.data.db.entity.PetEntity
@@ -210,6 +211,8 @@ private suspend fun TitanDatabase.seedProgressAndSpoils() {
                 .copy(id = 3, createdAt = FINISHED_AT, updatedAt = FINISHED_AT, fromHealthConnect = true),
         ),
     )
+    // An imported session the user deleted, which a restore must not hand back to the import.
+    dao.insertDeletedHealthConnectSessions(listOf(DeletedHealthConnectSessionEntity("3f1c-deleted-run", STARTED_AT)))
     dao.insertXpClaims(listOf(SessionXpClaimEntity(sessionId = 1)))
     dao.insertLootClaims(listOf(SessionLootClaimEntity(sessionId = 1)))
     dao.insertPetClaims(listOf(SessionPetClaimEntity(sessionId = 1)))

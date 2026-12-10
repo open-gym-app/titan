@@ -33,14 +33,19 @@ import kotlin.time.Duration.Companion.days
  *    the local history; importing it would put a hollow copy beside the real one.
  * 2. **Already imported.** Its id is on a row already — this is what makes a second import of
  *    the same month a no-op.
- * 3. **A duplicate of a session with sets.** A session logged here, or imported from a file,
+ * 3. **Imported once and deleted since.** The user deleted the session it became, and
+ *    [DeleteSessionUseCase] kept its id ([HealthConnectSessionRepository.getDeletedImportIds]).
+ *    The record is still in Health Connect — it is the other app's, and deleting a session here
+ *    leaves it alone — so without that memory every import would bring the session back. Its
+ *    record still counts as the workout for rule 5, so another app's copy of it stays out too.
+ * 4. **A duplicate of a session with sets.** A session logged here, or imported from a file,
  *    started at the same instant. The type is not compared: [WorkoutActivity.of] works out only
  *    four types from a session's exercises, so another app's label for the same lifting session
  *    — [WorkoutActivity.WEIGHTLIFTING] where Titan says [WorkoutActivity.STRENGTH_TRAINING] — would
  *    otherwise put an empty row beside it. That row is also what a file import replaces
  *    (`ImportHistoryUseCase`), so it would come back at every import from here and go again at
  *    every file import.
- * 4. **A duplicate by start time and type.** A session imported from here started at the same
+ * 5. **A duplicate by start time and type.** A session imported from here started at the same
  *    instant and was the same [WorkoutActivity]. That is two apps recording one workout, and it is
  *    kept once. Records within one import are checked against each other the same way. The type
  *    is compared here because both sides carry the label an app gave them, and two apps that
@@ -93,13 +98,20 @@ class ImportFromHealthConnectUseCase(
         val local = sessions.getFinishedStartedBetween(startedFrom = from, startedUntil = now + 1)
 
         val (fromHere, withSets) = local.partition(WorkoutSession::isImported)
+        val deletedIds = sessions.getDeletedImportIds(startedFrom = from, startedUntil = now + 1)
         val importedIds = fromHere.mapNotNullTo(HashSet()) { it.healthConnectId }
+        importedIds += deletedIds
         val setStarts = withSets.mapTo(HashSet()) { it.createdAt }
         // Every imported row carries the type Health Connect gave it; one without would be a row
         // no import wrote, and has nothing to compare by type.
         val seen = fromHere.mapNotNullTo(HashSet()) { session ->
             session.healthConnectActivity?.let { DuplicateKey(session.createdAt, it) }
         }
+        // A deleted import's record is still in Health Connect, and still the workout a second
+        // app's record of it duplicates: without its key here, the copy the first import passed
+        // over as a duplicate would come in now, and the deleted session with it.
+        records.filter { it.id in deletedIds }
+            .mapTo(seen) { DuplicateKey(it.session.startedAt, it.session.activity) }
 
         val fresh = records
             .sortedBy { it.session.startedAt }
@@ -144,7 +156,8 @@ class ImportFromHealthConnectUseCase(
  * What one run of [ImportFromHealthConnectUseCase] did.
  *
  * @property imported sessions added to the history.
- * @property skipped records read and not added: Titan's own, already imported, or duplicates.
+ * @property skipped records read and not added: Titan's own, already imported, deleted since, or
+ *   duplicates.
  */
 data class HealthConnectImport(
     val imported: Int,

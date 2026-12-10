@@ -6,6 +6,7 @@ import com.titan.core.data.db.TitanDatabase
 import com.titan.core.data.db.dao.AchievementDao
 import com.titan.core.data.db.dao.BodyMeasurementDao
 import com.titan.core.data.db.dao.CollectedItemDao
+import com.titan.core.data.db.dao.DeletedHealthConnectSessionDao
 import com.titan.core.data.db.dao.ExerciseDao
 import com.titan.core.data.db.dao.MuscleGroupDao
 import com.titan.core.data.db.dao.PersonalRecordDao
@@ -76,6 +77,11 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideWorkoutSessionDao(db: TitanDatabase): WorkoutSessionDao = db.workoutSessionDao()
+
+    @Provides
+    @Singleton
+    fun provideDeletedHealthConnectSessionDao(db: TitanDatabase): DeletedHealthConnectSessionDao =
+        db.deletedHealthConnectSessionDao()
 
     @Provides
     @Singleton

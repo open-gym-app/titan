@@ -13,7 +13,7 @@ request, or the release does not go out (#45).
 | Public URL (Play listing) | <https://open-gym-app.github.io/privacy> |
 | Translated URLs | <https://open-gym-app.github.io/fr/privacy>, <https://open-gym-app.github.io/es/privacy>, <https://open-gym-app.github.io/pt-BR/privacy> |
 | Site source | `open-gym-app/open-gym-app.github.io`: `docs/src/pages/privacy.mdx` and `docs/i18n/<locale>/docusaurus-plugin-content-pages/privacy.mdx` |
-| Effective date | 4 December 2026 |
+| Effective date | 5 December 2026 |
 
 The site pages repeat this directory's text word for word (the app name is a variable there,
 so a rename touches one line). **A change to the policy is a change to both repositories**,
@@ -86,10 +86,10 @@ Every `uses-permission` in the merged release manifest. **#48's security audit
 | `android.permission.USE_EXACT_ALARM` | `:core:data` | Exact alarm for the background rest timer, workout reminders and the unfinished-session note on Android 13+. Restricted by Play to alarm, calendar and **timer** apps; a user-started rest timer is a timer. Falls back to an inexact alarm if refused. |
 | `android.permission.RECEIVE_BOOT_COMPLETED` | `:core:data`, `androidx.work:work-runtime` | Reschedules reminder alarms after a reboot (`AlarmManager` keeps none) and lets WorkManager reschedule the weekly auto-backup. |
 | `android.permission.health.READ_EXERCISE` | `:core:data` | Health Connect (#54): reads exercise sessions other apps saved in the last 30 days, when the user imports them. Granted in Health Connect's own dialog, after an in-app rationale; never at install. |
-| `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets). Granted like the one above. |
+| `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets), and removes it when the user deletes the workout; a workout imported from Health Connect is deleted in the app only, never from Health Connect. Granted like the one above. |
 | `android.permission.health.READ_WEIGHT`, `.READ_BODY_FAT` | `:core:data` | Health Connect (#350): reads the weights and body fat other apps saved in the last 30 days, when the user imports them. Granted like the ones above. |
 | `android.permission.health.WRITE_WEIGHT`, `.WRITE_BODY_FAT` | `:core:data` | Health Connect (#350): writes each logged weight and body fat with when it was measured, and removes them when the entry is edited without them or deleted. No other measurement or note. Granted like the ones above. |
-| `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared. Never written without the workout, never for a workout imported from Health Connect, and never read. Granted like the ones above. |
+| `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared or the workout is deleted. Never written without the workout, never for a workout imported from Health Connect, and never read. Granted like the ones above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |

@@ -222,6 +222,7 @@
     <string name="summary_error_rename">No se pudo renombrar la sesión</string>
     <string name="summary_template_saved">Guardada como plantilla</string>
     <string name="summary_error_template">No se pudo guardar la plantilla</string>
+    <string name="summary_error_delete">No se pudo eliminar la sesión</string>
 
     <!-- ─── The post-workout payoff (#111) ───────────────────────────────────────────── -->
 

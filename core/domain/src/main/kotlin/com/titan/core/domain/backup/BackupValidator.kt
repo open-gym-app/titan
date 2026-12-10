@@ -173,7 +173,14 @@ object BackupValidator {
             )
     }
 
-    /** `workout_session`, `session_exercise`, `workout_set`, `personal_record`. */
+    /**
+     * `workout_session`, `session_exercise`, `workout_set`, `personal_record`, and
+     * `deleted_health_connect_session`.
+     *
+     * A deleted session's record id that is also on a session in the file is not refused: the
+     * import skips the id either way, and both say the same thing about the record — that it is
+     * not to be brought in again.
+     */
     private fun historyConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
         val templates by lazy { document.workoutTemplate.mapTo(mutableSetOf()) { it.id } }
         val exercises by lazy { document.exercise.mapTo(mutableSetOf()) { it.id } }
@@ -197,6 +204,11 @@ object BackupValidator {
             )
             ?: unique(BackupTable.WORKOUT_SET, "id", document.workoutSet.map { it.id })
             ?: unique(BackupTable.PERSONAL_RECORD, "id", document.personalRecord.map { it.id })
+            ?: unique(
+                BackupTable.DELETED_HEALTH_CONNECT_SESSION,
+                "health_connect_id",
+                document.deletedHealthConnectSession.map { it.healthConnectId },
+            )
             ?: references(SESSION_TO_TEMPLATE, templates, document.workoutSession.map { it.templateId })
             ?: references(SESSION_EXERCISE_TO_SESSION, sessions, document.sessionExercise.map { it.sessionId })
             ?: references(SESSION_EXERCISE_TO_EXERCISE, exercises, document.sessionExercise.map { it.exerciseId })
@@ -315,6 +327,9 @@ object BackupValidator {
             Column(BackupTable.PERSONAL_RECORD, "achieved_at") { document.personalRecord.map { it.achievedAt } },
             Column(BackupTable.BODY_MEASUREMENT, "created_at") { measurements.map { it.createdAt } },
             Column(BackupTable.BODY_MEASUREMENT, "updated_at") { measurements.map { it.updatedAt } },
+            Column(BackupTable.DELETED_HEALTH_CONNECT_SESSION, "started_at") {
+                document.deletedHealthConnectSession.map { it.startedAt }
+            },
             Column(BackupTable.USER_PROGRESS, "last_counted_at") { progress.map { it.lastCountedAt } },
             Column(BackupTable.USER_PROGRESS, "protection_consumed_at") { progress.map { it.protectionConsumedAt } },
             Column(BackupTable.ACHIEVEMENT, "unlocked_at") { document.achievement.map { it.unlockedAt } },
@@ -372,6 +387,9 @@ object BackupValidator {
             TextColumn(BackupTable.PET_LOADOUT, "slot") { document.petLoadout.map { it.slot } },
             TextColumn(BackupTable.WORKOUT_SESSION, "health_connect_id") {
                 document.workoutSession.map { it.healthConnectId }
+            },
+            TextColumn(BackupTable.DELETED_HEALTH_CONNECT_SESSION, "health_connect_id") {
+                document.deletedHealthConnectSession.map { it.healthConnectId }
             },
         ).firstNotNullOfOrNull { column ->
             val row = column.values().indexOfFirst { it != null && !it.isWellFormedUtf16() }

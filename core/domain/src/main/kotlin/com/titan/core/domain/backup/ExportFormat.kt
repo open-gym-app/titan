@@ -5,6 +5,7 @@ import com.titan.core.domain.backup.model.BackupRow
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.BodyMeasurementRow
 import com.titan.core.domain.backup.model.CollectedItemRow
+import com.titan.core.domain.backup.model.DeletedHealthConnectSessionRow
 import com.titan.core.domain.backup.model.ExerciseMuscleGroupRow
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExerciseTagRow
@@ -120,30 +121,58 @@ object ExportFormat {
     fun encodeRow(row: BackupRow): String =
         when (row) {
             is MuscleGroupRow -> json.encodeToString(MuscleGroupRow.serializer(), row)
+
             is TagRow -> json.encodeToString(TagRow.serializer(), row)
+
             is ExerciseRow -> json.encodeToString(ExerciseRow.serializer(), row)
+
             is ExerciseMuscleGroupRow -> json.encodeToString(ExerciseMuscleGroupRow.serializer(), row)
+
             is ExerciseTagRow -> json.encodeToString(ExerciseTagRow.serializer(), row)
+
             is WorkoutTemplateRow -> json.encodeToString(WorkoutTemplateRow.serializer(), row)
+
             is TemplateExerciseRow -> json.encodeToString(TemplateExerciseRow.serializer(), row)
+
             is TemplateSetRow -> json.encodeToString(TemplateSetRow.serializer(), row)
+
             is WorkoutSessionRow -> json.encodeToString(WorkoutSessionRow.serializer(), row)
+
             is SessionExerciseRow -> json.encodeToString(SessionExerciseRow.serializer(), row)
+
             is WorkoutSetRow -> json.encodeToString(WorkoutSetRow.serializer(), row)
+
             is PersonalRecordRow -> json.encodeToString(PersonalRecordRow.serializer(), row)
+
             is BodyMeasurementRow -> json.encodeToString(BodyMeasurementRow.serializer(), row)
+
+            is DeletedHealthConnectSessionRow ->
+                json.encodeToString(DeletedHealthConnectSessionRow.serializer(), row)
+
             is SessionXpClaimRow -> json.encodeToString(SessionXpClaimRow.serializer(), row)
+
             is SessionLootClaimRow -> json.encodeToString(SessionLootClaimRow.serializer(), row)
+
             is SessionPetClaimRow -> json.encodeToString(SessionPetClaimRow.serializer(), row)
+
             is UserProgressRow -> json.encodeToString(UserProgressRow.serializer(), row)
+
             is AchievementRow -> json.encodeToString(AchievementRow.serializer(), row)
+
             is QuestCompletionRow -> json.encodeToString(QuestCompletionRow.serializer(), row)
+
             is CollectedItemRow -> json.encodeToString(CollectedItemRow.serializer(), row)
+
             is PetRow -> json.encodeToString(PetRow.serializer(), row)
+
             is PetStateRow -> json.encodeToString(PetStateRow.serializer(), row)
+
             is PetFeedRow -> json.encodeToString(PetFeedRow.serializer(), row)
+
             is PetLoadoutRow -> json.encodeToString(PetLoadoutRow.serializer(), row)
+
             is FoodSeenRow -> json.encodeToString(FoodSeenRow.serializer(), row)
+
             is PetUnlockRow -> json.encodeToString(PetUnlockRow.serializer(), row)
         }
 

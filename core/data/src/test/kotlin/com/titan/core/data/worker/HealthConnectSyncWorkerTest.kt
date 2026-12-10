@@ -100,7 +100,7 @@ class HealthConnectSyncWorkerTest {
         sessionId: Long? = SESSION_ID,
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
-        val sync = SyncToHealthConnectUseCase(healthConnect, OneFinishedSession(), { it }) { NOW }
+        val sync = SyncToHealthConnectUseCase(healthConnect, OneFinishedSession(), { it }, clock = { NOW })
         val worker = TestListenableWorkerBuilder<HealthConnectSyncWorker>(context)
             .setInputData(
                 sessionId?.let { workDataOf(HealthConnectSyncWorker.KEY_SESSION_ID to it) } ?: workDataOf(),
@@ -163,6 +163,11 @@ class HealthConnectSyncWorkerTest {
             failure?.let { throw it }
         }
 
+        override suspend fun deleteSession(
+            sessionId: Long,
+            startedAt: Long,
+        ) = error("the session is still there, so the sync never deletes it")
+
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
             error("the session sync never writes a body reading")
 
@@ -200,6 +205,11 @@ class HealthConnectSyncWorkerTest {
             startedFrom: Long,
             startedUntil: Long,
         ): List<WorkoutSession> = error("the sync never imports")
+
+        override suspend fun getDeletedImportIds(
+            startedFrom: Long,
+            startedUntil: Long,
+        ): Set<String> = error("the sync never imports")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "5e95f5ef735f84c7e71c69974f9fbd29",
+    "identityHash": "426df7ea9887606e04b0729f85b46457",
     "entities": [
       {
         "tableName": "exercise",
@@ -1982,11 +1982,35 @@
             "record_id"
           ]
         }
+      },
+      {
+        "tableName": "deleted_health_connect_session",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`health_connect_id` TEXT NOT NULL, `started_at` INTEGER NOT NULL, PRIMARY KEY(`health_connect_id`))",
+        "fields": [
+          {
+            "fieldPath": "healthConnectId",
+            "columnName": "health_connect_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAt",
+            "columnName": "started_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "health_connect_id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5e95f5ef735f84c7e71c69974f9fbd29')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '426df7ea9887606e04b0729f85b46457')"
     ]
   }
 }

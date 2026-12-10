@@ -10,6 +10,7 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PlannedSet
+import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionProgression
 import com.titan.core.domain.model.TemplateCategory
@@ -24,6 +25,7 @@ import com.titan.core.domain.stats.MuscleVolumeCalculator
 import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.stats.TimedWorkCalculator
 import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.core.ui.component.muscleContributions
@@ -92,6 +94,7 @@ class SessionSummaryViewModel @Inject constructor(
     private val recordEffort: RecordSessionEffortUseCase,
     progressionHandoff: SessionProgressionHandoff,
     private val healthConnectSync: HealthConnectSyncScheduler,
+    private val deleteSession: DeleteSessionUseCase,
 ) : ViewModel() {
 
     private val destination: SessionSummaryDestination = savedStateHandle.toRoute()
@@ -147,14 +150,18 @@ class SessionSummaryViewModel @Inject constructor(
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
 
     /**
-     * Held by every write of the session row from this screen — the name, the note and the effort
-     * figures — so they run one after the other.
+     * Held by every write of the session row from this screen — the name, the note, the effort
+     * figures and the delete — so they run one after the other.
      *
-     * Each of them reads the whole row and writes the whole row back with its own field changed.
+     * Each edit reads the whole row and writes the whole row back with its own field changed.
      * A note saved while a star tap is in flight would otherwise read the row before the rating
      * lands and write it back after, putting the old calories, their source and the old rating
      * back — and the effort card, which waits for the store to carry what it wrote, would stay
      * inert for good.
+     *
+     * The delete holds it so that an edit still in flight lands, and asks for its Health Connect
+     * write, before the row goes. A write asked for after the delete would replace a sync that
+     * may be the one writing the session's records, cancelled before it could take them back out.
      */
     private val rowWrites = Mutex()
 
@@ -249,11 +256,14 @@ class SessionSummaryViewModel @Inject constructor(
             isSavingName = screen.isSavingName,
             caloriesDraft = screen.caloriesDraft,
             isSavingEffort = screen.isSavingEffort,
+            isConfirmingDelete = screen.isConfirmingDelete,
+            isDeleting = screen.isDeleting,
+            isDeleted = screen.isDeleted,
             message = screen.message,
         )
 
     fun onEvent(event: SessionSummaryEvent) {
-        if (onNameEvent(event)) return
+        if (onNameEvent(event) || onDeleteEvent(event)) return
 
         when (event) {
             SessionSummaryEvent.NoteEditRequested -> openNote()
@@ -337,6 +347,67 @@ class SessionSummaryViewModel @Inject constructor(
     }
 
     /**
+     * The three events of the delete, handled together for [onNameEvent]'s reason.
+     *
+     * @return whether [event] was one of them.
+     */
+    private fun onDeleteEvent(event: SessionSummaryEvent): Boolean {
+        when (event) {
+            // Ignored before the row has loaded, and for one that is gone: there is nothing to ask
+            // about.
+            SessionSummaryEvent.DeleteRequested -> if (loaded.value?.session != null) {
+                screenState.update { it.copy(isConfirmingDelete = true) }
+            }
+
+            SessionSummaryEvent.DeleteConfirmed -> confirmDelete()
+
+            SessionSummaryEvent.DeleteDismissed ->
+                if (!screenState.value.isDeleting) {
+                    screenState.update { it.copy(isConfirmingDelete = false) }
+                }
+
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * Delete the session — see `DeleteSessionUseCase` for what goes, what stays, and what happens
+     * in Health Connect — and leave.
+     *
+     * The dialog stays up and inert while the delete is out. A success marks the state deleted,
+     * which the screen answers by leaving; a failure closes the dialog and says so, with the
+     * session still on screen. A session already gone counts as deleted: what the user asked for
+     * is true, and there is nothing left here to show.
+     */
+    private fun confirmDelete() {
+        val screen = screenState.value
+        if (!screen.isConfirmingDelete || screen.isDeleting) return
+        screenState.update { it.copy(isDeleting = true) }
+
+        viewModelScope.launch {
+            val outcome = try {
+                rowWrites.withLock { deleteSession(destination.sessionId) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Not the use case's refusal, which it returns: a store failure in its reads,
+                // and which one does not change what the screen says.
+                Result.failure(IllegalStateException("the delete could not read the session"))
+            }
+            val gone = outcome.isSuccess || outcome.exceptionOrNull() is SessionError.SessionNotFound
+            screenState.update {
+                it.copy(
+                    isConfirmingDelete = false,
+                    isDeleting = false,
+                    isDeleted = gone,
+                    message = if (gone) it.message else SessionSummaryMessage.DELETE_FAILED,
+                )
+            }
+        }
+    }
+
+    /**
      * Write the name, leaving the dialog up and inert while the write is in flight.
      *
      * A session logged months ago is renamed exactly like the one just finished — the recap is
@@ -400,12 +471,13 @@ class SessionSummaryViewModel @Inject constructor(
                 // Over the row as it stands, not as [loaded] last drew it: an effort save that
                 // landed a moment ago is not on screen yet, and writing the drawn copy back would
                 // put the old calories, their source and the old rating back with the note. Under
-                // [rowWrites], so one still in flight lands before the row is read.
+                // [rowWrites], so one still in flight lands before the row is read. The sync is
+                // asked for under it too, so a delete waiting on it comes after.
                 rowWrites.withLock {
                     val current = sessionRepository.getById(session.id).first() ?: session
                     sessionRepository.update(current.copy(notes = text.trim().ifEmpty { null }))
+                    if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 }
-                if (session.completedAt != null) runCatching { healthConnectSync.requestSync(session.id) }
                 // Closed on success only. The re-read from Room is what draws the new note;
                 // nothing is copied into local state to be kept in step with it.
                 screenState.update { it.copy(noteDraft = null, isSavingNotes = false) }
@@ -603,6 +675,7 @@ class SessionSummaryViewModel @Inject constructor(
                 name = session.name,
                 startedAt = session.createdAt,
                 finishedAt = loaded.finishedAt,
+                isImported = session.isImported,
             ),
             stats = SessionStatsCalculator.calculate(
                 sets = loaded.sets,
@@ -664,6 +737,15 @@ private data class ScreenState(
     @Transient
     val isSavingTemplate: Boolean = false,
     val templateNameTaken: Boolean = false,
+    val isConfirmingDelete: Boolean = false,
+    @Transient
+    val isDeleting: Boolean = false,
+    /**
+     * Not saved: a recap restored after process death re-reads the session, finds it gone and
+     * draws the missing page, whose way out is the same.
+     */
+    @Transient
+    val isDeleted: Boolean = false,
     /**
      * Not saved. A one-shot the screen shows and reports back; replayed on the way in it would
      * announce something the user was already told before they put the phone down.

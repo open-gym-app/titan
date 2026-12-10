@@ -67,6 +67,12 @@ enum class BackupTable(val tableName: String) {
     /** Points at nothing. */
     BODY_MEASUREMENT("body_measurement"),
 
+    /**
+     * Points at nothing. The sessions imported from Health Connect that the user deleted, so an
+     * import does not bring them back.
+     */
+    DELETED_HEALTH_CONNECT_SESSION("deleted_health_connect_session"),
+
     /** Needs `workout_session`. The fence that stops a restored session being paid twice. */
     SESSION_XP_CLAIM("session_xp_claim"),
 

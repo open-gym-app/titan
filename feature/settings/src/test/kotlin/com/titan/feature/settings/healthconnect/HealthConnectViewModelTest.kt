@@ -678,6 +678,11 @@ class HealthConnectViewModelTest {
             startedUntil: Long,
         ): List<WorkoutSession> = inserted.toList()
 
+        override suspend fun getDeletedImportIds(
+            startedFrom: Long,
+            startedUntil: Long,
+        ): Set<String> = emptySet()
+
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
             batches++
             gate?.await()

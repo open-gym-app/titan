@@ -27,9 +27,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.component.DeleteSessionDialog
 import com.titan.core.ui.component.TemplateNameDialog
 import com.titan.core.ui.component.TitanSearchField
 import com.titan.core.ui.component.TitanTabRow
+import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.sessions.component.CalendarPane
@@ -213,6 +215,7 @@ fun SessionsScreen(
                 state = state,
                 listState = historyListState,
                 onSessionClick = onSessionClick,
+                onSessionLongClick = { onEvent(SessionsEvent.SessionDeleteRequested(it)) },
                 onStartSession = onStartSession,
                 onClearFilters = { onEvent(SessionsEvent.SearchAndFiltersCleared) },
                 modifier = content,
@@ -246,6 +249,17 @@ fun SessionsScreen(
     }
 
     TemplateActionDialogs(action = state.templateAction, onEvent = onEvent)
+
+    state.sessionDeletion?.let { deletion ->
+        DeleteSessionDialog(
+            // Titled as its row is: the name, or the time it started for one never named.
+            title = deletion.name ?: formatTimeOfDay(deletion.startedAt),
+            isImported = deletion.isImported,
+            isDeleting = deletion.isDeleting,
+            onConfirm = { onEvent(SessionsEvent.SessionDeleteConfirmed) },
+            onDismiss = { onEvent(SessionsEvent.SessionDeleteDismissed) },
+        )
+    }
 }
 
 /**
@@ -311,6 +325,9 @@ private fun SessionsMessage.labelRes(): Int =
         SessionsMessage.TEMPLATE_DELETED -> R.string.sessions_template_deleted
         SessionsMessage.TEMPLATE_GONE -> R.string.sessions_template_gone
         SessionsMessage.TEMPLATE_ACTION_FAILED -> R.string.sessions_template_failed
+        SessionsMessage.SESSION_DELETED -> R.string.sessions_session_deleted
+        SessionsMessage.SESSION_GONE -> R.string.sessions_session_gone
+        SessionsMessage.SESSION_DELETE_FAILED -> R.string.sessions_session_delete_failed
     }
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────

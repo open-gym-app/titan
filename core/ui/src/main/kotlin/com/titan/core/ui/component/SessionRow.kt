@@ -1,6 +1,7 @@
 package com.titan.core.ui.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,6 +88,12 @@ import kotlin.time.Duration.Companion.minutes
  *   quietly wrong at midnight, and this codebase keeps its clocks where they can be pinned.
  * @param onClick opens the session. Null draws the row inert — no ripple, no chevron, no
  *   click role — which is what a row being *shown* rather than offered should be.
+ * @param onLongClick what a long press does — the history's delete — or null for nothing. Only
+ *   on a row that also has an [onClick]: a long press on a row offering nothing else is a
+ *   gesture nobody would think to try.
+ * @param onLongClickLabel what the long press does, in words. A screen reader offers it as an
+ *   action of the row's own, so the gesture is not the only way to it; required wherever
+ *   [onLongClick] is given.
  */
 @Composable
 fun SessionRow(
@@ -101,6 +108,8 @@ fun SessionRow(
     hasRecord: Boolean = false,
     isToday: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val title = name ?: formatTimeOfDay(startedAt)
     val work = workFigures(totalVolume = totalVolume, timedSeconds = timedSeconds, totalDistance = totalDistance)
@@ -119,7 +128,7 @@ fun SessionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(rowClick(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel))
             // One node, not six. A screen reader walking a history list should hear the
             // whole row and move to the next one, not step through a day number, a weekday,
             // a name, a badge and three figures.
@@ -167,6 +176,28 @@ fun SessionRow(
         }
     }
 }
+
+/**
+ * How the row answers a tap and a long press: inert without [onClick], a plain click without
+ * [onLongClick], and both otherwise. Kept apart so a row with no long press is exactly the row
+ * it was before there could be one — the same node and the same semantics.
+ */
+private fun rowClick(
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    onLongClickLabel: String?,
+): Modifier =
+    when {
+        onClick == null -> Modifier
+
+        onLongClick == null -> Modifier.clickable(onClick = onClick)
+
+        else -> Modifier.combinedClickable(
+            onLongClickLabel = onLongClickLabel,
+            onLongClick = onLongClick,
+            onClick = onClick,
+        )
+    }
 
 /**
  * The day and its weekday, in their own column.

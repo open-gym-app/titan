@@ -482,6 +482,7 @@ class BackupRoundTripTest : RoomTestBase() {
             "food_seen",
             "pet_unlock",
             "session_pet_claim",
+            "deleted_health_connect_session",
         )
         val json = Json {
             encodeDefaults = true

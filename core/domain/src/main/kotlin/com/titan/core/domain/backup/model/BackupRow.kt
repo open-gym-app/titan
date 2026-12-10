@@ -257,6 +257,22 @@ data class BodyMeasurementRow(
 ) : BackupRow
 
 /**
+ * A row of `deleted_health_connect_session`: a session imported from Health Connect that the
+ * user deleted, by the record id it was imported from and the moment it started.
+ *
+ * Exported, unlike the body import's memory, because it is a decision the user made about their
+ * history rather than a note of what this phone's Health Connect has handed over: a restore that
+ * dropped it would let the next import bring back every session they had deleted, on whichever
+ * phone the file lands on — and on another phone, an id its Health Connect never issued names
+ * nothing and costs nothing.
+ */
+@Serializable
+data class DeletedHealthConnectSessionRow(
+    @SerialName("health_connect_id") val healthConnectId: String,
+    @SerialName("started_at") val startedAt: Long,
+) : BackupRow
+
+/**
  * A row of `session_xp_claim`: a marker with no payload, and its existence is the whole value.
  *
  * A restore that dropped these would re-open the double-pay window for every session a cascade
