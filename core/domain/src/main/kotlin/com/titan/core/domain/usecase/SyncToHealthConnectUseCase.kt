@@ -5,11 +5,14 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectSegment
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.healthconnect.SetFigures
+import com.titan.core.domain.healthconnect.SetSegments
 import com.titan.core.domain.healthconnect.removeSetFiguresExcept
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutSession
@@ -54,17 +57,30 @@ import kotlinx.coroutines.withContext
  * a write that read it before the rename could take its version after the rename's job took one,
  * and the old name would win over the new one. So the row is read once, for whether it is written
  * at all and the `updated_at` the version must reach, the version is taken, and the row is read
- * again: what is written is what that second read found. A write that read before an edit then
- * writes the edit, or loses to the edit's own job, which takes its version later still.
+ * again: what is written is what that second read found, and the sets the segments and the
+ * cardio figures are made from are read after it, so a set edited between the two reads goes out
+ * as edited. A write that read before an edit then writes the edit, or loses to the edit's own
+ * job, which takes its version later still.
  *
  * ### What is written
  *
  * The session's span, its name as the record's title, its notes, and what kind of workout it was
  * ([com.titan.core.domain.model.WorkoutActivity.of], from the disciplines and activities of the
  * exercises with a completed set: a session on the treadmill is a run, one on the rower a row).
- * Not the sets: an `ExerciseSessionRecord` has segments and laps, but no slot for a weight or a
- * rep count, and a segment per exercise would be a timeline Titan never recorded — sets are
- * logged when they are done, not timed from a start.
+ *
+ * ### The sets go inside the session record
+ *
+ * A segment per completed set, with its reps, weight, set index and RPE ([SetSegments], which says
+ * when each one was), where two things hold: Health Connect here stores those fields
+ * ([com.titan.core.domain.healthconnect.HealthConnect.supportsSets]), and the user has agreed to
+ * share them ([HealthConnectSetsConsent]). Otherwise the record is written without segments, and a
+ * rewrite after the user withdraws takes them out of it.
+ *
+ * A record Health Connect refuses as invalid while it holds segments — a segment type the
+ * provider will not pair with the session's, a figure out of its range — is written again without
+ * them. The sets are the only part of it Titan cannot check against every provider version, and
+ * losing them is better than losing the workout: the sync job would otherwise fail on every
+ * attempt, and the backfill skip the session as one Health Connect will not hold.
  *
  * ### The calories go with the session, and only with it
  *
@@ -182,6 +198,7 @@ class SyncToHealthConnectUseCase(
     private val healthConnect: HealthConnect,
     private val sessions: HealthConnectSessionRepository,
     private val versions: HealthConnectVersions,
+    private val setsConsent: HealthConnectSetsConsent,
     private val clock: Clock = Clock.SYSTEM,
     private val removals: HealthConnectSyncScheduler? = null,
 ) {
@@ -335,17 +352,26 @@ class SyncToHealthConnectUseCase(
         granted: Set<HealthConnectAccess>,
     ) {
         val session = finished.session
-        healthConnect.writeSession(
-            sessionId = session.id,
-            version = version,
-            session = HealthConnectSession(
-                startedAt = session.createdAt,
-                endedAt = endedAt,
-                activity = finished.activity,
-                title = session.name,
-                notes = session.notes,
-            ),
+        val record = HealthConnectSession(
+            startedAt = session.createdAt,
+            endedAt = endedAt,
+            activity = finished.activity,
+            title = session.name,
+            notes = session.notes,
+            segments = segmentsOf(session, endedAt),
         )
+        try {
+            healthConnect.writeSession(sessionId = session.id, version = version, session = record)
+        } catch (refused: IllegalArgumentException) {
+            // A record refused only for its sets goes without them: see "The sets go inside the
+            // session record". One refused without any is the row's own fault, and is thrown.
+            if (record.segments.isEmpty()) throw refused
+            healthConnect.writeSession(
+                sessionId = session.id,
+                version = version,
+                session = record.copy(segments = emptyList()),
+            )
+        }
 
         if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
             val kilocalories = session.calories
@@ -367,6 +393,17 @@ class SyncToHealthConnectUseCase(
         }
 
         writeSetFigures(session.id, session.createdAt, endedAt, version, granted)
+    }
+
+    private suspend fun segmentsOf(
+        session: WorkoutSession,
+        endedAt: Long,
+    ): List<HealthConnectSegment> {
+        // A support check that throws reads as no support, as on the settings screen: the session
+        // record is still written, without the sets, rather than not at all.
+        val supported = runCatching { healthConnect.supportsSets() }.getOrDefault(false)
+        if (!supported || !setsConsent.isGiven()) return emptyList()
+        return SetSegments.of(sessions.getPerformedSets(session.id), session.createdAt, endedAt)
     }
 
     /**

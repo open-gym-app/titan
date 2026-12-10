@@ -21,6 +21,8 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
@@ -123,7 +125,13 @@ class HealthConnectSyncWorkerTest {
         sessionId: Long? = SESSION_ID,
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
-        val sync = SyncToHealthConnectUseCase(healthConnect, OneFinishedSession(), { it }, clock = { NOW })
+        val sync = SyncToHealthConnectUseCase(
+            healthConnect,
+            OneFinishedSession(),
+            { it },
+            NoSetsConsent,
+            clock = { NOW },
+        )
         val worker = TestListenableWorkerBuilder<HealthConnectSyncWorker>(context)
             .setInputData(
                 sessionId?.let { workDataOf(HealthConnectSyncWorker.KEY_SESSION_ID to it) } ?: workDataOf(),
@@ -149,6 +157,8 @@ class HealthConnectSyncWorkerTest {
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
         var failure: Throwable? = null
         val written = mutableListOf<Long>()
+
+        override fun supportsSets(): Boolean = false
 
         override fun availability(): HealthConnectAvailability = availability
 
@@ -259,6 +269,8 @@ class HealthConnectSyncWorkerTest {
                 exercises = listOf(ExerciseActivity(discipline = null, activity = null)),
             ).takeIf { sessionId == SESSION_ID }
 
+        override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> = emptyList()
+
         override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 
         override suspend fun getFinishedStartedBetween(
@@ -298,4 +310,11 @@ class HealthConnectSyncWorkerTest {
         const val SESSION_ID = 7L
         const val NOW = 10_000_000L
     }
+}
+
+private object NoSetsConsent : HealthConnectSetsConsent {
+
+    override suspend fun isGiven(): Boolean = false
+
+    override suspend fun set(given: Boolean) = Unit
 }

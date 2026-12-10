@@ -6,6 +6,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import com.titan.core.data.healthconnect.DataStoreHealthConnectSetsConsent
 import com.titan.core.data.healthconnect.DataStoreHealthConnectVersions
 import com.titan.core.data.healthconnect.HealthConnectAdapter
 import com.titan.core.data.healthconnect.WorkManagerHealthConnectBackfillRunner
@@ -15,6 +16,7 @@ import com.titan.core.data.repository.HealthConnectSessionRepositoryImpl
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.repository.BodyMeasurementRepository
@@ -65,6 +67,9 @@ abstract class HealthConnectModule {
 
     @Binds
     abstract fun bindHealthConnect(impl: HealthConnectAdapter): HealthConnect
+
+    @Binds
+    abstract fun bindHealthConnectSetsConsent(impl: DataStoreHealthConnectSetsConsent): HealthConnectSetsConsent
 
     @Binds
     abstract fun bindHealthConnectSyncScheduler(impl: WorkManagerHealthConnectSyncScheduler): HealthConnectSyncScheduler
@@ -124,11 +129,13 @@ abstract class HealthConnectModule {
             healthConnect: HealthConnect,
             sessions: HealthConnectSessionRepository,
             versions: HealthConnectVersions,
+            setsConsent: HealthConnectSetsConsent,
             clock: Clock,
             // The removal of a deleted session's records, which a sync that wrote them while the
             // session was being deleted hands over when it cannot remove them itself.
             removals: HealthConnectSyncScheduler,
-        ): SyncToHealthConnectUseCase = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+        ): SyncToHealthConnectUseCase =
+            SyncToHealthConnectUseCase(healthConnect, sessions, versions, setsConsent, clock, removals)
 
         @Provides
         fun provideDeleteSessionFromHealthConnectUseCase(

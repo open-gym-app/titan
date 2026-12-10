@@ -29,11 +29,24 @@ import com.titan.core.domain.validation.SetValidator
  * settings — which they can, at any time, without this app hearing about it. So every operation
  * asks [grantedAccess] at the moment it runs, and disconnecting is [revokeAccess] — or, where
  * [canRevokeAccess] is false, turning the permissions off in Health Connect.
+ *
+ * The one setting beside the permissions is whether the sets go inside the session record
+ * ([HealthConnectSetsConsent]). It answers a question no permission does: the sets travel under
+ * [HealthConnectAccess.WRITE_EXERCISE], which a user may have granted when Titan did not send
+ * them, so it narrows what that grant writes and never stands in for it.
  */
 interface HealthConnect {
 
     /** Whether Health Connect can be used on this device at all. Cheap, and asked every time. */
     fun availability(): HealthConnectAvailability
+
+    /**
+     * Whether Health Connect here stores a segment's weight, set index and effort. Only a session
+     * written where it does carries segments: without those fields a segment would be a rep count
+     * with no load, so such a phone gets the session record alone. False when Health Connect is not
+     * available.
+     */
+    fun supportsSets(): Boolean
 
     /**
      * The platform permission names this integration asks for, as one set.
@@ -552,9 +565,8 @@ data class HealthConnectImportedBodyRecord(
 )
 
 /**
- * One exercise session, in the shape it has in Health Connect: a span, a type and two pieces of
- * text. Everything Titan knows besides — exercises, sets, weights — has no place in an
- * `ExerciseSessionRecord`, and no place in this either.
+ * One exercise session, in the shape it has in Health Connect: a span, a type, two pieces of text
+ * and a segment per set.
  *
  * @property startedAt epoch milliseconds.
  * @property endedAt epoch milliseconds, strictly after [startedAt]: Health Connect refuses a
@@ -566,6 +578,7 @@ data class HealthConnectSession(
     val activity: WorkoutActivity,
     val title: String? = null,
     val notes: String? = null,
+    val segments: List<HealthConnectSegment> = emptyList(),
 ) {
     init {
         require(endedAt > startedAt) { "a session must end after it starts, was $startedAt..$endedAt" }

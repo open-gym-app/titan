@@ -35,7 +35,13 @@ class BackfillHealthConnectUseCaseTest {
         healthConnect = healthConnect,
         sessions = sessions,
         measurements = measurements,
-        syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+        syncSession = SyncToHealthConnectUseCase(
+            healthConnect,
+            sessions,
+            FakeHealthConnectVersions(),
+            FakeSetsConsent(),
+            clock,
+        ),
         syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
         batchSize = 2,
     )
@@ -210,7 +216,13 @@ class BackfillHealthConnectUseCaseTest {
             },
             sessions = sessions,
             measurements = measurements,
-            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+            syncSession = SyncToHealthConnectUseCase(
+                healthConnect,
+                sessions,
+                FakeHealthConnectVersions(),
+                FakeSetsConsent(),
+                clock,
+            ),
             syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
         )
 
@@ -226,7 +238,13 @@ class BackfillHealthConnectUseCaseTest {
                 healthConnect,
                 sessions,
                 measurements,
-                SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+                SyncToHealthConnectUseCase(
+                    healthConnect,
+                    sessions,
+                    FakeHealthConnectVersions(),
+                    FakeSetsConsent(),
+                    clock,
+                ),
                 SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
                 batchSize = 0,
             )
@@ -454,7 +472,13 @@ class BackfillHealthConnectUseCaseTest {
                 },
                 sessions = sessions,
                 measurements = measurements,
-                syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+                syncSession = SyncToHealthConnectUseCase(
+                    healthConnect,
+                    sessions,
+                    FakeHealthConnectVersions(),
+                    FakeSetsConsent(),
+                    clock,
+                ),
                 syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
             )
             val failed = unreadable.step(everything, begun) as HealthConnectBackfillStep.Stopped
@@ -479,7 +503,13 @@ class BackfillHealthConnectUseCaseTest {
                     ): List<WorkoutSession> = throw IllegalStateException("database closed")
                 },
                 measurements = measurements,
-                syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+                syncSession = SyncToHealthConnectUseCase(
+                    healthConnect,
+                    sessions,
+                    FakeHealthConnectVersions(),
+                    FakeSetsConsent(),
+                    clock,
+                ),
                 syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
             )
 

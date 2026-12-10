@@ -31,6 +31,7 @@ import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
@@ -72,7 +73,13 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             healthConnect = healthConnect,
             sessions = sessions,
             measurements = measurements,
-            syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, { it }, clock = { NOW }),
+            syncSession = SyncToHealthConnectUseCase(
+                healthConnect,
+                sessions,
+                { it },
+                NoBackfillSetsConsent,
+                clock = { NOW },
+            ),
             syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements) { it },
             batchSize = 2,
         )
@@ -382,6 +389,8 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
 
         var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
 
+        override fun supportsSets(): Boolean = false
+
         override fun availability(): HealthConnectAvailability = availability
 
         override val permissions: Set<String> = emptySet()
@@ -485,4 +494,11 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
         const val DAY = 86_400_000L
         const val HOUR = 3_600_000L
     }
+}
+
+private object NoBackfillSetsConsent : HealthConnectSetsConsent {
+
+    override suspend fun isGiven(): Boolean = false
+
+    override suspend fun set(given: Boolean) = Unit
 }

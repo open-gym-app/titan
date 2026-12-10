@@ -36,22 +36,10 @@ internal fun WorkoutsGroup(
     onManageAccess: () -> Unit,
 ) {
     PreferenceGroup(title = stringResource(R.string.health_connect_group_workouts)) {
-        if (state.canWriteExercise) {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_on),
-                supporting = stringResource(R.string.health_connect_write_on_detail),
-            )
-        } else if (state.lacksExerciseAccess) {
-            PreferenceRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_connect_detail),
-                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-            )
-        } else {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_write_off_detail),
-            )
+        ExerciseWriteRow(state = state, onEvent = onEvent)
+        if (state.setsSupported && state.canWriteExercise) {
+            HairlineDivider()
+            SetsRow(shared = state.setsShared, onEvent = onEvent)
         }
         HairlineDivider()
         CaloriesRow(
@@ -109,6 +97,54 @@ internal fun WorkoutsGroup(
             },
             enabled = state.canReadExercise && !state.isImporting,
             onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
+        )
+    }
+}
+
+/**
+ * Whether each workout's sets go with it. Its own consent rather than a permission, so the row is
+ * where it is given and taken back.
+ */
+@Composable
+private fun SetsRow(
+    shared: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+) {
+    PreferenceRow(
+        label = stringResource(if (shared) R.string.health_connect_sets_on else R.string.health_connect_sets_off),
+        supporting = stringResource(
+            if (shared) R.string.health_connect_sets_on_detail else R.string.health_connect_sets_off_detail,
+        ),
+        onClick = {
+            onEvent(if (shared) HealthConnectEvent.SetSharingStopped else HealthConnectEvent.SetSharingRequested)
+        },
+    )
+}
+
+/**
+ * Whether finished workouts are written: said when they are, asked for when neither half of the
+ * workouts is allowed (see [WorkoutsGroup]), and said to be off when only the reading half is.
+ */
+@Composable
+private fun ExerciseWriteRow(
+    state: HealthConnectUiState,
+    onEvent: (HealthConnectEvent) -> Unit,
+) {
+    if (state.canWriteExercise) {
+        PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_write_on),
+            supporting = stringResource(R.string.health_connect_write_on_detail),
+        )
+    } else if (state.lacksExerciseAccess) {
+        PreferenceRow(
+            label = stringResource(R.string.health_connect_write_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    } else {
+        PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_write_off),
+            supporting = stringResource(R.string.health_connect_write_off_detail),
         )
     }
 }

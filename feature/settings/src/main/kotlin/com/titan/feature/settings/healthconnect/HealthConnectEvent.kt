@@ -29,6 +29,18 @@ sealed interface HealthConnectEvent {
     /** The system dialog answered, with the permission names now granted. */
     data class PermissionResult(val granted: Set<String>) : HealthConnectEvent
 
+    /** The sets row was tapped while they are not shared. Opens the explanation. */
+    data object SetSharingRequested : HealthConnectEvent
+
+    /** The explanation was agreed to: sets are shared from now on. */
+    data object SetSharingAccepted : HealthConnectEvent
+
+    /** The explanation was dismissed. Nothing changes. */
+    data object SetSharingDismissed : HealthConnectEvent
+
+    /** The sets row was tapped while they are shared. */
+    data object SetSharingStopped : HealthConnectEvent
+
     /** The workouts group's "Import the last 30 days" was tapped. */
     data object WorkoutsImportRequested : HealthConnectEvent
 

@@ -43,7 +43,9 @@ paging = "3.5.3"
 # are written to and other apps' sessions are imported from. IPC to a provider on the phone — no
 # network, which `NetworkPolicyTest` still holds. 1.1.0 is the first stable release with
 # `Metadata`'s factory methods, which are the only way to set a client record id from 1.1 on.
-healthConnect = "1.1.0"
+# 1.2.0-alpha06 for `ExerciseSegment`'s weight, set index and RPE (#367). A pre-release: move to
+# 1.2.0 once it is stable, before shipping.
+healthConnect = "1.2.0-alpha06"
 # Not a dependency anybody here calls: Health Connect needs Guava at runtime, and the version it
 # would otherwise get (32.0.0-jre, through kotlinx-coroutines-guava) still carries the MIT-licensed
 # checker-qual, which `:app`'s licence check refuses. From 33.4.0 Guava annotates with JSpecify

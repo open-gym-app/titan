@@ -3,6 +3,7 @@ package com.titan.core.data.healthconnect
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
+import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
@@ -16,6 +17,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
+import com.titan.core.domain.healthconnect.HealthConnectSegment
+import com.titan.core.domain.healthconnect.HealthConnectSegmentType
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
@@ -68,6 +71,40 @@ class HealthConnectRecordsTest {
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING, record.exerciseType)
         assertEquals("Push day", record.title)
         assertEquals("felt strong", record.notes)
+    }
+
+    @Test
+    fun `sets are written as segments, falling back to the generic type where the session refuses theirs`() {
+        val set = HealthConnectSegment(
+            startedAt = session.startedAt,
+            endedAt = session.startedAt + 1_000L,
+            type = HealthConnectSegmentType.BENCH_PRESS,
+            repetitions = 8,
+            weight = 62_500_000L,
+            setIndex = 2,
+            rpe = 85,
+        )
+        fun written(activity: WorkoutActivity) =
+            session.copy(activity = activity, segments = listOf(set))
+                .toRecord(sessionId = 42L, version = 7L, zone = paris)
+                .segments
+                .single()
+
+        val segment = written(WorkoutActivity.STRENGTH_TRAINING)
+
+        assertEquals(ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, segment.segmentType)
+        assertEquals(8, segment.repetitions)
+        assertEquals(62.5, segment.weight!!.inKilograms, 0.000_001)
+        assertEquals(2, segment.setIndex)
+        assertEquals(8.5f, segment.rateOfPerceivedExertion)
+        assertEquals(ExerciseSegment.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT, written(WorkoutActivity.RUNNING).segmentType)
+    }
+
+    @Test
+    fun `every segment type has a Health Connect type of its own`() {
+        val types = HealthConnectSegmentType.entries.map { it.toSegmentType() }
+
+        assertEquals(types.size, types.toSet().size)
     }
 
     @Test
