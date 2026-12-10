@@ -498,12 +498,13 @@
     <string name="import_stopped_photos">Your history from %1$s is in. The photos not stored yet were skipped; importing the same file again stores them.</string>
     <string name="import_stopped_unknown">The import was stopped before it finished. Whatever it had not saved was left out; importing the same file again is safe and adds only what is missing.</string>
 
-    <!-- Health Connect (#54, #350, #357, #362, #363, #365). The screen behind the Data & privacy
-         row of the same name, the explanation shown before Health Connect's own permission dialog,
-         and the page Health Connect opens when the user asks why Titan wants access. Exercise
-         sessions, a workout's total calories, a cardio set's distance, elevation gained and steps,
-         weight and body fat, and heart rate only: what is written is a workout's type, times, name
-         and notes, never its sets' loads or reps, its calories over the same span, each cardio
+    <!-- Health Connect (#54, #350, #357, #362, #363, #365, #367). The screen behind the Data &
+         privacy row of the same name, the explanation shown before Health Connect's own permission
+         dialog, and the page Health Connect opens when the user asks why Titan wants access.
+         Exercise sessions, a workout's total calories, a cardio set's distance, elevation gained
+         and steps, weight and body fat, and heart rate only: what is written is a workout's type,
+         times, name and notes, its completed sets' kind, time, reps, weight and RPE only once the
+         user has agreed to share them, its calories over the same span, each cardio
          set's distance, climb and steps over the time the set took, and a measurement's weight and
          body fat with when it was taken, never its circumferences or notes. What is read is the same, plus the total calories other apps
          recorded during a workout, which replace Titan's estimate and never a figure the user

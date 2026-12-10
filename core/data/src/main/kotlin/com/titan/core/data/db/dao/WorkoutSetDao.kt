@@ -116,7 +116,8 @@ interface WorkoutSetDao {
 
     /**
      * Every completed set of session [sessionId] with its exercise's name, discipline and activity,
-     * oldest first — what the Health Connect sync makes segments from.
+     * in the order the sets were added — what the Health Connect sync makes segments from, which
+     * orders them by when they were ticked off itself.
      *
      * One read per sync, down the same indexes as [getCardioSetsOfSession], plus the exercise by
      * its primary key.

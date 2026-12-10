@@ -37,7 +37,6 @@ class SetSegmentsTest {
             createdAt = 0L,
             updatedAt = 0L,
         ),
-        sessionExerciseId = exercise,
         exerciseName = name,
         discipline = discipline,
         activity = activity,

@@ -62,7 +62,6 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
         setDao.getPerformedSetsOfSession(sessionId).map { row ->
             PerformedSet(
                 set = setMapper.toDomain(row.set),
-                sessionExerciseId = row.set.sessionExerciseId,
                 exerciseName = row.exerciseName,
                 discipline = decodeEnum<Discipline>(row.discipline),
                 activity = decodeEnum<WorkoutActivity>(row.workoutActivity),
