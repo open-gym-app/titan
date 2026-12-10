@@ -67,12 +67,14 @@ import kotlin.time.Duration.Companion.days
  *    leaves it alone — so without that memory every import would bring the session back. Its
  *    record still counts as the workout for rule 5, so another app's copy of it stays out too.
  * 4. **A duplicate of a session with sets.** A session logged here, or imported from a file,
- *    started at the same instant. The type is not compared: [WorkoutActivity.of] works out only
- *    four types from a session's exercises, so another app's label for the same lifting session
- *    — [WorkoutActivity.WEIGHTLIFTING] where Titan says [WorkoutActivity.STRENGTH_TRAINING] — would
- *    otherwise put an empty row beside it. That row is also what a file import replaces
- *    (`ImportHistoryUseCase`), so it would come back at every import from here and go again at
- *    every file import.
+ *    started at the same instant — a run on Titan's treadmill exercise and the watch's record of
+ *    it are one workout. The type is not compared: what [WorkoutActivity.of] works out from a
+ *    session's exercises need not be the label another app gives the same workout. Another app
+ *    says [WorkoutActivity.WEIGHTLIFTING] where Titan says [WorkoutActivity.STRENGTH_TRAINING],
+ *    and [WorkoutActivity.RUNNING] for a run with a cool-down walk, which Titan calls
+ *    [WorkoutActivity.OTHER]; comparing the two would put an empty row beside the session.
+ *    That row is also what a file import replaces (`ImportHistoryUseCase`), so it would come
+ *    back at every import from here and go again at every file import.
  * 5. **A duplicate by start time and type.** A session imported from here started at the same
  *    instant and was the same [WorkoutActivity]. That is two apps recording one workout, and it is
  *    kept once. Records within one import are checked against each other the same way. The type

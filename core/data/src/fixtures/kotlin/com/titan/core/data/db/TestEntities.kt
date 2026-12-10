@@ -26,12 +26,15 @@ fun exercise(
     machineBrand: String? = null,
     /** The `Discipline` name, for the reads that filter on it — the warm-up catalogue above all. */
     discipline: String? = null,
+    /** The `WorkoutActivity` name, for the reads that tell one cardio session from another. */
+    workoutActivity: String? = null,
 ) = ExerciseEntity(
     name = name,
     exerciseType = exerciseType,
     equipmentType = equipmentType,
     machineBrand = machineBrand,
     discipline = discipline,
+    workoutActivity = workoutActivity,
 )
 
 fun muscleGroup(

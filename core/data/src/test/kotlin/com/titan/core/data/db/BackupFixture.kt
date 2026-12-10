@@ -64,6 +64,11 @@ suspend fun TitanDatabase.seedEveryTable() {
             // Every optional column left null, so the round trip has a row that must come back
             // with nulls rather than with the defaults a re-insert would have written.
             exercise(name = "Sled Push", equipmentType = "OTHER").copy(id = 2, isCustom = true),
+            exercise(name = "Rowing, Stationary", exerciseType = "ENDURANCE", equipmentType = "MACHINE").copy(
+                id = 3,
+                discipline = "CARDIO",
+                workoutActivity = "ROWING",
+            ),
         ),
     )
     dao.insertExerciseMuscleGroups(

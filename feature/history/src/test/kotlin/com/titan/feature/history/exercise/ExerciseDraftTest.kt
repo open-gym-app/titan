@@ -5,6 +5,7 @@ import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MuscleGroup
+import com.titan.core.domain.model.WorkoutActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,6 +40,8 @@ class ExerciseDraftTest {
         assertEquals("reads 5kg light", exercise.notes)
         assertEquals(true, exercise.isCustom)
         assertNull(exercise.icon)
+        // The form asks for no discipline, and without one an activity would never be read.
+        assertNull(exercise.workoutActivity)
     }
 
     @Test
@@ -94,6 +97,7 @@ class ExerciseDraftTest {
             isUnilateral = true,
             isCustom = true,
             icon = "seed/images/Hammer_Press.webp",
+            workoutActivity = WorkoutActivity.ROWING,
         )
 
         val edited = exerciseDraftOf(stored, links = emptyList())
@@ -110,6 +114,8 @@ class ExerciseDraftTest {
         assertTrue(edited.isUnilateral)
         assertTrue(edited.isCustom)
         assertEquals("seed/images/Hammer_Press.webp", edited.icon)
+        // A rename is not a change of what the exercise is, so Health Connect hears the same.
+        assertEquals(WorkoutActivity.ROWING, edited.workoutActivity)
     }
 
     @Test

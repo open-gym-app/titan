@@ -326,5 +326,57 @@ class SqlTextTest(unittest.TestCase):
                     generate_seed.sql_text(f"Bench{char}Press")
 
 
+class WorkoutActivityTest(unittest.TestCase):
+    """The Health Connect activity of every cardio row the pinned catalogue holds."""
+
+    @staticmethod
+    def activity(name: str, category: str = "cardio") -> str | None:
+        return generate_seed.workout_activity({"name": name, "category": category})
+
+    def test_each_seeded_cardio_movement_reads_as_its_activity(self) -> None:
+        expected = {
+            "Bicycling": "BIKING",
+            "Bicycling, Stationary": "BIKING",
+            "Recumbent Bike": "BIKING",
+            "Elliptical Trainer": "ELLIPTICAL",
+            "Jogging, Treadmill": "RUNNING",
+            "Running, Treadmill": "RUNNING",
+            "Trail Running/Walking": "RUNNING",
+            "Walking, Treadmill": "WALKING",
+            "Rowing, Stationary": "ROWING",
+            "Skating": "SKATING",
+            "Stairmaster": "STAIR_CLIMBING",
+            "Step Mill": "STAIR_CLIMBING",
+        }
+        for name, activity in expected.items():
+            with self.subTest(name=name):
+                self.assertEqual(activity, self.activity(name))
+
+    def test_a_swim_or_a_hike_a_future_catalogue_adds_reads_as_its_activity(self) -> None:
+        # Not in the pinned catalogue today; the patterns are there for when it gains them.
+        for name, activity in (("Swimming, Freestyle", "SWIMMING"), ("Hiking", "HIKING")):
+            with self.subTest(name=name):
+                self.assertEqual(activity, self.activity(name))
+
+    def test_cardio_health_connect_has_no_type_for_gets_none(self) -> None:
+        for name in ("Prowler Sprint", "Rope Jumping"):
+            with self.subTest(name=name):
+                self.assertIsNone(self.activity(name))
+
+    def test_a_lift_named_like_cardio_gets_none(self) -> None:
+        self.assertIsNone(self.activity("Rowing", category="strength"))
+
+    def test_the_activity_is_the_last_column_of_the_row(self) -> None:
+        rows = [dict(record("Running_Treadmill"), name="Running, Treadmill", category="cardio"),
+                record("Bench_Press")]
+        sql = generate_seed.build_sql(rows, COMMIT, has_image=set())
+
+        self.assertIn("instructions, icon, workout_activity) VALUES ", sql)
+        # Instructions, then the icon - none, without a photo - then the activity.
+        self.assertIn("'Running, Treadmill', 'ENDURANCE', 'CARDIO'", sql)
+        self.assertIn("'Press.', NULL, 'RUNNING')", sql)
+        self.assertIn("'Press.', NULL, NULL)", sql)
+
+
 if __name__ == "__main__":
     unittest.main()

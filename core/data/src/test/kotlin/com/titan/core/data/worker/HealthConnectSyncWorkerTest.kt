@@ -19,6 +19,7 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -211,7 +212,7 @@ class HealthConnectSyncWorkerTest {
                     createdAt = NOW - 3_600_000L,
                     updatedAt = NOW,
                 ),
-                disciplines = listOf(null),
+                exercises = listOf(ExerciseActivity(discipline = null, activity = null)),
             ).takeIf { sessionId == SESSION_ID }
 
         override suspend fun getFinishedStartedBetween(

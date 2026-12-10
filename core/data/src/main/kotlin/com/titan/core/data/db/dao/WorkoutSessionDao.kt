@@ -7,7 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.titan.core.data.db.entity.WorkoutSessionEntity
-import com.titan.core.data.db.projection.SessionDisciplineRow
+import com.titan.core.data.db.projection.PerformedExerciseRow
 import com.titan.core.data.db.projection.WeeklyTrainingRow
 import kotlinx.coroutines.flow.Flow
 
@@ -48,16 +48,17 @@ interface WorkoutSessionDao {
     ): List<WorkoutSessionEntity>
 
     /**
-     * The discipline of every exercise with at least one completed set, in each of [sessionIds].
+     * The discipline and activity of every exercise with at least one completed set, in each of
+     * [sessionIds].
      *
      * One row per `session_exercise`, so an exercise done twice in one session appears twice —
      * which changes nothing for `WorkoutActivity.of`, whose answer depends on which disciplines
-     * appear and not on how often. An exercise whose sets were all left unticked is not here: it
-     * was planned and not done, and a session is what was done in it.
+     * and activities appear and not on how often. An exercise whose sets were all left unticked is
+     * not here: it was planned and not done, and a session is what was done in it.
      */
     @Query(
         """
-        SELECT se.session_id AS session_id, e.discipline AS discipline
+        SELECT se.session_id AS session_id, e.discipline AS discipline, e.workout_activity AS workout_activity
         FROM session_exercise se
         JOIN exercise e ON e.id = se.exercise_id
         WHERE se.session_id IN (:sessionIds)
@@ -67,7 +68,7 @@ interface WorkoutSessionDao {
             )
         """,
     )
-    suspend fun getPerformedDisciplines(sessionIds: List<Long>): List<SessionDisciplineRow>
+    suspend fun getPerformedExercises(sessionIds: List<Long>): List<PerformedExerciseRow>
 
     /**
      * Stores a figure read from Health Connect as the calories of the finished session [id], under

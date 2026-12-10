@@ -8,6 +8,7 @@ import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
@@ -35,6 +36,16 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
     private suspend fun finishedSession(
         createdAt: Long = 1_000L,
         vararg exercises: Pair<String?, Boolean>,
+    ): Long =
+        finishedSessionOf(
+            createdAt,
+            exercises.map { (discipline, completed) -> Triple(discipline, null, completed) },
+        )
+
+    /** A finished session with one exercise per (discipline, activity, completed) triple. */
+    private suspend fun finishedSessionOf(
+        createdAt: Long,
+        exercises: List<Triple<String?, String?, Boolean>>,
     ): Long {
         val sessionId = sessionDao.insert(
             session(
@@ -44,9 +55,9 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
                 completedAt = createdAt + 10,
             ),
         )
-        exercises.forEachIndexed { position, (discipline, completed) ->
+        exercises.forEachIndexed { position, (discipline, activity, completed) ->
             val exerciseId = db.exerciseDao().insert(
-                exercise(name = "Exercise $sessionId-$position", discipline = discipline),
+                exercise(name = "Exercise $sessionId-$position", discipline = discipline, workoutActivity = activity),
             )
             val slot = db.sessionExerciseDao().insert(sessionExercise(sessionId, exerciseId, position))
             db.workoutSetDao().insert(workoutSet(slot, setNumber = 1, isCompleted = completed))
@@ -76,8 +87,33 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
 
             val finished = repository.getFinished(id)!!
 
-            assertEquals(listOf(Discipline.POWERLIFTING, Discipline.OLYMPIC_WEIGHTLIFTING), finished.disciplines)
+            assertEquals(
+                listOf(Discipline.POWERLIFTING, Discipline.OLYMPIC_WEIGHTLIFTING),
+                finished.exercises.map(ExerciseActivity::discipline),
+            )
             assertEquals(WorkoutActivity.WEIGHTLIFTING, finished.activity)
+        }
+
+    @Test
+    fun `a session of treadmill runs comes back as a run, from the activity on the exercise row`() =
+        runBlocking {
+            val id = finishedSessionOf(
+                1_000L,
+                listOf(Triple("CARDIO", "RUNNING", true), Triple("CARDIO", "RUNNING", true)),
+            )
+
+            val finished = repository.getFinished(id)!!
+
+            assertEquals(List(2) { ExerciseActivity(Discipline.CARDIO, WorkoutActivity.RUNNING) }, finished.exercises)
+            assertEquals(WorkoutActivity.RUNNING, finished.activity)
+        }
+
+    @Test
+    fun `an activity this build does not know reads back as none`() =
+        runBlocking {
+            val id = finishedSessionOf(1_000L, listOf(Triple("CARDIO", "PADDLEBOARDING", true)))
+
+            assertEquals(listOf(ExerciseActivity(Discipline.CARDIO, null)), repository.getFinished(id)!!.exercises)
         }
 
     @Test
@@ -87,7 +123,7 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             // session.
             val id = finishedSession(1_000L, "STRETCHING" to true, "CARDIO" to false)
 
-            assertEquals(listOf(Discipline.STRETCHING), repository.getFinished(id)!!.disciplines)
+            assertEquals(listOf(ExerciseActivity(Discipline.STRETCHING, null)), repository.getFinished(id)!!.exercises)
         }
 
     @Test
@@ -95,7 +131,7 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val id = finishedSession(1_000L, null to true)
 
-            assertEquals(listOf<Discipline?>(null), repository.getFinished(id)!!.disciplines)
+            assertEquals(listOf(ExerciseActivity(null, null)), repository.getFinished(id)!!.exercises)
         }
 
     @Test
@@ -117,7 +153,7 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             assertEquals("run-1", stored.healthConnectId)
             assertEquals(WorkoutActivity.HIKING, stored.healthConnectActivity)
             assertEquals(WorkoutActivity.HIKING, finished.activity)
-            assertEquals(emptyList<Discipline?>(), finished.disciplines)
+            assertEquals(emptyList<ExerciseActivity>(), finished.exercises)
         }
 
     @Test

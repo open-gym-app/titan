@@ -27,12 +27,17 @@ import com.titan.core.domain.model.CalorieSource
  * unclaimed, as a version 2 install leaves it: no cascade ever runs for one, so it has no growth
  * to spend. A version 1 writer never wrote one, so only a file put together by hand holds it.
  *
- * The one column it fills is the calories' source of a finished session without a figure, marked
+ * It fills two columns. The calories' source of a finished session without a figure is marked
  * `USER` as `MIGRATION_1_2` marks it: version 1 cleared a figure without a trace, so an empty one
  * may be the user's word that the workout was not measured, and only that marker keeps a figure
  * read from Health Connect out of it. A session imported from Health Connect is left as it is, as
- * for the claims: version 1 never cleared one, nor wrote one. Every other row comes back as the
- * file holds it.
+ * for the claims: version 1 never cleared one, nor wrote one. And `exercise.workout_activity` is
+ * filled on the seeded cardio rows Health Connect has a type for, as `MIGRATION_1_2` fills it on an
+ * upgraded install: the file's catalogue replaces the seed's on a restore, so without it a history
+ * restored from version 1 would write every treadmill run to Health Connect as "other workout".
+ * See [VersionOneSeedActivities] for why a match by name is safe on these rows; every other
+ * exercise gets no activity, whatever the file claims. Every other row comes back as the file
+ * holds it.
  */
 internal object SchemaUpgrade {
 
@@ -60,6 +65,7 @@ internal object SchemaUpgrade {
                         session.copy(caloriesSource = CalorieSource.USER.name)
                     }
                 },
+                exercise = document.exercise.map { it.copy(workoutActivity = VersionOneSeedActivities.of(it)?.name) },
                 sessionPetClaim = document.workoutSession
                     .filter { !it.isInProgress && it.healthConnectId == null }
                     .map { SessionPetClaimRow(sessionId = it.id) },

@@ -168,6 +168,29 @@ UNILATERAL = re.compile(
 SPEED_NAMES = re.compile(r"bicycl|\bbike\b|cycling|rowing|skating|kayak", re.IGNORECASE)
 SWIM_NAMES = re.compile(r"swim|aqua", re.IGNORECASE)
 
+# What a cardio movement is written to Health Connect as (#364): a `WorkoutActivity`
+# name in `exercise.workout_activity`, from which the app tells a treadmill session
+# from a rower session. Read off the name, as the pace style above is and for the
+# same reason - no upstream field says - and checked in this order, first match
+# wins, so `Trail Running/Walking` is a run. Only cardio rows: a `Rowing` lift is
+# not a row. A cardio row that matches none of them - `Prowler Sprint`, `Rope
+# Jumping`, which Health Connect has no type for - keeps the column NULL, and the
+# app writes a session of it as "other workout" rather than guess.
+#
+# Generated rather than looked up by name in the app, so the activity is a column
+# of the row: renaming an exercise keeps it.
+ACTIVITY_NAMES = [
+    ("ROWING", re.compile(r"rowing", re.IGNORECASE)),
+    ("BIKING", re.compile(r"bicycl|\bbike\b|cycling", re.IGNORECASE)),
+    ("ELLIPTICAL", re.compile(r"elliptical", re.IGNORECASE)),
+    ("STAIR_CLIMBING", re.compile(r"stair|step ?mill", re.IGNORECASE)),
+    ("SKATING", re.compile(r"skating", re.IGNORECASE)),
+    ("SWIMMING", re.compile(r"swim", re.IGNORECASE)),
+    ("HIKING", re.compile(r"\bhik(e|ing)\b", re.IGNORECASE)),
+    ("RUNNING", re.compile(r"running|jogging", re.IGNORECASE)),
+    ("WALKING", re.compile(r"walking", re.IGNORECASE)),
+]
+
 IMAGE_MAX_EDGE = 400
 IMAGE_QUALITY = 72
 
@@ -435,6 +458,19 @@ def pace_tag(record: dict) -> str | None:
     return None
 
 
+def workout_activity(record: dict) -> str | None:
+    """The `WorkoutActivity` name a session of this movement is written as, if any.
+
+    Only ``cardio`` rows, and only those `ACTIVITY_NAMES` recognises; see there.
+    """
+    if record["category"] != "cardio":
+        return None
+    for activity, pattern in ACTIVITY_NAMES:
+        if pattern.search(record["name"]):
+            return activity
+    return None
+
+
 def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
     muscle_ids = {name: i + 1 for i, name in enumerate(MUSCLE_GROUPS)}
     tag_ids = {name: i + 1 for i, name in enumerate(SYSTEM_TAGS)}
@@ -462,7 +498,7 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
         icon = f"seed/images/{slug}.webp" if slug in has_image else None
 
         exercise_rows.append(
-            "({}, {}, {}, {}, {}, {}, {}, {}, {}, {})".format(
+            "({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})".format(
                 index,
                 sql_text(record["name"]),
                 sql_text(exercise_type),
@@ -473,6 +509,7 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
                 sql_bool(bool(UNILATERAL.search(record["name"]))),
                 sql_text(instructions),
                 sql_text(icon),
+                sql_text(workout_activity(record)),
             )
         )
 
@@ -522,7 +559,8 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
     lines += batched_insert(
         "exercise",
         ["id", "name", "exercise_type", "discipline", "equipment_type",
-         "mechanic_type", "difficulty_level", "is_unilateral", "instructions", "icon"],
+         "mechanic_type", "difficulty_level", "is_unilateral", "instructions", "icon",
+         "workout_activity"],
         exercise_rows, EXERCISE_BATCH,
     )
     lines += batched_insert(

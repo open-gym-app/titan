@@ -16,6 +16,7 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
 import com.titan.core.domain.model.MuscleGroup
+import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -218,6 +219,55 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             val reloaded = repository.getById(id).first()
             assertEquals("Weighted Dip", reloaded?.name)
             assertEquals(150L, reloaded?.defaultRest)
+        }
+
+    @Test
+    fun `renaming an exercise keeps its Health Connect activity`() =
+        runBlocking {
+            val id = db.exerciseDao().insert(
+                exercise(name = "Running, Treadmill", discipline = "CARDIO", workoutActivity = "RUNNING"),
+            )
+            val stored = repository.getById(id).first()!!
+
+            repository.update(stored.copy(name = "Treadmill run"), muscleGroups = emptyList())
+
+            assertEquals(WorkoutActivity.RUNNING, repository.getById(id).first()?.workoutActivity)
+        }
+
+    /** A restore keeps a newer version's values; a note saved on the exercise must not undo that. */
+    @Test
+    fun `saving a note keeps the values this build cannot name`() =
+        runBlocking {
+            val id = db.exerciseDao().insert(
+                exercise(
+                    name = "Kayak Ergometer",
+                    exerciseType = "PADDLE",
+                    equipmentType = "ERGOMETER",
+                    discipline = "WATERSPORT",
+                    workoutActivity = "PADDLING",
+                ),
+            )
+            val stored = repository.getById(id).first()!!
+
+            repository.update(stored.copy(notes = "damper on 5"))
+
+            val row = db.exerciseDao().getByIds(listOf(id)).single()
+            assertEquals("damper on 5", row.notes)
+            assertEquals("PADDLE", row.exerciseType)
+            assertEquals("ERGOMETER", row.equipmentType)
+            assertEquals("WATERSPORT", row.discipline)
+            assertEquals("PADDLING", row.workoutActivity)
+        }
+
+    @Test
+    fun `an edit that changes such a value writes the new one`() =
+        runBlocking {
+            val id = db.exerciseDao().insert(exercise(name = "Kayak Ergometer", equipmentType = "ERGOMETER"))
+            val stored = repository.getById(id).first()!!
+
+            repository.update(stored.copy(equipmentType = EquipmentType.MACHINE), muscleGroups = emptyList())
+
+            assertEquals("MACHINE", db.exerciseDao().getByIds(listOf(id)).single().equipmentType)
         }
 
     @Test
