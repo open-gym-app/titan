@@ -361,10 +361,12 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     }
 
     /**
-     * The Health Connect queries: the import's comparison set, a month of sessions by start, and
-     * the disciplines of what was done in a session, which the sync reads one session at a time.
-     * Neither is a screen's read, but the first runs while the user watches the import button, and
-     * timing the second over a month of sessions bounds the one-session read with room to spare.
+     * The Health Connect queries: the import's comparison set, a month of sessions by start; the
+     * disciplines of what was done in a session, which the sync reads one session at a time; and
+     * the body import's comparison set, a month of body measurements by when they were taken. None
+     * is a screen's read, but the two month reads run while the user watches an import button, and
+     * timing the disciplines over a month of sessions bounds the one-session read with room to
+     * spare.
      */
     private suspend fun assertHealthConnectImportQueriesFast() {
         val month = WorkoutHistoryFixture.sessionCreatedAt(30)
@@ -375,6 +377,32 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         assertUnder("getPerformedDisciplines over a month of sessions", STRESS_BUDGET_MS) {
             db.workoutSessionDao().getPerformedDisciplines(monthOfSessions)
         }
+
+        seedBodyMeasurements(STRESS_SCALE.sessionCount)
+        assertUnder("getMeasuredBetween over a one-month range", STRESS_BUDGET_MS) {
+            db.bodyMeasurementDao().getMeasuredBetween(0, 30 * DAY_MILLIS)
+        }
+    }
+
+    /**
+     * One weigh-in a day for as many days as the history has sessions — far more than anybody
+     * logs, so a month read off it has a long table to find its range in.
+     */
+    private fun seedBodyMeasurements(count: Int) {
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        try {
+            for (i in 1..count) {
+                sql.execSQL(
+                    "INSERT INTO body_measurement (id, weight, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(i, 80_000_000L, i * DAY_MILLIS, i * DAY_MILLIS),
+                )
+            }
+            sql.setTransactionSuccessful()
+        } finally {
+            sql.endTransaction()
+        }
+        assertEquals(count, countRows("body_measurement"))
     }
 
     /**

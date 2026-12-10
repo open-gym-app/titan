@@ -3,6 +3,7 @@ package com.titan.core.data.repository
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.dumpEverything
 import com.titan.core.data.db.dumpTable
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.db.seedEveryTable
 import com.titan.core.domain.backup.BackupConstraintException
 import com.titan.core.domain.backup.model.AchievementRow
@@ -192,6 +193,25 @@ class BackupRepositoryImplTest : RoomTestBase() {
             repository.replaceAll(emptyDocument()) { _, _ -> }
 
             BackupTable.entries.forEach { assertEquals("${it.tableName} is not empty", 0, db.dumpTable(it).size) }
+        }
+
+    /**
+     * The Health Connect body import's record ids are no backup table, and no document carries
+     * them, but they describe the history being replaced: a restore leaves none behind.
+     */
+    @Test
+    fun `the wipe forgets the Health Connect records the replaced history imported`() =
+        runBlocking {
+            db.bodyMeasurementDao().insertImportedRecords(
+                listOf(HealthConnectBodyImportEntity("record-1", 100, "WEIGHT")),
+            )
+
+            repository.replaceAll(emptyDocument()) { _, _ -> }
+
+            assertEquals(
+                emptyList<HealthConnectBodyImportEntity>(),
+                db.bodyMeasurementDao().getImportedRecords(measuredFrom = 0),
+            )
         }
 
     /** Progress is reported per table, as a running total, with every table named. */

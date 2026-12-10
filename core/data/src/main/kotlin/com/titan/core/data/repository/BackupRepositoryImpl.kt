@@ -218,8 +218,15 @@ class BackupRepositoryImpl @Inject constructor(
     private fun SQLiteException.isDeviceFailure(): Boolean =
         this is SQLiteFullException || this is SQLiteDiskIOException || this is SQLiteReadOnlyDatabaseException
 
-    /** Empties every table, children before parents, so no delete trips a `RESTRICT`. */
+    /**
+     * Empties every table, children before parents, so no delete trips a `RESTRICT`.
+     *
+     * That includes `health_connect_body_import`, which no document carries: it names the Health
+     * Connect records imported into the history being replaced, and the restored history may
+     * predate some of them, which the next import must then be free to bring in again.
+     */
     private suspend fun deleteEverything() {
+        dao.deleteHealthConnectBodyImports()
         for (table in BackupTable.DELETE_ORDER) {
             when (table) {
                 BackupTable.MUSCLE_GROUP -> dao.deleteMuscleGroups()

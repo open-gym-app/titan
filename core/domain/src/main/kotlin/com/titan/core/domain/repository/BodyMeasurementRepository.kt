@@ -1,5 +1,7 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.Flow
 
@@ -37,8 +39,43 @@ interface BodyMeasurementRepository {
      */
     fun getLatest(): Flow<BodyMeasurement?>
 
+    /** The entry with [id], or null when there is none — what the Health Connect sync reads. */
+    suspend fun get(id: Long): BodyMeasurement?
+
+    /**
+     * Every entry measured in `[measuredFrom, measuredUntil)`, oldest first — the local side of
+     * the Health Connect import's duplicate check, which compares by when a figure was taken.
+     */
+    suspend fun getMeasuredBetween(
+        measuredFrom: Long,
+        measuredUntil: Long,
+    ): List<BodyMeasurement>
+
     /** Stores a new entry and returns its id. */
     suspend fun insert(measurement: BodyMeasurement): Long
+
+    /**
+     * The Health Connect records an earlier import dealt with, among those measured from
+     * [measuredFrom] on — what lets the import skip a reading the user has since deleted or
+     * cleared, under its own id or under another app's copy of it.
+     */
+    suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord>
+
+    /**
+     * Stores what one Health Connect import did, in one transaction: [added] as new entries,
+     * [completed] over the earlier imported entries they replace, and every one of [records] as
+     * dealt with, so no later import takes it again whatever becomes of its entry. Records
+     * measured before [forgetBefore] are forgotten in the same pass: no import reads that far back.
+     *
+     * All of it or, on a failure, none: an import that broke halfway leaves nothing behind for the
+     * next one to skip.
+     */
+    suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    )
 
     /**
      * Overwrites the entry with [BodyMeasurement.id], in full.

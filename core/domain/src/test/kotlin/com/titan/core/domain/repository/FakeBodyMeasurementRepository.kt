@@ -1,5 +1,7 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
+import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,14 @@ class FakeBodyMeasurementRepository(
     private val entries = MutableStateFlow(initial)
     private var nextId = (initial.maxOfOrNull(BodyMeasurement::id) ?: 0L) + 1
 
+    /** Every non-empty batch of new entries [saveHealthConnectImport] was handed. */
+    val insertBatches = mutableListOf<List<BodyMeasurement>>()
+
+    /** The Health Connect records the imports dealt with, by id. */
+    val importedRecords = mutableMapOf<String, HealthConnectImportedBodyRecord>()
+
+    val all: List<BodyMeasurement> get() = entries.value
+
     override fun getAll(): Flow<List<BodyMeasurement>> =
         entries.map { rows ->
             check(!failing) { "the body measurement store cannot be read" }
@@ -28,10 +38,40 @@ class FakeBodyMeasurementRepository(
 
     override fun getLatest(): Flow<BodyMeasurement?> = getAll().map(List<BodyMeasurement>::firstOrNull)
 
+    override suspend fun get(id: Long): BodyMeasurement? = entries.value.firstOrNull { it.id == id }
+
+    override suspend fun getMeasuredBetween(
+        measuredFrom: Long,
+        measuredUntil: Long,
+    ): List<BodyMeasurement> =
+        entries.value.filter { it.createdAt in measuredFrom until measuredUntil }
+            .sortedBy(BodyMeasurement::createdAt)
+
     override suspend fun insert(measurement: BodyMeasurement): Long {
         val id = nextId++
         entries.value += measurement.copy(id = id)
         return id
+    }
+
+    override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
+        importedRecords.values.filter { it.measuredAt >= measuredFrom }
+
+    override suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurement>,
+        completed: List<BodyMeasurement>,
+        records: List<HealthConnectBodyRecord>,
+        forgetBefore: Long,
+    ) {
+        if (added.isNotEmpty()) insertBatches += added
+        added.forEach { insert(it) }
+        completed.forEach { update(it) }
+        records.forEach {
+            importedRecords.putIfAbsent(
+                it.id,
+                HealthConnectImportedBodyRecord(it.id, it.reading.measuredAt, it.reading.metric),
+            )
+        }
+        importedRecords.values.removeAll { it.measuredAt < forgetBefore }
     }
 
     override suspend fun update(measurement: BodyMeasurement) {

@@ -4,8 +4,10 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.titan.core.data.db.entity.BodyMeasurementEntity
+import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,6 +15,56 @@ interface BodyMeasurementDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(measurement: BodyMeasurementEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(measurements: List<BodyMeasurementEntity>)
+
+    @Update
+    suspend fun updateAll(measurements: List<BodyMeasurementEntity>)
+
+    // Not a range over an index: the import drops every row older than its window before it
+    // reads again, so the table holds a month of records at most. See the entity.
+    @Query("SELECT * FROM health_connect_body_import WHERE measured_at >= :measuredFrom")
+    suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectBodyImportEntity>
+
+    // IGNORE because a record already here was dealt with by an earlier import, and still is.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertImportedRecords(records: List<HealthConnectBodyImportEntity>)
+
+    @Query("DELETE FROM health_connect_body_import WHERE measured_at < :measuredBefore")
+    suspend fun forgetImportedRecordsBefore(measuredBefore: Long)
+
+    /**
+     * What one Health Connect import writes, as one transaction: the new entries, the earlier
+     * imported entries it gave a figure, and the records it dealt with. All of it or none — a
+     * record kept without its entry would never be imported, and an entry kept without its
+     * record would come back once the user deleted it.
+     */
+    @Transaction
+    suspend fun saveHealthConnectImport(
+        added: List<BodyMeasurementEntity>,
+        completed: List<BodyMeasurementEntity>,
+        records: List<HealthConnectBodyImportEntity>,
+        forgetBefore: Long,
+    ) {
+        insertAll(added)
+        updateAll(completed)
+        insertImportedRecords(records)
+        forgetImportedRecordsBefore(forgetBefore)
+    }
+
+    @Query("SELECT * FROM body_measurement WHERE id = :id")
+    suspend fun get(id: Long): BodyMeasurementEntity?
+
+    // A range over `index_body_measurement_created_at`, read in the index's own order.
+    @Query(
+        "SELECT * FROM body_measurement WHERE created_at >= :measuredFrom AND created_at < :measuredUntil " +
+            "ORDER BY created_at, id",
+    )
+    suspend fun getMeasuredBetween(
+        measuredFrom: Long,
+        measuredUntil: Long,
+    ): List<BodyMeasurementEntity>
 
     @Update
     suspend fun update(measurement: BodyMeasurementEntity)
