@@ -31,10 +31,14 @@ internal fun versionOneFixture(): MigrationFixture {
             before.forEach { (table, rows) ->
                 assertEquals("$table changed across the upgrade", rows, db.dump(table, columns.getValue(table)))
             }
-            // The one column a version 1 table gained, null on every row it already held.
+            // The columns version 1 tables gained, null on every row they already held.
             assertEquals(
                 listOf(listOf<String?>(null), listOf<String?>(null)),
                 db.dump("collected_item", listOf("session_id")),
+            )
+            assertEquals(
+                listOf(listOf<String?>(null, null), listOf<String?>(null, null)),
+                db.dump("workout_session", listOf("health_connect_id", "health_connect_activity")),
             )
 
             // The new table is there, empty, and holds its two rules: an egg that exists, once.

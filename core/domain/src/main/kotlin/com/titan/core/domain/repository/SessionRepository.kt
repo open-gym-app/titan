@@ -117,7 +117,10 @@ interface SessionRepository {
      * "Finished" is the pair [com.titan.core.domain.usecase.FinishSessionUseCase] writes
      * together, `is_in_progress = 0` with a `completed_at`, the same definition the analytics
      * queries count by. A session still in progress is not one shown up for yet, and one
-     * discarded left no row at all.
+     * discarded left no row at all. One finished row is left out that the charts count: a
+     * session imported from Health Connect, which earns nothing (see
+     * [com.titan.core.domain.model.WorkoutSession.healthConnectId]) and would otherwise be paid
+     * for by the achievements of the next workout's cascade.
      *
      * As of a moment rather than over every row, because the post-session cascade is also run
      * over sessions older than the newest one on file: an imported history is replayed among

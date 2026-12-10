@@ -133,6 +133,10 @@ interface ProgressionRepository {
      * difference; this is the plain count, because a quest to train five times is met by five
      * workouts however they fall. The two figures differ for anyone who trains twice in a day.
      *
+     * A session imported from Health Connect is not counted, though [getWeeklyTraining] counts
+     * it: this is what the quests pay XP against, and an import earns nothing (see
+     * [com.titan.core.domain.model.WorkoutSession.healthConnectId]).
+     *
      * Zero for a period with no training in it.
      */
     fun countSessionsFinished(days: ClosedRange<LocalDate>): Flow<Int>

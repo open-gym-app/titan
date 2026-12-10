@@ -56,6 +56,25 @@ class SchemaUpgradeTest {
         )
     }
 
+    /** No cascade runs for an import from Health Connect, so a version 2 install never claims one. */
+    @Test
+    fun `a session imported from Health Connect comes back with no pet claim`() {
+        val sample = sampleDocument()
+        val finished = sample.workoutSession.first { !it.isInProgress }
+        val imported = finished.copy(id = finished.id + 1_000, healthConnectId = "3f1c-run")
+        val versionOne = sample.copy(
+            schemaVersion = 1,
+            sessionPetClaim = emptyList(),
+            pet = emptyList(),
+            workoutSession = sample.workoutSession + imported,
+        )
+
+        val upgraded = SchemaUpgrade.toCurrent(versionOne)
+
+        assertTrue(upgraded.sessionPetClaim.none { it.sessionId == imported.id })
+        assertTrue(upgraded.sessionPetClaim.any { it.sessionId == finished.id })
+    }
+
     @Test
     fun `a version 1 document cannot smuggle in a table its version never had`() {
         val running = sampleDocument().workoutSession.first { it.isInProgress }.id

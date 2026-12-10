@@ -171,13 +171,15 @@ abstract class TitanDatabase : RoomDatabase() {
             }
 
         /**
-         * Version 2: the Titans milestone's tables, added once for the whole milestone.
+         * Version 2: the Titans milestone's tables and the Health Connect sync's columns, added
+         * once for both.
          *
          * Additive only — new tables, plus a nullable `session_id` column and two indexes on
-         * `collected_item` — so every row a version 1 install holds is where it was afterwards,
-         * a drop from before the upgrade reading back with no session. The
-         * statements are the ones Room generates for the entities (`schemas/2.json`), which
-         * `DatabaseMigrationTest` holds this to.
+         * `collected_item`, and the two nullable Health Connect columns and their unique index on
+         * `workout_session` — so every row a version 1 install holds is where it was afterwards,
+         * a drop from before the upgrade reading back with no session and a session with no
+         * Health Connect record. The statements are the ones Room generates for the entities
+         * (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
          *
          * The statements write one kind of row: a `session_pet_claim` for every session already finished.
          * Those sessions were finished before any pet existed, so their claim is spent the way
@@ -196,9 +198,11 @@ abstract class TitanDatabase : RoomDatabase() {
         }
 
         /**
-         * What [MIGRATION_1_2] runs, in order. One change to a version 1 table, and an additive
-         * one: `collected_item` gains a nullable column, so every drop already held reads back
-         * with no session, and two indexes. Everything else is a new table, except the last
+         * What [MIGRATION_1_2] runs, in order. Two changes to version 1 tables, both additive:
+         * `collected_item` gains a nullable column, so every drop already held reads back with no
+         * session, and two indexes; `workout_session` gains the two nullable columns of a session
+         * imported from Health Connect, and a unique index over the record id, which every row
+         * already held passes with its NULL. Everything else is a new table, except the last
          * statement, which spends the pet claim of every session already finished.
          */
         private val MIGRATION_1_2_STATEMENTS: List<String> = listOf(
@@ -226,6 +230,10 @@ abstract class TitanDatabase : RoomDatabase() {
             "CREATE INDEX IF NOT EXISTS `index_collected_item_session_id` ON `collected_item` (`session_id`)",
             "CREATE INDEX IF NOT EXISTS `index_collected_item_collectible_id_acquired_at` " +
                 "ON `collected_item` (`collectible_id`, `acquired_at`)",
+            "ALTER TABLE `workout_session` ADD COLUMN `health_connect_id` TEXT",
+            "ALTER TABLE `workout_session` ADD COLUMN `health_connect_activity` TEXT",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_workout_session_health_connect_id` " +
+                "ON `workout_session` (`health_connect_id`)",
             """
                         CREATE TABLE IF NOT EXISTS `pet_state` (
                             `pet_id` INTEGER NOT NULL,

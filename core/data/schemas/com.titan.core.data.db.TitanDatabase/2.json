@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "6d6f316f48dfa83d7ac07859c6bac008",
+    "identityHash": "493dffd6b64f6f608f4b3331b73c5c0a",
     "entities": [
       {
         "tableName": "exercise",
@@ -584,7 +584,7 @@
       },
       {
         "tableName": "workout_session",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `health_connect_id` TEXT, `health_connect_activity` TEXT, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -646,6 +646,16 @@
             "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "healthConnectId",
+            "columnName": "health_connect_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "healthConnectActivity",
+            "columnName": "health_connect_activity",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -690,6 +700,15 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_workout_session_template_id` ON `${TABLE_NAME}` (`template_id`)"
+          },
+          {
+            "name": "index_workout_session_health_connect_id",
+            "unique": true,
+            "columnNames": [
+              "health_connect_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_workout_session_health_connect_id` ON `${TABLE_NAME}` (`health_connect_id`)"
           }
         ],
         "foreignKeys": [
@@ -1925,7 +1944,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6d6f316f48dfa83d7ac07859c6bac008')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '493dffd6b64f6f608f4b3331b73c5c0a')"
     ]
   }
 }

@@ -257,6 +257,19 @@ class PersonalRecordsPageDaoTest : RoomTestBase() {
         }
 
     @Test
+    fun `a later session imported from Health Connect does not take the badge`() =
+        runTest {
+            db.workoutSessionDao().insert(
+                session(isInProgress = false, createdAt = 5_000, completedAt = 6_000, healthConnectId = "hc-1"),
+            )
+
+            val page = dao.getRecordsPage(type = null, limit = 10, offset = 0)
+
+            assertTrue(page.first { it.record.achievedAt == 3_600L }.isRecent)
+            assertTrue(page.first { it.record.achievedAt == 3_500L }.isRecent)
+        }
+
+    @Test
     fun `the count signal reports what the table holds`() =
         runTest {
             assertEquals(4, dao.count())

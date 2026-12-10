@@ -58,6 +58,7 @@ import com.titan.core.domain.validation.SetValidator
  *
  * A workout that started at the same millisecond as a session on the device, or as an earlier
  * workout in the file, is the same workout; a measurement taken at the same millisecond likewise.
+ * Which sessions count is [ImportBaseline.sessionStarts]'s to say.
  * Millisecond equality is deliberately the whole test: two real workouts never share one, and
  * anything looser (same day, same name) would merge two sessions somebody genuinely did. A
  * template is a duplicate only when one of the same name plans the same exercises in the same

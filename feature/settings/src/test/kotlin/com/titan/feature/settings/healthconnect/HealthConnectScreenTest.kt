@@ -1,0 +1,71 @@
+package com.titan.feature.settings.healthconnect
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.ui.theme.TitanTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * The Health Connect screen, driven stateless with hand-built states. Rows are found by the label
+ * a user reads, as in `SettingsScreenTest`.
+ */
+@RunWith(RobolectricTestRunner::class)
+class HealthConnectScreenTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val events = mutableListOf<HealthConnectEvent>()
+    private var manageAccessOpened = 0
+    private var installOpened = 0
+
+    @Test
+    fun `a refusal adds the way to Health Connect's settings and keeps Connect`() {
+        // Backing out of the dialog answers as a refusal does, and the dialog still shows then.
+        setContent(HealthConnectUiState(granted = emptySet(), refused = true))
+
+        composeTestRule.onNodeWithText("Access not granted").performClick()
+        composeTestRule.onNodeWithText("Connect").performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `Health Connect missing or out of date is offered to install`() {
+        setContent(HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED))
+
+        composeTestRule.onNodeWithText("Get Health Connect").performClick()
+
+        assertEquals(1, installOpened)
+        composeTestRule.onNodeWithText("Health Connect is not available on this phone.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Health Connect that can never run is said, with nothing to install`() {
+        setContent(HealthConnectUiState(availability = HealthConnectAvailability.UNSUPPORTED))
+
+        composeTestRule.onNodeWithText("Health Connect is not available on this phone.").assertExists()
+        composeTestRule.onNodeWithText("Get Health Connect").assertDoesNotExist()
+    }
+
+    private fun setContent(state: HealthConnectUiState) {
+        composeTestRule.setContent {
+            TitanTheme {
+                HealthConnectScreen(
+                    state = state,
+                    onEvent = events::add,
+                    onBack = {},
+                    onManageAccess = { manageAccessOpened++ },
+                    onInstall = { installOpened++ },
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,47 @@
+package com.titan.core.data.repository
+
+import com.titan.core.data.db.dao.NOT_INSERTED
+import com.titan.core.data.db.dao.WorkoutSessionDao
+import com.titan.core.data.mapper.SessionMapper
+import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.repository.FinishedSessionActivity
+import com.titan.core.domain.repository.HealthConnectSessionRepository
+import javax.inject.Inject
+
+/**
+ * The local side of the Health Connect sync, as two reads on `workout_session` and one join for
+ * the disciplines of a single session.
+ *
+ * The disciplines come in a second query rather than as a join on the first, because a session
+ * is one row and its exercises are many: joined, the session would come back once per exercise
+ * and have to be folded back together here, for the same answer two indexed reads give directly.
+ */
+class HealthConnectSessionRepositoryImpl @Inject constructor(
+    private val sessionDao: WorkoutSessionDao,
+    private val sessionMapper: SessionMapper,
+) : HealthConnectSessionRepository {
+
+    override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? {
+        val row = sessionDao.getFinished(sessionId) ?: return null
+        // An imported session has no exercises to look up, so it is not asked about.
+        val disciplines = if (row.healthConnectId != null) {
+            emptyList()
+        } else {
+            sessionDao.getPerformedDisciplines(listOf(row.id)).map { decodeEnum<Discipline>(it.discipline) }
+        }
+        return FinishedSessionActivity(session = sessionMapper.toDomain(row), disciplines = disciplines)
+    }
+
+    override suspend fun getFinishedStartedBetween(
+        startedFrom: Long,
+        startedUntil: Long,
+    ): List<WorkoutSession> =
+        sessionDao.getFinishedStartedBetween(startedFrom, startedUntil).map(sessionMapper::toDomain)
+
+    override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
+        require(sessions.all(WorkoutSession::isImported)) { "only sessions read from Health Connect are imported" }
+        return sessionDao.insertImported(sessions.map(sessionMapper::toEntity)).count { it != NOT_INSERTED }
+    }
+}

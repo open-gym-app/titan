@@ -213,6 +213,13 @@ interface PersonalRecordDao {
      * the user's record from their own history. Both joins therefore keep the record and leave the
      * name null or the badge false.
      *
+     * ### Which session is the recent one
+     *
+     * The last session finished in the app, not the last one finished anywhere: a session
+     * imported from Health Connect has no sets, so it can hold no record, and one that finished
+     * after the last workout logged here would otherwise take the badge from every record that
+     * workout set.
+     *
      * @param type the kind to list, or null for all of them.
      * @param limit how many rows to return.
      * @param offset how many to skip.
@@ -262,7 +269,7 @@ interface PersonalRecordDao {
                 WHEN session_exercise.session_id IS NOT NULL
                     AND session_exercise.session_id = (
                         SELECT id FROM workout_session
-                        WHERE is_in_progress = 0 AND completed_at IS NOT NULL
+                        WHERE is_in_progress = 0 AND completed_at IS NOT NULL AND health_connect_id IS NULL
                         ORDER BY completed_at DESC
                         LIMIT 1
                     )

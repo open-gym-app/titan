@@ -142,7 +142,8 @@ data class ImportSkips(
  * @property exercises every exercise, catalogue and custom, for [ExerciseMatcher].
  * @property muscleGroups the taxonomy, for a new exercise's prime mover.
  * @property sessionStarts every session's `created_at` — how a workout already imported is
- *   recognised.
+ *   recognised — except those imported from Health Connect, which a workout starting at the same
+ *   time replaces rather than duplicates (see `ImportHistoryUseCase`).
  * @property measurementTimes every body measurement's `created_at`, for the same reason.
  * @property templates every template's name and exercise sequence.
  * @property photoTimes every progress photo's `taken_at`, for the duplicate check.
