@@ -74,7 +74,7 @@ androidxTestCore = "1.7.0"
 # has instrumented tests (#54), and nothing else on its androidTest classpath brings the runner.
 androidxTestRunner = "1.7.0"
 jacoco = "0.8.16"
-roborazzi = "1.80.0"
+roborazzi = "1.81.0"
 sonarqube = "7.6.0.18749"
 # Generates the open source licences screen (#208) from the dependency graph at build time.
 # Applied to `:app` only — it scans the module it is applied to, and `:app` is the module
