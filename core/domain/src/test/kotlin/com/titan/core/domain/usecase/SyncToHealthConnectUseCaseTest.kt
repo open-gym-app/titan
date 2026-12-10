@@ -2,8 +2,10 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
@@ -19,7 +21,8 @@ class SyncToHealthConnectUseCaseTest {
     private val healthConnect = FakeHealthConnect()
     private val sessions = FakeHealthConnectSessionRepository()
     private val clock = MutableClock(now = 4_700_000L)
-    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, clock)
+    private val versions = FakeHealthConnectVersions()
+    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock)
 
     private fun finished(
         id: Long = 7L,
@@ -29,6 +32,8 @@ class SyncToHealthConnectUseCaseTest {
         notes: String? = "felt strong",
         disciplines: List<Discipline?> = listOf(Discipline.STRENGTH),
         healthConnectId: String? = null,
+        calories: Int? = null,
+        caloriesSource: CalorieSource? = calories?.let { CalorieSource.ESTIMATE },
     ) = FinishedSessionActivity(
         session = WorkoutSession(
             id = id,
@@ -41,6 +46,8 @@ class SyncToHealthConnectUseCaseTest {
             updatedAt = completedAt + 5,
             healthConnectId = healthConnectId,
             healthConnectActivity = healthConnectId?.let { WorkoutActivity.RUNNING },
+            calories = calories,
+            caloriesSource = caloriesSource,
         ),
         disciplines = disciplines,
     ).also { sessions.sessions += it }
@@ -87,6 +94,24 @@ class SyncToHealthConnectUseCaseTest {
             sync(7L)
 
             assertEquals(4_600_005L, healthConnect.written.single().version)
+        }
+
+    @Test
+    fun `a clock set back between two writes still gives the second a higher version`() =
+        runTest {
+            // Health Connect ignores a rewrite whose version is not above the record's, so a
+            // calories correction made after the clock was put back an hour would never land.
+            finished(calories = 400)
+            sync(7L)
+            sessions.sessions.clear()
+            finished(calories = 550, caloriesSource = CalorieSource.USER)
+            clock.now = 4_700_000L - 3_600_000L
+
+            sync(7L)
+
+            assertEquals(listOf(4_700_000L, 4_700_001L), healthConnect.written.map { it.version })
+            assertEquals(listOf(4_700_000L, 4_700_001L), healthConnect.caloriesWrites.map { it.version })
+            assertEquals(550, healthConnect.caloriesWrites.last().calories.kilocalories)
         }
 
     @Test
@@ -150,6 +175,127 @@ class SyncToHealthConnectUseCaseTest {
 
             assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
             assertTrue(healthConnect.written.isEmpty())
+        }
+
+    @Test
+    fun `a session's calories are written over its span, under its version, with their source`() =
+        runTest {
+            finished(calories = 412, caloriesSource = CalorieSource.USER)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            val expected = HealthConnectCalories(
+                startedAt = 1_000_000L,
+                endedAt = 4_600_000L,
+                kilocalories = 412,
+                source = CalorieSource.USER,
+            )
+            assertEquals(
+                listOf(FakeHealthConnect.CaloriesWrite(7L, 4_700_000L, expected)),
+                healthConnect.caloriesWrites,
+            )
+            assertEquals(healthConnect.written.single().version, healthConnect.caloriesWrites.single().version)
+            assertTrue(healthConnect.caloriesDeletes.isEmpty())
+        }
+
+    @Test
+    fun `calories follow the session's clamped span`() =
+        runTest {
+            finished(createdAt = 10_000L, completedAt = 9_000L, calories = 300)
+
+            sync(7L)
+
+            val calories = healthConnect.caloriesWrites.single().calories
+            assertEquals(10_000L, calories.startedAt)
+            assertEquals(11_000L, calories.endedAt)
+        }
+
+    @Test
+    fun `a second sync rewrites the same records rather than adding any`() =
+        runTest {
+            // Health Connect upserts on the client record id; the job only has to ask for the same
+            // two records again, under a version that wins.
+            finished(calories = 412)
+
+            sync(7L)
+            clock.advance(60_000L)
+            sync(7L)
+
+            assertEquals(listOf(7L, 7L), healthConnect.caloriesWrites.map { it.sessionId })
+            assertEquals(listOf(4_700_000L, 4_760_000L), healthConnect.caloriesWrites.map { it.version })
+        }
+
+    @Test
+    fun `a session with no calories has its calories record removed`() =
+        runTest {
+            // Cleared on the recap, or never estimated: whatever an earlier write left goes.
+            finished(calories = null)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertEquals(listOf(7L to 1_000_000L), healthConnect.caloriesDeletes)
+            assertEquals(1, healthConnect.written.size)
+        }
+
+    @Test
+    fun `a restored figure out of bounds is treated as none`() =
+        runTest {
+            finished(calories = 0)
+
+            sync(7L)
+
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertEquals(listOf(7L to 1_000_000L), healthConnect.caloriesDeletes)
+        }
+
+    @Test
+    fun `without the calories permission the workout is still written and its calories left alone`() =
+        runTest {
+            finished(calories = 412)
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertEquals(1, healthConnect.written.size)
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertTrue(healthConnect.caloriesDeletes.isEmpty())
+        }
+
+    @Test
+    fun `without the exercise permission no calories are written without a workout`() =
+        runTest {
+            finished(calories = 412)
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+
+            val error = sync(7L).exceptionOrNull()
+
+            assertEquals(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_EXERCISE), error)
+            assertTrue(healthConnect.written.isEmpty())
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertTrue(healthConnect.caloriesDeletes.isEmpty())
+        }
+
+    @Test
+    fun `a session imported from Health Connect writes no calories, nor removes any`() =
+        runTest {
+            finished(healthConnectId = "abc", disciplines = emptyList(), calories = 412)
+
+            assertEquals(HealthConnectSyncOutcome.IMPORTED, sync(7L).getOrThrow())
+            assertTrue(healthConnect.caloriesWrites.isEmpty())
+            assertTrue(healthConnect.caloriesDeletes.isEmpty())
+        }
+
+    @Test
+    fun `a calories write that fails comes back as a failure, after the session was written`() =
+        runTest {
+            // So the worker retries, and the retry writes both again.
+            finished(calories = 412)
+            val failure = IllegalStateException("quota exceeded")
+            healthConnect.caloriesFailure = failure
+
+            assertEquals(failure, sync(7L).exceptionOrNull())
+            assertEquals(1, healthConnect.written.size)
         }
 
     @Test

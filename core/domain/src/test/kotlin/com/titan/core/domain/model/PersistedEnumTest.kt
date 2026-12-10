@@ -139,6 +139,14 @@ class PersistedEnumTest {
     }
 
     @Test
+    fun `calorie source names are the ones workout_session calories_source holds`() {
+        assertEquals(
+            setOf("ESTIMATE", "USER", "IMPORT"),
+            CalorieSource.entries.map(CalorieSource::name).toSet(),
+        )
+    }
+
+    @Test
     fun `workout activity names are the ones workout_session health_connect_activity holds`() {
         assertEquals(
             setOf(

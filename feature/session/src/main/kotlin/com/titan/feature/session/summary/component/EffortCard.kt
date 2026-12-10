@@ -58,12 +58,23 @@ import com.titan.feature.session.R
  * A workout nobody rated reads as five outline stars and "Not recorded", which is one row each and
  * the same height as a rated one: the card does not grow or reflow when a figure arrives.
  *
+ * ### An estimate says so
+ *
+ * The figure the finish worked out is labelled "Estimate", on the same line as the figure, so a
+ * user can tell it from one their watch measured, and the label goes when they type their own.
+ * It is read out where it is drawn, between the name and the figure, so what is spoken holds what
+ * is on screen in its order (WCAG 2.5.3).
+ * Only an estimate is labelled: a figure typed in, read from a file, or stored before the app kept
+ * track of where figures came from is shown as it is.
+ *
+ * @param caloriesEstimated whether [calories] is the app's estimate.
  * @param caloriesDraft the text being typed, or null when the calories row is not being edited.
  */
 @Composable
 fun EffortCard(
     rating: Int?,
     calories: Int?,
+    caloriesEstimated: Boolean,
     caloriesDraft: String?,
     isSaving: Boolean,
     onRate: (Int) -> Unit,
@@ -77,7 +88,7 @@ fun EffortCard(
         RatingRow(rating = rating, enabled = !isSaving, onRate = onRate)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (caloriesDraft == null) {
-            CaloriesReadRow(calories = calories, onEdit = onEditCalories)
+            CaloriesReadRow(calories = calories, estimated = caloriesEstimated, onEdit = onEditCalories)
         } else {
             CaloriesEditor(
                 draft = caloriesDraft,
@@ -159,16 +170,25 @@ private fun RatingRow(
     }
 }
 
-/** The figure as stored, with a pencil; the whole row is the target, as on the notes card. */
+/**
+ * The figure as stored, with a pencil; the whole row is the target, as on the notes card. An
+ * estimate carries its label beside the figure and in what is read out.
+ */
 @Composable
 private fun CaloriesReadRow(
     calories: Int?,
+    estimated: Boolean,
     onEdit: () -> Unit,
 ) {
     val value = calories?.let { stringResource(R.string.summary_calories_value, formatCount(it)) }
         ?: stringResource(R.string.summary_calories_empty)
     val label = stringResource(R.string.summary_calories)
-    val spoken = stringResource(R.string.summary_calories_description, label, value)
+    val labelled = estimated && calories != null
+    val spoken = if (labelled) {
+        stringResource(R.string.summary_calories_estimate_description, label, value)
+    } else {
+        stringResource(R.string.summary_calories_description, label, value)
+    }
     val action = stringResource(R.string.summary_calories_edit)
 
     Row(
@@ -191,6 +211,13 @@ private fun CaloriesReadRow(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
+            if (labelled) {
+                Text(
+                    text = stringResource(R.string.summary_calories_estimate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 text = value,
                 style = TitanTheme.typography.numeric,
@@ -256,7 +283,7 @@ private fun CaloriesEditor(
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────
 
-@Preview(name = "Effort card", widthDp = 360, heightDp = 560)
+@Preview(name = "Effort card", widthDp = 360, heightDp = 640)
 @Composable
 fun EffortCardPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
@@ -264,7 +291,7 @@ fun EffortCardPreview() {
     }
 }
 
-@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 560)
+@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 640)
 @Composable
 fun EffortCardDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -280,7 +307,8 @@ private fun EffortCatalogue() {
             .padding(TitanTheme.spacing.screen),
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
     ) {
-        PreviewEffortCard(rating = 4, calories = 520, draft = null)
+        PreviewEffortCard(rating = 4, calories = 520, draft = null, estimated = true)
+        PreviewEffortCard(rating = 5, calories = 610, draft = null)
         PreviewEffortCard(rating = null, calories = null, draft = null)
         PreviewEffortCard(rating = 2, calories = 520, draft = "61O")
     }
@@ -291,10 +319,12 @@ private fun PreviewEffortCard(
     rating: Int?,
     calories: Int?,
     draft: String?,
+    estimated: Boolean = false,
 ) {
     EffortCard(
         rating = rating,
         calories = calories,
+        caloriesEstimated = estimated,
         caloriesDraft = draft,
         isSaving = false,
         onRate = {},

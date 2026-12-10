@@ -1,10 +1,6 @@
 package com.titan.feature.settings.healthconnect
 
 import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -49,19 +44,19 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.PreferenceGroup
-import com.titan.core.ui.component.PreferenceInfoRow
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
-import com.titan.feature.settings.healthconnect.component.HealthConnectBodyGroup
+import com.titan.feature.settings.healthconnect.component.BodyGroup
+import com.titan.feature.settings.healthconnect.component.WorkoutsGroup
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * The Health Connect screen, wired to its ViewModel and to the system permission dialog.
  *
- * The dialog's launcher and the intent into Health Connect's settings live here rather than in
- * [HealthConnectScreen], which stays a function of its state — the split every settings screen
- * with a system prompt behind it makes.
+ * The dialog's launcher, and the intents into Health Connect's settings and its store listing
+ * (`HealthConnectIntents.kt`), are started here rather than in [HealthConnectScreen], which stays
+ * a function of its state — the split every settings screen with a system prompt behind it makes.
  */
 @Composable
 fun HealthConnectRoute(
@@ -104,9 +99,9 @@ fun HealthConnectRoute(
  *
  * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
  * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
- * dialog may not come back. Connected, it says what is shared and offers an import, for workouts and
- * for weight and body fat each, and then the two ways out. Where Health Connect is missing or too
- * old, it is the way to install or update it instead.
+ * dialog may not come back. Connected, it says what is shared and offers an import, for workouts —
+ * with their calories — and for weight and body fat each, and then the two ways out. Where Health
+ * Connect is missing or too old, it is the way to install or update it instead.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.
@@ -172,8 +167,8 @@ fun HealthConnectScreen(
                 state.granted == null -> Unit
 
                 state.isConnected -> {
-                    WorkoutsGroup(state = state, onEvent = onEvent)
-                    HealthConnectBodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    WorkoutsGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
+                    BodyGroup(state = state, onEvent = onEvent, onManageAccess = onManageAccess)
                     AccessGroup(canDisconnect = state.canDisconnect, onEvent = onEvent, onManageAccess = onManageAccess)
                 }
 
@@ -230,53 +225,6 @@ private fun ConnectGroup(
             label = stringResource(R.string.health_connect_connect),
             supporting = stringResource(R.string.health_connect_connect_detail),
             onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-        )
-    }
-}
-
-/**
- * What is shared and what can be brought in, each saying what is missing when its half of the
- * grant is — a user can allow writing and not reading, and the row that cannot work says why
- * rather than disappearing.
- *
- * With neither half allowed, the line about writing asks for them, through the rationale and the
- * dialog, as the body group's does for its figures: "Connect" is not drawn once anything is
- * granted, and a user who connected for their weight alone would otherwise have no way to it here
- * but "Manage access".
- */
-@Composable
-private fun WorkoutsGroup(
-    state: HealthConnectUiState,
-    onEvent: (HealthConnectEvent) -> Unit,
-) {
-    PreferenceGroup(title = stringResource(R.string.health_connect_group_workouts)) {
-        if (state.canWriteExercise) {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_on),
-                supporting = stringResource(R.string.health_connect_write_on_detail),
-            )
-        } else if (state.lacksExerciseAccess) {
-            PreferenceRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_connect_detail),
-                onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
-            )
-        } else {
-            PreferenceInfoRow(
-                label = stringResource(R.string.health_connect_write_off),
-                supporting = stringResource(R.string.health_connect_write_off_detail),
-            )
-        }
-        HairlineDivider()
-        PreferenceRow(
-            label = stringResource(R.string.health_connect_import),
-            supporting = when {
-                state.isImporting -> stringResource(R.string.health_connect_importing)
-                state.canReadExercise -> stringResource(R.string.health_connect_import_detail)
-                else -> stringResource(R.string.health_connect_import_blocked_detail)
-            },
-            enabled = state.canReadExercise && !state.isImporting,
-            onClick = { onEvent(HealthConnectEvent.WorkoutsImportRequested) },
         )
     }
 }
@@ -400,71 +348,6 @@ private fun HealthConnectMessage.text(): String =
         HealthConnectMessage.RequestFailed -> stringResource(R.string.health_connect_request_failed)
     }
 
-/**
- * Health Connect's page for this app's permissions, or nothing if it cannot be opened.
- *
- * From Android 14 the system has a page for one app's health permissions, and that is where a
- * user who refused the dialog has to go to change their mind — and where "Disconnect" leads, as
- * the app cannot give its grant back at once there. The client's "manage data" intent
- * is not it — it opens the data browser, three screens away from the switches — so it is only
- * the fallback, for Android 13 and below, where Health Connect is an app and opens its own home.
- *
- * Nothing rather than a crash: the row that calls this is only drawn while Health Connect is
- * available, so the one way to get here without it is an uninstall between the draw and the tap.
- */
-private fun Context.startHealthConnectSettings() {
-    val appPermissions = Intent(ACTION_MANAGE_HEALTH_PERMISSIONS).putExtra(Intent.EXTRA_PACKAGE_NAME, packageName)
-    val candidates = listOfNotNull(
-        appPermissions.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE },
-        HealthConnectClient.getHealthConnectManageDataIntent(this),
-    )
-    for (intent in candidates) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            // Try the next one. Past the last, Health Connect went between the draw and the
-            // tap, and the resume that follows redraws without the row.
-        }
-    }
-}
-
-/**
- * Health Connect's store listing, or nothing if no store can open it.
- *
- * The Play Store first, with the `onboarding` deep link Health Connect's own documentation gives,
- * which brings the user back into its setup once it is installed; then the same listing on the web,
- * for a phone without the Play Store. Nothing rather than a crash, as for
- * [startHealthConnectSettings]: the resume that follows redraws the screen as it then is.
- */
-private fun Context.startHealthConnectInstall() {
-    val playStore = Intent(Intent.ACTION_VIEW)
-        .setPackage(PLAY_STORE_PACKAGE)
-        .setData(Uri.parse("market://details?id=$HEALTH_CONNECT_PACKAGE&url=healthconnect%3A%2F%2Fonboarding"))
-        .putExtra("overlay", true)
-        .putExtra("callerId", packageName)
-    val web = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE"),
-    )
-    for (intent in listOf(playStore, web)) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            // Try the next one. Past the last, there is no store and no browser to send them to.
-        }
-    }
-}
-
-/** The Health Connect app's package on Android 13 and below, where it is installed from the store. */
-private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
-
-private const val PLAY_STORE_PACKAGE = "com.android.vending"
-
-/** `HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS`, an API 34 constant. */
-private const val ACTION_MANAGE_HEALTH_PERMISSIONS = "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS"
-
 // --- previews -------------------------------------------------------------------------
 
 @Preview(name = "Health Connect - not connected", showBackground = true)
@@ -525,6 +408,55 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
+@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectWithoutCaloriesPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectCaloriesRefusedPreview() {
+    TitanTheme(theme = ThemePreference.DARK) {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+                caloriesRefused = true,
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
+@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
+@Composable
+fun HealthConnectCaloriesWithoutWorkoutsPreview() {
+    TitanTheme {
+        HealthConnectScreen(
+            state = HealthConnectUiState(
+                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED),
+            ),
+            onEvent = {},
+            onBack = {},
+            onManageAccess = {},
+            onInstall = {},
+        )
+    }
+}
+
 @Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {
@@ -555,7 +487,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 1800, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2000, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

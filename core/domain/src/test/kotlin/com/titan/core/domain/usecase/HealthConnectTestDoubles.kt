@@ -8,9 +8,11 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
+import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -46,6 +48,15 @@ class FakeHealthConnect(
     var bodyCalls = 0
         private set
 
+    /** Every [writeCalories] call, in order. */
+    val caloriesWrites = mutableListOf<CaloriesWrite>()
+
+    /** Every [deleteCalories] call, as `sessionId to startedAt`, in order. */
+    val caloriesDeletes = mutableListOf<Pair<Long, Long>>()
+
+    /** Thrown from [writeCalories] alone, when set: a session written and its calories refused. */
+    var caloriesFailure: Throwable? = null
+
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
 
@@ -66,6 +77,23 @@ class FakeHealthConnect(
         failure?.let { throw it }
         bodyCalls++
         removals.forEach { bodyDeletes += BodyDelete(it.measurementId, it.measuredAt, it.metric) }
+    }
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) {
+        (failure ?: caloriesFailure)?.let { throw it }
+        caloriesWrites += CaloriesWrite(sessionId, version, calories)
+    }
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        failure?.let { throw it }
+        caloriesDeletes += sessionId to startedAt
     }
 
     override suspend fun readBodyReadings(
@@ -118,6 +146,12 @@ class FakeHealthConnect(
         val measurementId: Long,
         val version: Long,
         val reading: HealthConnectBodyReading,
+    )
+
+    data class CaloriesWrite(
+        val sessionId: Long,
+        val version: Long,
+        val calories: HealthConnectCalories,
     )
 
     data class BodyDelete(
@@ -189,5 +223,21 @@ class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
     override fun requestSync(sessionId: Long) {
         failure?.let { throw it }
         requested += sessionId
+    }
+}
+
+/**
+ * The version sequence in memory, as the app's keeps it on disk: at least what is asked for, and
+ * above every version it has returned before.
+ */
+class FakeHealthConnectVersions : HealthConnectVersions {
+
+    /** The last version returned, or null before the first. */
+    var last: Long? = null
+
+    override suspend fun next(atLeast: Long): Long {
+        val next = last?.let { maxOf(atLeast, it + 1) } ?: atLeast
+        last = next
+        return next
     }
 }

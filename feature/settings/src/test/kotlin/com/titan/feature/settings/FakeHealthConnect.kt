@@ -7,6 +7,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -59,6 +60,21 @@ class FakeHealthConnect(
     }
 
     override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
+        failure?.let { throw it }
+    }
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) {
+        failure?.let { throw it }
+    }
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
         failure?.let { throw it }
     }
 

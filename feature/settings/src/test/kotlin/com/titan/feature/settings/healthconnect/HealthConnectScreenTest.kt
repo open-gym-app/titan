@@ -69,6 +69,24 @@ class HealthConnectScreenTest {
     }
 
     @Test
+    fun `a refused calories request adds the way to Health Connect's settings and keeps Connect`() {
+        // Connected before the calories: their row is where they are asked for, and a dialog the
+        // user only backed out of answers as a refusal does there too.
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+                caloriesRefused = true,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Calories are not shared").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Connect").performScrollTo().performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
     fun `Health Connect missing or out of date is offered to install`() {
         setContent(HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED))
 

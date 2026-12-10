@@ -9,6 +9,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import kotlinx.coroutines.CancellationException
@@ -48,12 +49,16 @@ import kotlinx.coroutines.CancellationException
  * [HealthConnect.writeBodyReadings]). An undo puts the row back under the same id and date, and
  * the job that follows writes the records back.
  *
- * ### The version is `updated_at`
+ * ### The version is `updated_at`, and only climbs
  *
  * Every save stamps it, so every edit carries a later version than the write before it and
  * replaces it. Unlike a session's rename, nothing changes a measurement without stamping it, so
- * there is no edit the clock would have to stand in for. A clock set back between two saves
- * loses the second to the first — the trade every timestamp in this app makes.
+ * there is no edit the clock would have to stand in for. The latest `updated_at` of a pass is
+ * handed to [versions], which raises it above every version written before, and every figure of
+ * the pass is written under what comes back: a clock set back between two saves would otherwise
+ * stamp the second below the first, and Health Connect would ignore it. One version for the whole
+ * pass rather than one per entry, because a version only has to beat its own record's last one,
+ * and asking for each would be a write to storage per entry in a pass of hundreds.
  *
  * ### What is not written
  *
@@ -70,6 +75,7 @@ import kotlinx.coroutines.CancellationException
 class SyncBodyToHealthConnectUseCase(
     private val healthConnect: HealthConnect,
     private val measurements: BodyMeasurementRepository,
+    private val versions: HealthConnectVersions,
 ) {
 
     /** One entry's pass: [invoke] over a list of one, and what was done with it. */
@@ -104,7 +110,8 @@ class SyncBodyToHealthConnectUseCase(
             return Result.failure(HealthConnectError.NotPermitted(HealthConnectAccess.WRITE_WEIGHT))
         }
 
-        val writes = mutableListOf<HealthConnectBodyWrite>()
+        val readings = mutableListOf<Pair<Long, HealthConnectBodyReading>>()
+        var latestUpdate = Long.MIN_VALUE
         val removals = mutableListOf<HealthConnectBodyRemoval>()
         val outcomes = requests.map { (measurementId, measuredAt) ->
             // A row under the same id with another date is a different measurement: the one the
@@ -125,15 +132,8 @@ class SyncBodyToHealthConnectUseCase(
                         if (value == null) {
                             removals += HealthConnectBodyRemoval(measurementId, measuredAt, metric)
                         } else {
-                            writes += HealthConnectBodyWrite(
-                                measurementId = measurementId,
-                                version = entry.updatedAt,
-                                reading = HealthConnectBodyReading(
-                                    metric = metric,
-                                    measuredAt = measuredAt,
-                                    value = value,
-                                ),
-                            )
+                            readings += measurementId to HealthConnectBodyReading(metric, measuredAt, value)
+                            latestUpdate = maxOf(latestUpdate, entry.updatedAt)
                         }
                     }
                     HealthConnectBodySyncOutcome.WRITTEN
@@ -141,7 +141,12 @@ class SyncBodyToHealthConnectUseCase(
             }
         }
         if (removals.isNotEmpty()) healthConnect.deleteBodyReadings(removals)
-        if (writes.isNotEmpty()) healthConnect.writeBodyReadings(writes)
+        if (readings.isNotEmpty()) {
+            val version = versions.next(atLeast = latestUpdate)
+            healthConnect.writeBodyReadings(
+                readings.map { (measurementId, reading) -> HealthConnectBodyWrite(measurementId, version, reading) },
+            )
+        }
         return Result.success(outcomes)
     }
 }

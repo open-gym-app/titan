@@ -22,6 +22,7 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
+import com.titan.core.domain.usecase.EstimateSessionCaloriesUseCase
 import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
@@ -152,6 +153,12 @@ class DemoDatasetTest {
                 bodyMeasurements = bodyMeasurements,
                 nextLoad = nextLoad,
                 pipeline = pipeline(random),
+                estimateCalories = EstimateSessionCaloriesUseCase(
+                    sessionRepository = sessions,
+                    exerciseRepository = exercises,
+                    userPreferencesRepository = preferences,
+                    bodyMeasurementRepository = bodyMeasurements,
+                ),
                 random = random,
             ).write(
                 templateNames = listOf(

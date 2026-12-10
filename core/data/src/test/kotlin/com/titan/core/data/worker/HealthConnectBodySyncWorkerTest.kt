@@ -14,6 +14,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
@@ -97,7 +98,7 @@ class HealthConnectBodySyncWorkerTest {
         measuredAts: LongArray? = longArrayOf(MEASURED_AT),
         runAttemptCount: Int = 0,
     ): ListenableWorker.Result {
-        val sync = SyncBodyToHealthConnectUseCase(healthConnect, OneMeasurement())
+        val sync = SyncBodyToHealthConnectUseCase(healthConnect, OneMeasurement()) { it }
         val input = listOfNotNull(
             measurementIds?.let { HealthConnectBodySyncWorker.KEY_MEASUREMENT_IDS to it },
             measuredAts?.let { HealthConnectBodySyncWorker.KEY_MEASURED_ATS to it },
@@ -152,6 +153,17 @@ class HealthConnectBodySyncWorkerTest {
             failure?.let { throw it }
             removalCalls++
         }
+
+        override suspend fun writeCalories(
+            sessionId: Long,
+            version: Long,
+            calories: HealthConnectCalories,
+        ) = error("the body sync never writes calories")
+
+        override suspend fun deleteCalories(
+            sessionId: Long,
+            startedAt: Long,
+        ) = error("the body sync never deletes calories")
 
         override suspend fun readBodyReadings(
             metric: HealthConnectBodyMetric,

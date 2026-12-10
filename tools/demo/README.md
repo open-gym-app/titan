@@ -22,7 +22,9 @@ templates, about one planned day in ten missed — so the streak breaks now and 
 protection saves it once — and a weekly weigh-in drifting down by a couple of kilograms. Loads and reps are whatever the
 app's next-target line suggested before each session, with the odd rep missed, so the
 progression is the app's own. Personal records, XP, quests, achievements and loot are not
-written by hand: the real post-session cascade derived them from the sets.
+written by hand: the real post-session cascade derived them from the sets. Each session's
+calories are the app's own estimate too, marked as one, as a finish without a figure writes
+them.
 
 The last session is a push day on Monday 28 September. Everything generated from the dataset
 treats Wednesday 30 September, 17:40 UTC, as "now" — the next workout in the rotation.

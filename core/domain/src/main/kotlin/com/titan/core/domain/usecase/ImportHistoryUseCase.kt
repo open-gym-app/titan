@@ -23,6 +23,7 @@ import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.importer.PlannedWorkout
 import com.titan.core.domain.importer.parseSafely
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.SessionProgression
@@ -445,6 +446,8 @@ class ImportHistoryUseCase(
                 lastActiveAt = workout.finishedAt,
                 notes = workout.notes,
                 calories = workout.calories,
+                // The other app's figure, whatever it measured it with: not an estimate of Titan's.
+                caloriesSource = workout.calories?.let { CalorieSource.IMPORT },
                 rating = workout.rating,
                 createdAt = workout.startedAt,
                 updatedAt = workout.finishedAt,

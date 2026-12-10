@@ -7,6 +7,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -17,6 +18,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
+import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -50,11 +52,20 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         HealthConnectAccess.entries.associateWith { access ->
             when (access) {
                 HealthConnectAccess.READ_EXERCISE -> HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+
                 HealthConnectAccess.WRITE_EXERCISE -> HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+
                 HealthConnectAccess.READ_WEIGHT -> HealthPermission.getReadPermission(WeightRecord::class)
+
                 HealthConnectAccess.WRITE_WEIGHT -> HealthPermission.getWritePermission(WeightRecord::class)
+
                 HealthConnectAccess.READ_BODY_FAT -> HealthPermission.getReadPermission(BodyFatRecord::class)
+
                 HealthConnectAccess.WRITE_BODY_FAT -> HealthPermission.getWritePermission(BodyFatRecord::class)
+
+                HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED -> HealthPermission.getWritePermission(
+                    TotalCaloriesBurnedRecord::class,
+                )
             }
         }
 
@@ -82,6 +93,28 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         // done in. The rare exception — a session finished from history after a flight — is
         // stamped with the wrong offset and the right instants, and the instants are the record.
         client.insertRecords(listOf(session.toRecord(sessionId, version, ZoneId.systemDefault())))
+    }
+
+    override suspend fun writeCalories(
+        sessionId: Long,
+        version: Long,
+        calories: HealthConnectCalories,
+    ) {
+        // The zone the phone is in now, for `writeSession`'s reason, so the two records agree.
+        client.insertRecords(listOf(calories.toRecord(sessionId, version, ZoneId.systemDefault())))
+    }
+
+    override suspend fun deleteCalories(
+        sessionId: Long,
+        startedAt: Long,
+    ) {
+        // By client record id, as `deleteBodyReading` does: it only ever names a record this app
+        // wrote, and an id with no record behind it deletes nothing.
+        client.deleteRecords(
+            recordType = TotalCaloriesBurnedRecord::class,
+            recordIdsList = emptyList(),
+            clientRecordIdsList = listOf(caloriesClientRecordIdFor(sessionId, startedAt)),
+        )
     }
 
     override suspend fun readSessions(

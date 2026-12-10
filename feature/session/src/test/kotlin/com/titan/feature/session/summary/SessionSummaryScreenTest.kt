@@ -211,6 +211,36 @@ class SessionSummaryScreenTest {
         assertTrue(events.contains(SessionSummaryEvent.NoteSaved))
     }
 
+    // ─── Effort ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an estimate is read out as one, in the order it is drawn`() {
+        setContent(previewState().copy(calories = 480, caloriesEstimated = true))
+
+        val estimate = hasContentDescription("Calories, estimate, 480 kcal")
+        scrollTo(estimate)
+        composeTestRule.onNode(estimate).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a figure the user typed is not called an estimate`() {
+        setContent(previewState().copy(calories = 610, caloriesEstimated = false))
+
+        val typed = hasContentDescription("Calories, 610 kcal")
+        scrollTo(typed)
+        composeTestRule.onNode(typed).assertIsDisplayed()
+        composeTestRule.onAllNodes(hasContentDescription("estimate", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `no figure is not recorded, whatever the flag says`() {
+        setContent(previewState().copy(calories = null, caloriesEstimated = true))
+
+        val empty = hasContentDescription("Calories, Not recorded")
+        scrollTo(empty)
+        composeTestRule.onNode(empty).assertIsDisplayed()
+    }
+
     // ─── Save as template ───────────────────────────────────────────────────────────────
 
     @Test

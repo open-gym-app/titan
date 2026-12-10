@@ -31,17 +31,7 @@ internal fun versionOneFixture(): MigrationFixture {
             before.forEach { (table, rows) ->
                 assertEquals("$table changed across the upgrade", rows, db.dump(table, columns.getValue(table)))
             }
-            // The columns version 1 tables gained, null (or, for the flag, 0) on every row they
-            // already held.
-            assertEquals(
-                listOf(listOf<String?>(null), listOf<String?>(null)),
-                db.dump("collected_item", listOf("session_id")),
-            )
-            assertEquals(
-                listOf(listOf<String?>(null, null), listOf<String?>(null, null)),
-                db.dump("workout_session", listOf("health_connect_id", "health_connect_activity")),
-            )
-            assertEquals(listOf(listOf<String?>("0")), db.dump("body_measurement", listOf("from_health_connect")))
+            db.assertGainedColumnsEmpty()
 
             // The new table is there, empty, and holds its two rules: an egg that exists, once.
             assertEquals(emptyList<List<String?>>(), db.dump("pet"))
@@ -90,9 +80,10 @@ private val SEED_STATEMENTS = listOf(
     "INSERT INTO muscle_group (id, name, icon) VALUES (1, 'CHEST', NULL)",
     "INSERT INTO tag (id, name, color, is_system) VALUES (1, 'PUSH', '#ff0000', 1)",
     "INSERT INTO workout_session " +
-        "(id, template_id, name, completed_at, is_in_progress, last_active_at, notes, created_at, updated_at) " +
-        "VALUES (1, NULL, 'Push day', 2000, 0, 2000, NULL, 1000, 2000), " +
-        "(2, NULL, NULL, NULL, 1, 3000, NULL, 3000, 3000)",
+        "(id, template_id, name, completed_at, is_in_progress, last_active_at, notes, calories, created_at, " +
+        "updated_at) " +
+        "VALUES (1, NULL, 'Push day', 2000, 0, 2000, NULL, 320, 1000, 2000), " +
+        "(2, NULL, NULL, NULL, 1, 3000, NULL, NULL, 3000, 3000)",
     "INSERT INTO session_xp_claim (session_id) VALUES (1)",
     "INSERT INTO session_loot_claim (session_id) VALUES (1)",
     "INSERT INTO user_progress " +
@@ -123,6 +114,21 @@ private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
     query("PRAGMA table_info(`$table`)").use { cursor ->
         buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name"))) }
     }
+
+/**
+ * The columns version 1 tables gained, null (or, for the flag, 0) on every row they already held.
+ *
+ * The finished session's calories were stored before anything said where a figure came from, so
+ * they are kept and their source is unknown: not claimed as an estimate.
+ */
+private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
+    assertEquals(listOf(listOf<String?>(null), listOf<String?>(null)), dump("collected_item", listOf("session_id")))
+    assertEquals(
+        listOf(listOf<String?>(null, null, "320", null), listOf<String?>(null, null, null, null)),
+        dump("workout_session", listOf("health_connect_id", "health_connect_activity", "calories", "calories_source")),
+    )
+    assertEquals(listOf(listOf<String?>("0")), dump("body_measurement", listOf("from_health_connect")))
+}
 
 /** Every row of [table], in rowid order, each as the values of [columns] (all of them by default). */
 private fun SupportSQLiteDatabase.dump(

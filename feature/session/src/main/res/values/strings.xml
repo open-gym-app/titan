@@ -290,6 +290,8 @@
     <string name="summary_calories_value">%1$s kcal</string>
     <string name="summary_calories_empty">Not recorded</string>
     <string name="summary_calories_description">%1$s, %2$s</string>
+    <string name="summary_calories_estimate">Estimate</string>
+    <string name="summary_calories_estimate_description">%1$s, estimate, %2$s</string>
     <string name="summary_calories_edit">Edit calories</string>
     <string name="summary_calories_label">Calories (kcal)</string>
     <string name="summary_effort_save">Save</string>

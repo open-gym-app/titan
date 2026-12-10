@@ -2,7 +2,9 @@ package com.titan.core.data.mapper
 
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.TagEntity
+import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
@@ -35,10 +37,23 @@ class SessionMappersTest {
             rating = 4,
             createdAt = 1_700_000_000_000,
             updatedAt = 1_700_000_100_000,
+            caloriesSource = CalorieSource.ESTIMATE,
         )
         val mapper = SessionMapper()
 
+        assertEquals("ESTIMATE", mapper.toEntity(session).caloriesSource)
         assertEquals(session, mapper.toDomain(mapper.toEntity(session)))
+    }
+
+    @Test
+    fun `calories with no source, or a source this build does not know, read back as unknown`() {
+        // A row from before the marker, and one written by a newer build. Neither is an estimate.
+        val mapper = SessionMapper()
+        val row = WorkoutSessionEntity(calories = 640, lastActiveAt = 0, createdAt = 0, updatedAt = 0)
+
+        assertNull(mapper.toDomain(row).caloriesSource)
+        assertNull(mapper.toDomain(row.copy(caloriesSource = "WATCH")).caloriesSource)
+        assertFalse(mapper.toDomain(row.copy(caloriesSource = "WATCH")).isCaloriesEstimate)
     }
 
     @Test
