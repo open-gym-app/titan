@@ -53,6 +53,7 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
                 beforeId = stored.getLong(KEY_BEFORE_ID, Long.MAX_VALUE),
                 done = stored.getInt(KEY_DONE, 0),
                 total = stored.getInt(KEY_TOTAL, 0),
+                shared = stored.getInt(KEY_SHARED, 0),
             ),
             stalled = stored.getInt(KEY_STALLED, 0),
             waiting = stored.getBoolean(KEY_WAITING, false),
@@ -71,6 +72,7 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
             .putLong(KEY_BEFORE_ID, entry.position.beforeId)
             .putInt(KEY_DONE, entry.position.done)
             .putInt(KEY_TOTAL, entry.position.total)
+            .putInt(KEY_SHARED, entry.position.shared)
             .putInt(KEY_STALLED, entry.stalled)
             .putBoolean(KEY_WAITING, entry.waiting)
             .commit()
@@ -106,6 +108,7 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
         const val KEY_BEFORE_ID = "before_id"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
+        const val KEY_SHARED = "shared"
         const val KEY_STALLED = "stalled"
         const val KEY_WAITING = "waiting"
     }

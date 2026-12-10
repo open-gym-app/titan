@@ -45,7 +45,7 @@ internal object HealthConnectBackfillWork {
     fun progressOf(position: HealthConnectBackfillPosition): Data =
         Data.Builder().putInt(KEY_DONE, position.done).putInt(KEY_TOTAL, position.total).build()
 
-    /** The output of a run that finished, having dealt with [shared] rows. */
+    /** The output of a run that finished, having written [shared] rows. */
     fun completedOutput(shared: Int): Data = Data.Builder().putInt(KEY_SHARED, shared).build()
 
     /**

@@ -25,6 +25,7 @@ class HealthConnectBackfillJournalTest {
             beforeId = 42L,
             done = 120,
             total = 300,
+            shared = 117,
         ),
         stalled = 2,
         waiting = true,

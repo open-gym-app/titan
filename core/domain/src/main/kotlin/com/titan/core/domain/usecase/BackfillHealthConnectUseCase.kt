@@ -70,6 +70,14 @@ import kotlinx.coroutines.CancellationException
  * [HealthConnectBackfillStep.Stopped], positioned just after the last session written, or before
  * the batch of entries whose pass threw, so whoever runs it can decide what the failure means — a
  * refusal ends the run, a rate limit is waited out — and pick up from there.
+ *
+ * Except one failure, which is the row's own: an `IllegalArgumentException`, which a record
+ * Health Connect will not hold throws — built by the client from figures it rejects, or refused by
+ * the provider as an invalid argument. Writing that row again would fail the same way, every
+ * attempt and every run, and since a run goes newest first it would hold back everything older. So
+ * the row is skipped: counted as dealt with, not as shared. An entry is only known to be the one
+ * at fault once it is on its own, so a batch of entries that throws one is written again an entry
+ * at a time.
  */
 class BackfillHealthConnectUseCase(
     private val healthConnect: HealthConnect,
@@ -153,9 +161,19 @@ class BackfillHealthConnectUseCase(
         } catch (failure: Exception) {
             return HealthConnectBackfillStep.Stopped(position, failure)
         }
-        return when (position.phase) {
-            HealthConnectBackfillPhase.WORKOUTS -> shareWorkouts(request, position, granted)
-            else -> shareMeasurements(request, position, writableBody(granted))
+        // The page each pass reads is a local read outside [writing], and comes before any write.
+        // One that throws — the database closed under a restore, say — stops the step where it
+        // began, as a write that throws does, so the runner retries it rather than the job ending
+        // on an exception this promises not to throw.
+        return try {
+            when (position.phase) {
+                HealthConnectBackfillPhase.WORKOUTS -> shareWorkouts(request, position, granted)
+                else -> shareMeasurements(request, position, writableBody(granted))
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            HealthConnectBackfillStep.Stopped(position, failure)
         }
     }
 
@@ -179,10 +197,22 @@ class BackfillHealthConnectUseCase(
         )
         var current = position
         for (session in batch) {
+            var written = false
             writing(current) {
-                syncSession.writeGranted(session.id, granted, includeFromFile = request.includeFileImports)
+                // A session Health Connect will not take as a record is skipped: see "Failures".
+                written = try {
+                    syncSession.writeGranted(session.id, granted, includeFromFile = request.includeFileImports) ==
+                        HealthConnectSyncOutcome.WRITTEN
+                } catch (_: IllegalArgumentException) {
+                    false
+                }
             }?.let { return it }
-            current = current.copy(beforeAt = session.createdAt, beforeId = session.id, done = current.done + 1)
+            current = current.copy(
+                beforeAt = session.createdAt,
+                beforeId = session.id,
+                done = current.done + 1,
+                shared = current.shared + if (written) 1 else 0,
+            )
         }
         if (batch.size < batchSize) {
             current = current.copy(
@@ -215,12 +245,33 @@ class BackfillHealthConnectUseCase(
         // against the quota the run is waiting on. A pass that throws stops before the batch,
         // which the next attempt writes again under the same keys.
         val last = batch.lastOrNull() ?: return finished(position)
+        var written = 0
         writing(position) {
-            syncBody.writeGranted(batch.map { HealthConnectBodySyncRequest(it.id, it.createdAt) }, writable)
+            written = writeEntries(batch.map { HealthConnectBodySyncRequest(it.id, it.createdAt) }, writable)
         }?.let { return it }
-        val current = position.copy(beforeAt = last.createdAt, beforeId = last.id, done = position.done + batch.size)
+        val current = position.copy(
+            beforeAt = last.createdAt,
+            beforeId = last.id,
+            done = position.done + batch.size,
+            shared = position.shared + written,
+        )
         return if (batch.size < batchSize) finished(current) else HealthConnectBackfillStep.Advanced(current)
     }
+
+    /**
+     * Writes [requests] in one pass and answers how many were written. A pass Health Connect
+     * refuses as holding a record it will not take is written again an entry at a time, so only
+     * the entry at fault is left out (see "Failures").
+     */
+    private suspend fun writeEntries(
+        requests: List<HealthConnectBodySyncRequest>,
+        writable: List<HealthConnectBodyMetric>,
+    ): Int =
+        try {
+            syncBody.writeGranted(requests, writable).count { it == HealthConnectBodySyncOutcome.WRITTEN }
+        } catch (_: IllegalArgumentException) {
+            if (requests.size == 1) 0 else requests.sumOf { writeEntries(listOf(it), writable) }
+        }
 
     /**
      * Runs one session's or one batch of entries' [write], answering null when it landed and a

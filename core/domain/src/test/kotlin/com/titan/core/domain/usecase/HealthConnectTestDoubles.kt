@@ -131,6 +131,12 @@ class FakeHealthConnect(
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
 
+    /**
+     * Sessions, and measurements, whose records the provider refuses as invalid: a write holding
+     * one throws an `IllegalArgumentException` and writes nothing, as the client does.
+     */
+    var rejected: Set<Long> = emptySet()
+
     var revoked = false
         private set
 
@@ -140,6 +146,9 @@ class FakeHealthConnect(
 
     override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
         failure?.let { throw it }
+        writes.firstOrNull { it.measurementId in rejected }?.let {
+            throw IllegalArgumentException("invalid record for ${it.measurementId}")
+        }
         bodyCalls++
         writes.forEach { bodyWrites += BodyWrite(it.measurementId, it.version, it.reading) }
     }
@@ -273,6 +282,7 @@ class FakeHealthConnect(
         session: HealthConnectSession,
     ) {
         failure?.let { throw it }
+        if (sessionId in rejected) throw IllegalArgumentException("invalid record for $sessionId")
         written += Write(sessionId, version, session)
         calls += "write-session $sessionId"
         afterWrite()

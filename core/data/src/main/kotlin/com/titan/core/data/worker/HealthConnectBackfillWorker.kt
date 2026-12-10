@@ -34,7 +34,9 @@ import kotlinx.coroutines.withContext
  *
  * ### What ends a run
  *
- * - **Everything written**: a success, whose output says how many rows it dealt with.
+ * - **Everything written**: a success, whose output says how many rows it wrote — not a row deleted
+ *   since the run began, nor one Health Connect refused as a record, which
+ *   [BackfillHealthConnectUseCase] skips rather than let it hold back every row older than it.
  * - **A refusal** — access taken back: a failure at once, since a retry would be refused again.
  *   What was written stays. Health Connect reported missing is not one, since an update of its app
  *   reads the same while it lasts: it is retried as the failures below are.
@@ -82,12 +84,14 @@ class HealthConnectBackfillWorker @AssistedInject constructor(
             when (val step = backfill.step(request, position)) {
                 is HealthConnectBackfillStep.Advanced -> {
                     position = step.position
-                    store(position, stalled = 0)
+                    // Only a row written resets the count: the step that moves from the workouts
+                    // to the weigh-ins can advance having written nothing.
+                    store(position, stalled = if (position.done > start.done) 0 else stalled)
                 }
 
                 is HealthConnectBackfillStep.Finished -> {
                     withContext(ioDispatcher) { journal.clear() }
-                    return Result.success(HealthConnectBackfillWork.completedOutput(step.position.done))
+                    return Result.success(HealthConnectBackfillWork.completedOutput(step.position.shared))
                 }
 
                 is HealthConnectBackfillStep.Stopped -> {

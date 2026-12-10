@@ -160,6 +160,8 @@ enum class HealthConnectBackfillPhase {
  * @property total how many there were to deal with when the run began — what [done] is shown
  *   against. Rows logged or deleted since can leave the two apart, so a screen clamps one to the
  *   other.
+ * @property shared how many of [done] were written: not a row deleted since the run began, nor
+ *   one Health Connect refused as a record — what the finished run says it shared.
  */
 data class HealthConnectBackfillPosition(
     val phase: HealthConnectBackfillPhase,
@@ -167,6 +169,7 @@ data class HealthConnectBackfillPosition(
     val beforeId: Long = Long.MAX_VALUE,
     val done: Int = 0,
     val total: Int = 0,
+    val shared: Int = 0,
 )
 
 /** What one batch of a run ended in. */
@@ -182,11 +185,13 @@ sealed interface HealthConnectBackfillStep {
     data class Finished(override val position: HealthConnectBackfillPosition) : HealthConnectBackfillStep
 
     /**
-     * A write failed with [failure]; [position] is just after the last session written, or before
-     * the batch of entries whose write failed, so the run can pick up there. A [HealthConnectError]
-     * or a `SecurityException` says access was taken back or Health Connect is not there, and the
-     * rest are the provider's own failures, a rate limit among them; the runner tells apart which
-     * of them end the run.
+     * A write, or the read of the next page, failed with [failure]; [position] is just after the
+     * last session written, or before the batch of entries whose write failed, so the run can pick
+     * up there. A [HealthConnectError] or a `SecurityException` says access was taken back or
+     * Health Connect is not there, and the rest are the provider's own failures, a rate limit
+     * among them; the runner tells apart which of them end the run. A row Health Connect refuses
+     * as a record is not one of these: it is skipped (see
+     * [com.titan.core.domain.usecase.BackfillHealthConnectUseCase]).
      */
     data class Stopped(
         override val position: HealthConnectBackfillPosition,
@@ -215,7 +220,7 @@ sealed interface HealthConnectBackfillRun {
         val waiting: Boolean,
     ) : HealthConnectBackfillRun
 
-    /** The run finished, having dealt with [shared] rows. */
+    /** The run finished, having written [shared] rows. */
     data class Completed(val shared: Int) : HealthConnectBackfillRun
 
     /**

@@ -135,13 +135,20 @@ class HealthConnectViewModel @Inject constructor(
     private var awaitingHeartRateAnswer = false
 
     init {
-        viewModelScope.launch {
-            backfillRunner.observe().collect { run -> state.update { it.copy(backfill = run) } }
-        }
         // A dialog that was open when the process died comes back with the choice the user had
         // made, counted again: the counts are not saved, and would be stale if they were.
         screenState.value.backfillDialog?.let { saved ->
             openBackfillDialog(HealthConnectBackfillDialog(saved.range, saved.includeFileImports))
+        }
+        viewModelScope.launch {
+            backfillRunner.observe().collect { run ->
+                state.update { it.copy(backfill = run) }
+                // A dialog restored while a run is going would offer a "Share" the runner ignores,
+                // since it keeps the run already going: the row offers "Stop" instead.
+                if (run is HealthConnectBackfillRun.Running && state.value.backfillDialog != null) {
+                    closeBackfillDialog()
+                }
+            }
         }
     }
 

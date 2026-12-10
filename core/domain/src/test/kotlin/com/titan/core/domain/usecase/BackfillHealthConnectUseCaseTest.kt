@@ -338,6 +338,54 @@ class BackfillHealthConnectUseCaseTest {
         }
 
     @Test
+    fun `a session Health Connect refuses as a record is skipped, and the older ones still go`() =
+        runTest {
+            session(id = 1, createdAt = 10 * DAY)
+            session(id = 2, createdAt = 20 * DAY)
+            session(id = 3, createdAt = 30 * DAY)
+            healthConnect.rejected = setOf(2L)
+
+            val end = runToEnd()
+
+            assertTrue(end is HealthConnectBackfillStep.Finished)
+            assertEquals(listOf(3L, 1L), healthConnect.written.map { it.sessionId })
+            assertEquals(3, end.position.done)
+            assertEquals(2, end.position.shared)
+        }
+
+    @Test
+    fun `an entry Health Connect refuses as a record is skipped, and the rest of its batch still goes`() =
+        runTest {
+            val older = measurement(createdAt = 5 * DAY)
+            val refused = measurement(createdAt = 6 * DAY)
+            val newer = measurement(createdAt = 7 * DAY)
+            healthConnect.granted = setOf(HealthConnectAccess.WRITE_WEIGHT)
+            healthConnect.rejected = setOf(refused)
+
+            val end = runToEnd()
+
+            assertTrue(end is HealthConnectBackfillStep.Finished)
+            assertEquals(listOf(newer, older), healthConnect.bodyWrites.map { it.measurementId })
+            assertEquals(3, end.position.done)
+            assertEquals(2, end.position.shared)
+        }
+
+    @Test
+    fun `a session deleted after its page was read is dealt with but not counted as shared`() =
+        runTest {
+            session(id = 1, createdAt = 10 * DAY)
+            session(id = 2, createdAt = 20 * DAY)
+            // Both on the one page; the older is deleted once the newer has been written.
+            healthConnect.afterWrite = { sessions.sessions.removeAll { it.session.id == 1L } }
+
+            val end = runToEnd()
+
+            assertEquals(listOf(2L), healthConnect.written.map { it.sessionId })
+            assertEquals(2, end.position.done)
+            assertEquals(1, end.position.shared)
+        }
+
+    @Test
     fun `a weigh-in that fails stops the run where it was`() =
         runTest {
             measurement(createdAt = 5 * DAY)
@@ -412,6 +460,34 @@ class BackfillHealthConnectUseCaseTest {
             val failed = unreadable.step(everything, begun) as HealthConnectBackfillStep.Stopped
             assertTrue(failed.failure is IOException)
             assertFalse(healthConnect.written.isNotEmpty())
+        }
+
+    @Test
+    fun `a page that cannot be read stops the run where it was, rather than throwing`() =
+        runTest {
+            session(id = 1, createdAt = 10 * DAY)
+            val begun = backfill.begin(everything).getOrThrow()
+            val unreadable = BackfillHealthConnectUseCase(
+                healthConnect = healthConnect,
+                sessions = object : com.titan.core.domain.repository.HealthConnectSessionRepository by sessions {
+                    override suspend fun getToShare(
+                        startedFrom: Long,
+                        includeFromFiles: Boolean,
+                        beforeStartedAt: Long,
+                        beforeId: Long,
+                        limit: Int,
+                    ): List<WorkoutSession> = throw IllegalStateException("database closed")
+                },
+                measurements = measurements,
+                syncSession = SyncToHealthConnectUseCase(healthConnect, sessions, FakeHealthConnectVersions(), clock),
+                syncBody = SyncBodyToHealthConnectUseCase(healthConnect, measurements, FakeHealthConnectVersions()),
+            )
+
+            val stopped = unreadable.step(everything, begun) as HealthConnectBackfillStep.Stopped
+
+            assertTrue(stopped.failure is IllegalStateException)
+            assertEquals(begun, stopped.position)
+            assertTrue(healthConnect.written.isEmpty())
         }
 
     @Test

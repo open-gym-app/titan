@@ -99,8 +99,8 @@ private fun backfillDetail(
  * How far a run has got, drawn and spoken as one line: a progress bar a screen reader skips is
  * a run the user cannot follow. Polite, so a batch landing does not cut off what is being read.
  * Indeterminate until the run has counted its rows — waiting rather than counting when Health
- * Connect held the count back — and the count is clamped: rows logged or
- * deleted since it began can leave [HealthConnectBackfillRun.Running.done] past its total.
+ * Connect held the count back — and the count is clamped: rows logged or deleted since it began
+ * can leave [HealthConnectBackfillRun.Running.done] past its total.
  */
 @Composable
 private fun BackfillProgress(run: HealthConnectBackfillRun.Running) {

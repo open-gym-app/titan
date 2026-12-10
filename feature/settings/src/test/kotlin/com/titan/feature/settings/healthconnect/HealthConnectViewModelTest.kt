@@ -998,6 +998,19 @@ class HealthConnectViewModelTest {
         assertTrue(restored.counts != null)
     }
 
+    @Test
+    fun `a dialog restored while a run is going is closed, since its Share would start nothing`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        sessions.toShare = { SessionsToShare(logged = 3, fromFiles = 0) }
+        val savedState = SavedStateHandle()
+        viewModel(savedState).onEvent(HealthConnectEvent.BackfillRequested)
+        runner.run.value = HealthConnectBackfillRun.Running(done = 1, total = 10, waiting = false)
+
+        val restored = viewModel(savedState.afterProcessDeath())
+
+        assertNull(restored.uiState.value.backfillDialog)
+    }
+
     // --- helpers -----------------------------------------------------------------------
 
     private fun backfill() =
