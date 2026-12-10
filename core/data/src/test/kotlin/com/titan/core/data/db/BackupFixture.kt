@@ -105,7 +105,8 @@ private suspend fun TitanDatabase.seedTemplates() {
  * imported from Health Connect, so its record id and activity have something to lose on the way
  * through a backup. Losing the id would let the next import bring the same workout in twice. The
  * finished session's calories are an estimate, so the source has something to lose too: a restore
- * that dropped it would stop the recap saying so.
+ * that dropped it would stop the recap saying so. Its heart rate was read from Health Connect, and
+ * a restore that dropped it would leave nothing to read it back from past thirty days.
  */
 private suspend fun TitanDatabase.seedSessionsForBackup() {
     backupDao().insertSessions(
@@ -124,6 +125,8 @@ private suspend fun TitanDatabase.seedSessionsForBackup() {
                 caloriesSource = "ESTIMATE",
                 rating = 5,
                 updatedAt = FINISHED_AT,
+                heartRateAvg = 138,
+                heartRateMax = 171,
             ),
             session(lastActiveAt = STARTED_AT, createdAt = STARTED_AT).copy(id = 2),
             session(

@@ -5,6 +5,7 @@ import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.UserProgressRow
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSet
 
 /**
@@ -33,18 +34,24 @@ import com.titan.core.domain.model.WorkoutSet
  *
  * Also checked: the ranges the format itself defines, which no build of the app has ever
  * written outside of — row ids in `1..MAX_ROW_ID`, timestamps in `0..MAX_TIMESTAMP`, a set's
- * RPE in `WorkoutSet.RPE_MIN..RPE_MAX` and its `set_number` from 1. A value outside them is not
- * a record of anything; it is a file somebody else wrote, and each one breaks the app rather
- * than reading oddly. An id of `Long.MAX_VALUE` leaves `AUTOINCREMENT` nothing to assign, so
- * every later insert fails; an id of zero or below is one the draft of a workout refuses to be
- * built around; a session dated before 1970 opens an all-time chart of millions of weeks.
+ * RPE in `WorkoutSet.RPE_MIN..RPE_MAX` and its `set_number` from 1, and a session's heart rate in
+ * `SessionHeartRate.MIN_BPM..MAX_BPM`. A value outside them is not a record of anything; it is a
+ * file somebody else wrote, and each one breaks the app rather than reading oddly. An id of
+ * `Long.MAX_VALUE` leaves `AUTOINCREMENT` nothing to assign, so every later insert fails; an id
+ * of zero or below is one the draft of a workout refuses to be built around; a session dated
+ * before 1970 opens an all-time chart of millions of weeks; a heart rate no heart beats at is
+ * drawn on the recap as one the user reached.
  *
- * And two rules of the same kind that are about shape rather than range:
+ * And three rules of the same kind that are about shape rather than range:
  *
  * - **At most one session in progress.** The app holds that invariant on every start
  *   (`StartSessionUseCase`), and an export only ever carries the one it had. A file with two
  *   would restore a device where resume picks one by `last_active_at` and the other stays
  *   open, uncounted and unfinishable, for good.
+ * - **A session's average heart rate no higher than its highest.** Both come from one read of
+ *   Health Connect, which never hands back an average above the highest sample it averaged, and
+ *   the user cannot type either; a pair the other way round is not a heart rate the recap can
+ *   show.
  * - **Well-formed text in every text column a unique key covers.** This compares keys as
  *   Kotlin strings, which are UTF-16, and SQLite's index compares the UTF-8 it stores. For
  *   well-formed text the two agree, since the encodings map one to one. For a string holding
@@ -92,6 +99,7 @@ object BackupValidator {
             ?: rowIdRanges(document)
             ?: timestampRanges(document)
             ?: setRanges(document)
+            ?: sessionHeartRates(document)
             ?: sessionsInProgress(document)
             ?: textKeys(document)
 
@@ -357,6 +365,33 @@ object BackupValidator {
             WorkoutSet.RPE_MIN.toLong()..WorkoutSet.RPE_MAX,
             Column(BackupTable.WORKOUT_SET, "rpe") { document.workoutSet.map { it.rpe?.toLong() } },
         )
+
+    /**
+     * Every present `workout_session.heart_rate_avg` and `.heart_rate_max` inside
+     * [SessionHeartRate]'s bounds, and no average above the highest beside it.
+     *
+     * Each figure is checked on its own, and the pair only when both are there: a session holds
+     * both or neither as the app writes them, but one alone still says something true about the
+     * workout, and is not a reason to refuse the user's history.
+     */
+    private fun sessionHeartRates(document: ExportDocument): ImportError.ConstraintViolation? {
+        val sessions = document.workoutSession
+        val outside = firstOutside(
+            SessionHeartRate.MIN_BPM.toLong()..SessionHeartRate.MAX_BPM,
+            Column(BackupTable.WORKOUT_SESSION, "heart_rate_avg") { sessions.map { it.heartRateAvg?.toLong() } },
+            Column(BackupTable.WORKOUT_SESSION, "heart_rate_max") { sessions.map { it.heartRateMax?.toLong() } },
+        )
+        if (outside != null) return outside
+        val inverted = sessions.firstOrNull { row ->
+            val average = row.heartRateAvg ?: return@firstOrNull false
+            val max = row.heartRateMax ?: return@firstOrNull false
+            average > max
+        } ?: return null
+        return ImportError.ConstraintViolation(
+            "workout_session ${inverted.id} has a heart_rate_avg of ${inverted.heartRateAvg}, above its " +
+                "heart_rate_max of ${inverted.heartRateMax}",
+        )
+    }
 
     /** No more than one `workout_session` with `is_in_progress` set. */
     private fun sessionsInProgress(document: ExportDocument): ImportError.ConstraintViolation? {

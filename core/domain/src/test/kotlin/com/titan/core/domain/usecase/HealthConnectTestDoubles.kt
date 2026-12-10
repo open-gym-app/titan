@@ -10,11 +10,13 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -67,6 +69,21 @@ class FakeHealthConnect(
 
     /** Thrown from [readSessions] alone, when set: the calories readable and the sessions not. */
     var sessionsReadFailure: Throwable? = null
+
+    /**
+     * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it has no
+     * heart rate recorded.
+     */
+    val heartRates = mutableMapOf<LongRange, HealthConnectHeartRate>()
+
+    /**
+     * Every window [readHeartRate] was asked for, as `from until`, reads [heartRateReadFailure]
+     * failed included; one [failure] refused is not counted, as with [caloriesReads].
+     */
+    val heartRateReads = mutableListOf<LongRange>()
+
+    /** Thrown from [readHeartRate] alone, when set: everything else read and the heart rate refused. */
+    var heartRateReadFailure: Throwable? = null
 
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
@@ -145,6 +162,17 @@ class FakeHealthConnect(
         caloriesReads += from until until
         // Overlapping the window, as the provider's time filter matches an interval record.
         return caloriesRecords.filter { it.startedAt < until && it.endedAt > from }
+    }
+
+    override suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate? {
+        failure?.let { throw it }
+        // Counted before it fails, so a test can tell how many reads were tried.
+        heartRateReads += from until until
+        heartRateReadFailure?.let { throw it }
+        return heartRates[from until until]
     }
 
     override suspend fun readBodyReadings(
@@ -290,6 +318,27 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
         val stored = sessions[index]
         sessions[index] = stored.copy(
             session = stored.session.copy(calories = kilocalories, caloriesSource = CalorieSource.HEALTH_CONNECT),
+        )
+        return true
+    }
+
+    /** Every [storeHeartRate] call, as `sessionId to heartRate`, in order. */
+    val heartRateStores = mutableListOf<Pair<Long, SessionHeartRate>>()
+
+    /** Run inside [storeHeartRate] before it writes — a test's way to remove the session mid-read. */
+    var beforeStoreHeartRate: () -> Unit = {}
+
+    override suspend fun storeHeartRate(
+        sessionId: Long,
+        heartRate: SessionHeartRate,
+    ): Boolean {
+        heartRateStores += sessionId to heartRate
+        beforeStoreHeartRate()
+        val index = sessions.indexOfFirst { it.session.id == sessionId && !it.session.isInProgress }
+        if (index < 0) return false
+        val stored = sessions[index]
+        sessions[index] = stored.copy(
+            session = stored.session.copy(heartRateAvg = heartRate.average, heartRateMax = heartRate.max),
         )
         return true
     }

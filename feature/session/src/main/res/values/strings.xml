@@ -294,6 +294,10 @@
     <string name="summary_calories_estimate_description">%1$s, estimate, %2$s</string>
     <string name="summary_calories_health_connect">Health Connect</string>
     <string name="summary_calories_health_connect_description">%1$s, from Health Connect, %2$s</string>
+    <string name="summary_heart_rate_average">Average heart rate</string>
+    <string name="summary_heart_rate_max">Highest heart rate</string>
+    <string name="summary_heart_rate_value">%1$s bpm</string>
+    <string name="summary_heart_rate_description">%1$s, %2$s</string>
     <string name="summary_calories_edit">Edit calories</string>
     <string name="summary_calories_label">Calories (kcal)</string>
     <string name="summary_effort_save">Save</string>

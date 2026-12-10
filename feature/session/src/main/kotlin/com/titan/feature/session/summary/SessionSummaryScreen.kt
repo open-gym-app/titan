@@ -445,6 +445,8 @@ private fun SummaryContent(
                         calories = state.calories,
                         caloriesLabel = state.caloriesLabel,
                         caloriesDraft = state.caloriesDraft,
+                        heartRateAvg = state.heartRateAvg,
+                        heartRateMax = state.heartRateMax,
                         isSaving = state.isSavingEffort,
                         onRate = { onEvent(SessionSummaryEvent.RatingChosen(it)) },
                         onEditCalories = { onEvent(SessionSummaryEvent.CaloriesEditRequested) },

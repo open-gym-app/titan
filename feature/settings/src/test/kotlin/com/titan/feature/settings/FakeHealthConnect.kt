@@ -9,6 +9,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 
@@ -65,6 +66,17 @@ class FakeHealthConnect(
     ): List<HealthConnectCaloriesRecord> {
         failure?.let { throw it }
         return caloriesRecords.filter { it.startedAt < until && it.endedAt > from }
+    }
+
+    /** What [readHeartRate] returns, whatever the window: null for nothing recorded. */
+    var heartRate: HealthConnectHeartRate? = null
+
+    override suspend fun readHeartRate(
+        from: Long,
+        until: Long,
+    ): HealthConnectHeartRate? {
+        failure?.let { throw it }
+        return heartRate
     }
 
     override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {

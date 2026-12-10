@@ -90,13 +90,14 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Each time the screen starts ([SessionSummaryEvent.ScreenShown]), in either mode,
  * [readFromHealthConnect] looks for what other apps recorded during the session — a watch's
- * calories — and stores it where it improves on the row; see `ReadSessionFromHealthConnectUseCase`
- * for which figures give way and why the read is here rather than at the finish. On every start
- * rather than once per ViewModel, because the likeliest moment a watch's figure appears is while
- * the recap is open: the user switches to the watch's app to sync it and comes back. A start while
- * a read is still running is not a second read. Nothing is said about it: what it stores reaches
- * the screen through the same read of the row as every other change, and a refusal, a missing
- * Health Connect or a provider failure leaves the session as it is.
+ * calories and heart rate — and stores it where it improves on the row; see
+ * `ReadSessionFromHealthConnectUseCase` for which figures give way and why the read is here rather
+ * than at the finish. On every start rather than once per ViewModel, because the likeliest moment
+ * a watch's figure appears is while the recap is open: the user switches to the watch's app to
+ * sync it and comes back. A start while a read is still running is not a second read. Nothing is
+ * said about it: what it stores reaches the screen through the same read of the row as every
+ * other change, and a refusal, a missing Health Connect or a provider failure leaves the session
+ * as it is.
  *
  * It holds [rowWrites] like every other write of the row, since it is one: a figure it stores asks
  * for the session's Health Connect records to be written again, and that request must not come
@@ -507,9 +508,9 @@ class SessionSummaryViewModel @Inject constructor(
                 // landed a moment ago is not on screen yet, and writing the drawn copy back would
                 // put the old calories, their source and the old rating back with the note. Under
                 // [rowWrites], so one still in flight lands before the row is read. Read and written
-                // in one transaction too, as the use cases write theirs: a watch's calories stored
-                // by anything outside this screen's lock and landing between the two would be
-                // written over with the estimate, and the sync below would put that estimate back
+                // in one transaction too, as the use cases write theirs: a heart rate or a watch's
+                // calories stored by anything outside this screen's lock and landing between the
+                // two would be written over, and the sync below would put the old calories back
                 // into Health Connect. The sync is asked for under the lock, so a delete waiting on
                 // it comes after.
                 rowWrites.withLock {
@@ -774,6 +775,8 @@ class SessionSummaryViewModel @Inject constructor(
                 session.isCaloriesFromHealthConnect -> CaloriesLabel.HEALTH_CONNECT
                 else -> null
             },
+            heartRateAvg = session.heartRateAvg,
+            heartRateMax = session.heartRateMax,
             isLoading = false,
         )
     }

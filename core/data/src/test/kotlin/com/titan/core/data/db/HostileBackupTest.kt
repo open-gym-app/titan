@@ -219,6 +219,28 @@ class HostileBackupTest : RoomTestBase() {
             assertANewSessionCanBeLogged()
         }
 
+    // ─── a session heart rate no heart reaches, or an average above the highest ──────────────
+
+    @Test
+    fun `a restored session heart rate that cannot be one is refused and changes nothing`() =
+        runBlocking {
+            db.seedEveryTable()
+            val before = db.dumpEverything()
+
+            val tooFast = restoreOver { document ->
+                document.copy(workoutSession = document.workoutSession.map { it.copy(heartRateMax = 1_710) })
+            }
+            val inverted = restoreOver { document ->
+                document.copy(
+                    workoutSession = document.workoutSession.map { it.copy(heartRateAvg = 180, heartRateMax = 171) },
+                )
+            }
+
+            assertRefused(tooFast, "workout_session.heart_rate_max 1710")
+            assertRefused(inverted, "workout_session 1 has a heart_rate_avg of 180")
+            assertEquals(before, db.dumpEverything())
+        }
+
     /** The stats screen clamps the period itself; what the database owes it is honest buckets. */
     @Test
     fun `a stored session finished before 1970 falls in no weekly bucket`() =

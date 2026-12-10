@@ -67,4 +67,14 @@ data class WorkoutSessionEntity(
      */
     @ColumnInfo(name = "calories_source")
     val caloriesSource: String? = null,
+    /**
+     * The average heart rate over the session, in beats per minute, read from Health Connect. See
+     * [com.titan.core.domain.model.WorkoutSession.heartRateAvg]. At the end of the table for
+     * [caloriesSource]'s reason.
+     */
+    @ColumnInfo(name = "heart_rate_avg")
+    val heartRateAvg: Int? = null,
+    /** The highest heart rate over the session, in beats per minute, beside [heartRateAvg]. */
+    @ColumnInfo(name = "heart_rate_max")
+    val heartRateMax: Int? = null,
 )

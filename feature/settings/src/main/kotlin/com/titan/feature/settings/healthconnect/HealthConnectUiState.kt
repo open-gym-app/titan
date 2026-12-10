@@ -32,6 +32,10 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
  *   writing or reading them, still came back without one of the two. Each calories row still missing
  *   its permission then adds the way to Health Connect's settings, for the same reason, above a
  *   "Connect" that asks again — one for both rows when both are missing, under the sharing row.
+ * @param heartRateRefused the same for the heart rate: the last request, made while connected
+ *   without reading it, still came back without it. Its row then adds the way to Health Connect's
+ *   settings, for the same reason, above a "Connect" that asks again — left out when a refused
+ *   calories row above already ends with one, since the dialog asks for everything missing at once.
  * @param canDisconnect whether "Disconnect" can take the grant back itself. False from Android
  *   14, where it opens Health Connect's permission page instead — see
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
@@ -54,6 +58,7 @@ data class HealthConnectUiState(
     val refused: Boolean = false,
     val bodyRefused: Boolean = false,
     val caloriesRefused: Boolean = false,
+    val heartRateRefused: Boolean = false,
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
@@ -82,6 +87,15 @@ data class HealthConnectUiState(
      */
     val lacksCaloriesAccess: Boolean get() = isConnected && !(canWriteCalories && canReadCalories)
 
+    val canReadHeartRate: Boolean get() = granted.orEmpty().contains(HealthConnectAccess.READ_HEART_RATE)
+
+    /**
+     * Connected, without reading the heart rate — what every user who connected before Titan read
+     * it is left with, and what a user who refused only that switch keeps. Its row is where it is
+     * asked, as the calories rows are.
+     */
+    val lacksHeartRateAccess: Boolean get() = isConnected && !canReadHeartRate
+
     /** The body figures whose write is granted: weight, body fat, both or neither. */
     val writableBody: Set<HealthConnectBodyMetric>
         get() = HealthConnectBodyMetric.entries.filterTo(mutableSetOf()) { it.writeAccess in granted.orEmpty() }
@@ -99,9 +113,9 @@ data class HealthConnectUiState(
 
     /**
      * [lacksBodyAccess]'s counterpart: connected with neither half of the exercise grant — only
-     * the body figures or the calories allowed, which is what a user who turned both exercise
-     * switches off in the first dialog is left with. The workouts group is then where they are
-     * asked for.
+     * the body figures, the calories or the heart rate allowed, which is what a user who turned
+     * both exercise switches off in the first dialog is left with. The workouts group is then
+     * where they are asked for.
      */
     val lacksExerciseAccess: Boolean
         get() = isConnected && !canReadExercise && !canWriteExercise

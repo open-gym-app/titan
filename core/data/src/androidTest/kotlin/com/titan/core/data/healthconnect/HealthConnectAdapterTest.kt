@@ -26,6 +26,7 @@ import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -35,7 +36,8 @@ import java.time.Instant
 
 /**
  * The write-then-read round trip against the real Health Connect provider: sessions (#54), weight
- * and body fat (#350), a session's total calories (#357), and a deleted session's removal.
+ * and body fat (#350), a session's total calories (#357), and a deleted session's removal; and the
+ * heart rate aggregate (#363), which Titan only reads, so it can only be read over a span.
  *
  * The one test in `:core:data` that needs a device: the provider is a system service on Android 14
  * and an app below it, and neither can be driven from Robolectric. What the mapping decides is
@@ -239,6 +241,16 @@ class HealthConnectAdapterTest {
             assertEquals(412.0, read.single().kilocalories, 0.5)
             assertEquals(context.packageName, read.single().origin)
             adapter.deleteCalories(sessionId, start)
+        }
+
+    @Test
+    fun a_heart_rate_over_a_span_nobody_measured_reads_as_none() =
+        runBlocking {
+            // A second, a year ago: no watch on a test device recorded a sample in it, so the
+            // provider answers the aggregate with neither figure, which is no heart rate rather
+            // than a zero one.
+            val yearAgo = start - 365L * 86_400_000L
+            assertNull(adapter.readHeartRate(yearAgo, yearAgo + 1_000L))
         }
 
     @Test

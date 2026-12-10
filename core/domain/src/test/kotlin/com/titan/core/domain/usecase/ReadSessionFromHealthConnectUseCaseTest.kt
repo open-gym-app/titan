@@ -4,10 +4,12 @@ import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
+import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -34,6 +36,8 @@ class ReadSessionFromHealthConnectUseCaseTest {
         caloriesSource: CalorieSource? = calories?.let { CalorieSource.ESTIMATE },
         completedAt: Long? = end,
         healthConnectId: String? = null,
+        heartRateAvg: Int? = null,
+        heartRateMax: Int? = null,
     ) = FinishedSessionActivity(
         session = WorkoutSession(
             id = id,
@@ -46,6 +50,8 @@ class ReadSessionFromHealthConnectUseCaseTest {
             caloriesSource = caloriesSource,
             healthConnectId = healthConnectId,
             healthConnectActivity = healthConnectId?.let { WorkoutActivity.STRENGTH_TRAINING },
+            heartRateAvg = heartRateAvg,
+            heartRateMax = heartRateMax,
         ),
         disciplines = listOf(Discipline.STRENGTH),
     ).also { sessions.sessions += it }
@@ -74,7 +80,10 @@ class ReadSessionFromHealthConnectUseCaseTest {
 
             val outcome = read(7L).getOrThrow()
 
-            assertEquals(HealthConnectSessionRead(calories = CaloriesRead.STORED), outcome)
+            assertEquals(
+                HealthConnectSessionRead(calories = CaloriesRead.STORED, heartRate = HeartRateRead.NOT_FOUND),
+                outcome,
+            )
             assertEquals(512, stored()?.calories)
             assertEquals(CalorieSource.HEALTH_CONNECT, stored()?.caloriesSource)
             assertEquals(listOf(start until end), healthConnect.caloriesReads)
@@ -314,9 +323,13 @@ class ReadSessionFromHealthConnectUseCaseTest {
         runTest {
             finished(completedAt = null)
 
-            assertEquals(CaloriesRead.NOT_FINISHED, read(7L).getOrThrow().calories)
+            assertEquals(
+                HealthConnectSessionRead(calories = CaloriesRead.NOT_FINISHED, heartRate = HeartRateRead.NOT_FINISHED),
+                read(7L).getOrThrow(),
+            )
             assertEquals(CaloriesRead.NOT_FINISHED, read(99L).getOrThrow().calories)
             assertTrue(healthConnect.caloriesReads.isEmpty())
+            assertTrue(healthConnect.heartRateReads.isEmpty())
         }
 
     @Test
@@ -345,6 +358,210 @@ class ReadSessionFromHealthConnectUseCaseTest {
         runTest {
             finished()
             healthConnect.caloriesReadFailure = CancellationException("the recap went away")
+
+            val thrown = runCatching { read(7L) }.exceptionOrNull()
+
+            assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
+        }
+
+    // ─── Heart rate ─────────────────────────────────────────────────────────────────────
+
+    private fun watchHeartRate(
+        average: Long = 142L,
+        max: Long = 171L,
+        until: Long = end,
+    ) {
+        healthConnect.heartRates[start until until] = HealthConnectHeartRate(averageBpm = average, maxBpm = max)
+    }
+
+    @Test
+    fun `a watch's heart rate is stored on the session, read over its span`() =
+        runTest {
+            finished()
+            watchHeartRate(average = 142L, max = 171L)
+
+            assertEquals(HeartRateRead.STORED, read(7L).getOrThrow().heartRate)
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(171, stored()?.heartRateMax)
+            assertEquals(listOf(start until end), healthConnect.heartRateReads)
+        }
+
+    @Test
+    fun `a stored heart rate asks for no sync, since Titan writes none`() =
+        runTest {
+            finished(calories = 450, caloriesSource = CalorieSource.USER)
+            watchHeartRate()
+
+            read(7L)
+
+            assertTrue(healthConnectSync.requested.isEmpty())
+        }
+
+    @Test
+    fun `a later read replaces an earlier heart rate`() =
+        runTest {
+            // The watch had synced half the workout the first time the recap opened.
+            finished(heartRateAvg = 120, heartRateMax = 150)
+            watchHeartRate(average = 142L, max = 171L)
+
+            assertEquals(HeartRateRead.STORED, read(7L).getOrThrow().heartRate)
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(171, stored()?.heartRateMax)
+        }
+
+    @Test
+    fun `the same heart rate read again writes nothing`() =
+        runTest {
+            finished(heartRateAvg = 142, heartRateMax = 171)
+            watchHeartRate(average = 142L, max = 171L)
+
+            assertEquals(HeartRateRead.UNCHANGED, read(7L).getOrThrow().heartRate)
+            assertTrue(sessions.heartRateStores.isEmpty())
+        }
+
+    @Test
+    fun `a heart rate read again that differs in its highest alone is stored`() =
+        runTest {
+            finished(heartRateAvg = 142, heartRateMax = 165)
+            watchHeartRate(average = 142L, max = 171L)
+
+            assertEquals(HeartRateRead.STORED, read(7L).getOrThrow().heartRate)
+            assertEquals(listOf(7L to SessionHeartRate(average = 142, max = 171)), sessions.heartRateStores)
+        }
+
+    @Test
+    fun `nothing recorded leaves an earlier heart rate where it is`() =
+        runTest {
+            // Past Health Connect's thirty days, a read finds nothing however much was recorded.
+            finished(heartRateAvg = 142, heartRateMax = 171)
+
+            assertEquals(HeartRateRead.NOT_FOUND, read(7L).getOrThrow().heartRate)
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(171, stored()?.heartRateMax)
+            assertTrue(sessions.heartRateStores.isEmpty())
+        }
+
+    @Test
+    fun `figures that cannot be a heart rate are not stored`() =
+        runTest {
+            finished()
+            watchHeartRate(average = 180L, max = 171L)
+
+            assertEquals(HeartRateRead.NOT_FOUND, read(7L).getOrThrow().heartRate)
+            assertNull(stored()?.heartRateAvg)
+            assertTrue(sessions.heartRateStores.isEmpty())
+        }
+
+    @Test
+    fun `without the heart rate permission nothing is read and the calories still are`() =
+        runTest {
+            finished()
+            watch()
+            watchHeartRate()
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE
+
+            val outcome = read(7L).getOrThrow()
+
+            assertEquals(
+                HealthConnectSessionRead(calories = CaloriesRead.STORED, heartRate = HeartRateRead.NOT_PERMITTED),
+                outcome,
+            )
+            assertTrue(healthConnect.heartRateReads.isEmpty())
+            assertNull(stored()?.heartRateAvg)
+        }
+
+    @Test
+    fun `without the calories permission the heart rate is still read`() =
+        runTest {
+            finished(calories = 450, caloriesSource = CalorieSource.USER)
+            watchHeartRate()
+            healthConnect.granted = setOf(HealthConnectAccess.READ_HEART_RATE)
+
+            val outcome = read(7L).getOrThrow()
+
+            assertEquals(
+                HealthConnectSessionRead(calories = CaloriesRead.NOT_PERMITTED, heartRate = HeartRateRead.STORED),
+                outcome,
+            )
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(450, stored()?.calories)
+        }
+
+    @Test
+    fun `an imported session gets its heart rate too`() =
+        runTest {
+            finished(calories = null, healthConnectId = "watch-1")
+            watchHeartRate()
+
+            assertEquals(HeartRateRead.STORED, read(7L).getOrThrow().heartRate)
+            assertEquals(171, stored()?.heartRateMax)
+        }
+
+    @Test
+    fun `a heart rate for a session deleted while it was read is not stored`() =
+        runTest {
+            val row = finished()
+            watchHeartRate()
+            sessions.beforeStoreHeartRate = { sessions.sessions.remove(row) }
+
+            assertEquals(HeartRateRead.NOT_FINISHED, read(7L).getOrThrow().heartRate)
+        }
+
+    @Test
+    fun `the heart rate of a finish stamped before the start is read over a span that still ends after it`() =
+        runTest {
+            finished(completedAt = start - 5_000L)
+            watchHeartRate(until = start + 1)
+
+            assertEquals(HeartRateRead.STORED, read(7L).getOrThrow().heartRate)
+            assertEquals(listOf(start until start + 1), healthConnect.heartRateReads)
+        }
+
+    @Test
+    fun `a provider failure on the heart rate comes back in the result and changes nothing`() =
+        runTest {
+            finished(heartRateAvg = 120, heartRateMax = 150)
+            val failure = IllegalStateException("provider died")
+            healthConnect.heartRateReadFailure = failure
+
+            assertEquals(failure, read(7L).exceptionOrNull())
+            assertEquals(120, stored()?.heartRateAvg)
+        }
+
+    @Test
+    fun `a calories read that fails still leaves the heart rate read and stored`() =
+        runTest {
+            finished()
+            watchHeartRate()
+            val failure = IllegalStateException("quota spent paging calories")
+            healthConnect.caloriesReadFailure = failure
+
+            assertEquals(failure, read(7L).exceptionOrNull())
+            assertEquals(480, stored()?.calories)
+            assertEquals(142, stored()?.heartRateAvg)
+            assertEquals(171, stored()?.heartRateMax)
+        }
+
+    @Test
+    fun `when both reads fail the first comes back with the second suppressed in it`() =
+        runTest {
+            finished()
+            val caloriesFailure = IllegalStateException("calories refused")
+            val heartRateFailure = IllegalStateException("heart rate refused")
+            healthConnect.caloriesReadFailure = caloriesFailure
+            healthConnect.heartRateReadFailure = heartRateFailure
+
+            val thrown = read(7L).exceptionOrNull()
+
+            assertEquals(caloriesFailure, thrown)
+            assertEquals(listOf<Throwable>(heartRateFailure), thrown?.suppressed?.toList())
+        }
+
+    @Test
+    fun `a cancellation during the heart rate read is rethrown rather than reported`() =
+        runTest {
+            finished()
+            healthConnect.heartRateReadFailure = CancellationException("the recap went away")
 
             val thrown = runCatching { read(7L) }.exceptionOrNull()
 

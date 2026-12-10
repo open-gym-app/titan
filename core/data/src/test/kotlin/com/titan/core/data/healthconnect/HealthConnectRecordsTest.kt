@@ -12,6 +12,7 @@ import androidx.health.connect.client.units.Percentage
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectCalories
+import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
@@ -211,6 +212,15 @@ class HealthConnectRecordsTest {
         val origin = record.metadata.dataOrigin.packageName
 
         assertTrue(record.toDomain(ownPackage = origin).writtenByThisApp)
+    }
+
+    @Test
+    fun `a heart rate aggregate with both figures is a reading, and one missing either is none`() {
+        assertEquals(HealthConnectHeartRate(averageBpm = 142L, maxBpm = 171L), heartRateOf(142L, 171L))
+        // The provider leaves a metric out when no sample fell in the range.
+        assertNull(heartRateOf(averageBpm = null, maxBpm = null))
+        assertNull(heartRateOf(averageBpm = 142L, maxBpm = null))
+        assertNull(heartRateOf(averageBpm = null, maxBpm = 171L))
     }
 
     @Test

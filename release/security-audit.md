@@ -14,7 +14,8 @@ tasks `release.yml` runs. *Manifest* to *File sharing* were checked at commit
 ## Threat model
 
 Titan is single-user and offline. It has no account, no server and no network permission. The
-data it holds (training history with calories and any imported heart rate, body weight, body fat,
+data it holds (training history with calories and any heart rate imported or read from Health
+Connect, body weight, body fat,
 measurements and progress photos) never leaves the phone unless the user exports it, and progress
 photos not even then. The parties that can act against it are:
 
@@ -107,7 +108,7 @@ Read from the merged release manifest.
 ### Permissions
 
 The list below is `release/compliance-checklist.md`'s, byte for byte, and matches the merged
-release manifest: seventeen `uses-permission` entries and AndroidX's signature permission.
+release manifest: eighteen `uses-permission` entries and AndroidX's signature permission.
 
 | Permission | Declared by | Justification |
 | --- | --- | --- |
@@ -121,6 +122,7 @@ release manifest: seventeen `uses-permission` entries and AndroidX's signature p
 | `android.permission.health.WRITE_WEIGHT`, `.WRITE_BODY_FAT` | `:core:data` | Health Connect (#350): writes each logged weight and body fat with when it was measured, and removes them when the entry is edited without them or deleted. No other measurement or note. Granted like the ones above. |
 | `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared, replaced by another app's figure, or the workout is deleted. Never written without the workout, never for a workout imported from Health Connect, and never for a figure read from Health Connect. Granted like the ones above. |
 | `android.permission.health.READ_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#362): reads the total calories other apps saved during a workout, in the foreground only — when its summary is opened and when workouts are imported. One app's figure, never a sum; never Titan's own records (data origin). It replaces Titan's estimate, never a figure the user entered or cleared. Granted like the ones above. |
+| `android.permission.health.READ_HEART_RATE` | `:core:data` | Health Connect (#363): reads the average and highest heart rate other apps saved during a finished workout, in the foreground only — when its summary is opened and when workouts are imported — as Health Connect's aggregate over the workout's span, and shows them on the summary. Titan writes no heart rate, so there are none of its own to leave out. Refusing it leaves every other permission as it was. Granted like the ones above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |
@@ -397,7 +399,7 @@ On a phone with the release build installed (`app.titan.gym`):
 
 ```sh
 adb shell dumpsys package app.titan.gym | grep -A20 "requested permissions"
-#   the seventeen permissions above and the signature permission, nothing else
+#   the eighteen permissions above and the signature permission, nothing else
 adb shell am start -W -a android.intent.action.VIEW -d "titan://nonsense/42" app.titan.gym
 #   does not resolve: the host is not in the filter
 adb shell am start -W -a android.intent.action.VIEW -d "titan://session/nonsense/42" app.titan.gym

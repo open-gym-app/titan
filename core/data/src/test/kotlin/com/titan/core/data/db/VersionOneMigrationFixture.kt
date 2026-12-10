@@ -125,17 +125,27 @@ private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
  * they are kept and their source is unknown: not claimed as an estimate. The finished session with
  * none may have had its figure cleared by the user, which version 1 left no trace of, so it is
  * marked as cleared, and a figure read from Health Connect stays out of it. The session still
- * running has nothing to clear yet.
+ * running has nothing to clear yet. No session has a heart rate: version 1 never read one.
  */
 private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
     assertEquals(listOf(listOf<String?>(null), listOf<String?>(null)), dump("collected_item", listOf("session_id")))
     assertEquals(
         listOf(
-            listOf<String?>(null, null, "320", null),
-            listOf<String?>(null, null, null, null),
-            listOf<String?>(null, null, null, "USER"),
+            listOf<String?>(null, null, "320", null, null, null),
+            List<String?>(6) { null },
+            listOf<String?>(null, null, null, "USER", null, null),
         ),
-        dump("workout_session", listOf("health_connect_id", "health_connect_activity", "calories", "calories_source")),
+        dump(
+            "workout_session",
+            listOf(
+                "health_connect_id",
+                "health_connect_activity",
+                "calories",
+                "calories_source",
+                "heart_rate_avg",
+                "heart_rate_max",
+            ),
+        ),
     )
     assertEquals(listOf(listOf<String?>("0")), dump("body_measurement", listOf("from_health_connect")))
 }

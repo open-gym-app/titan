@@ -58,7 +58,8 @@ import kotlin.random.Random
  * and sets are inserted as finished rows and [pipeline] is run over each one, in order, at the
  * moment it finished — which is what `FinishSessionUseCase` does at the end of a real workout.
  * Each session then gets the calories that finish would have written, from [estimateCalories],
- * marked as the estimate they are.
+ * marked as the estimate they are, and those of the last [HEART_RATE_DAYS] days the heart rate a
+ * watch recorded, as the recap reads it from Health Connect.
  *
  * The workout lifecycle use cases are not used to write the sets because they stamp rows with
  * the wall clock; inserting the rows directly is what lets every timestamp be the demo's own.
@@ -106,6 +107,31 @@ internal class DemoHistory(
         }
         writeWeighIns(from = days.first(), to = lastTrainingDay)
         writeEstimatedCalories(sessionIds)
+        writeHeartRates(sessionIds, since = lastTrainingDay.minusDays(HEART_RATE_DAYS))
+    }
+
+    /**
+     * The average and highest heart rate of every session from [since] on, as the recap stores
+     * them once it has read a watch's samples from Health Connect: the lifter started wearing one
+     * a month before the dataset ends, which is also as far back as a read reaches. Lifting keeps
+     * the heart well below a run's, so the figures sit where a strength session's do.
+     *
+     * The last pass to draw from [random], so every figure drawn before it — loads, misses, start
+     * times, weigh-ins — is the one it would be without it. `updatedAt` is left alone, as the
+     * recap's read leaves it.
+     */
+    private suspend fun writeHeartRates(
+        sessionIds: List<Long>,
+        since: LocalDate,
+    ) {
+        val from = since.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        sessionIds.forEach { sessionId ->
+            val session = sessions.getById(sessionId).first()!!
+            if (session.createdAt < from) return@forEach
+            val average = HEART_RATE_AVG_MIN + random.nextInt(HEART_RATE_SPREAD)
+            val max = average + HEART_RATE_PEAK_MIN + random.nextInt(HEART_RATE_SPREAD)
+            sessions.update(session.copy(heartRateAvg = average, heartRateMax = max))
+        }
     }
 
     /**
@@ -336,6 +362,11 @@ internal class DemoHistory(
         private const val WAIST_END_MM = 850.0
         private const val BODY_FAT_START = 185.0
         private const val BODY_FAT_END = 162.0
+
+        private const val HEART_RATE_DAYS = 30L
+        private const val HEART_RATE_AVG_MIN = 104
+        private const val HEART_RATE_PEAK_MIN = 38
+        private const val HEART_RATE_SPREAD = 18
 
         private const val SECOND = 1_000L
         private const val MINUTE = 60 * SECOND

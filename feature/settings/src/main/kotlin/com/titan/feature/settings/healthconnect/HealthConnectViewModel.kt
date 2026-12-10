@@ -23,19 +23,20 @@ import javax.inject.Inject
 
 /**
  * The Health Connect screen: what is granted, the conversation that grants it — including, for a
- * user already connected, the calories (shared or read) and body figures they have not been asked
- * for — and the two imports, workouts and weight and body fat.
+ * user already connected, the calories (shared or read), the heart rate and the body figures they
+ * have not been asked for — and the two imports, workouts and weight and body fat.
  *
  * ### The rationale comes first, every time
  *
  * "Connect" opens an explanation of what will be read and written, and only its "Continue"
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
  * who has not been told that Titan writes the type and the times of a workout and not its sets,
- * its calories as total rather than active, that a watch's calories replace its estimate, or a
- * weight and not a waist, is being asked to grant something they cannot judge — and Health
- * Connect stops showing its dialog after the second refusal, so an unexplained first ask is one
- * of only two chances. The body row and the calories rows, which ask a user already connected for
- * what they have not granted, go through the same explanation.
+ * its calories as total rather than active, that a watch's calories replace its estimate, that a
+ * watch's heart rate is read and never written, or a weight and not a waist, is being asked to
+ * grant something they cannot judge — and Health Connect stops showing its dialog after the second
+ * refusal, so an unexplained first ask is one of only two chances. The body row, the calories rows
+ * and the heart rate row, which ask a user already connected for what they have not granted, go
+ * through the same explanation.
  *
  * ### Nothing is cached
  *
@@ -61,6 +62,7 @@ class HealthConnectViewModel @Inject constructor(
             refused = screenState.value.refused,
             bodyRefused = screenState.value.bodyRefused,
             caloriesRefused = screenState.value.caloriesRefused,
+            heartRateRefused = screenState.value.heartRateRefused,
             canDisconnect = healthConnect.canRevokeAccess,
         ),
     )
@@ -98,6 +100,9 @@ class HealthConnectViewModel @Inject constructor(
 
     /** [awaitingBodyAnswer], for a dialog asked while connected without writing or reading the calories. */
     private var awaitingCaloriesAnswer = false
+
+    /** [awaitingBodyAnswer], for a dialog asked while connected without reading the heart rate. */
+    private var awaitingHeartRateAnswer = false
 
     fun onEvent(event: HealthConnectEvent) {
         when (event) {
@@ -143,11 +148,13 @@ class HealthConnectViewModel @Inject constructor(
      * body figure is in it. One made while connected without writing or reading the calories is
      * judged the same way, by whether both are in it now — the dialog asks for everything at once,
      * so a user who lacked several can allow one and refuse another, and the row still missing its
-     * permission points at Health Connect's settings while the other says it is on.
+     * permission points at Health Connect's settings while the other says it is on. One made while
+     * connected without the heart rate is judged by whether it is in the grant now.
      */
     private fun onPermissionResult(granted: Set<String>) {
         if (state.value.lacksBodyAccess) awaitingBodyAnswer = true
         if (state.value.lacksCaloriesAccess) awaitingCaloriesAnswer = true
+        if (state.value.lacksHeartRateAccess) awaitingHeartRateAnswer = true
         val refused = granted.isEmpty()
         screenState.update { it.copy(refused = refused) }
         state.update { it.copy(refused = refused) }
@@ -164,6 +171,7 @@ class HealthConnectViewModel @Inject constructor(
             // it then, and call a request nobody made since a refusal.
             awaitingBodyAnswer = false
             awaitingCaloriesAnswer = false
+            awaitingHeartRateAnswer = false
             state.update { it.copy(granted = emptySet()) }
             return
         }
@@ -179,8 +187,10 @@ class HealthConnectViewModel @Inject constructor(
             }
             val judgesBodyAnswer = awaitingBodyAnswer
             val judgesCaloriesAnswer = awaitingCaloriesAnswer
+            val judgesHeartRateAnswer = awaitingHeartRateAnswer
             awaitingBodyAnswer = false
             awaitingCaloriesAnswer = false
+            awaitingHeartRateAnswer = false
             state.update { current ->
                 // A grant clears an earlier refusal — the user went to Health Connect's settings
                 // and allowed it there.
@@ -188,15 +198,18 @@ class HealthConnectViewModel @Inject constructor(
                 next.copy(
                     bodyRefused = (current.bodyRefused || judgesBodyAnswer) && next.lacksBodyAccess,
                     caloriesRefused = (current.caloriesRefused || judgesCaloriesAnswer) && next.lacksCaloriesAccess,
+                    heartRateRefused = (current.heartRateRefused || judgesHeartRateAnswer) && next.lacksHeartRateAccess,
                 )
             }
             val bodyRefused = state.value.bodyRefused
             val caloriesRefused = state.value.caloriesRefused
+            val heartRateRefused = state.value.heartRateRefused
             screenState.update {
                 it.copy(
                     refused = it.refused && granted.isEmpty(),
                     bodyRefused = bodyRefused,
                     caloriesRefused = caloriesRefused,
+                    heartRateRefused = heartRateRefused,
                 )
             }
         }
@@ -306,10 +319,10 @@ class HealthConnectViewModel @Inject constructor(
 
     /**
      * What survives a process death: whether the rationale was up, and whether the last request
-     * was refused — the first one, or one asked for the body figures or the calories. Not the
-     * one-shot — re-launching the system dialog unasked on the way back in is what the
-     * notification prompt is careful never to do either — and not the grant, which is read again
-     * on the resume that follows a restore.
+     * was refused — the first one, or one asked for the body figures, the calories or the heart
+     * rate. Not the one-shot — re-launching the system dialog unasked on the way back in is what
+     * the notification prompt is careful never to do either — and not the grant, which is read
+     * again on the resume that follows a restore.
      */
     @Serializable
     private data class ScreenState(
@@ -317,5 +330,6 @@ class HealthConnectViewModel @Inject constructor(
         val refused: Boolean = false,
         val bodyRefused: Boolean = false,
         val caloriesRefused: Boolean = false,
+        val heartRateRefused: Boolean = false,
     )
 }

@@ -97,9 +97,9 @@ fun HealthConnectRoute(
  * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
  * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
  * dialog may not come back. Connected, it says what is shared and offers an import, for workouts —
- * with their calories, shared and read back — and for weight and body fat each, and then the two
- * ways out. Where Health Connect is missing or too old, it is the way to install or update it
- * instead.
+ * with their calories, shared and read back, and their heart rate, read — and for weight and body
+ * fat each, and then the two ways out. Where Health Connect is missing or too old, it is the way to
+ * install or update it instead.
  *
  * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
  *   the backup screen's pickers are: starting an activity is the route's business.

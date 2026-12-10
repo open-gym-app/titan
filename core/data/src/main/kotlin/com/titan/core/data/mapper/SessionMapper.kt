@@ -32,6 +32,8 @@ class SessionMapper @Inject constructor() {
             healthConnectId = entity.healthConnectId,
             healthConnectActivity = decodeEnum<WorkoutActivity>(entity.healthConnectActivity),
             caloriesSource = decodeEnum<CalorieSource>(entity.caloriesSource),
+            heartRateAvg = entity.heartRateAvg,
+            heartRateMax = entity.heartRateMax,
         )
 
     fun toEntity(session: WorkoutSession): WorkoutSessionEntity =
@@ -50,5 +52,7 @@ class SessionMapper @Inject constructor() {
             healthConnectId = session.healthConnectId,
             healthConnectActivity = session.healthConnectActivity?.name,
             caloriesSource = session.caloriesSource?.name,
+            heartRateAvg = session.heartRateAvg,
+            heartRateMax = session.heartRateMax,
         )
 }

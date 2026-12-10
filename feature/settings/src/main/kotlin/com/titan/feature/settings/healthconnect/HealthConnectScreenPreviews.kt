@@ -11,14 +11,9 @@ import com.titan.core.ui.theme.TitanTheme
  * The Health Connect screen's previews: each is a screenshot reference and an accessibility check
  * (see docs/ACCESSIBILITY.md). One per state the screen draws — not connected, connected with each
  * grant the user can leave out, refused, not installed — plus the rationale, a dark variant and the
- * twice-the-font capture. Their own file so the screen's file stays about the screen.
+ * twice-the-font capture. Their own file so the screen's file stays about the screen; a grant made
+ * before Titan asked for the calories or the heart rate is in `HealthConnectGrantPreviews.kt`.
  */
-
-/** The two calories permissions, which a user who connected before Titan asked for them lacks. */
-private val CALORIES_ACCESS = setOf(
-    HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
-    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
-)
 
 @Preview(name = "Health Connect - not connected", showBackground = true)
 @Composable
@@ -78,55 +73,6 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectWithoutCaloriesPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - CALORIES_ACCESS,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - connected before calories were read", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectWithoutCaloriesReadPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1000)
-@Composable
-fun HealthConnectCaloriesRefusedPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet() - CALORIES_ACCESS,
-                caloriesRefused = true,
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
 @Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectCaloriesWithoutWorkoutsPreview() {
@@ -173,7 +119,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2300, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2600, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

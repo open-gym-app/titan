@@ -98,6 +98,23 @@ interface WorkoutSessionDao {
         cleared: String,
     ): Int
 
+    /**
+     * Stores a heart rate read from Health Connect on the finished session [id], over whatever the
+     * row held. Returns how many rows changed: 1 or 0. By primary key; `updated_at` is left alone,
+     * as [storeMeasuredCalories] leaves it.
+     */
+    @Query(
+        """
+        UPDATE workout_session SET heart_rate_avg = :averageBpm, heart_rate_max = :maxBpm
+        WHERE id = :id AND is_in_progress = 0 AND completed_at IS NOT NULL
+        """,
+    )
+    suspend fun storeHeartRate(
+        id: Long,
+        averageBpm: Int,
+        maxBpm: Int,
+    ): Int
+
     @Update
     suspend fun update(session: WorkoutSessionEntity)
 
