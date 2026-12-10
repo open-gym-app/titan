@@ -6,8 +6,11 @@ import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
+import com.titan.core.domain.healthconnect.SetFigures
+import com.titan.core.domain.healthconnect.removeSetFiguresExcept
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
@@ -20,7 +23,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Writes one finished session to Health Connect as an `ExerciseSessionRecord`, with its calories
- * beside it as a `TotalCaloriesBurnedRecord`.
+ * beside it as a `TotalCaloriesBurnedRecord` and its cardio sets' distance, elevation and steps as
+ * a `DistanceRecord`, an `ElevationGainedRecord` and a `StepsRecord` each.
  *
  * Run from a queued background job (see [com.titan.core.domain.healthconnect.HealthConnectSyncScheduler]),
  * which is asked for by every place a session's records go out of date: [FinishSessionUseCase]
@@ -73,6 +77,53 @@ import kotlinx.coroutines.withContext
  * holds a figure for a workout it does not have. The session goes first for the same reason: a
  * calories write that fails comes back as a failure to retry, and the retry writes both again.
  *
+ * ### Each cardio set's distance, elevation and steps go with it too
+ *
+ * A run logged here is more than a span of time: its sets hold how far, how high and how many
+ * steps. Each set with a figure and a duration has a record per figure over the time the set took,
+ * held inside the session ([SetFigures], which says what has no record), under the same version as
+ * the session, each figure where its own permission is granted ([HealthConnectSetMetric]) and
+ * never without the session's.
+ *
+ * A rewrite has to take out what no longer applies — a set deleted, a figure cleared, a duration
+ * removed — and nothing on this side says which records an earlier write made: the job keeps no
+ * state, and the sets that would name them may be gone. So after writing, the job asks Health
+ * Connect which of Titan's own records of each figure the session has
+ * ([com.titan.core.domain.healthconnect.HealthConnect.readSetFigureIds]) and deletes those this
+ * write did not make. That costs a read per figure granted on every write, which is a handful of
+ * calls on a job that runs a few times a day, and it is exact: it finds what is there, not what a
+ * record of earlier writes says should be. Deleting by every key the session's sets could have
+ * instead would miss a set that is no longer there to give its id, and persisting what was written
+ * would be a second answer, beside Health Connect's own, that a user deleting records in Health
+ * Connect would make wrong.
+ *
+ * ### Steps
+ *
+ * Steps are the one figure another app is almost certainly counting at the same time: the phone's
+ * own step counter, or a watch's. Health Connect's daily total does not add the two up. Its
+ * aggregate keeps, for every stretch of time several apps' records cover, the figure of the app
+ * the user ranks highest in its "App priority" list, and leaves out apps the user removed from that
+ * list — "the Aggregate API accounts for any duplicate data and keeps only the data from the app
+ * with the highest priority", with "the number of steps taken or the distance covered" as its own
+ * example ([developer.android.com, "Aggregate data affected by user-selected apps
+ * priorities"](https://developer.android.com/health-and-fitness/guides/health-connect/develop/aggregate-data)).
+ * The provider's source does the same, minute by minute: `PriorityRecordsAggregator` in AOSP's
+ * `packages/modules/HealthFitness` sweeps the records' boundaries and adds, for each stretch, only
+ * the highest-priority record open over it, prorated, for `StepsRecord`, `DistanceRecord` and
+ * `ElevationGainedRecord` alike. So the steps are written: in the day's total, a set's steps take
+ * the place of the counter's over the minutes the set ran, or give way to it, depending on the
+ * order the user chose. An app that sums raw step records itself would count them twice, as it
+ * would any two step counters; Health Connect's guidance is to use the aggregate for exactly that
+ * reason.
+ *
+ * Three caveats. The source read is the platform module, Android 14 and later; on Android 13 the
+ * provider is the Health Connect app, which is not open source, and only the documentation above
+ * speaks for it. The same aggregator also keeps one record per stretch among a single app's
+ * records — the most recently modified — so Titan's own sets must not overlap, or the day's total
+ * would lose a set's figure rather than gain one: [SetFigures] lays them end to end. And none of
+ * this has been checked against a phone's own counter on a device; the decision rests on the
+ * documentation and the source.
+ *
  * ### What is not written
  *
  * - A session imported *from* Health Connect, nor its calories. It is already there, under the
@@ -89,9 +140,9 @@ import kotlinx.coroutines.withContext
  * record this write is about to make. So the row is read again once the writes are over — a
  * write that threw included, since a retry would find no row and could not name the record an
  * earlier write of this run had made — and a session gone by then has those records removed, on
- * the terms [DeleteSessionFromHealthConnectUseCase] removes them: the calories where their
- * permission is granted, then the session. Whichever of the two jobs runs last, Health Connect
- * ends without them.
+ * the terms [DeleteSessionFromHealthConnectUseCase] removes them: the sets' figures and the
+ * calories where their permission is granted, then the session. Whichever of the two jobs runs
+ * last, Health Connect ends without them.
  *
  * A removal here that fails is handed to [removals], the queue [DeleteSessionUseCase] asks,
  * rather than to this job's retry, for the same reason: the retry would find no row and could
@@ -144,21 +195,32 @@ class SyncToHealthConnectUseCase(
             ?: return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
         val session = finished.session
         if (session.isImported) return Result.success(HealthConnectSyncOutcome.IMPORTED)
+        // Non-null for a finished row — `getFinished` reads only those.
+        val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
+        val endedAt = HealthConnectSession.endOf(startedAt = session.createdAt, finishedAt = completedAt)
 
         // Read again once the writes are over, whether or not they all landed: see "A session
         // deleted while it was being written". A write that threw after an earlier one landed is
         // checked too, because its retry would find no row and could not name what to remove.
         // A cancelled run reads it too, past its cancellation, for the same reason: its retry, or
         // the request that replaced it, would find no row either.
-        val writes = runCatching { writeRecords(finished, granted) }
+        val writes = runCatching { writeRecords(finished, endedAt, granted) }
         val gone = withContext(NonCancellable) { sessions.getFinished(sessionId) == null }
         writes.exceptionOrNull()?.let { failure ->
             if (failure !is CancellationException) return@let
-            if (gone) runCatching { removals?.requestDelete(sessionId = session.id, startedAt = session.createdAt) }
+            if (gone) {
+                runCatching {
+                    removals?.requestDelete(
+                        sessionId = session.id,
+                        startedAt = session.createdAt,
+                        finishedAt = completedAt,
+                    )
+                }
+            }
             throw failure
         }
         if (gone) {
-            removeRecords(session, granted)
+            removeRecords(session, endedAt, granted)
             return Result.success(HealthConnectSyncOutcome.NOT_FINISHED)
         }
         writes.getOrThrow()
@@ -167,7 +229,8 @@ class SyncToHealthConnectUseCase(
 
     /**
      * Removes the records this run wrote for [session], deleted while they were being written:
-     * the calories where their permission is [granted], then the session.
+     * its sets' figures and calories over `[session.createdAt, endedAt)`, each where its
+     * permission is [granted], then the session.
      *
      * A removal that fails, or is cancelled, is queued with [removals] before the failure goes
      * on, because a retry of this job would find no row and could not name the records. Without
@@ -175,33 +238,33 @@ class SyncToHealthConnectUseCase(
      */
     private suspend fun removeRecords(
         session: WorkoutSession,
+        endedAt: Long,
         granted: Set<HealthConnectAccess>,
     ) {
         val failure = runCatching {
-            if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
-                healthConnect.deleteCalories(sessionId = session.id, startedAt = session.createdAt)
-            }
+            healthConnect.removeSessionFigures(session.id, session.createdAt, endedAt, granted)
             healthConnect.deleteSession(sessionId = session.id, startedAt = session.createdAt)
         }.exceptionOrNull() ?: return
         val queue = removals ?: throw failure
-        queue.requestDelete(sessionId = session.id, startedAt = session.createdAt)
+        queue.requestDelete(
+            sessionId = session.id,
+            startedAt = session.createdAt,
+            finishedAt = checkNotNull(session.completedAt),
+        )
         if (failure is CancellationException) throw failure
     }
 
-    /** Writes [finished]'s session record, then its calories where their permission is [granted]. */
+    /**
+     * Writes [finished]'s session record over `[createdAt, endedAt)`, then its calories and its
+     * sets' figures, each where its permission is [granted].
+     */
     private suspend fun writeRecords(
         finished: FinishedSessionActivity,
+        endedAt: Long,
         granted: Set<HealthConnectAccess>,
     ) {
         val session = finished.session
-        // Non-null for a finished row — `getFinished` reads only those.
-        val completedAt = checkNotNull(session.completedAt) { "finished session ${session.id} has no completed_at" }
         val version = versions.next(atLeast = clock.nowMillis().coerceAtLeast(session.updatedAt))
-        // At least a second long. Health Connect refuses a session that ends where it starts, and
-        // a backwards clock adjustment mid-workout can leave a finish stamped before its start —
-        // `FinishSessionUseCase` clamps the duration it reports for the same reason. The workout
-        // happened; a second-long record of it is closer to the truth than no record at all.
-        val endedAt = completedAt.coerceAtLeast(session.createdAt + MIN_DURATION_MILLIS)
         healthConnect.writeSession(
             sessionId = session.id,
             version = version,
@@ -232,11 +295,39 @@ class SyncToHealthConnectUseCase(
                 )
             }
         }
+
+        writeSetFigures(session.id, session.createdAt, endedAt, version, granted)
+    }
+
+    /**
+     * Writes the figures of session [sessionId]'s cardio sets that [granted] allows, then removes
+     * every earlier record of those figures this write did not make — see "Each cardio set's
+     * distance, elevation and steps go with it too". A figure whose permission is not granted is
+     * left alone either way: Health Connect asks for the write permission to delete.
+     */
+    private suspend fun writeSetFigures(
+        sessionId: Long,
+        startedAt: Long,
+        endedAt: Long,
+        version: Long,
+        granted: Set<HealthConnectAccess>,
+    ) {
+        val metrics = HealthConnectSetMetric.entries.filterTo(mutableSetOf()) { it.writeAccess in granted }
+        if (metrics.isEmpty()) return
+        val figures = SetFigures.of(sessions.getCardioSets(sessionId), startedAt, endedAt, metrics)
+        if (figures.isNotEmpty()) healthConnect.writeSetFigures(sessionId, startedAt, version, figures)
+        metrics.forEach { metric ->
+            healthConnect.removeSetFiguresExcept(
+                metric = metric,
+                sessionId = sessionId,
+                sessionStartedAt = startedAt,
+                sessionEndedAt = endedAt,
+                keep = figures.filter { it.metric == metric }.mapTo(mutableSetOf()) { it.setId },
+            )
+        }
     }
 
     private companion object {
-        const val MIN_DURATION_MILLIS = 1_000L
-
         val CALORIES = SessionEffortValidator.CALORIES_MIN..SessionEffortValidator.CALORIES_MAX
     }
 }
@@ -245,8 +336,8 @@ class SyncToHealthConnectUseCase(
 enum class HealthConnectSyncOutcome {
 
     /**
-     * Written, or rewritten over an earlier write of the same session — with its calories, or
-     * their record removed, when that is granted too.
+     * Written, or rewritten over an earlier write of the same session — with its calories and its
+     * sets' figures, or the records of the ones it no longer has removed, where each is granted.
      */
     WRITTEN,
 

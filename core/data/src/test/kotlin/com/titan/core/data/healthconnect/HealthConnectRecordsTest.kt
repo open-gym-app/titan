@@ -1,7 +1,10 @@
 package com.titan.core.data.healthconnect
 
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
@@ -14,6 +17,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import org.junit.Assert.assertEquals
@@ -317,5 +322,91 @@ class HealthConnectRecordsTest {
         )
 
         assertEquals(183L, record.toDomain(ownPackage = "com.titan").reading.value)
+    }
+
+    // --- cardio set figures ------------------------------------------------------------------
+
+    private fun figure(
+        metric: HealthConnectSetMetric,
+        value: Long,
+    ) = HealthConnectSetFigure(
+        setId = 70L,
+        metric = metric,
+        startedAt = start + 300_000L,
+        endedAt = start + 1_800_000L,
+        value = value,
+    )
+
+    @Test
+    fun `a set's distance is written in metres over the set's span, as a manual entry keyed by session and set`() {
+        val record = figure(HealthConnectSetMetric.DISTANCE, 1_000_001L)
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as DistanceRecord
+
+        assertEquals(Instant.ofEpochMilli(start + 300_000L), record.startTime)
+        assertEquals(Instant.ofEpochMilli(start + 1_800_000L), record.endTime)
+        assertEquals(ZoneOffset.ofHours(2), record.endZoneOffset)
+        // 10,000.01 m, and back to the centimetre it was.
+        assertEquals(1_000_001L, Math.round(record.distance.inMeters * 100))
+        assertEquals("titan-distance-42-$start-70", record.metadata.clientRecordId)
+        assertEquals(7L, record.metadata.clientRecordVersion)
+        assertEquals(Metadata.RECORDING_METHOD_MANUAL_ENTRY, record.metadata.recordingMethod)
+    }
+
+    @Test
+    fun `a set's climb is written in metres and its steps as a count`() {
+        val climb = figure(HealthConnectSetMetric.ELEVATION_GAINED, 4_250L)
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as ElevationGainedRecord
+        val steps = figure(HealthConnectSetMetric.STEPS, 6_100L)
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as StepsRecord
+
+        assertEquals(42.5, climb.elevation.inMeters, 0.0)
+        assertEquals("titan-elevation-42-$start-70", climb.metadata.clientRecordId)
+        assertEquals(6_100L, steps.count)
+        assertEquals("titan-steps-42-$start-70", steps.metadata.clientRecordId)
+    }
+
+    @Test
+    fun `the largest figures Health Connect accepts are built`() {
+        val distance = figure(HealthConnectSetMetric.DISTANCE, HealthConnectSetMetric.DISTANCE.writable.last)
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as DistanceRecord
+        val climb = figure(
+            HealthConnectSetMetric.ELEVATION_GAINED,
+            HealthConnectSetMetric.ELEVATION_GAINED.writable.last,
+        )
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as ElevationGainedRecord
+        val steps = figure(HealthConnectSetMetric.STEPS, HealthConnectSetMetric.STEPS.writable.last)
+            .toRecord(sessionId = 42L, sessionStartedAt = start, version = 7L, zone = paris) as StepsRecord
+
+        assertEquals(1_000_000.0, distance.distance.inMeters, 0.0)
+        assertEquals(50_000.0, climb.elevation.inMeters, 0.0)
+        assertEquals(1_000_000L, steps.count)
+    }
+
+    @Test
+    fun `a set figure's key is read back to its set, and only for its own figure and session`() {
+        val id = setFigureClientRecordIdFor(HealthConnectSetMetric.STEPS, 1L, start, 70L)
+
+        assertEquals(70L, setIdOf(id, HealthConnectSetMetric.STEPS, 1L, start))
+        assertNull(setIdOf(id, HealthConnectSetMetric.DISTANCE, 1L, start))
+        assertNull(setIdOf(id, HealthConnectSetMetric.STEPS, 1L, start + 1))
+        // Session 1's prefix is not the start of session 12's ids, nor theirs of its.
+        assertNull(
+            setIdOf(
+                setFigureClientRecordIdFor(HealthConnectSetMetric.STEPS, 12L, start, 70L),
+                HealthConnectSetMetric.STEPS,
+                1L,
+                start,
+            ),
+        )
+        assertNull(setIdOf(null, HealthConnectSetMetric.STEPS, 1L, start))
+        assertNull(setIdOf("titan-steps-1-$start-", HealthConnectSetMetric.STEPS, 1L, start))
+    }
+
+    @Test
+    fun `the three figures of one set, and one set under two sessions, have different keys`() {
+        val keys = HealthConnectSetMetric.entries.map { setFigureClientRecordIdFor(it, 1L, start, 70L) } +
+            setFigureClientRecordIdFor(HealthConnectSetMetric.DISTANCE, 1L, start + 1, 70L)
+
+        assertEquals(keys.size, keys.toSet().size)
     }
 }

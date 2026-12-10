@@ -10,10 +10,12 @@ import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -431,6 +433,73 @@ class HealthConnectViewModelTest {
     }
 
     @Test
+    fun `a user connected before distance, elevation and steps is asked for them, through the rationale`() {
+        val setFigures = HealthConnectSetMetric.entries.map { it.writeAccess }.toSet()
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - setFigures
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.writableSetFigures.isEmpty())
+        assertTrue(viewModel.uiState.value.lacksSetFigureAccess)
+        assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        assertTrue(viewModel.uiState.value.rationaleOpen)
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        viewModel.onEvent(HealthConnectEvent.PermissionRequestLaunched)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("distance", "elevation", "steps")))
+
+        assertEquals(HealthConnectSetMetric.entries.toSet(), viewModel.uiState.value.writableSetFigures)
+        assertFalse(viewModel.uiState.value.lacksSetFigureAccess)
+        assertFalse(viewModel.uiState.value.setFiguresRefused)
+    }
+
+    @Test
+    fun `steps refused while distance and elevation were allowed are remembered as refused, and nothing else is`() {
+        val setFigures = HealthConnectSetMetric.entries.map { it.writeAccess }.toSet()
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - setFigures
+        val viewModel = viewModel()
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("distance", "elevation")))
+
+        // The steps row points at Health Connect's settings; the other two say they are shared.
+        assertTrue(viewModel.uiState.value.setFiguresRefused)
+        assertEquals(
+            setOf(HealthConnectSetMetric.DISTANCE, HealthConnectSetMetric.ELEVATION_GAINED),
+            viewModel.uiState.value.writableSetFigures,
+        )
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+        assertFalse(viewModel.uiState.value.heartRateRefused)
+        assertFalse(viewModel.uiState.value.refused)
+    }
+
+    @Test
+    fun `steps allowed in Health Connect's settings after a refusal clear it, and the refusal survives a process death`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS
+        val handle = SavedStateHandle()
+        viewModel(handle).onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
+
+        val restored = viewModel(handle.afterProcessDeath())
+        assertTrue(restored.uiState.value.setFiguresRefused)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        restored.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(restored.uiState.value.setFiguresRefused)
+    }
+
+    @Test
+    fun `a request with every set figure already allowed is not judged as a set figure request`() {
+        healthConnect.granted = HealthConnectSetMetric.entries.map { it.writeAccess }.toSet()
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+
+        assertFalse(viewModel.uiState.value.setFiguresRefused)
+    }
+
+    @Test
     fun `an answer Health Connect vanished under is not judged once it is back`() {
         // The provider went away between the dialog's answer and the read of the grant: there was
         // nothing to judge then, and the answer must not be judged on a later resume either.
@@ -794,6 +863,8 @@ class HealthConnectViewModelTest {
         var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? = null
+
+        override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
 
         override suspend fun getFinishedStartedBetween(
             startedFrom: Long,

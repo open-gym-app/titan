@@ -66,21 +66,27 @@ um treino, as mostra no resumo desse treino e as inclui nos seus backups. Os dad
 compartilhados com o Conexão Saúde no seu celular, se você conectar, como descrito abaixo.
 
 **Conexão Saúde (Health Connect).** O Titan pode trocar treinos, seu peso, sua gordura
-corporal e as calorias que seus treinos queimaram com o Conexão Saúde, e ler dele a frequência
-cardíaca que outros apps registraram durante os seus treinos. O Conexão
+corporal e as calorias que seus treinos queimaram com o Conexão Saúde, gravar nele a distância,
+a elevação ganha e os passos do seu cardio, e ler dele a frequência cardíaca que outros apps
+registraram durante os seus treinos. O Conexão
 Saúde é o armazenamento de saúde do Android que fica no seu celular e que
 outros apps de exercício também usam. Isso fica desativado até você conectar em Configurações ›
 Dados e privacidade › Conexão Saúde e permitir na janela do próprio Conexão Saúde, e você pode
 desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 
 - Quando você termina um treino, o Titan o grava no Conexão Saúde como uma sessão de exercício:
-  o tipo, quando começou e terminou, o nome e as notas. Suas séries, cargas e repetições não são
+  o tipo, quando começou e terminou, o nome e as notas. Suas cargas e repetições não são
   gravadas.
 - Se esse treino tem calorias, a estimativa do Titan ou o número que você informou ou importou, o Titan as
   grava ao lado da sessão como total de calorias queimadas, no mesmo intervalo. Quando você muda
   o número em Esforço, no resumo do treino, o Titan o substitui, e quando você o apaga, o Titan o
   retira. O Titan nunca grava calorias de um treino que importou do Conexão Saúde, nem um número
   que leu do Conexão Saúde.
+- Para cada série de cardio desse treino que tenha duração, o Titan grava a distância, a elevação
+  ganha e os passos que você registrou, cada um no tempo que a série durou, ao lado da sessão.
+  Para substituí-los ou retirá-los depois, o Titan lê de volta só os que ele mesmo gravou. Onde o
+  seu celular ou relógio contou os mesmos minutos, os totais do Conexão Saúde ficam com o número
+  de um só app, pela ordem que você dá aos seus apps no Conexão Saúde, em vez de somá-los.
 - Quando você abre o resumo de um treino, e quando importa treinos, o Titan lê o total de
   calorias queimadas que outros apps, como o seu relógio, salvaram no Conexão Saúde durante esse
   treino. Ele usa o número de um só app, nunca a soma de dois, e nunca lê de volta o seu próprio.
@@ -96,7 +102,7 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
   exercício que outros apps salvaram no Conexão Saúde nos últimos 30 dias e as adiciona ao seu
   histórico.
 - Quando você exclui um treino do seu histórico, o Titan remove do Conexão Saúde a sessão de
-  exercício e as calorias que gravou para ele. Um treino que o Titan importou do Conexão Saúde
+  exercício, as calorias, a distância, a elevação ganha e os passos que gravou para ele. Um treino que o Titan importou do Conexão Saúde
   só é removido do seu histórico: ele continua no Conexão Saúde, e o Titan guarda o
   identificador dele no Conexão Saúde, no seu celular e nos seus backups, para que a próxima
   importação não o traga de volta.
@@ -110,8 +116,9 @@ desconectar a qualquer momento, ali ou no Conexão Saúde. Depois de conectado:
 
 Cada uma dessas trocas precisa da própria permissão, que você concede ou recusa na janela do
 Conexão Saúde. O Titan só lê e grava sessões de exercício, peso, gordura corporal e o total
-de calorias queimadas, e só lê a frequência cardíaca. Ele não grava sua frequência cardíaca, e
-não lê nem grava qualquer outro dado do Conexão Saúde. O Conexão Saúde
+de calorias queimadas, só grava distância, elevação ganha e passos, e só lê a frequência
+cardíaca. Ele não grava sua frequência cardíaca, não lê a distância, a elevação nem os passos de
+outros apps, e não lê nem grava qualquer outro dado do Conexão Saúde. O Conexão Saúde
 fica no seu celular, então nada disso sai dele. Os dados que o Titan lê do Conexão Saúde são
 usados só para mostrar a você o seu próprio histórico, e nunca são transmitidos, vendidos,
 compartilhados nem usados para publicidade. O que o Titan grava no Conexão Saúde pode ser lido
@@ -170,6 +177,7 @@ somente nas configurações do Android.
 | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | Para importar treinos do Conexão Saúde, saber qual app registrou um treino importado, e gravar nele os que você termina, como descrito em § Dados de saúde. O Conexão Saúde pergunta a você antes, e nenhuma é concedida se você não conectar. |
 | `health.READ_WEIGHT`, `health.WRITE_WEIGHT`, `health.READ_BODY_FAT`, `health.WRITE_BODY_FAT` | Para importar peso e gordura corporal do Conexão Saúde e gravar nele os que você registra, como descrito em § Dados de saúde. Concedidas da mesma forma que as duas anteriores. |
 | `health.WRITE_TOTAL_CALORIES_BURNED`, `health.READ_TOTAL_CALORIES_BURNED` | Para gravar no Conexão Saúde as calorias dos treinos que você termina, ao lado deles, e ler as calorias que outros apps registraram durante os seus treinos, como descrito em § Dados de saúde. Concedidas da mesma forma que as anteriores. |
+| `health.WRITE_DISTANCE`, `health.WRITE_ELEVATION_GAINED`, `health.WRITE_STEPS` | Para gravar no Conexão Saúde, ao lado dos treinos que você termina, a distância, a elevação ganha e os passos de cada uma das séries de cardio deles, como descrito em § Dados de saúde. Só gravação: o Titan só lê de volta o que gravou. Concedidas da mesma forma que as anteriores, e cada uma pode ser recusada sozinha. |
 | `health.READ_HEART_RATE` | Para ler a frequência cardíaca média e máxima que outros apps registraram durante os seus treinos e mostrá-la no resumo do treino, como descrito em § Dados de saúde. Só leitura: o Titan não grava nenhuma frequência cardíaca. Concedida da mesma forma que as anteriores, e recusá-la deixa as outras como estão. |
 | `VIBRATE` | Para vibrar no fim de um descanso. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Para manter em andamento uma importação de outro app, com uma notificação, enquanto você faz outra coisa. "Data sync" é o nome que o Android dá a esse tipo de tarefa: nenhuma das duas dá acesso à rede, e nada é enviado. |

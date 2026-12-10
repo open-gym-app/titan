@@ -153,6 +153,71 @@ class HealthConnectScreenTest {
     }
 
     @Test
+    fun `a refused steps write adds the way to Health Connect's settings and keeps Connect`() {
+        // Everything else is allowed, so the cardio figures are the only thing left to ask again,
+        // and a dialog the user only backed out of answers as a refusal does.
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS,
+                setFiguresRefused = true,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Steps are not shared").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Connect").performScrollTo().performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `every cardio figure refused draws one Connect for the three rows`() {
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() -
+                    HealthConnectAccess.WRITE_DISTANCE -
+                    HealthConnectAccess.WRITE_ELEVATION_GAINED -
+                    HealthConnectAccess.WRITE_STEPS,
+                setFiguresRefused = true,
+            ),
+        )
+
+        composeTestRule.onAllNodesWithText("Connect").assertCountEquals(1)
+    }
+
+    @Test
+    fun `cardio figures refused with the calories shared draw one Connect for every row`() {
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() -
+                    HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED -
+                    HealthConnectAccess.WRITE_STEPS,
+                caloriesRefused = true,
+                setFiguresRefused = true,
+            ),
+        )
+
+        composeTestRule.onAllNodesWithText("Connect").assertCountEquals(1)
+    }
+
+    @Test
+    fun `cardio figures refused with the calories read and the heart rate draw one Connect for every row`() {
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() -
+                    HealthConnectAccess.WRITE_STEPS -
+                    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED -
+                    HealthConnectAccess.READ_HEART_RATE,
+                caloriesRefused = true,
+                setFiguresRefused = true,
+                heartRateRefused = true,
+            ),
+        )
+
+        composeTestRule.onAllNodesWithText("Connect").assertCountEquals(1)
+    }
+
+    @Test
     fun `Health Connect missing or out of date is offered to install`() {
         setContent(HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED))
 

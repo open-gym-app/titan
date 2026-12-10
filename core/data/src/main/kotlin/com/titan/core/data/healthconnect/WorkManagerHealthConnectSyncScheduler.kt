@@ -60,11 +60,12 @@ class WorkManagerHealthConnectSyncScheduler @Inject constructor(
     override fun requestDelete(
         sessionId: Long,
         startedAt: Long,
+        finishedAt: Long,
     ) {
         workManager.enqueueUniqueWork(
             deleteWorkNameFor(sessionId, startedAt),
             ExistingWorkPolicy.REPLACE,
-            deleteRequest(sessionId, startedAt),
+            deleteRequest(sessionId, startedAt, finishedAt),
         )
     }
 
@@ -76,12 +77,14 @@ class WorkManagerHealthConnectSyncScheduler @Inject constructor(
     private fun deleteRequest(
         sessionId: Long,
         startedAt: Long,
+        finishedAt: Long,
     ): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<HealthConnectDeleteWorker>()
             .setInputData(
                 workDataOf(
                     HealthConnectDeleteWorker.KEY_SESSION_ID to sessionId,
                     HealthConnectDeleteWorker.KEY_STARTED_AT to startedAt,
+                    HealthConnectDeleteWorker.KEY_FINISHED_AT to finishedAt,
                 ),
             )
             .build()

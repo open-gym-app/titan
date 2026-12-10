@@ -5,11 +5,15 @@ import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -25,6 +29,8 @@ import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectHeartRate
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.ZoneId
@@ -74,6 +80,14 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
                 HealthConnectAccess.READ_TOTAL_CALORIES_BURNED -> HealthPermission.getReadPermission(
                     TotalCaloriesBurnedRecord::class,
                 )
+
+                HealthConnectAccess.WRITE_DISTANCE -> HealthPermission.getWritePermission(DistanceRecord::class)
+
+                HealthConnectAccess.WRITE_ELEVATION_GAINED -> HealthPermission.getWritePermission(
+                    ElevationGainedRecord::class,
+                )
+
+                HealthConnectAccess.WRITE_STEPS -> HealthPermission.getWritePermission(StepsRecord::class)
 
                 HealthConnectAccess.READ_HEART_RATE -> HealthPermission.getReadPermission(HeartRateRecord::class)
             }
@@ -137,6 +151,50 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
             recordType = TotalCaloriesBurnedRecord::class,
             recordIdsList = emptyList(),
             clientRecordIdsList = listOf(caloriesClientRecordIdFor(sessionId, startedAt)),
+        )
+    }
+
+    override suspend fun writeSetFigures(
+        sessionId: Long,
+        sessionStartedAt: Long,
+        version: Long,
+        figures: List<HealthConnectSetFigure>,
+    ) {
+        // One call for every set, so a session's figures land together or not at all, in the zone
+        // the phone is in now, for `writeSession`'s reason.
+        val zone = ZoneId.systemDefault()
+        client.insertRecords(figures.map { it.toRecord(sessionId, sessionStartedAt, version, zone) })
+    }
+
+    override suspend fun readSetFigureIds(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sessionEndedAt: Long,
+    ): Set<Long> {
+        // Filtered to this app's own records, and that filter is what makes the read allowed at
+        // all: the sync runs in the background and holds no read permission for these types, and
+        // Health Connect then lets an app read only what it wrote itself, refusing any read that
+        // does not name exactly its own package. The time filter matches records that overlap the
+        // session, and every set's record lies inside it; the key keeps the session's own.
+        val origin = setOf(DataOrigin(context.packageName))
+        val records = readAll(metric.recordType, sessionStartedAt, sessionEndedAt, origin)
+        return records.mapNotNullTo(mutableSetOf()) {
+            setIdOf(it.metadata.clientRecordId, metric, sessionId, sessionStartedAt)
+        }
+    }
+
+    override suspend fun deleteSetFigures(
+        metric: HealthConnectSetMetric,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        setIds: Set<Long>,
+    ) {
+        // By client record id, as `deleteCalories` does: each names only a record this app wrote.
+        client.deleteRecords(
+            recordType = metric.recordType,
+            recordIdsList = emptyList(),
+            clientRecordIdsList = setIds.map { setFigureClientRecordIdFor(metric, sessionId, sessionStartedAt, it) },
         )
     }
 
@@ -225,11 +283,19 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         }
     }
 
-    /** Every [type] record in `[from, until)`, page after page. */
+    /**
+     * Every [type] record in `[from, until)`, page after page — from the apps in [origins], or
+     * from every app when it is empty.
+     *
+     * The last page is told by a token that is null *or empty*: the provider on Android 12 and 13
+     * answers the end of the records with `""`, which, passed back as a token, would ask for the
+     * first page again.
+     */
     private suspend fun <T : Record> readAll(
         type: KClass<T>,
         from: Long,
         until: Long,
+        origins: Set<DataOrigin> = emptySet(),
     ): List<T> {
         val filter = TimeRangeFilter.between(Instant.ofEpochMilli(from), Instant.ofEpochMilli(until))
         val records = mutableListOf<T>()
@@ -239,13 +305,14 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
                 ReadRecordsRequest(
                     recordType = type,
                     timeRangeFilter = filter,
+                    dataOriginFilter = origins,
                     pageSize = PAGE_SIZE,
                     pageToken = pageToken,
                 ),
             )
             records += response.records
             pageToken = response.pageToken
-        } while (pageToken != null)
+        } while (!pageToken.isNullOrEmpty())
         return records
     }
 
@@ -275,6 +342,13 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
             get() = when (this) {
                 HealthConnectBodyMetric.WEIGHT -> WeightRecord::class
                 HealthConnectBodyMetric.BODY_FAT -> BodyFatRecord::class
+            }
+
+        val HealthConnectSetMetric.recordType: KClass<out Record>
+            get() = when (this) {
+                HealthConnectSetMetric.DISTANCE -> DistanceRecord::class
+                HealthConnectSetMetric.ELEVATION_GAINED -> ElevationGainedRecord::class
+                HealthConnectSetMetric.STEPS -> StepsRecord::class
             }
     }
 }

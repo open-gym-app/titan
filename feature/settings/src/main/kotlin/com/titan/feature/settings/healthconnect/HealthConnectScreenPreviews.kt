@@ -12,7 +12,8 @@ import com.titan.core.ui.theme.TitanTheme
  * (see docs/ACCESSIBILITY.md). One per state the screen draws — not connected, connected with each
  * grant the user can leave out, refused, not installed — plus the rationale, a dark variant and the
  * twice-the-font capture. Their own file so the screen's file stays about the screen; a grant made
- * before Titan asked for the calories or the heart rate is in `HealthConnectGrantPreviews.kt`.
+ * before Titan asked for the calories, a cardio set's distance, elevation and steps or the heart
+ * rate is in `HealthConnectGrantPreviews.kt`.
  */
 
 @Preview(name = "Health Connect - not connected", showBackground = true)
@@ -29,7 +30,7 @@ fun HealthConnectNotConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectConnectedPreview() {
     TitanTheme {
@@ -43,7 +44,7 @@ fun HealthConnectConnectedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectWriteOnlyPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -59,7 +60,7 @@ fun HealthConnectWriteOnlyPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectDisconnectInSettingsPreview() {
     TitanTheme {
@@ -73,7 +74,7 @@ fun HealthConnectDisconnectInSettingsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     TitanTheme {
@@ -89,7 +90,7 @@ fun HealthConnectCaloriesWithoutWorkoutsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1000)
+@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1300)
 @Composable
 fun HealthConnectWorkoutsOnlyPreview() {
     TitanTheme {
@@ -119,7 +120,7 @@ fun HealthConnectRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 2600, fontScale = 2f)
+@Preview(name = "Health Connect - twice the font", showBackground = true, heightDp = 3400, fontScale = 2f)
 @Composable
 fun HealthConnectLargeFontPreview() {
     TitanTheme {

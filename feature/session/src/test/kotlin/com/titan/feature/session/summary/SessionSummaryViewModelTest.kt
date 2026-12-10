@@ -100,6 +100,7 @@ class SessionSummaryViewModelTest {
         override fun requestDelete(
             sessionId: Long,
             startedAt: Long,
+            finishedAt: Long,
         ) {
             healthConnectDeletes += sessionId to startedAt
         }

@@ -93,6 +93,26 @@ interface WorkoutSetDao {
     fun getBySession(sessionId: Long): Flow<List<WorkoutSetEntity>>
 
     /**
+     * The completed sets of session [sessionId] that hold a distance, an elevation gain or a step
+     * count, oldest first — the ones the Health Connect sync writes figures for.
+     *
+     * One read, once per sync, from the session's exercises by `session_exercise(session_id)` to
+     * their sets by `workout_set(session_exercise_id)`. Whether a set has a duration, and whether its
+     * figures are ones Health Connect takes, is the domain's to decide (`SetFigures`), so it is not
+     * filtered here.
+     */
+    @Query(
+        """
+        SELECT ws.* FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        WHERE se.session_id = :sessionId AND ws.is_completed = 1
+            AND (ws.distance IS NOT NULL OR ws.elevation_gain IS NOT NULL OR ws.steps IS NOT NULL)
+        ORDER BY ws.id
+        """,
+    )
+    suspend fun getCardioSetsOfSession(sessionId: Long): List<WorkoutSetEntity>
+
+    /**
      * The last set table performed for each exercise [sessionId] holds, from any session but
      * that one — the `PREV` column of the active workout, for the whole screen, in one read.
      *

@@ -89,8 +89,8 @@ import kotlinx.coroutines.withContext
  * committed ([HealthConnectSyncScheduler.requestDelete]) — the screen does not wait on another
  * app's provider, and whether anything is deleted there is decided when the job runs, by what is
  * granted then ([DeleteSessionFromHealthConnectUseCase]). Without Health Connect, or without the
- * permission, the local delete is the whole of it. The request carries the session's start,
- * since the row it could have been read from is gone.
+ * permission, the local delete is the whole of it. The request carries the session's start and
+ * finish, since the row they could have been read from is gone.
  *
  * A session imported **from** Health Connect is deleted here alone. Its record is another app's,
  * which Titan may not delete and should not, and the import is kept from bringing it back by the
@@ -161,7 +161,7 @@ class DeleteSessionUseCase(
                         // Best-effort and after the commit: the session is gone either way, and a
                         // queue that refused the request must not turn a delete that happened into
                         // one the screen reports as failed.
-                        runCatching { healthConnectSync?.requestDelete(session.id, session.createdAt) }
+                        runCatching { healthConnectSync?.requestDelete(session.id, session.createdAt, finishedAt) }
                     }
                     session
                 }

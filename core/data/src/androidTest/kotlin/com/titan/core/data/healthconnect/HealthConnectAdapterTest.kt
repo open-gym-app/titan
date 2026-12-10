@@ -5,7 +5,10 @@ import android.os.Build
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -21,6 +24,8 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.healthconnect.HealthConnectSetFigure
+import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.WorkoutActivity
 import kotlinx.coroutines.runBlocking
@@ -33,11 +38,13 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import kotlin.reflect.KClass
 
 /**
  * The write-then-read round trip against the real Health Connect provider: sessions (#54), weight
- * and body fat (#350), a session's total calories (#357), and a deleted session's removal; and the
- * heart rate aggregate (#363), which Titan only reads, so it can only be read over a span.
+ * and body fat (#350), a session's total calories (#357), its cardio sets' distance, elevation and
+ * steps (#365), and a deleted session's removal; and the heart rate aggregate (#363), which Titan
+ * only reads, so it can only be read over a span.
  *
  * The one test in `:core:data` that needs a device: the provider is a system service on Android 14
  * and an app below it, and neither can be driven from Robolectric. What the mapping decides is
@@ -88,6 +95,7 @@ class HealthConnectAdapterTest {
                 HealthConnectBodyMetric.entries.map { HealthConnectBodyRemoval(sessionId, start, it) },
             )
             adapter.deleteCalories(sessionId, start)
+            HealthConnectSetMetric.entries.forEach { adapter.deleteSetFigures(it, sessionId, start, setOf(1L, 2L)) }
         }
     }
 
@@ -286,6 +294,65 @@ class HealthConnectAdapterTest {
             assertTrue(adapter.readSessions(start, start + 1).none { it.writtenByThisApp })
             assertTrue(ownCalories().isEmpty())
         }
+
+    @Test
+    fun a_sets_figures_are_written_over_its_span_and_found_again_by_their_session() =
+        runBlocking {
+            val figures = HealthConnectSetMetric.entries.map { setFigure(setId = 1L, it, value = 6_100L) }
+
+            adapter.writeSetFigures(sessionId, start, version = 1L, figures = figures)
+
+            HealthConnectSetMetric.entries.forEach { metric ->
+                assertEquals(setOf(1L), adapter.readSetFigureIds(metric, sessionId, start, start + 3_000_000L))
+                // Another session's key over the same minutes finds nothing.
+                assertTrue(adapter.readSetFigureIds(metric, sessionId + 1, start, start + 3_000_000L).isEmpty())
+            }
+            val distance = ownSetRecords(DistanceRecord::class).single()
+            assertEquals(61.0, distance.distance.inMeters, 0.0)
+            assertEquals(Instant.ofEpochMilli(start + 600_000L), distance.startTime)
+            assertEquals(Instant.ofEpochMilli(start + 1_800_000L), distance.endTime)
+        }
+
+    @Test
+    fun a_rewrite_of_a_sets_figures_replaces_them_and_a_delete_removes_them() =
+        runBlocking {
+            adapter.writeSetFigures(sessionId, start, 1L, listOf(setFigure(1L, HealthConnectSetMetric.STEPS, 6_100L)))
+            adapter.writeSetFigures(sessionId, start, 2L, listOf(setFigure(1L, HealthConnectSetMetric.STEPS, 6_300L)))
+
+            val rewritten = ownSetRecords(StepsRecord::class)
+            assertEquals(1, rewritten.size)
+            assertEquals(6_300L, rewritten.single().count)
+
+            adapter.deleteSetFigures(HealthConnectSetMetric.STEPS, sessionId, start, setOf(1L, 2L))
+            assertTrue(ownSetRecords(StepsRecord::class).isEmpty())
+            assertTrue(
+                adapter.readSetFigureIds(HealthConnectSetMetric.STEPS, sessionId, start, start + 3_000_000L).isEmpty(),
+            )
+        }
+
+    private fun setFigure(
+        setId: Long,
+        metric: HealthConnectSetMetric,
+        value: Long,
+    ) = HealthConnectSetFigure(
+        setId = setId,
+        metric = metric,
+        startedAt = start + 600_000L,
+        endedAt = start + 1_800_000L,
+        value = value,
+    )
+
+    /** This session's [type] records Titan wrote, read straight from the client. */
+    private suspend fun <T : Record> ownSetRecords(type: KClass<T>): List<T> =
+        HealthConnectClient.getOrCreate(context).readRecords(
+            ReadRecordsRequest(
+                recordType = type,
+                timeRangeFilter = TimeRangeFilter.between(
+                    Instant.ofEpochMilli(start),
+                    Instant.ofEpochMilli(start + 3_000_000L),
+                ),
+            ),
+        ).records.filter { it.metadata.clientRecordId?.contains("-$sessionId-$start-") == true }
 
     private suspend fun ownCalories(): List<TotalCaloriesBurnedRecord> =
         HealthConnectClient.getOrCreate(context).readRecords(

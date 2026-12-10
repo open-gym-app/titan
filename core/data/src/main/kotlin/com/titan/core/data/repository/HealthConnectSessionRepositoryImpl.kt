@@ -3,7 +3,9 @@ package com.titan.core.data.repository
 import com.titan.core.data.db.dao.DeletedHealthConnectSessionDao
 import com.titan.core.data.db.dao.NOT_INSERTED
 import com.titan.core.data.db.dao.WorkoutSessionDao
+import com.titan.core.data.db.dao.WorkoutSetDao
 import com.titan.core.data.mapper.SessionMapper
+import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.mapper.decodeEnum
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
@@ -11,15 +13,16 @@ import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import javax.inject.Inject
 
 /**
  * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
- * exercises of a single session, with their disciplines and activities, and one read of the
- * imports the user deleted — and the two writes that store what a read of Health Connect found: the
- * calories, conditionally, and the heart rate.
+ * exercises of a single session, with their disciplines and activities, one for a session's cardio
+ * sets and one read of the imports the user deleted — and the two writes that store what a read of
+ * Health Connect found: the calories, conditionally, and the heart rate.
  *
  * The exercises come in a second query rather than as a join on the first, because a session
  * is one row and its exercises are many: joined, the session would come back once per exercise
@@ -27,8 +30,10 @@ import javax.inject.Inject
  */
 class HealthConnectSessionRepositoryImpl @Inject constructor(
     private val sessionDao: WorkoutSessionDao,
+    private val setDao: WorkoutSetDao,
     private val deletedSessionDao: DeletedHealthConnectSessionDao,
     private val sessionMapper: SessionMapper,
+    private val setMapper: WorkoutSetMapper,
 ) : HealthConnectSessionRepository {
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? {
@@ -46,6 +51,9 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
         }
         return FinishedSessionActivity(session = sessionMapper.toDomain(row), exercises = exercises)
     }
+
+    override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> =
+        setDao.getCardioSetsOfSession(sessionId).map(setMapper::toDomain)
 
     override suspend fun getFinishedStartedBetween(
         startedFrom: Long,
