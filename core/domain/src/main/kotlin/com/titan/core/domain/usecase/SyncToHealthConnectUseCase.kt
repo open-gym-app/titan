@@ -76,6 +76,12 @@ import kotlinx.coroutines.withContext
  * share them ([HealthConnectSetsConsent]). Otherwise the record is written without segments, and a
  * rewrite after the user withdraws takes them out of it.
  *
+ * A record Health Connect refuses as invalid while it holds segments — a segment type the
+ * provider will not pair with the session's, a figure out of its range — is written again without
+ * them. The sets are the only part of it Titan cannot check against every provider version, and
+ * losing them is better than losing the workout: the sync job would otherwise fail on every
+ * attempt, and the backfill skip the session as one Health Connect will not hold.
+ *
  * ### The calories go with the session, and only with it
  *
  * When the session record is written and [HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED] is
@@ -346,18 +352,26 @@ class SyncToHealthConnectUseCase(
         granted: Set<HealthConnectAccess>,
     ) {
         val session = finished.session
-        healthConnect.writeSession(
-            sessionId = session.id,
-            version = version,
-            session = HealthConnectSession(
-                startedAt = session.createdAt,
-                endedAt = endedAt,
-                activity = finished.activity,
-                title = session.name,
-                notes = session.notes,
-                segments = segmentsOf(session, endedAt),
-            ),
+        val record = HealthConnectSession(
+            startedAt = session.createdAt,
+            endedAt = endedAt,
+            activity = finished.activity,
+            title = session.name,
+            notes = session.notes,
+            segments = segmentsOf(session, endedAt),
         )
+        try {
+            healthConnect.writeSession(sessionId = session.id, version = version, session = record)
+        } catch (refused: IllegalArgumentException) {
+            // A record refused only for its sets goes without them: see "The sets go inside the
+            // session record". One refused without any is the row's own fault, and is thrown.
+            if (record.segments.isEmpty()) throw refused
+            healthConnect.writeSession(
+                sessionId = session.id,
+                version = version,
+                session = record.copy(segments = emptyList()),
+            )
+        }
 
         if (HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED in granted) {
             val kilocalories = session.calories

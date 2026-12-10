@@ -1024,9 +1024,43 @@ class HealthConnectViewModelTest {
 
         viewModel.onEvent(HealthConnectEvent.ConnectRequested)
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        // "Continue" alone is not connecting.
+        assertFalse(setsConsent.given)
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE)))
 
         assertTrue(setsConsent.given)
         assertTrue(viewModel.uiState.value.setsShared)
+    }
+
+    @Test
+    fun `refusing the dialog after the rationale agrees to nothing, and a later grant does not either`() {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
+        // Allowed in Health Connect's own settings later, without the rationale.
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(setsConsent.given)
+        assertFalse(viewModel.uiState.value.setsShared)
+    }
+
+    @Test
+    fun `a sets dialog left up when the exercise write is taken back is closed`() {
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        healthConnect.setsSupported = true
+        val viewModel = viewModel()
+        viewModel.onEvent(HealthConnectEvent.SetSharingRequested)
+
+        healthConnect.granted = emptySet()
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
+        viewModel.onEvent(HealthConnectEvent.Resumed)
+
+        assertFalse(viewModel.uiState.value.setsDialogOpen)
     }
 
     @Test

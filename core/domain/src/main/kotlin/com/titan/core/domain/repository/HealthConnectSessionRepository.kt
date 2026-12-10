@@ -39,8 +39,9 @@ interface HealthConnectSessionRepository {
     suspend fun getCardioSets(sessionId: Long): List<WorkoutSet>
 
     /**
-     * Every completed set of session [sessionId] with what its exercise says about it, oldest
-     * first — what the sync makes segments from. Empty for a session with none, or no such session.
+     * Every completed set of session [sessionId] with what its exercise says about it, in the
+     * order the sets were added rather than ticked off — what the sync makes segments from, which
+     * orders them itself. Empty for a session with none, or no such session.
      */
     suspend fun getPerformedSets(sessionId: Long): List<PerformedSet>
 

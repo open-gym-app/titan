@@ -74,7 +74,6 @@ class SyncToHealthConnectUseCaseTest {
                 createdAt = 0L,
                 updatedAt = 0L,
             ),
-            sessionExerciseId = 2L,
             exerciseName = "Barbell Squat",
             discipline = Discipline.STRENGTH,
             activity = null,
@@ -134,6 +133,42 @@ class SyncToHealthConnectUseCaseTest {
             assertEquals(0, written())
             consent.given = true
             assertEquals(1, written())
+        }
+
+    @Test
+    fun `a record refused for its sets is written again without them`() =
+        runTest {
+            finished()
+            healthConnect.setsSupported = true
+            consent.given = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+            val refusingSegments = object : HealthConnect by healthConnect {
+                override suspend fun writeSession(
+                    sessionId: Long,
+                    version: Long,
+                    session: HealthConnectSession,
+                ) {
+                    require(session.segments.isEmpty()) { "segment type not allowed in this session" }
+                    healthConnect.writeSession(sessionId, version, session)
+                }
+            }
+
+            val outcome = SyncToHealthConnectUseCase(refusingSegments, sessions, versions, consent, clock)(7L)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, outcome.getOrThrow())
+            assertTrue(healthConnect.written.single().session.segments.isEmpty())
+        }
+
+    @Test
+    fun `a record refused without any sets is not written again`() =
+        runTest {
+            finished()
+            healthConnect.rejected = setOf(7L)
+
+            val outcome = sync(7L)
+
+            assertTrue(outcome.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(healthConnect.written.isEmpty())
         }
 
     @Test

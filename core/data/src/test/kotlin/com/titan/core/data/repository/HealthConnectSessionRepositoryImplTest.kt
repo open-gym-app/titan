@@ -115,7 +115,7 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             assertEquals(ids.take(4), performed.map { it.set.id })
             assertEquals("Treadmill run", performed.first().exerciseName)
             assertEquals(Discipline.CARDIO, performed.first().discipline)
-            assertEquals(slot, performed.first().sessionExerciseId)
+            assertEquals(slot, performed.first().set.sessionExerciseId)
         }
 
     @Test

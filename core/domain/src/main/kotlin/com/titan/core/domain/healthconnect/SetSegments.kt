@@ -7,13 +7,11 @@ import com.titan.core.domain.validation.SetValidator
 
 /**
  * A completed set with what its exercise says about it, which is what its segment is made from.
- *
- * @property sessionExerciseId the exercise as it appears in the session, which set indexes count
- *   within.
+ * Set indexes count within the set's [WorkoutSet.sessionExerciseId]: the exercise as it appears in
+ * the session.
  */
 data class PerformedSet(
     val set: WorkoutSet,
-    val sessionExerciseId: Long,
     val exerciseName: String,
     val discipline: Discipline?,
     val activity: WorkoutActivity?,
@@ -84,7 +82,7 @@ object SetSegments {
     ): List<HealthConnectSegment> {
         val completed = sets.filter { it.set.isCompleted }
         val indexes = completed
-            .groupBy(PerformedSet::sessionExerciseId)
+            .groupBy { it.set.sessionExerciseId }
             .values
             .flatMap { ofExercise ->
                 ofExercise
