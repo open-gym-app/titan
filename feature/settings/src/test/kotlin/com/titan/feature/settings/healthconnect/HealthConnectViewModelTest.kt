@@ -305,22 +305,56 @@ class HealthConnectViewModelTest {
         viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
         assertTrue(viewModel.uiState.value.caloriesRefused)
 
-        healthConnect.granted =
-            setOf(HealthConnectAccess.WRITE_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+        healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE) + CALORIES
         viewModel.onEvent(HealthConnectEvent.Resumed)
 
         assertFalse(viewModel.uiState.value.caloriesRefused)
         assertTrue(viewModel.uiState.value.canWriteCalories)
+        assertTrue(viewModel.uiState.value.canReadCalories)
     }
 
     @Test
     fun `a request with the calories already allowed is not judged as a calories request`() {
-        healthConnect.granted = setOf(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
+        healthConnect.granted = CALORIES
         val viewModel = viewModel()
 
         viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
 
         assertFalse(viewModel.uiState.value.caloriesRefused)
+    }
+
+    @Test
+    fun `a user who shares calories but connected before they were read is asked to read them`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.canWriteCalories)
+        assertFalse(viewModel.uiState.value.canReadCalories)
+        assertTrue(viewModel.uiState.value.lacksCaloriesAccess)
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet()
+        viewModel.onEvent(HealthConnectEvent.ConnectRequested)
+        viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
+        viewModel.onEvent(HealthConnectEvent.PermissionRequestLaunched)
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("calories")))
+
+        assertTrue(viewModel.uiState.value.canReadCalories)
+        assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
+        assertFalse(viewModel.uiState.value.caloriesRefused)
+    }
+
+    @Test
+    fun `reading the calories refused while sharing them was allowed is remembered as refused`() {
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - CALORIES
+        val viewModel = viewModel()
+
+        healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("calories")))
+
+        // The read row points at Health Connect's settings; the write row says the calories are shared.
+        assertTrue(viewModel.uiState.value.caloriesRefused)
+        assertTrue(viewModel.uiState.value.canWriteCalories)
+        assertFalse(viewModel.uiState.value.canReadCalories)
     }
 
     @Test
@@ -614,6 +648,7 @@ class HealthConnectViewModelTest {
             endedAt = startedAt + 1_800_000L,
             activity = WorkoutActivity.RUNNING,
         ),
+        origin = "com.watch",
         writtenByThisApp = false,
     )
 
@@ -689,5 +724,16 @@ class HealthConnectViewModelTest {
             inserted += sessions
             return sessions.size
         }
+
+        override suspend fun storeMeasuredCalories(
+            sessionId: Long,
+            kilocalories: Int,
+        ): Boolean = error("the screen's import stores calories with the sessions it inserts")
     }
 }
+
+/** Both calories permissions: sharing a workout's figure, and reading other apps' back. */
+private val CALORIES = setOf(
+    HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
+    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
+)

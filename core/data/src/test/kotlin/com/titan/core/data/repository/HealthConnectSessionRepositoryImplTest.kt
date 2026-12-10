@@ -6,13 +6,16 @@ import com.titan.core.data.db.session
 import com.titan.core.data.db.sessionExercise
 import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.SessionMapper
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
@@ -144,6 +147,65 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
 
             assertEquals(1, inserted)
             assertEquals(3, countRows("workout_session"))
+        }
+
+    /** A finished session holding [calories] from [source], as `calories_source` stores it. */
+    private suspend fun withCalories(
+        calories: Int?,
+        source: String?,
+        isInProgress: Boolean = false,
+    ): Long =
+        sessionDao.insert(
+            session(
+                isInProgress = isInProgress,
+                createdAt = 1_000L,
+                lastActiveAt = 1_010L,
+                completedAt = 1_010L.takeUnless { isInProgress },
+            ).copy(calories = calories, caloriesSource = source),
+        )
+
+    @Test
+    fun `a measurement replaces an estimate, an earlier measurement and no figure`() =
+        runBlocking {
+            val ids = listOf(
+                withCalories(480, "ESTIMATE"),
+                withCalories(260, "HEALTH_CONNECT"),
+                withCalories(null, null),
+            )
+
+            ids.forEach { id ->
+                assertTrue(repository.storeMeasuredCalories(id, 512))
+                val stored = repository.getFinished(id)!!.session
+                assertEquals(512, stored.calories)
+                assertEquals(CalorieSource.HEALTH_CONNECT, stored.caloriesSource)
+                // A change to how the workout is described, not to what was performed.
+                assertEquals(1_000L, stored.updatedAt)
+            }
+        }
+
+    @Test
+    fun `a measurement never replaces what the user gave, a file's figure or an unknown one`() =
+        runBlocking {
+            val kept = listOf(
+                withCalories(450, "USER") to 450,
+                withCalories(null, "USER") to null,
+                withCalories(450, "IMPORT") to 450,
+                withCalories(450, null) to 450,
+            )
+
+            kept.forEach { (id, calories) ->
+                assertFalse(repository.storeMeasuredCalories(id, 512))
+                assertEquals(calories, repository.getFinished(id)!!.session.calories)
+            }
+        }
+
+    @Test
+    fun `a measurement is stored on a finished session only`() =
+        runBlocking {
+            val running = withCalories(null, null, isInProgress = true)
+
+            assertFalse(repository.storeMeasuredCalories(running, 512))
+            assertFalse(repository.storeMeasuredCalories(9_999L, 512))
         }
 
     @Test

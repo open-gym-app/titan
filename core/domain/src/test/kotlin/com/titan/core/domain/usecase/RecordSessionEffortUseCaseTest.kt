@@ -48,6 +48,18 @@ class RecordSessionEffortUseCaseTest {
         }
 
     @Test
+    fun `the figures are read and written in one transaction`() =
+        runTest {
+            // The row goes back whole: read outside the write, a measurement stored between the
+            // two would be written over with the estimate read.
+            val id = finished(calories = 400, caloriesSource = CalorieSource.ESTIMATE)
+
+            recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
+
+            assertTrue(sessions.lastUpdateWasAtomic)
+        }
+
+    @Test
     fun `null clears a figure`() =
         runTest {
             val id = finished()
@@ -56,6 +68,20 @@ class RecordSessionEffortUseCaseTest {
             recordEffort(id, calories = null, rating = 4).getOrThrow()
 
             assertNull(stored(id)?.calories)
+        }
+
+    @Test
+    fun `a star that keeps the calories leaves a figure stored since the caller read the row`() =
+        runTest {
+            // The recap still showed the estimate when Health Connect's figure landed.
+            val id = finished(calories = 548, caloriesSource = CalorieSource.HEALTH_CONNECT)
+
+            recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
+
+            assertEquals(548, stored(id)?.calories)
+            assertEquals(CalorieSource.HEALTH_CONNECT, stored(id)?.caloriesSource)
+            assertEquals(4, stored(id)?.rating)
+            assertTrue(healthConnectSync.requested.isEmpty())
         }
 
     @Test
@@ -120,13 +146,26 @@ class RecordSessionEffortUseCaseTest {
         }
 
     @Test
-    fun `cleared calories take their source with them`() =
+    fun `cleared calories stay the user's, so Health Connect does not fill them back in`() =
         runTest {
             val id = finished(calories = 480, caloriesSource = CalorieSource.ESTIMATE)
 
             recordEffort(id, calories = null, rating = null).getOrThrow()
 
-            assertNull(stored(id)?.caloriesSource)
+            val session = stored(id)
+            assertNull(session?.calories)
+            assertEquals(CalorieSource.USER, session?.caloriesSource)
+            assertEquals(false, session?.acceptsMeasuredCalories)
+        }
+
+    @Test
+    fun `a figure read from Health Connect that the user corrects becomes theirs`() =
+        runTest {
+            val id = finished(calories = 512, caloriesSource = CalorieSource.HEALTH_CONNECT)
+
+            recordEffort(id, calories = 530, rating = null).getOrThrow()
+
+            assertEquals(CalorieSource.USER, stored(id)?.caloriesSource)
         }
 
     @Test

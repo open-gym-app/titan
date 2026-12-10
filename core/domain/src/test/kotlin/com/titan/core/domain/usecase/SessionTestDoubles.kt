@@ -321,9 +321,19 @@ class FakeSessionRepository : SessionRepository {
     /** Thrown from [update] instead of storing, when set: a store that refuses the write. */
     var sessionUpdateFailure: Throwable? = null
 
+    /**
+     * Whether the last [update] ran inside [atomically] — what keeps a write that reads the row
+     * first from landing over one made between its read and its write.
+     */
+    var lastUpdateWasAtomic: Boolean = false
+        private set
+
+    private var transactionDepth = 0
+
     override suspend fun update(session: WorkoutSession) {
         sessionUpdateFailure?.let { throw it }
         updateCount++
+        lastUpdateWasAtomic = transactionDepth > 0
         sessions.value += session.id to session
     }
 
@@ -362,7 +372,14 @@ class FakeSessionRepository : SessionRepository {
      * is asserted on *here* only in the success case; that a throw undoes the writes before
      * it is the real store's promise and is proved against it, in `SessionRepositoryImplTest`.
      */
-    override suspend fun <T> atomically(block: suspend () -> T): T = block()
+    override suspend fun <T> atomically(block: suspend () -> T): T {
+        transactionDepth++
+        try {
+            return block()
+        } finally {
+            transactionDepth--
+        }
+    }
 
     /** Direct read, bypassing the Flow, for assertions. */
     fun stored(id: Long): WorkoutSession? = sessions.value[id]

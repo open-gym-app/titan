@@ -2,9 +2,11 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
+import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
@@ -12,6 +14,7 @@ import com.titan.core.domain.repository.FinishedSessionActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.days
@@ -34,6 +37,7 @@ class ImportFromHealthConnectUseCaseTest {
         activity: WorkoutActivity = WorkoutActivity.RUNNING,
         title: String? = "Morning run",
         notes: String? = null,
+        origin: String = "com.watch",
         writtenByThisApp: Boolean = false,
     ) = HealthConnectRecord(
         id = id,
@@ -44,8 +48,24 @@ class ImportFromHealthConnectUseCaseTest {
             title = title,
             notes = notes,
         ),
+        origin = origin,
         writtenByThisApp = writtenByThisApp,
     ).also { healthConnect.records += it }
+
+    private fun calories(
+        startedAt: Long = anHourAgo,
+        kilocalories: Double = 310.0,
+        origin: String = "com.watch",
+        writtenByThisApp: Boolean = false,
+    ) {
+        healthConnect.caloriesRecords += HealthConnectCaloriesRecord(
+            startedAt = startedAt,
+            endedAt = startedAt + 30 * 60_000L,
+            kilocalories = kilocalories,
+            origin = origin,
+            writtenByThisApp = writtenByThisApp,
+        )
+    }
 
     private fun logged(
         createdAt: Long,
@@ -217,6 +237,121 @@ class ImportFromHealthConnectUseCaseTest {
             record(id = "phone", activity = WorkoutActivity.RUNNING)
 
             assertEquals(0, import().getOrThrow().imported)
+        }
+
+    @Test
+    fun `a session comes in with the calories its app recorded`() =
+        runTest {
+            record(id = "run-1")
+            calories(kilocalories = 310.4)
+
+            import()
+
+            val stored = sessions.imported.single()
+            assertEquals(310, stored.calories)
+            assertEquals(CalorieSource.HEALTH_CONNECT, stored.caloriesSource)
+        }
+
+    @Test
+    fun `one calories read covers every session of the import`() =
+        runTest {
+            record(id = "ride-1", startedAt = yesterday, activity = WorkoutActivity.BIKING)
+            record(id = "run-1")
+            calories(startedAt = yesterday, kilocalories = 640.0)
+            calories(kilocalories = 310.0)
+
+            import()
+
+            assertEquals(listOf(yesterday until anHourAgo + 30 * 60_000L), healthConnect.caloriesReads)
+            assertEquals(listOf(640, 310), sessions.imported.map { it.calories })
+        }
+
+    @Test
+    fun `two apps' figures for one imported workout are not added together`() =
+        runTest {
+            record(id = "run-1", origin = "com.runner")
+            calories(kilocalories = 310.0, origin = "com.watch")
+            calories(kilocalories = 290.0, origin = "com.phone")
+
+            import()
+
+            // Neither app recorded the session, so the fit decides — a tie, which the package
+            // name breaks — and the two are never summed.
+            assertEquals(290, sessions.imported.single().calories)
+        }
+
+    @Test
+    fun `the app that recorded the session gives its figure over one that fits the span better`() =
+        runTest {
+            // The watch recorded the run, and its calories from a minute before it to a minute
+            // before its end; the phone's figure covers the run exactly.
+            record(id = "run-1", origin = "com.watch")
+            calories(startedAt = anHourAgo - 60_000L, kilocalories = 310.0, origin = "com.watch")
+            calories(kilocalories = 290.0, origin = "com.phone")
+
+            import()
+
+            // 310 kcal over 30 minutes, 29 of them the run's.
+            assertEquals(300, sessions.imported.single().calories)
+        }
+
+    @Test
+    fun `Titan's own calories are not read back onto an import`() =
+        runTest {
+            record(id = "run-1")
+            calories(kilocalories = 310.0, origin = "app.titan.gym", writtenByThisApp = true)
+
+            import()
+
+            assertNull(sessions.imported.single().calories)
+            assertNull(sessions.imported.single().caloriesSource)
+        }
+
+    @Test
+    fun `without the calories permission sessions come in without a figure`() =
+        runTest {
+            record(id = "run-1")
+            calories()
+            healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED
+
+            assertEquals(1, import().getOrThrow().imported)
+
+            assertNull(sessions.imported.single().calories)
+            assertTrue(healthConnect.caloriesReads.isEmpty())
+        }
+
+    @Test
+    fun `a calories read that fails leaves the sessions to come in without a figure`() =
+        runTest {
+            record(id = "run-1")
+            calories()
+            healthConnect.caloriesReadFailure = IllegalStateException("provider refused")
+
+            assertEquals(1, import().getOrThrow().imported)
+
+            assertNull(sessions.imported.single().calories)
+        }
+
+    @Test
+    fun `a cancellation during the calories read is rethrown`() =
+        runTest {
+            record(id = "run-1")
+            healthConnect.caloriesReadFailure = CancellationException("the screen went away")
+
+            val thrown = runCatching { import() }.exceptionOrNull()
+
+            assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
+            assertTrue(sessions.imported.isEmpty())
+        }
+
+    @Test
+    fun `no calories are read when nothing is new`() =
+        runTest {
+            record(id = "mine", writtenByThisApp = true)
+
+            import()
+
+            assertTrue(healthConnect.caloriesReads.isEmpty())
         }
 
     @Test

@@ -149,10 +149,15 @@ class FakeSummarySessionStore(
     ): List<Long> = unsupported()
 
     override suspend fun delete(id: Long) = unsupported()
-    override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
+
+    /**
+     * Runs [block] as it is: the recap's writes read and write one row inside it, and with every
+     * test single-threaded there is nothing for a transaction to keep out.
+     */
+    override suspend fun <T> atomically(block: suspend () -> T): T = block()
 
     private fun unsupported(): Nothing =
-        throw UnsupportedOperationException("the recap reads one session and writes its note")
+        throw UnsupportedOperationException("the recap reads one session and writes it back")
 }
 
 /**

@@ -69,6 +69,35 @@ interface WorkoutSessionDao {
     )
     suspend fun getPerformedDisciplines(sessionIds: List<Long>): List<SessionDisciplineRow>
 
+    /**
+     * Stores a figure read from Health Connect as the calories of the finished session [id], under
+     * [source] — unless the row holds a figure a measurement does not replace. Returns how many
+     * rows changed: 1 or 0.
+     *
+     * The rule is `WorkoutSession.acceptsMeasuredCalories`, here in SQL: a source in [replaceable]
+     * gives way, and so does no figure at all, unless [cleared] marks it — the user's own empty
+     * field. Held in the statement rather than read first, so a figure the user saves on the recap
+     * while Health Connect is being read is never overwritten. By primary key; `updated_at` is left
+     * alone, as every calorie write leaves it.
+     */
+    @Query(
+        """
+        UPDATE workout_session SET calories = :kilocalories, calories_source = :source
+        WHERE id = :id AND is_in_progress = 0 AND completed_at IS NOT NULL
+            AND (
+                calories_source IN (:replaceable)
+                OR (calories IS NULL AND (calories_source IS NULL OR calories_source <> :cleared))
+            )
+        """,
+    )
+    suspend fun storeMeasuredCalories(
+        id: Long,
+        kilocalories: Int,
+        source: String,
+        replaceable: List<String>,
+        cleared: String,
+    ): Int
+
     @Update
     suspend fun update(session: WorkoutSessionEntity)
 

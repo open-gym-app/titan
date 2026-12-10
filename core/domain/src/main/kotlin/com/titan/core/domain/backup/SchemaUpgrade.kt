@@ -2,6 +2,7 @@ package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.SessionPetClaimRow
+import com.titan.core.domain.model.CalorieSource
 
 /**
  * The up-converters that let a file written at an older `schema_version` restore on this build.
@@ -11,8 +12,8 @@ import com.titan.core.domain.backup.model.SessionPetClaimRow
  *
  * ### 1 → 2
  *
- * Version 2 added tables and changed nothing that version 1 already held, so the conversion is
- * the version stamp and **empty arrays for the new tables** — whatever rows a version 1 file
+ * Version 2 added tables and changed almost nothing that version 1 already held, so the
+ * conversion is mostly the version stamp and **empty arrays for the new tables** — whatever rows a version 1 file
  * claims to hold under those keys. A version 1 writer never wrote them, so anything found there
  * was put there by hand, and it is dropped rather than restored unvalidated under an older
  * version's name. The rows are dropped only once the document has decoded: one of those keys
@@ -25,6 +26,13 @@ import com.titan.core.domain.backup.model.SessionPetClaimRow
  * bill the first pet hatched for all of them. A session imported from Health Connect is left
  * unclaimed, as a version 2 install leaves it: no cascade ever runs for one, so it has no growth
  * to spend. A version 1 writer never wrote one, so only a file put together by hand holds it.
+ *
+ * The one column it fills is the calories' source of a finished session without a figure, marked
+ * `USER` as `MIGRATION_1_2` marks it: version 1 cleared a figure without a trace, so an empty one
+ * may be the user's word that the workout was not measured, and only that marker keeps a figure
+ * read from Health Connect out of it. A session imported from Health Connect is left as it is, as
+ * for the claims: version 1 never cleared one, nor wrote one. Every other row comes back as the
+ * file holds it.
  */
 internal object SchemaUpgrade {
 
@@ -45,6 +53,13 @@ internal object SchemaUpgrade {
 
             1 -> document.copy(
                 schemaVersion = ExportDocument.SCHEMA_VERSION,
+                workoutSession = document.workoutSession.map { session ->
+                    if (session.isInProgress || session.calories != null || session.healthConnectId != null) {
+                        session
+                    } else {
+                        session.copy(caloriesSource = CalorieSource.USER.name)
+                    }
+                },
                 sessionPetClaim = document.workoutSession
                     .filter { !it.isInProgress && it.healthConnectId == null }
                     .map { SessionPetClaimRow(sessionId = it.id) },

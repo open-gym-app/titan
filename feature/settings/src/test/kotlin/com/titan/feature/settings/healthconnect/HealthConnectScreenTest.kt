@@ -1,6 +1,8 @@
 package com.titan.feature.settings.healthconnect
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -84,6 +86,37 @@ class HealthConnectScreenTest {
 
         assertEquals(1, manageAccessOpened)
         assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `a refused calories read with sharing granted adds the way to Health Connect's settings and keeps Connect`() {
+        // Sharing the calories is allowed, so the reading row is the only one left to ask again.
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
+                caloriesRefused = true,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Calories from other apps are not read").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Connect").performScrollTo().performClick()
+
+        assertEquals(1, manageAccessOpened)
+        assertEquals(listOf<HealthConnectEvent>(HealthConnectEvent.ConnectRequested), events)
+    }
+
+    @Test
+    fun `both calories refused draw one Connect for the two rows`() {
+        setContent(
+            HealthConnectUiState(
+                granted = HealthConnectAccess.entries.toSet() -
+                    HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED -
+                    HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
+                caloriesRefused = true,
+            ),
+        )
+
+        composeTestRule.onAllNodesWithText("Connect").assertCountEquals(1)
     }
 
     @Test

@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -45,6 +46,18 @@ class RenameSessionUseCaseTest {
             renameSession(sessionId, "Leg day").getOrThrow()
 
             assertEquals(listOf(sessionId), healthConnectSync.requested)
+        }
+
+    @Test
+    fun `the rename reads and writes the row in one transaction`() =
+        runTest {
+            // The row goes back whole: read outside the write, a figure Health Connect stored
+            // between the two would be written over with the one read.
+            val sessionId = startFinished()
+
+            renameSession(sessionId, "Leg day").getOrThrow()
+
+            assertTrue(sessions.lastUpdateWasAtomic)
         }
 
     @Test

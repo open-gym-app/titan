@@ -510,6 +510,10 @@
     <string name="health_connect_calories_off">As calorias não são compartilhadas</string>
     <string name="health_connect_calories_off_detail">Permita que o Titan grave o total de calorias queimadas no Conexão Saúde para compartilhá-las</string>
     <string name="health_connect_calories_without_workouts_detail">As calorias vão com o treino: permita que o Titan grave exercícios no Conexão Saúde para compartilhá-las</string>
+    <string name="health_connect_calories_read_on">As calorias de outros apps são lidas</string>
+    <string name="health_connect_calories_read_on_detail">O que o seu relógio ou outro app registrou durante um treino substitui a estimativa do Titan, nunca um número que você informou</string>
+    <string name="health_connect_calories_read_off">As calorias de outros apps não são lidas</string>
+    <string name="health_connect_calories_read_off_detail">Permita que o Titan leia o total de calorias queimadas no Conexão Saúde para usá-las</string>
     <string name="health_connect_import">Importar os últimos 30 dias</string>
     <string name="health_connect_import_detail">Treinos que outros apps salvaram. Cada um chega uma vez só, sem séries.</string>
     <string name="health_connect_import_blocked_detail">Permita que o Titan leia exercícios no Conexão Saúde para importar</string>
@@ -534,7 +538,7 @@
     <string name="health_connect_install">Instalar o Conexão Saúde</string>
     <string name="health_connect_install_detail">Instale ou atualize pelo Google Play para compartilhar seus treinos, seu peso e sua gordura corporal</string>
     <string name="health_connect_rationale_title">Antes de o Conexão Saúde perguntar</string>
-    <string name="health_connect_rationale_body">O Titan pede cinco coisas.\n\nGravar exercícios: cada treino que você termina, com o tipo, quando começou e terminou, o nome e as notas. Não as suas séries nem as cargas.\n\nGravar total de calorias queimadas: as calorias de cada treino que você termina, a estimativa do Titan ou o número que você informou ou importou, no mesmo intervalo do treino.\n\nLer exercícios: os treinos que outros apps salvaram nos últimos 30 dias, só quando você os importa.\n\nGravar peso e gordura corporal: cada medida que você registra, com quando você a tirou. Não as suas circunferências nem as notas.\n\nLer peso e gordura corporal: o que outros apps salvaram nos últimos 30 dias, só quando você importa.\n\nNada sai deste celular. Você pode mudar qualquer uma delas no Conexão Saúde a qualquer momento.</string>
+    <string name="health_connect_rationale_body">O Titan pede seis coisas.\n\nGravar exercícios: cada treino que você termina, com o tipo, quando começou e terminou, o nome e as notas. Não as suas séries nem as cargas.\n\nGravar total de calorias queimadas: as calorias de cada treino que você termina, a estimativa do Titan ou o número que você informou ou importou, no mesmo intervalo do treino.\n\nLer total de calorias queimadas: o que outros apps, como o seu relógio, registraram durante um treino, quando você abre o resumo dele ou o importa. Elas substituem a estimativa do Titan, nunca um número que você informou, e não são gravadas de volta.\n\nLer exercícios: os treinos que outros apps salvaram nos últimos 30 dias, quando você os importa, e qual app registrou um treino importado, quando você abre o resumo dele.\n\nGravar peso e gordura corporal: cada medida que você registra, com quando você a tirou. Não as suas circunferências nem as notas.\n\nLer peso e gordura corporal: o que outros apps salvaram nos últimos 30 dias, só quando você importa.\n\nNada sai deste celular. Você pode mudar qualquer uma delas no Conexão Saúde a qualquer momento.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Agora não</string>
     <string name="health_connect_privacy_title">O Titan e o Conexão Saúde</string>

@@ -8,12 +8,14 @@ package com.titan.core.domain.model
  *   collapsing the two states into a default would make "unnamed" unrecoverable.
  * @property calories what the workout burned, in kilocalories. Estimated when the session is
  *   finished, if the user has not given a figure by then — see
- *   [com.titan.core.domain.stats.CalorieEstimate] — and replaced by whatever the user or their
- *   watch reports on the recap. Null for a session with nothing to estimate from.
- * @property caloriesSource where [calories] came from: an estimate, the user, or an imported
- *   file. Null when there is no figure, and also for a figure stored before the marker existed,
- *   which is unknown rather than an estimate — see [CalorieSource]. Set by whatever writes the
- *   figure, and cleared with it.
+ *   [com.titan.core.domain.stats.CalorieEstimate] — and replaced by what another app measured,
+ *   read from Health Connect, or by what the user types on the recap. Null for a session with
+ *   nothing to estimate from.
+ * @property caloriesSource where [calories] came from: an estimate, the user, an imported file or
+ *   Health Connect. Null when there is no figure, and also for a figure stored before the marker
+ *   existed, which is unknown rather than an estimate — see [CalorieSource]. Set by whatever writes
+ *   the figure, and cleared with it, except by the user, whose cleared figure keeps
+ *   [CalorieSource.USER].
  * @property rating how the workout went as a whole, from 1 (rough) to 5 (great). A figure for
  *   the session rather than for any set, which is what RPE already is; null until the user gives
  *   one. Both are bounded by `SessionEffortValidator`, not by the schema.
@@ -50,6 +52,33 @@ data class WorkoutSession(
 
     /** Whether [calories] is [CalorieSource.ESTIMATE]'s figure, which the recap labels as one. */
     val isCaloriesEstimate: Boolean get() = calories != null && caloriesSource == CalorieSource.ESTIMATE
+
+    /** Whether [calories] was read from Health Connect, which the recap says. */
+    val isCaloriesFromHealthConnect: Boolean
+        get() = calories != null && caloriesSource == CalorieSource.HEALTH_CONNECT
+
+    /**
+     * Whether a figure read from Health Connect may take the place of what is stored.
+     *
+     * Yes over an estimate, which is a guess a measurement improves on, and over an earlier figure
+     * from Health Connect, which the app that measured it may since have completed. Yes over no
+     * figure at all — a session with nothing to estimate from, or one imported without calories —
+     * unless the user cleared it: their [CalorieSource.USER] with no figure says the workout was not
+     * measured, and a figure that came back on every visit to the recap would overrule them. A
+     * finished session from version 1 without a figure carries that marker too, as it may have
+     * been cleared there (see [CalorieSource]).
+     *
+     * Never over anything else: a figure the user typed, one from an imported file, or one of
+     * unknown origin, which may be the user's. `WorkoutSessionDao` holds the same rule in the
+     * statement that stores a measurement, so a figure typed while Health Connect is being read
+     * wins.
+     */
+    val acceptsMeasuredCalories: Boolean
+        get() = when (caloriesSource) {
+            CalorieSource.ESTIMATE, CalorieSource.HEALTH_CONNECT -> true
+            CalorieSource.USER -> false
+            CalorieSource.IMPORT, null -> calories == null
+        }
 
     /** Whether this session came from Health Connect rather than being logged here. */
     val isImported: Boolean get() = healthConnectId != null

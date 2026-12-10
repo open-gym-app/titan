@@ -145,8 +145,11 @@ data class TemplateSetRow(
  * history with nothing imported from Health Connect, which is what it was.
  *
  * [caloriesSource] is a `CalorieSource` name, or null. A file from before #357 has none, and its
- * calories read back with no source, which the app reads as unknown — never as an estimate. A name
- * this build does not know reads back the same way, and is not refused (see `BackupValidator`).
+ * calories read back with no source, which the app reads as unknown — never as an estimate, and
+ * never replaced by a figure read from Health Connect. `USER` with no calories is a figure the user
+ * cleared, and stays cleared — which is also how a version 1 file's finished session without a
+ * figure reads back, since version 1 cleared one without a trace (see `SchemaUpgrade`). A name this
+ * build does not know reads back as null, and is not refused (see `BackupValidator`).
  */
 @Serializable
 data class WorkoutSessionRow(

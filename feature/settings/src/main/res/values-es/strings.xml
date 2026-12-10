@@ -510,6 +510,10 @@
     <string name="health_connect_calories_off">Las calorías no se comparten</string>
     <string name="health_connect_calories_off_detail">Permite a Titan escribir calorías totales quemadas en Health Connect para compartirlas</string>
     <string name="health_connect_calories_without_workouts_detail">Las calorías van con su entrenamiento: permite a Titan escribir ejercicio en Health Connect para compartirlas</string>
+    <string name="health_connect_calories_read_on">Se leen las calorías de otras apps</string>
+    <string name="health_connect_calories_read_on_detail">Lo que tu reloj u otra app registró durante un entrenamiento sustituye la estimación de Titan, nunca una cifra que introdujiste</string>
+    <string name="health_connect_calories_read_off">No se leen las calorías de otras apps</string>
+    <string name="health_connect_calories_read_off_detail">Permite a Titan leer calorías totales quemadas en Health Connect para usarlas</string>
     <string name="health_connect_import">Importar los últimos 30 días</string>
     <string name="health_connect_import_detail">Entrenamientos guardados por otras apps. Cada uno llega una sola vez, sin series.</string>
     <string name="health_connect_import_blocked_detail">Permite a Titan leer ejercicio en Health Connect para importar</string>
@@ -534,7 +538,7 @@
     <string name="health_connect_install">Obtener Health Connect</string>
     <string name="health_connect_install_detail">Instálalo o actualízalo desde Google Play para compartir tus entrenamientos, tu peso y tu grasa corporal</string>
     <string name="health_connect_rationale_title">Antes de que Health Connect te pregunte</string>
-    <string name="health_connect_rationale_body">Titan pide cinco cosas.\n\nEscribir ejercicio: cada entrenamiento que terminas, con su tipo, cuándo empezó y terminó, su nombre y sus notas. No tus series ni tus cargas.\n\nEscribir calorías totales quemadas: las calorías de cada entrenamiento que terminas, la estimación de Titan o la cifra que introdujiste o importaste, en el mismo intervalo que el entrenamiento.\n\nLeer ejercicio: los entrenamientos que otras apps guardaron en los últimos 30 días, solo cuando los importas.\n\nEscribir peso y grasa corporal: cada medición que registras, con cuándo la tomaste. No tus perímetros ni tus notas.\n\nLeer peso y grasa corporal: lo que otras apps guardaron en los últimos 30 días, solo cuando lo importas.\n\nNada sale de este teléfono. Puedes cambiar cualquiera de ellas en Health Connect cuando quieras.</string>
+    <string name="health_connect_rationale_body">Titan pide seis cosas.\n\nEscribir ejercicio: cada entrenamiento que terminas, con su tipo, cuándo empezó y terminó, su nombre y sus notas. No tus series ni tus cargas.\n\nEscribir calorías totales quemadas: las calorías de cada entrenamiento que terminas, la estimación de Titan o la cifra que introdujiste o importaste, en el mismo intervalo que el entrenamiento.\n\nLeer calorías totales quemadas: lo que otras apps, como tu reloj, registraron durante un entrenamiento, cuando abres su resumen o lo importas. Sustituyen la estimación de Titan, nunca una cifra que introdujiste, y no se vuelven a escribir.\n\nLeer ejercicio: los entrenamientos que otras apps guardaron en los últimos 30 días, cuando los importas, y qué app registró un entrenamiento importado, cuando abres su resumen.\n\nEscribir peso y grasa corporal: cada medición que registras, con cuándo la tomaste. No tus perímetros ni tus notas.\n\nLeer peso y grasa corporal: lo que otras apps guardaron en los últimos 30 días, solo cuando lo importas.\n\nNada sale de este teléfono. Puedes cambiar cualquiera de ellas en Health Connect cuando quieras.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Ahora no</string>
     <string name="health_connect_privacy_title">Titan y Health Connect</string>

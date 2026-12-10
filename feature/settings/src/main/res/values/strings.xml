@@ -498,13 +498,14 @@
     <string name="import_stopped_photos">Your history from %1$s is in. The photos not stored yet were skipped; importing the same file again stores them.</string>
     <string name="import_stopped_unknown">The import was stopped before it finished. Whatever it had not saved was left out; importing the same file again is safe and adds only what is missing.</string>
 
-    <!-- Health Connect (#54, #350, #357). The screen behind the Data & privacy row of the same
-         name, the explanation shown before Health Connect's own permission dialog, and the page
-         Health Connect opens when the user asks why Titan wants access. Exercise sessions, a
+    <!-- Health Connect (#54, #350, #357, #362). The screen behind the Data & privacy row of the
+         same name, the explanation shown before Health Connect's own permission dialog, and the
+         page Health Connect opens when the user asks why Titan wants access. Exercise sessions, a
          workout's total calories, weight and body fat only: what is written is a workout's type,
          times, name and notes, never its sets, its calories over the same span, and a
          measurement's weight and body fat with when it was taken, never its circumferences or
-         notes. -->
+         notes. What is read is the same, plus the total calories other apps recorded during a
+         workout, which replace Titan's estimate and never a figure the user entered. -->
     <string name="health_connect_intro">Titan can write every workout you finish, with its calories, and the weight and body fat you log, to Health Connect, where other fitness apps can see them, and bring in what they saved there. It all stays on this phone.</string>
     <string name="health_connect_group_connection">Connection</string>
     <string name="health_connect_connect">Connect</string>
@@ -526,6 +527,10 @@
     <string name="health_connect_calories_off">Calories are not shared</string>
     <string name="health_connect_calories_off_detail">Allow Titan to write total calories burned in Health Connect to share them</string>
     <string name="health_connect_calories_without_workouts_detail">Calories go with their workout: allow Titan to write exercise in Health Connect to share them</string>
+    <string name="health_connect_calories_read_on">Calories from other apps are read</string>
+    <string name="health_connect_calories_read_on_detail">What your watch or another app recorded during a workout replaces Titan’s estimate, never a figure you entered</string>
+    <string name="health_connect_calories_read_off">Calories from other apps are not read</string>
+    <string name="health_connect_calories_read_off_detail">Allow Titan to read total calories burned in Health Connect to use them</string>
     <string name="health_connect_import">Import the last 30 days</string>
     <string name="health_connect_import_detail">Workouts other apps saved. Each comes in once, without sets.</string>
     <string name="health_connect_import_blocked_detail">Allow Titan to read exercise in Health Connect to import</string>
@@ -550,7 +555,7 @@
     <string name="health_connect_install">Get Health Connect</string>
     <string name="health_connect_install_detail">Install or update it from Google Play to share workouts, weight and body fat</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
-    <string name="health_connect_rationale_body">Titan asks for five things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not your sets or the loads you lifted.\n\nWrite total calories burned: the calories of each workout you finish, Titan’s estimate or the figure you entered or imported, over the same time as the workout.\n\nRead exercise: workouts other apps saved in the last 30 days, only when you import them.\n\nWrite weight and body fat: each one you log, with when you measured it. Not your other measurements or notes.\n\nRead weight and body fat: what other apps saved in the last 30 days, only when you import it.\n\nNothing leaves this phone. You can change any of them in Health Connect at any time.</string>
+    <string name="health_connect_rationale_body">Titan asks for six things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not your sets or the loads you lifted.\n\nWrite total calories burned: the calories of each workout you finish, Titan’s estimate or the figure you entered or imported, over the same time as the workout.\n\nRead total calories burned: what other apps, such as your watch, recorded during a workout, when you open its summary or import it. It replaces Titan’s estimate, never a figure you entered, and is not written back.\n\nRead exercise: workouts other apps saved in the last 30 days, when you import them, and which app recorded a workout you imported, when you open its summary.\n\nWrite weight and body fat: each one you log, with when you measured it. Not your other measurements or notes.\n\nRead weight and body fat: what other apps saved in the last 30 days, only when you import it.\n\nNothing leaves this phone. You can change any of them in Health Connect at any time.</string>
     <string name="health_connect_rationale_continue">Continue</string>
     <string name="health_connect_rationale_cancel">Not now</string>
     <string name="health_connect_privacy_title">Titan and Health Connect</string>

@@ -57,6 +57,25 @@ class SchemaUpgradeTest {
         )
     }
 
+    /** Version 1 cleared a figure without a trace, so an empty one may be the user's. */
+    @Test
+    fun `a finished session of a version 1 document with no calories comes back as cleared`() {
+        val sample = sampleDocument()
+        val finished = sample.workoutSession.first { !it.isInProgress }
+        val empty = finished.copy(id = finished.id + 1_000, calories = null, caloriesSource = null)
+        val imported = empty.copy(id = finished.id + 2_000, healthConnectId = "3f1c-run")
+        val versionOne = sample.copy(schemaVersion = 1, workoutSession = sample.workoutSession + empty + imported)
+
+        val upgraded = SchemaUpgrade.toCurrent(versionOne).workoutSession
+
+        assertEquals("USER", upgraded.single { it.id == empty.id }.caloriesSource)
+        // Version 1 never cleared an import's, so one put in by hand is left to take a measurement.
+        assertEquals(imported, upgraded.single { it.id == imported.id })
+        // A figure keeps the source the file gave it, and a running session has nothing to clear.
+        assertEquals(finished, upgraded.single { it.id == finished.id })
+        assertEquals(sample.workoutSession.filter { it.isInProgress }, upgraded.filter { it.isInProgress })
+    }
+
     /** No cascade runs for an import from Health Connect, so a version 2 install never claims one. */
     @Test
     fun `a session imported from Health Connect comes back with no pet claim`() {

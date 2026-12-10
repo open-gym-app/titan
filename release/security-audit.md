@@ -107,7 +107,7 @@ Read from the merged release manifest.
 ### Permissions
 
 The list below is `release/compliance-checklist.md`'s, byte for byte, and matches the merged
-release manifest: sixteen `uses-permission` entries and AndroidX's signature permission.
+release manifest: seventeen `uses-permission` entries and AndroidX's signature permission.
 
 | Permission | Declared by | Justification |
 | --- | --- | --- |
@@ -115,11 +115,12 @@ release manifest: sixteen `uses-permission` entries and AndroidX's signature per
 | `android.permission.SCHEDULE_EXACT_ALARM` (`maxSdkVersion="32"`) | `:core:data` | Exact alarm for the background rest timer, workout reminders and the unfinished-session note on Android 12 and below, where it is granted at install. |
 | `android.permission.USE_EXACT_ALARM` | `:core:data` | Exact alarm for the background rest timer, workout reminders and the unfinished-session note on Android 13+. Restricted by Play to alarm, calendar and **timer** apps; a user-started rest timer is a timer. Falls back to an inexact alarm if refused. |
 | `android.permission.RECEIVE_BOOT_COMPLETED` | `:core:data`, `androidx.work:work-runtime` | Reschedules reminder alarms after a reboot (`AlarmManager` keeps none) and lets WorkManager reschedule the weekly auto-backup. |
-| `android.permission.health.READ_EXERCISE` | `:core:data` | Health Connect (#54): reads exercise sessions other apps saved in the last 30 days, when the user imports them. Granted in Health Connect's own dialog, after an in-app rationale; never at install. |
-| `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets). Granted like the one above. |
+| `android.permission.health.READ_EXERCISE` | `:core:data` | Health Connect (#54): reads exercise sessions other apps saved in the last 30 days, when the user imports them, and (#362) an imported workout's own session again when its summary opens, to know which app recorded it and take that app's calories. Granted in Health Connect's own dialog, after an in-app rationale; never at install. |
+| `android.permission.health.WRITE_EXERCISE` | `:core:data` | Health Connect (#54): writes each finished workout as an exercise session (type, start and end, name, notes; no sets), and removes it when the user deletes the workout; a workout imported from Health Connect is deleted in the app only, never from Health Connect. Granted like the one above. |
 | `android.permission.health.READ_WEIGHT`, `.READ_BODY_FAT` | `:core:data` | Health Connect (#350): reads the weights and body fat other apps saved in the last 30 days, when the user imports them. Granted like the ones above. |
 | `android.permission.health.WRITE_WEIGHT`, `.WRITE_BODY_FAT` | `:core:data` | Health Connect (#350): writes each logged weight and body fat with when it was measured, and removes them when the entry is edited without them or deleted. No other measurement or note. Granted like the ones above. |
-| `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared. Never written without the workout, never for a workout imported from Health Connect, and never read. Granted like the ones above. |
+| `android.permission.health.WRITE_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#357): writes each finished workout's calories as total calories burned, over the same span as its exercise session, rewrites them when they are corrected and removes them when they are cleared, replaced by another app's figure, or the workout is deleted. Never written without the workout, never for a workout imported from Health Connect, and never for a figure read from Health Connect. Granted like the ones above. |
+| `android.permission.health.READ_TOTAL_CALORIES_BURNED` | `:core:data` | Health Connect (#362): reads the total calories other apps saved during a workout, in the foreground only — when its summary is opened and when workouts are imported. One app's figure, never a sum; never Titan's own records (data origin). It replaces Titan's estimate, never a figure the user entered or cleared. Granted like the ones above. |
 | `android.permission.VIBRATE` | `:core:ui` | The buzz at the end of a rest (`RestExpiryAlert`). |
 | `android.permission.WAKE_LOCK` | `androidx.work:work-runtime` | WorkManager holds a wake lock while the weekly auto-backup or an import from another app runs. |
 | `android.permission.ACCESS_NETWORK_STATE` | `androidx.work:work-runtime` | WorkManager's network constraints. The app sets none, on the weekly auto-backup or on an import, and the permission reads connectivity state only; it cannot open a socket. |
@@ -396,7 +397,7 @@ On a phone with the release build installed (`app.titan.gym`):
 
 ```sh
 adb shell dumpsys package app.titan.gym | grep -A20 "requested permissions"
-#   the nine permissions above and the signature permission, nothing else
+#   the seventeen permissions above and the signature permission, nothing else
 adb shell am start -W -a android.intent.action.VIEW -d "titan://nonsense/42" app.titan.gym
 #   does not resolve: the host is not in the filter
 adb shell am start -W -a android.intent.action.VIEW -d "titan://session/nonsense/42" app.titan.gym

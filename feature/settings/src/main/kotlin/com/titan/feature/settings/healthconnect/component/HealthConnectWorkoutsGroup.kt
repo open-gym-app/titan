@@ -15,9 +15,10 @@ import com.titan.feature.settings.healthconnect.HealthConnectUiState
  * grant is — a user can allow writing and not reading, and the row that cannot work says why
  * rather than disappearing.
  *
- * The calories have a row of their own, because they have a switch of their own in Health
- * Connect's dialog. Without them it is where they are asked for, as [BodyGroup] asks for the
- * body figures: a user who connected before Titan could share calories has no "Connect" to tap.
+ * The calories have two rows of their own, sharing them and reading them back, because each has a
+ * switch of its own in Health Connect's dialog. Without one, its row is where it is asked for, as
+ * [BodyGroup] asks for the body figures: a user who connected before Titan could share calories, or
+ * read them, has no "Connect" to tap.
  *
  * With neither half of the workouts allowed, the line about writing asks for them, through the
  * rationale and the dialog, the same way: "Connect" is not drawn once anything is granted, and a
@@ -53,6 +54,14 @@ internal fun WorkoutsGroup(
             canWrite = state.canWriteCalories,
             canWriteExercise = state.canWriteExercise,
             refused = state.caloriesRefused,
+            onEvent = onEvent,
+            onManageAccess = onManageAccess,
+        )
+        HairlineDivider()
+        CaloriesReadRow(
+            canRead = state.canReadCalories,
+            refused = state.caloriesRefused,
+            askedAbove = !state.canWriteCalories,
             onEvent = onEvent,
             onManageAccess = onManageAccess,
         )
@@ -117,6 +126,54 @@ private fun CaloriesRow(
 
         else -> PreferenceRow(
             label = stringResource(R.string.health_connect_calories_off),
+            supporting = stringResource(R.string.health_connect_connect_detail),
+            onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+        )
+    }
+}
+
+/**
+ * Whether a workout's calories are read from the apps that measured them. Not granted, the row asks,
+ * as [CaloriesRow] does — through the rationale and the dialog, and after a refusal the way to Health
+ * Connect's settings above it.
+ *
+ * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
+ * [askedAbove], the sharing row is missing its permission too and already ends with one, which asks
+ * for both. With sharing granted, this row is the only one left to ask again.
+ */
+@Composable
+private fun CaloriesReadRow(
+    canRead: Boolean,
+    refused: Boolean,
+    askedAbove: Boolean,
+    onEvent: (HealthConnectEvent) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    when {
+        canRead -> PreferenceInfoRow(
+            label = stringResource(R.string.health_connect_calories_read_on),
+            supporting = stringResource(R.string.health_connect_calories_read_on_detail),
+        )
+
+        refused -> {
+            PreferenceRow(
+                label = stringResource(R.string.health_connect_calories_read_off),
+                supporting = stringResource(R.string.health_connect_calories_read_off_detail),
+                external = true,
+                onClick = onManageAccess,
+            )
+            if (!askedAbove) {
+                HairlineDivider()
+                PreferenceRow(
+                    label = stringResource(R.string.health_connect_connect),
+                    supporting = stringResource(R.string.health_connect_connect_detail),
+                    onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
+                )
+            }
+        }
+
+        else -> PreferenceRow(
+            label = stringResource(R.string.health_connect_calories_read_off),
             supporting = stringResource(R.string.health_connect_connect_detail),
             onClick = { onEvent(HealthConnectEvent.ConnectRequested) },
         )

@@ -99,7 +99,7 @@ fun HealthConnectPrivacyScreen(
     }
 }
 
-@Preview(name = "Health Connect privacy", showBackground = true)
+@Preview(name = "Health Connect privacy", showBackground = true, heightDp = 1000)
 @Composable
 fun HealthConnectPrivacyScreenPreview() {
     TitanTheme {
