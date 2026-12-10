@@ -25,7 +25,7 @@ private val CALORIES_ACCESS = setOf(
 /** The three cardio set figures' permissions, which a user who connected before Titan asked for them lacks. */
 private val SET_FIGURE_ACCESS = HealthConnectSetMetric.entries.map { it.writeAccess }.toSet()
 
-@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - connected before calories", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectWithoutCaloriesPreview() {
     TitanTheme {
@@ -41,7 +41,7 @@ fun HealthConnectWithoutCaloriesPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected before calories were read", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - connected before calories were read", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectWithoutCaloriesReadPreview() {
     TitanTheme {
@@ -57,7 +57,7 @@ fun HealthConnectWithoutCaloriesReadPreview() {
     }
 }
 
-@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1400)
+@Preview(name = "Health Connect - calories refused, dark", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectCaloriesRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -74,7 +74,7 @@ fun HealthConnectCaloriesRefusedPreview() {
     }
 }
 
-@Preview(name = "Health Connect - connected before heart rate was read", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - connected before heart rate was read", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectWithoutHeartRatePreview() {
     TitanTheme {
@@ -90,7 +90,7 @@ fun HealthConnectWithoutHeartRatePreview() {
     }
 }
 
-@Preview(name = "Health Connect - heart rate refused, dark", showBackground = true, heightDp = 1400)
+@Preview(name = "Health Connect - heart rate refused, dark", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectHeartRateRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {
@@ -110,7 +110,7 @@ fun HealthConnectHeartRateRefusedPreview() {
 @Preview(
     name = "Health Connect - connected before distance, elevation and steps",
     showBackground = true,
-    heightDp = 1300,
+    heightDp = 1600,
 )
 @Composable
 fun HealthConnectWithoutSetFiguresPreview() {
@@ -126,7 +126,7 @@ fun HealthConnectWithoutSetFiguresPreview() {
 }
 
 /** A cardio set's figures granted without the exercise write: each row says why nothing is shared. */
-@Preview(name = "Health Connect - cardio figures without workouts", showBackground = true, heightDp = 1300)
+@Preview(name = "Health Connect - cardio figures without workouts", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectSetFiguresWithoutWorkoutsPreview() {
     TitanTheme {
@@ -140,7 +140,7 @@ fun HealthConnectSetFiguresWithoutWorkoutsPreview() {
     }
 }
 
-@Preview(name = "Health Connect - steps refused, dark", showBackground = true, heightDp = 1400)
+@Preview(name = "Health Connect - steps refused, dark", showBackground = true, heightDp = 1600)
 @Composable
 fun HealthConnectStepsRefusedPreview() {
     TitanTheme(theme = ThemePreference.DARK) {

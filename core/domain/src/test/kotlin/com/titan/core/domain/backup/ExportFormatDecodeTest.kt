@@ -230,6 +230,26 @@ class ExportFormatDecodeTest {
             assertEquals(null, BackupValidator.validate(decodedOlder))
         }
 
+    /**
+     * A file from before a session kept where it came from restores every session as logged here,
+     * and one written since carries the flag through.
+     */
+    @Test
+    fun `a session from before the file import flag restores as logged`() =
+        runTest {
+            val document = sampleDocument()
+            assertTrue(document.workoutSession.first().importedFromFile)
+            val written = stream(document)
+            val older = written.replace(Regex(",\"imported_from_file\":(true|false)(?=[,}])"), "")
+
+            val decoded = (ExportFormat.decode(source(written)) as ExportFormat.Decoded.Success).document
+            val decodedOlder = (ExportFormat.decode(source(older)) as ExportFormat.Decoded.Success).document
+
+            assertTrue(decoded.workoutSession.first().importedFromFile)
+            assertTrue(decodedOlder.workoutSession.none { it.importedFromFile })
+            assertEquals(null, BackupValidator.validate(decodedOlder))
+        }
+
     /** A table left out of a document at this version reads back empty rather than failing. */
     @Test
     fun `a missing table reads back as no rows`() {

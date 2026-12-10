@@ -185,13 +185,15 @@ abstract class TitanDatabase : RoomDatabase() {
          *
          * Additive only — new tables, plus a nullable `session_id` column and two indexes on
          * `collected_item`, the two nullable Health Connect columns, their unique index, a
-         * nullable `calories_source` and the two nullable heart rate columns on `workout_session`,
-         * a `from_health_connect` flag on `body_measurement` that defaults to 0, and a nullable
+         * nullable `calories_source`, the two nullable heart rate columns and an `imported_from_file`
+         * flag that defaults to 0 on `workout_session`, a `from_health_connect` flag on
+         * `body_measurement` that defaults to 0, and a nullable
          * `workout_activity` on `exercise` — so every row a version 1 install holds is where it was
          * afterwards, a drop from before the upgrade reading back with no session, a session with
-         * no Health Connect record, calories of unknown origin (or, with none, cleared) and no heart
-         * rate, and a measurement logged by hand. The statements are the ones Room generates for
-         * the entities (`schemas/2.json`), which `DatabaseMigrationTest` holds this to.
+         * no Health Connect record, calories of unknown origin (or, with none, cleared), no heart
+         * rate and logged here rather than imported from a file, and a measurement logged by hand.
+         * The statements are the ones Room generates for the entities (`schemas/2.json`), which
+         * `DatabaseMigrationTest` holds this to.
          *
          * The statements write one kind of row: a `session_pet_claim` for every session already finished.
          * Those sessions were finished before any pet existed, so their claim is spent the way
@@ -227,7 +229,9 @@ abstract class TitanDatabase : RoomDatabase() {
          * already held passes with its NULL, the nullable source of its calories, unknown on
          * every row already held but a finished one without a figure — version 1 never recorded
          * whether a figure was an estimate — and the nullable average and highest heart rate read
-         * from Health Connect, none on every row already held;
+         * from Health Connect, none on every row already held, and the flag of a session imported
+         * from another app's file, 0 on every row already held — version 1 never recorded where a
+         * session came from;
          * `body_measurement` gains the flag of an entry imported from Health Connect, 0 on every
          * entry already held; `exercise` gains the nullable Health Connect activity of a movement.
          * Everything else is a new table, except the statements at the end: one spends the pet claim
@@ -267,6 +271,7 @@ abstract class TitanDatabase : RoomDatabase() {
             "ALTER TABLE `workout_session` ADD COLUMN `calories_source` TEXT",
             "ALTER TABLE `workout_session` ADD COLUMN `heart_rate_avg` INTEGER",
             "ALTER TABLE `workout_session` ADD COLUMN `heart_rate_max` INTEGER",
+            "ALTER TABLE `workout_session` ADD COLUMN `imported_from_file` INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE `body_measurement` ADD COLUMN `from_health_connect` INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE `exercise` ADD COLUMN `workout_activity` TEXT",
             """

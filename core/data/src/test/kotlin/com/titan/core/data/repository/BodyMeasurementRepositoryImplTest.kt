@@ -8,6 +8,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.repository.MeasurementsToShare
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -246,6 +247,60 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             )
 
             assertEquals(setOf("recent"), importedIds(measuredFrom = 0))
+        }
+
+    @Test
+    fun `entries to share hold a weight or a body fat, were logged here, and come newest first a page at a time`() =
+        runBlocking {
+            val old = repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100))
+            val fat = repository.insert(BodyMeasurement(bodyFat = 160, createdAt = 200, updatedAt = 200))
+            val tie = repository.insert(BodyMeasurement(weight = 79_000_000, createdAt = 200, updatedAt = 200))
+            repository.insert(BodyMeasurement(waist = 820, createdAt = 300, updatedAt = 300))
+            repository.insert(
+                BodyMeasurement(weight = 78_000_000, createdAt = 400, updatedAt = 400, fromHealthConnect = true),
+            )
+
+            assertEquals(
+                MeasurementsToShare(withWeight = 2, withBodyFat = 1, withEither = 3),
+                repository.countToShare(0),
+            )
+            assertEquals(
+                MeasurementsToShare(withWeight = 1, withBodyFat = 1, withEither = 2),
+                repository.countToShare(150),
+            )
+            val first = repository.getToShare(0, true, true, Long.MAX_VALUE, Long.MAX_VALUE, limit = 2)
+            val second = repository.getToShare(0, true, true, first.last().createdAt, first.last().id, limit = 2)
+            assertEquals(listOf(tie, fat), first.map(BodyMeasurement::id))
+            assertEquals(listOf(old), second.map(BodyMeasurement::id))
+            assertEquals(
+                listOf(tie, fat),
+                repository.getToShare(150, true, true, Long.MAX_VALUE, Long.MAX_VALUE, 10).map { it.id },
+            )
+        }
+
+    /** Each figure's write is granted on its own, so an entry is sent only for a figure it holds. */
+    @Test
+    fun `entries to share are only those holding a figure asked for, and an empty range counts zero`() =
+        runBlocking {
+            val weight = repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100))
+            val fat = repository.insert(BodyMeasurement(bodyFat = 160, createdAt = 200, updatedAt = 200))
+            val both = repository.insert(
+                BodyMeasurement(weight = 79_000_000, bodyFat = 150, createdAt = 300, updatedAt = 300),
+            )
+
+            assertEquals(
+                listOf(both, weight),
+                repository.getToShare(0, true, false, Long.MAX_VALUE, Long.MAX_VALUE, 10).map { it.id },
+            )
+            assertEquals(
+                listOf(both, fat),
+                repository.getToShare(0, false, true, Long.MAX_VALUE, Long.MAX_VALUE, 10).map { it.id },
+            )
+            assertTrue(repository.getToShare(0, false, false, Long.MAX_VALUE, Long.MAX_VALUE, 10).isEmpty())
+            assertEquals(
+                MeasurementsToShare(withWeight = 0, withBodyFat = 0, withEither = 0),
+                repository.countToShare(400),
+            )
         }
 
     @Test

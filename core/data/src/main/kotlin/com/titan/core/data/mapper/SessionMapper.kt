@@ -34,6 +34,7 @@ class SessionMapper @Inject constructor() {
             caloriesSource = decodeEnum<CalorieSource>(entity.caloriesSource),
             heartRateAvg = entity.heartRateAvg,
             heartRateMax = entity.heartRateMax,
+            importedFromFile = entity.importedFromFile,
         )
 
     fun toEntity(session: WorkoutSession): WorkoutSessionEntity =
@@ -54,5 +55,6 @@ class SessionMapper @Inject constructor() {
             caloriesSource = session.caloriesSource?.name,
             heartRateAvg = session.heartRateAvg,
             heartRateMax = session.heartRateMax,
+            importedFromFile = session.importedFromFile,
         )
 }

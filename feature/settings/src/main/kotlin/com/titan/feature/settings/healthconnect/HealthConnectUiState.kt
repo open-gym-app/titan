@@ -3,6 +3,9 @@ package com.titan.feature.settings.healthconnect
 import androidx.compose.runtime.Immutable
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
+import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
@@ -48,6 +51,9 @@ import com.titan.core.domain.healthconnect.HealthConnectSetMetric
  *   [com.titan.core.domain.healthconnect.HealthConnect.canRevokeAccess].
  * @param isImporting the workout import is running; its row is inert until it ends.
  * @param isImportingBody the body import is running; its row is inert until it ends.
+ * @param backfill where sharing past workouts and weigh-ins is, as the background job reports it —
+ *   going, finished, stopped, or never started.
+ * @param backfillDialog the dialog that comes before sharing them, or null while it is closed.
  * @param message a sentence to show once. [HealthConnectEvent.MessageShown] replaces it with the
  *   next one waiting, or clears it.
  * @param messageId which posting [message] is, counted up each time one is set. The screen
@@ -70,9 +76,29 @@ data class HealthConnectUiState(
     val canDisconnect: Boolean = true,
     val isImporting: Boolean = false,
     val isImportingBody: Boolean = false,
+    val backfill: HealthConnectBackfillRun = HealthConnectBackfillRun.None,
+    val backfillDialog: HealthConnectBackfillDialog? = null,
     val message: HealthConnectMessage? = null,
     val messageId: Long = 0L,
 ) {
+
+    /**
+     * Whether there is anything past sharing can write: workouts, or either body figure. Without
+     * either, its row says what to allow instead of offering a run that would write nothing.
+     */
+    val canShareHistory: Boolean get() = canWriteExercise || writableBody.isNotEmpty()
+
+    /**
+     * What a run over [count] would write with the grant as it is now: the workouts' pass is
+     * skipped whole when its write is not granted, and an entry is sent only for a body figure
+     * whose write is, so neither is offered beyond that.
+     */
+    fun shareable(count: HealthConnectBackfillCount): HealthConnectBackfillCount =
+        HealthConnectBackfillCount(
+            workouts = if (canWriteExercise) count.workouts else 0,
+            workoutsFromFiles = if (canWriteExercise) count.workoutsFromFiles else 0,
+            measurements = count.measurementsWritable(writableBody),
+        )
 
     /** Whether the user has allowed anything at all — the line between the two layouts. */
     val isConnected: Boolean get() = !granted.isNullOrEmpty()
@@ -144,6 +170,31 @@ data class HealthConnectUiState(
         readAccess in granted || writeAccess in granted
 }
 
+/**
+ * The dialog before past workouts are shared: how far back, whether workouts imported from files go
+ * too, and how many of each every range holds.
+ *
+ * @property counts what each range holds, or null while they are being counted. Counted when the
+ *   dialog opens, so the user sees what they are about to send before they send it.
+ */
+@Immutable
+data class HealthConnectBackfillDialog(
+    val range: HealthConnectBackfillRange = HealthConnectBackfillRange.LAST_30_DAYS,
+    val includeFileImports: Boolean = false,
+    val counts: Map<HealthConnectBackfillRange, HealthConnectBackfillCount>? = null,
+) {
+
+    /**
+     * How many rows the chosen range would send, file imports only when they are included — zero
+     * until the counts are in. The dialog's "Share" is only offered above zero.
+     */
+    fun selectedTotal(shareable: (HealthConnectBackfillCount) -> HealthConnectBackfillCount): Int {
+        val count = counts?.get(range)?.let(shareable) ?: return 0
+        val fromFiles = if (includeFileImports) count.workoutsFromFiles else 0
+        return count.workouts + fromFiles + count.measurements
+    }
+}
+
 /** The outcomes worth a snackbar. */
 sealed interface HealthConnectMessage {
 
@@ -156,6 +207,12 @@ sealed interface HealthConnectMessage {
     data object ImportFailed : HealthConnectMessage
 
     data object DisconnectFailed : HealthConnectMessage
+
+    /** What there is to share could not be counted, so the dialog that offers it was not opened. */
+    data object BackfillCountFailed : HealthConnectMessage
+
+    /** The run sharing past data could not be started, so nothing was sent. */
+    data object BackfillStartFailed : HealthConnectMessage
 
     /** The system dialog could not be opened — Health Connect went away between check and tap. */
     data object RequestFailed : HealthConnectMessage

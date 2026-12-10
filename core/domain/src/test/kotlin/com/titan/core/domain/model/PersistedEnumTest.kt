@@ -1,5 +1,7 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.healthconnect.HealthConnectBackfillPhase
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -177,6 +179,22 @@ class PersistedEnumTest {
         assertEquals(
             setOf("WEIGHT", "BODY_FAT"),
             HealthConnectBodyMetric.entries.map(HealthConnectBodyMetric::name).toSet(),
+        )
+    }
+
+    @Test
+    fun `backfill phase names are the ones the Health Connect backfill journal holds`() {
+        assertEquals(
+            setOf("WORKOUTS", "MEASUREMENTS", "DONE"),
+            HealthConnectBackfillPhase.entries.map(HealthConnectBackfillPhase::name).toSet(),
+        )
+    }
+
+    @Test
+    fun `backfill range names are the ones the Health Connect screen's saved state holds`() {
+        assertEquals(
+            setOf("LAST_30_DAYS", "LAST_YEAR", "EVERYTHING"),
+            HealthConnectBackfillRange.entries.map(HealthConnectBackfillRange::name).toSet(),
         )
     }
 }

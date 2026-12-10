@@ -555,7 +555,7 @@
     <string name="health_connect_install">Obtenir Santé Connect</string>
     <string name="health_connect_install_detail">Installez-le ou mettez-le à jour depuis Google Play pour partager vos séances, votre poids et votre masse grasse</string>
     <string name="health_connect_rationale_title">Avant que Santé Connect ne vous le demande</string>
-    <string name="health_connect_rationale_body">Titan demande huit choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos charges ni vos répétitions.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan, ou saisies ou importées par vous, sur la même durée que la séance.\n\nÉcrire la distance, le dénivelé positif et les pas : ce que vous avez noté pour chaque série de cardio avec une durée, sur la durée de la série. Là où votre téléphone ou votre montre a compté les mêmes minutes, Santé Connect garde le chiffre d’une seule appli, selon l’ordre que vous donnez à vos applis, plutôt que de les additionner.\n\nLire les calories totales brûlées : ce que d’autres applis, comme votre montre, ont enregistré pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Elles remplacent l’estimation de Titan, jamais un chiffre que vous avez saisi, et ne sont pas réécrites.\n\nLire la fréquence cardiaque : la fréquence cardiaque moyenne et maximale que votre montre ou une autre appli a enregistrée pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Titan ne mesure ni n’écrit la fréquence cardiaque.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, quand vous les importez, et quelle appli a enregistré une séance importée, quand vous ouvrez son récapitulatif.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
+    <string name="health_connect_rationale_body">Titan demande huit choses.\n\nÉcrire l’activité physique : chaque séance terminée, avec son type, son début et sa fin, son nom et ses notes. Pas vos charges ni vos répétitions.\n\nÉcrire les calories totales brûlées : les calories de chaque séance terminée, estimées par Titan, ou saisies ou importées par vous, sur la même durée que la séance.\n\nÉcrire la distance, le dénivelé positif et les pas : ce que vous avez noté pour chaque série de cardio avec une durée, sur la durée de la série. Là où votre téléphone ou votre montre a compté les mêmes minutes, Santé Connect garde le chiffre d’une seule appli, selon l’ordre que vous donnez à vos applis, plutôt que de les additionner.\n\nLire les calories totales brûlées : ce que d’autres applis, comme votre montre, ont enregistré pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Elles remplacent l’estimation de Titan, jamais un chiffre que vous avez saisi, et ne sont pas réécrites.\n\nLire la fréquence cardiaque : la fréquence cardiaque moyenne et maximale que votre montre ou une autre appli a enregistrée pendant une séance, quand vous ouvrez son récapitulatif ou l’importez. Titan ne mesure ni n’écrit la fréquence cardiaque.\n\nLire l’activité physique : les séances enregistrées par d’autres applis au cours des 30 derniers jours, quand vous les importez, et quelle appli a enregistré une séance importée, quand vous ouvrez son récapitulatif.\n\nÉcrire le poids et la masse grasse : chaque mesure que vous notez, avec le moment où vous l’avez prise. Pas vos tours ni vos notes.\n\nLire le poids et la masse grasse : ce que d’autres applis ont enregistré au cours des 30 derniers jours, seulement quand vous l’importez.\n\nLes séances et les pesées enregistrées avant la connexion ne sont écrites que si vous choisissez de les partager.\n\nRien ne quitte ce téléphone. Vous pouvez modifier chacune dans Santé Connect à tout moment.</string>
     <string name="health_connect_rationale_continue">Continuer</string>
     <string name="health_connect_rationale_cancel">Plus tard</string>
     <string name="health_connect_privacy_title">Titan et Santé Connect</string>
@@ -569,6 +569,51 @@
         <item quantity="one">%d mesure importée</item>
         <item quantity="many">%d mesures importées</item>
         <item quantity="other">%d mesures importées</item>
+    </plurals>
+    <string name="health_connect_group_history">Déjà enregistré</string>
+    <string name="health_connect_backfill">Partager les séances passées</string>
+    <string name="health_connect_backfill_detail">Envoyer les séances et les pesées enregistrées avant la connexion</string>
+    <string name="health_connect_backfill_blocked_detail">Autorisez Titan à écrire l’exercice, le poids ou la masse grasse dans Santé Connect pour partager</string>
+    <string name="health_connect_backfill_failed_detail">Arrêté avant la fin. Partagez à nouveau pour terminer : rien n’est envoyé deux fois</string>
+    <string name="health_connect_backfill_cancelled_detail">Arrêté. Partagez à nouveau pour terminer : rien n’est envoyé deux fois</string>
+    <string name="health_connect_backfill_running">Partage des séances passées</string>
+    <string name="health_connect_backfill_starting">Calcul de ce qu’il y a à partager…</string>
+    <string name="health_connect_backfill_waiting_to_start">En attente de Santé Connect</string>
+    <string name="health_connect_backfill_progress">%1$d sur %2$d partagés</string>
+    <string name="health_connect_backfill_waiting">En attente de Santé Connect. %1$d sur %2$d partagés</string>
+    <string name="health_connect_backfill_stop">Arrêter le partage</string>
+    <string name="health_connect_backfill_stop_detail">Ce qui a déjà été envoyé reste dans Santé Connect</string>
+    <string name="health_connect_backfill_dialog_title">Partager les séances passées</string>
+    <string name="health_connect_backfill_dialog_intro">Chaque séance et chaque pesée est envoyée comme Titan envoie celles que vous enregistrez maintenant. Le partage continue en arrière-plan si vous quittez l’écran, et partager à nouveau n’envoie jamais rien deux fois.</string>
+    <string name="health_connect_backfill_range_30_days">30 derniers jours</string>
+    <string name="health_connect_backfill_range_year">12 derniers mois</string>
+    <string name="health_connect_backfill_range_everything">Tout</string>
+    <string name="health_connect_backfill_counting">Calcul…</string>
+    <string name="health_connect_backfill_nothing">Rien à partager</string>
+    <string name="health_connect_backfill_count">%1$s, %2$s</string>
+    <string name="health_connect_backfill_file_imports">Inclure les séances importées depuis des fichiers</string>
+    <string name="health_connect_backfill_share">Partager</string>
+    <string name="health_connect_backfill_count_failed">Impossible de calculer ce qu’il y a à partager</string>
+    <string name="health_connect_backfill_start_failed">Impossible de lancer le partage des séances passées</string>
+    <plurals name="health_connect_backfill_done_detail">
+        <item quantity="one">%d séance ou pesée partagée</item>
+        <item quantity="many">%d séances et pesées partagées</item>
+        <item quantity="other">%d séances et pesées partagées</item>
+    </plurals>
+    <plurals name="health_connect_backfill_workouts">
+        <item quantity="one">%d séance</item>
+        <item quantity="many">%d séances</item>
+        <item quantity="other">%d séances</item>
+    </plurals>
+    <plurals name="health_connect_backfill_measurements">
+        <item quantity="one">%d pesée</item>
+        <item quantity="many">%d pesées</item>
+        <item quantity="other">%d pesées</item>
+    </plurals>
+    <plurals name="health_connect_backfill_file_imports_detail">
+        <item quantity="one">%d de plus. L’appli d’origine l’a peut-être déjà partagée, et elle apparaîtrait deux fois</item>
+        <item quantity="many">%d de plus. Les applis d’origine les ont peut-être déjà partagées, et elles apparaîtraient deux fois</item>
+        <item quantity="other">%d de plus. Les applis d’origine les ont peut-être déjà partagées, et elles apparaîtraient deux fois</item>
     </plurals>
 
 </resources>

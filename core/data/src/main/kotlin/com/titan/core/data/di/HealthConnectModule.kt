@@ -8,16 +8,19 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.titan.core.data.healthconnect.DataStoreHealthConnectVersions
 import com.titan.core.data.healthconnect.HealthConnectAdapter
+import com.titan.core.data.healthconnect.WorkManagerHealthConnectBackfillRunner
 import com.titan.core.data.healthconnect.WorkManagerHealthConnectBodySyncScheduler
 import com.titan.core.data.healthconnect.WorkManagerHealthConnectSyncScheduler
 import com.titan.core.data.repository.HealthConnectSessionRepositoryImpl
 import com.titan.core.domain.healthconnect.HealthConnect
+import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectVersions
 import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.time.Clock
+import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
@@ -46,10 +49,11 @@ import javax.inject.Singleton
 annotation class HealthConnectVersionStore
 
 /**
- * Health Connect (#54, #350, #357, #361, #362): the client, the local side it is compared against,
- * the use cases built from them — a sync and an import each for sessions and for body
- * measurements, the removal of a deleted session's records, and the read the recap makes when it
- * opens — the versions the two syncs write under, and the WorkManager queues they run from.
+ * Health Connect (#54, #350, #357, #361, #362, #366): the client, the local side it is compared
+ * against, the use cases built from them — a sync and an import each for sessions and for body
+ * measurements, the removal of a deleted session's records, the read the recap makes when it
+ * opens, and the sharing of past data the user starts from the Health Connect screen — the versions
+ * the two syncs write under, and the WorkManager queues they run from.
  *
  * The use cases are provided here rather than in `SessionUseCaseModule` beside the finish and
  * the rename that ask for a sync, because they are this integration's and nothing else's — those
@@ -69,6 +73,13 @@ abstract class HealthConnectModule {
     abstract fun bindHealthConnectBodySyncScheduler(
         impl: WorkManagerHealthConnectBodySyncScheduler,
     ): HealthConnectBodySyncScheduler
+
+    /** `@Singleton` for `HistoryImportRunnerModule`'s reason: it holds the lazily resolved `WorkManager`. */
+    @Binds
+    @Singleton
+    abstract fun bindHealthConnectBackfillRunner(
+        impl: WorkManagerHealthConnectBackfillRunner,
+    ): HealthConnectBackfillRunner
 
     @Binds
     @Singleton
@@ -145,6 +156,16 @@ abstract class HealthConnectModule {
             measurements: BodyMeasurementRepository,
             versions: HealthConnectVersions,
         ): SyncBodyToHealthConnectUseCase = SyncBodyToHealthConnectUseCase(healthConnect, measurements, versions)
+
+        @Provides
+        fun provideBackfillHealthConnectUseCase(
+            healthConnect: HealthConnect,
+            sessions: HealthConnectSessionRepository,
+            measurements: BodyMeasurementRepository,
+            syncSession: SyncToHealthConnectUseCase,
+            syncBody: SyncBodyToHealthConnectUseCase,
+        ): BackfillHealthConnectUseCase =
+            BackfillHealthConnectUseCase(healthConnect, sessions, measurements, syncSession, syncBody)
 
         @Provides
         fun provideImportBodyFromHealthConnectUseCase(

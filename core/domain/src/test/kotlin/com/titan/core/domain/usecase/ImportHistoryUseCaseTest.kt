@@ -186,6 +186,9 @@ class ImportHistoryUseCaseTest {
             val stored = sessions.getAll().first().sortedBy(WorkoutSession::createdAt)
             assertEquals(listOf(DAY, 2 * DAY), stored.map(WorkoutSession::createdAt))
             assertTrue(stored.all { !it.isInProgress && it.completedAt == it.createdAt + 1_800_000 })
+            // Marked as from a file, for sharing past workouts with Health Connect, and not as an
+            // import from Health Connect, which earns nothing.
+            assertTrue(stored.all { it.importedFromFile && !it.isImported })
             assertEquals(4, stored.sumOf { sessions.getSetsForSession(it.id).first().size })
             assertEquals(1, store.transactions)
         }

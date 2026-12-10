@@ -27,6 +27,7 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -94,6 +95,21 @@ class HealthConnectSyncWorkerTest {
         assertEquals(
             ListenableWorker.Result.failure(),
             run(runAttemptCount = HealthConnectSyncWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+    }
+
+    /** Sharing past workouts can spend the quota for a while; a finish waiting behind it is not lost. */
+    @Test
+    fun `a rate limit is waited out past the attempts a failure gets, then dropped`() {
+        healthConnect.failure = IllegalStateException("Rate limited request")
+
+        assertEquals(
+            ListenableWorker.Result.retry(),
+            run(runAttemptCount = HealthConnectSyncWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectSyncWorker.MAX_RATE_LIMITED_ATTEMPTS - 1),
         )
     }
 
@@ -254,6 +270,16 @@ class HealthConnectSyncWorkerTest {
             startedFrom: Long,
             startedUntil: Long,
         ): Set<String> = error("the sync never imports")
+
+        override suspend fun countToShare(startedFrom: Long): SessionsToShare = error("the sync never shares the past")
+
+        override suspend fun getToShare(
+            startedFrom: Long,
+            includeFromFiles: Boolean,
+            beforeStartedAt: Long,
+            beforeId: Long,
+            limit: Int,
+        ): List<WorkoutSession> = error("the sync never shares the past")
 
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
 

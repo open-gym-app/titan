@@ -18,9 +18,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The three rules `BackupValidator` holds that are about a document's shape rather than a range or
- * a key: one session in progress, text a unique index can compare the way this check does, and a
- * session's average heart rate no higher than its highest.
+ * The four rules `BackupValidator` holds that are about a document's shape rather than a range or
+ * a key: one session in progress, text a unique index can compare the way this check does, a
+ * session's average heart rate no higher than its highest, and a session from one place only.
  *
  * Both were audit findings under #48 (#257). The SQLite half of the second one — that two such
  * names really do collide on insert — is `HostileBackupTest`'s, over a real database.
@@ -158,6 +158,36 @@ class BackupValidatorShapeTest {
             }
 
             assertNull("$average / $max", BackupValidator.validate(document))
+        }
+    }
+
+    @Test
+    fun `a session imported from a file and from Health Connect at once is refused`() {
+        val document = sampleDocument().let { doc ->
+            doc.copy(
+                workoutSession = doc.workoutSession.map {
+                    if (it.id == 1L) it.copy(importedFromFile = true, healthConnectId = "hc-1") else it
+                },
+            )
+        }
+
+        val violation = assertViolation(document)
+
+        assertTrue(violation.reason, violation.reason.contains("workout_session 1 has imported_from_file set"))
+    }
+
+    @Test
+    fun `a session from a file, or from Health Connect, alone is fine`() {
+        listOf(true to null, false to "hc-1").forEach { (fromFile, recordId) ->
+            val document = sampleDocument().let { doc ->
+                doc.copy(
+                    workoutSession = doc.workoutSession.map {
+                        if (it.id == 1L) it.copy(importedFromFile = fromFile, healthConnectId = recordId) else it
+                    },
+                )
+            }
+
+            assertNull("$fromFile / $recordId", BackupValidator.validate(document))
         }
     }
 

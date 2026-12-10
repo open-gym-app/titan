@@ -24,6 +24,7 @@ import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.MeasurementsToShare
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -69,6 +70,28 @@ class HealthConnectBodySyncWorkerTest {
         assertEquals(
             ListenableWorker.Result.failure(),
             run(runAttemptCount = HealthConnectBodySyncWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+    }
+
+    @Test
+    fun `a write the provider refuses for want of a grant is a success, not a retry`() {
+        // The grant was taken back between the use case's check and the write.
+        healthConnect.failure = SecurityException("WRITE_WEIGHT not granted")
+
+        assertEquals(ListenableWorker.Result.success(), run(runAttemptCount = 0))
+    }
+
+    @Test
+    fun `a rate limit is waited out past the attempts a failure gets`() {
+        healthConnect.failure = IllegalStateException("Rate limited request")
+
+        assertEquals(
+            ListenableWorker.Result.retry(),
+            run(runAttemptCount = HealthConnectBodySyncWorker.MAX_RUN_ATTEMPTS - 1),
+        )
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            run(runAttemptCount = HealthConnectSyncWorker.MAX_RATE_LIMITED_ATTEMPTS - 1),
         )
     }
 
@@ -242,6 +265,18 @@ class HealthConnectBodySyncWorkerTest {
 
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
             error("the sync never imports")
+
+        override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
+            error("the sync never shares the past")
+
+        override suspend fun getToShare(
+            measuredFrom: Long,
+            withWeight: Boolean,
+            withBodyFat: Boolean,
+            beforeMeasuredAt: Long,
+            beforeId: Long,
+            limit: Int,
+        ): List<BodyMeasurement> = error("the sync never shares the past")
 
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,

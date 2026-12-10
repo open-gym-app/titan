@@ -40,6 +40,15 @@ package com.titan.core.domain.model
  * @property heartRateMax the highest heart rate over the same span, in beats per minute, beside
  *   [heartRateAvg]: both come from one read, and neither is ever typed. See [SessionHeartRate] for
  *   their bounds.
+ * @property importedFromFile whether the session came from another app's export file
+ *   ([com.titan.core.domain.usecase.ImportHistoryUseCase]) rather than being logged here. Such a
+ *   session is otherwise a logged one in every way — its sets, records and XP are real — and the
+ *   flag is kept for one question only: whether it goes to Health Connect. The app it came from
+ *   may have written it there already, and a second copy under Titan's name would show the
+ *   workout twice, so only sharing past workouts sends it, and only when the user ticks these in
+ *   ([com.titan.core.domain.usecase.BackfillHealthConnectUseCase]); the sync that follows an edit
+ *   never does ([com.titan.core.domain.usecase.SyncToHealthConnectUseCase]). False on every session
+ *   stored before the flag existed, which reads as logged.
  */
 data class WorkoutSession(
     val id: Long = 0,
@@ -58,6 +67,7 @@ data class WorkoutSession(
     val caloriesSource: CalorieSource? = null,
     val heartRateAvg: Int? = null,
     val heartRateMax: Int? = null,
+    val importedFromFile: Boolean = false,
 ) {
 
     /** Whether [calories] is [CalorieSource.ESTIMATE]'s figure, which the recap labels as one. */

@@ -241,6 +241,28 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
+    // ─── a session that says it came from a file and from Health Connect at once ─────────────
+
+    @Test
+    fun `a restored session from a file and from Health Connect at once is refused and changes nothing`() =
+        runBlocking {
+            db.seedEveryTable()
+            val before = db.dumpEverything()
+            var first = 0L
+
+            val progress = restoreOver { document ->
+                first = document.workoutSession.first().id
+                document.copy(
+                    workoutSession = document.workoutSession.map {
+                        if (it.id == first) it.copy(importedFromFile = true, healthConnectId = "hostile-1") else it
+                    },
+                )
+            }
+
+            assertRefused(progress, "workout_session $first has imported_from_file set and a health_connect_id")
+            assertEquals(before, db.dumpEverything())
+        }
+
     /** The stats screen clamps the period itself; what the database owes it is honest buckets. */
     @Test
     fun `a stored session finished before 1970 falls in no weekly bucket`() =

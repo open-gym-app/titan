@@ -8,9 +8,13 @@ import androidx.room.Query
 import androidx.room.Update
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.PerformedExerciseRow
+import com.titan.core.data.db.projection.SessionsToShareRow
 import com.titan.core.data.db.projection.WeeklyTrainingRow
 import kotlinx.coroutines.flow.Flow
 
+// One function per read or write over the session table. Splitting the interface to stay under the
+// count would scatter the session table's queries across DAOs for no reader's benefit.
+@Suppress("TooManyFunctions")
 @Dao
 interface WorkoutSessionDao {
 
@@ -45,6 +49,63 @@ interface WorkoutSessionDao {
     suspend fun getFinishedStartedBetween(
         startedFrom: Long,
         startedUntil: Long,
+    ): List<WorkoutSessionEntity>
+
+    /**
+     * How many finished sessions not imported from Health Connect started from [startedFrom] on,
+     * logged here and imported from a file apiece — what the Health Connect screen shows before it
+     * shares past workouts.
+     *
+     * A range scan on the `created_at` index for a recent start, and a pass over the table for
+     * "everything" (zero), which is one read of a few thousand rows when the screen opens its
+     * dialog. `TOTAL` rather than `SUM`, so an empty range counts zero instead of NULL.
+     *
+     * The unary `+` on `is_in_progress` and `health_connect_id` keeps the planner off their
+     * indexes, as in [getToShare]: without statistics it takes `health_connect_id IS NULL` for an
+     * equality on a unique index, and walks every session logged here instead of the range.
+     */
+    @Query(
+        """
+        SELECT CAST(TOTAL(imported_from_file = 0) AS INTEGER) AS logged,
+            CAST(TOTAL(imported_from_file = 1) AS INTEGER) AS from_files
+        FROM workout_session
+        WHERE created_at >= :startedFrom
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL AND +health_connect_id IS NULL
+        """,
+    )
+    suspend fun countToShare(startedFrom: Long): SessionsToShareRow
+
+    /**
+     * The next [limit] sessions sharing past workouts sends after `(beforeStartedAt, beforeId)`,
+     * newest first: finished, started from [startedFrom] on, not imported from Health Connect, and
+     * from a file only where [includeFromFiles].
+     *
+     * The position is split into a bound on `created_at` and a tie-break on `id`, rather than one
+     * `OR`, so the planner reads it as a range on `index_workout_session_created_at`; the index
+     * holds the rowid after the key, so `created_at DESC, id DESC` is its own order walked
+     * backwards and costs no sort. The unary `+` on `is_in_progress` and `health_connect_id` is
+     * what lets it: with no `ANALYZE` statistics the planner prefers an equality on either
+     * column's index to a range, and `health_connect_id IS NULL` reads to it as one on a unique
+     * index — it would walk every session logged here and sort them, for every page of the run.
+     * See `LargeHistoryBenchmarkTest`.
+     */
+    @Query(
+        """
+        SELECT * FROM workout_session
+        WHERE created_at >= :startedFrom AND created_at <= :beforeStartedAt
+            AND (created_at < :beforeStartedAt OR id < :beforeId)
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL AND +health_connect_id IS NULL
+            AND (:includeFromFiles OR imported_from_file = 0)
+        ORDER BY created_at DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
     ): List<WorkoutSessionEntity>
 
     /**

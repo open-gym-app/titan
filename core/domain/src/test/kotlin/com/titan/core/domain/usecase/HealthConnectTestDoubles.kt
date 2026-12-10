@@ -23,6 +23,7 @@ import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
+import com.titan.core.domain.repository.SessionsToShare
 
 /**
  * Health Connect as a list of records, with the two things a test needs to steer: whether it is
@@ -130,6 +131,12 @@ class FakeHealthConnect(
     /** Thrown from every write and read instead of answering, when set. */
     var failure: Throwable? = null
 
+    /**
+     * Sessions, and measurements, whose records the provider refuses as invalid: a write holding
+     * one throws an `IllegalArgumentException` and writes nothing, as the client does.
+     */
+    var rejected: Set<Long> = emptySet()
+
     var revoked = false
         private set
 
@@ -139,6 +146,9 @@ class FakeHealthConnect(
 
     override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
         failure?.let { throw it }
+        writes.firstOrNull { it.measurementId in rejected }?.let {
+            throw IllegalArgumentException("invalid record for ${it.measurementId}")
+        }
         bodyCalls++
         writes.forEach { bodyWrites += BodyWrite(it.measurementId, it.version, it.reading) }
     }
@@ -272,6 +282,7 @@ class FakeHealthConnect(
         session: HealthConnectSession,
     ) {
         failure?.let { throw it }
+        if (sessionId in rejected) throw IllegalArgumentException("invalid record for $sessionId")
         written += Write(sessionId, version, session)
         calls += "write-session $sessionId"
         afterWrite()
@@ -374,6 +385,37 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
             .map(FinishedSessionActivity::session)
             .filter { !it.isInProgress && it.createdAt in startedFrom until startedUntil }
             .sortedBy(WorkoutSession::createdAt)
+
+    override suspend fun countToShare(startedFrom: Long): SessionsToShare {
+        val shareable = shareable(startedFrom)
+        return SessionsToShare(
+            logged = shareable.count { !it.importedFromFile },
+            fromFiles = shareable.count { it.importedFromFile },
+        )
+    }
+
+    /** Every [getToShare] call's limit, in order — how a test sees the batches. */
+    val shareReads = mutableListOf<Int>()
+
+    override suspend fun getToShare(
+        startedFrom: Long,
+        includeFromFiles: Boolean,
+        beforeStartedAt: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<WorkoutSession> {
+        shareReads += limit
+        return shareable(startedFrom)
+            .filter { includeFromFiles || !it.importedFromFile }
+            .filter { it.createdAt < beforeStartedAt || (it.createdAt == beforeStartedAt && it.id < beforeId) }
+            .sortedWith(compareByDescending<WorkoutSession> { it.createdAt }.thenByDescending { it.id })
+            .take(limit)
+    }
+
+    /** The finished sessions not imported from Health Connect that started from [startedFrom] on. */
+    private fun shareable(startedFrom: Long): List<WorkoutSession> =
+        sessions.map { it.session }
+            .filter { !it.isInProgress && it.completedAt != null && !it.isImported && it.createdAt >= startedFrom }
 
     override suspend fun getDeletedImportIds(
         startedFrom: Long,
@@ -483,9 +525,16 @@ class FakeHealthConnectVersions : HealthConnectVersions {
     /** The last version returned, or null before the first. */
     var last: Long? = null
 
+    /**
+     * Run as each version is taken, before it is returned: for an edit, or another pass, that
+     * lands between a pass reading its rows and writing them.
+     */
+    var onNext: suspend () -> Unit = {}
+
     override suspend fun next(atLeast: Long): Long {
         val next = last?.let { maxOf(atLeast, it + 1) } ?: atLeast
         last = next
+        onNext()
         return next
     }
 }

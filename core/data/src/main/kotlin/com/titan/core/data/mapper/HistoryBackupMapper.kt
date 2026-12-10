@@ -43,6 +43,7 @@ fun WorkoutSessionEntity.toRow(): WorkoutSessionRow =
         caloriesSource = caloriesSource,
         heartRateAvg = heartRateAvg,
         heartRateMax = heartRateMax,
+        importedFromFile = importedFromFile,
     )
 
 fun WorkoutSessionRow.toEntity(): WorkoutSessionEntity =
@@ -63,6 +64,7 @@ fun WorkoutSessionRow.toEntity(): WorkoutSessionEntity =
         caloriesSource = caloriesSource,
         heartRateAvg = heartRateAvg,
         heartRateMax = heartRateMax,
+        importedFromFile = importedFromFile,
     )
 
 fun SessionExerciseEntity.toRow(): SessionExerciseRow =

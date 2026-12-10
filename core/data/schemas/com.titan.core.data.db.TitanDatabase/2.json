@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "8152671894220b5f0868e9b2c79342de",
+    "identityHash": "0d509fa9f4ffa51dfe1a1e883f44e179",
     "entities": [
       {
         "tableName": "exercise",
@@ -589,7 +589,7 @@
       },
       {
         "tableName": "workout_session",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `health_connect_id` TEXT, `health_connect_activity` TEXT, `calories_source` TEXT, `heart_rate_avg` INTEGER, `heart_rate_max` INTEGER, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `template_id` INTEGER, `name` TEXT, `completed_at` INTEGER, `is_in_progress` INTEGER NOT NULL DEFAULT 1, `last_active_at` INTEGER NOT NULL, `notes` TEXT, `calories` INTEGER, `rating` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `health_connect_id` TEXT, `health_connect_activity` TEXT, `calories_source` TEXT, `heart_rate_avg` INTEGER, `heart_rate_max` INTEGER, `imported_from_file` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`template_id`) REFERENCES `workout_template`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -676,6 +676,13 @@
             "fieldPath": "heartRateMax",
             "columnName": "heart_rate_max",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "importedFromFile",
+            "columnName": "imported_from_file",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -2025,7 +2032,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8152671894220b5f0868e9b2c79342de')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0d509fa9f4ffa51dfe1a1e883f44e179')"
     ]
   }
 }

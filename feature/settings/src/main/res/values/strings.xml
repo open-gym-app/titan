@@ -575,7 +575,7 @@
     <string name="health_connect_install">Get Health Connect</string>
     <string name="health_connect_install_detail">Install or update it from Google Play to share workouts, weight and body fat</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
-    <string name="health_connect_rationale_body">Titan asks for eight things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not the loads you lifted or your reps.\n\nWrite total calories burned: the calories of each workout you finish, Titan’s estimate or the figure you entered or imported, over the same time as the workout.\n\nWrite distance, elevation gained and steps: what you logged for each cardio set with a duration, over the time the set took. Where your phone or watch counted the same minutes, Health Connect keeps one app’s figure, by the order you give your apps, rather than adding them up.\n\nRead total calories burned: what other apps, such as your watch, recorded during a workout, when you open its summary or import it. It replaces Titan’s estimate, never a figure you entered, and is not written back.\n\nRead heart rate: the average and highest heart rate your watch or another app recorded during a workout, when you open its summary or import it. Titan does not measure heart rate or write it.\n\nRead exercise: workouts other apps saved in the last 30 days, when you import them, and which app recorded a workout you imported, when you open its summary.\n\nWrite weight and body fat: each one you log, with when you measured it. Not your other measurements or notes.\n\nRead weight and body fat: what other apps saved in the last 30 days, only when you import it.\n\nNothing leaves this phone. You can change any of them in Health Connect at any time.</string>
+    <string name="health_connect_rationale_body">Titan asks for eight things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not the loads you lifted or your reps.\n\nWrite total calories burned: the calories of each workout you finish, Titan’s estimate or the figure you entered or imported, over the same time as the workout.\n\nWrite distance, elevation gained and steps: what you logged for each cardio set with a duration, over the time the set took. Where your phone or watch counted the same minutes, Health Connect keeps one app’s figure, by the order you give your apps, rather than adding them up.\n\nRead total calories burned: what other apps, such as your watch, recorded during a workout, when you open its summary or import it. It replaces Titan’s estimate, never a figure you entered, and is not written back.\n\nRead heart rate: the average and highest heart rate your watch or another app recorded during a workout, when you open its summary or import it. Titan does not measure heart rate or write it.\n\nRead exercise: workouts other apps saved in the last 30 days, when you import them, and which app recorded a workout you imported, when you open its summary.\n\nWrite weight and body fat: each one you log, with when you measured it. Not your other measurements or notes.\n\nRead weight and body fat: what other apps saved in the last 30 days, only when you import it.\n\nWorkouts and weigh-ins you logged before connecting are only written if you choose to share them.\n\nNothing leaves this phone. You can change any of them in Health Connect at any time.</string>
     <string name="health_connect_rationale_continue">Continue</string>
     <string name="health_connect_rationale_cancel">Not now</string>
     <string name="health_connect_privacy_title">Titan and Health Connect</string>
@@ -587,6 +587,47 @@
     <plurals name="health_connect_imported_measurements">
         <item quantity="one">%d measurement imported</item>
         <item quantity="other">%d measurements imported</item>
+    </plurals>
+    <string name="health_connect_group_history">Already logged</string>
+    <string name="health_connect_backfill">Share past workouts</string>
+    <string name="health_connect_backfill_detail">Send the workouts and weigh-ins you logged before connecting</string>
+    <string name="health_connect_backfill_blocked_detail">Allow Titan to write exercise, weight or body fat in Health Connect to share</string>
+    <string name="health_connect_backfill_failed_detail">Stopped before the end. Share again to finish: nothing is sent twice</string>
+    <string name="health_connect_backfill_cancelled_detail">Stopped. Share again to finish: nothing is sent twice</string>
+    <string name="health_connect_backfill_running">Sharing past workouts</string>
+    <string name="health_connect_backfill_starting">Counting what to share…</string>
+    <string name="health_connect_backfill_waiting_to_start">Waiting for Health Connect</string>
+    <string name="health_connect_backfill_progress">%1$d of %2$d shared</string>
+    <string name="health_connect_backfill_waiting">Waiting for Health Connect to accept more. %1$d of %2$d shared</string>
+    <string name="health_connect_backfill_stop">Stop sharing</string>
+    <string name="health_connect_backfill_stop_detail">What was already sent stays in Health Connect</string>
+    <string name="health_connect_backfill_dialog_title">Share past workouts</string>
+    <string name="health_connect_backfill_dialog_intro">Each workout and weigh-in is sent the way Titan sends one you log now. It carries on in the background if you leave, and sharing again never sends one twice.</string>
+    <string name="health_connect_backfill_range_30_days">Last 30 days</string>
+    <string name="health_connect_backfill_range_year">Last 12 months</string>
+    <string name="health_connect_backfill_range_everything">Everything</string>
+    <string name="health_connect_backfill_counting">Counting…</string>
+    <string name="health_connect_backfill_nothing">Nothing to share</string>
+    <string name="health_connect_backfill_count">%1$s, %2$s</string>
+    <string name="health_connect_backfill_file_imports">Include workouts imported from files</string>
+    <string name="health_connect_backfill_share">Share</string>
+    <string name="health_connect_backfill_count_failed">Couldn’t count what there is to share</string>
+    <string name="health_connect_backfill_start_failed">Couldn’t start sharing past workouts</string>
+    <plurals name="health_connect_backfill_done_detail">
+        <item quantity="one">%d workout or weigh-in shared</item>
+        <item quantity="other">%d workouts and weigh-ins shared</item>
+    </plurals>
+    <plurals name="health_connect_backfill_workouts">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <plurals name="health_connect_backfill_measurements">
+        <item quantity="one">%d weigh-in</item>
+        <item quantity="other">%d weigh-ins</item>
+    </plurals>
+    <plurals name="health_connect_backfill_file_imports_detail">
+        <item quantity="one">%d more. The app it came from may have shared it already, and it would show twice</item>
+        <item quantity="other">%d more. The apps they came from may have shared them already, and they would show twice</item>
     </plurals>
 
 </resources>

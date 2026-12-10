@@ -1,6 +1,6 @@
 # Titan privacy policy
 
-*Effective 5 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
+*Effective 7 December 2026. Also available in [français](PRIVACY.fr.md), [español](PRIVACY.es.md) and [português (Brasil)](PRIVACY.pt-BR.md).*
 
 Titan is a workout tracker for Android. It is free, open source, and made by volunteers.
 This policy covers the Titan app (`app.titan.gym`) as published on Google Play and built
@@ -110,6 +110,12 @@ connected:
 - When you choose **Import the last 30 days** under Weight and body fat, Titan reads the
   weights and body fat readings other apps saved in Health Connect over the last 30 days and
   adds them to your body measurements.
+- When you choose **Share past workouts** under Already logged, and pick how far back, Titan
+  writes the workouts, weights and body fat you logged before connecting to Health Connect, the
+  same things it writes for the ones you log now. Workouts you imported from another app's
+  export file are left out unless you tick them in, since that app may have written them to
+  Health Connect already. Titan never does this on its own, and you can stop it at any time;
+  what it already wrote stays in Health Connect.
 
 Each of these needs its own permission, which you grant or refuse in Health Connect's dialog.
 Titan reads and writes exercise sessions, weight, body fat and total calories burned, writes
