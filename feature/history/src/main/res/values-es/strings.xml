@@ -110,7 +110,7 @@
     <string name="detail_exercise_save_failed">No se pudo guardar el ejercicio</string>
 
     <string name="detail_delete_title">¿Eliminar este ejercicio?</string>
-    <string name="detail_delete_body">%1$s se quitará de tu biblioteca. Solo se puede eliminar mientras ninguna sesión registrada ni ninguna plantilla lo use.</string>
+    <string name="detail_delete_body">Quita %1$s de tu biblioteca. No es posible mientras una sesión o plantilla lo use.</string>
     <string name="detail_delete_confirm">Eliminar</string>
     <string name="detail_delete_cancel">Cancelar</string>
     <string name="detail_delete_failed">No se pudo eliminar el ejercicio</string>
@@ -184,7 +184,7 @@
     <string name="sessions_clear_filters">Borrar filtros</string>
 
     <string name="sessions_templates_empty_title">Aún no hay plantillas</string>
-    <string name="sessions_templates_empty_description">Crea una aquí, o termina un entrenamiento y guárdalo como plantilla para repetir la misma sesión con un toque.</string>
+    <string name="sessions_templates_empty_description">Crea una aquí o guarda un entrenamiento terminado como plantilla.</string>
     <string name="sessions_templates_empty_action">Crear una plantilla</string>
 
     <string name="sessions_template_actions">Más opciones para %1$s</string>
@@ -195,7 +195,7 @@
     <string name="sessions_template_rename_title">Renombrar plantilla</string>
     <string name="sessions_template_rename_confirm">Renombrar</string>
     <string name="sessions_template_duplicate_title">Duplicar plantilla</string>
-    <string name="sessions_template_duplicate_body">Los mismos ejercicios, en el mismo orden, con las mismas series. Dale a la copia un nombre propio.</string>
+    <string name="sessions_template_duplicate_body">Mismos ejercicios y series. Ponle un nombre a la copia.</string>
     <string name="sessions_template_duplicate_confirm">Duplicar</string>
     <string name="sessions_template_name_taken">Ya tienes una plantilla con ese nombre</string>
 

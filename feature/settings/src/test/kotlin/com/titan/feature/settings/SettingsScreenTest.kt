@@ -653,7 +653,7 @@ class SettingsScreenTest {
     fun `the confirmation says the backups on this phone go too`() {
         setContent(dialog = SettingsDialog.DELETE_ALL, footprint = FOOTPRINT)
 
-        composeTestRule.onNodeWithText("every backup in Titan's own storage", substring = true)
+        composeTestRule.onNodeWithText("Titan’s automatic backups", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Copies saved elsewhere stay", substring = true).assertIsDisplayed()
@@ -664,7 +664,7 @@ class SettingsScreenTest {
     fun `the confirmation with nothing logged still says the backups go`() {
         setContent(dialog = SettingsDialog.DELETE_ALL, footprint = DataFootprint())
 
-        composeTestRule.onNodeWithText("every backup in Titan's own storage", substring = true)
+        composeTestRule.onNodeWithText("Titan’s automatic backups", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
     }

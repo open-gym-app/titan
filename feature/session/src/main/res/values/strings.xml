@@ -193,7 +193,7 @@
     <string name="active_error_add">Could not add those exercises. The workout is unchanged.</string>
     <!-- The one refusal here that is a rule rather than a failure, so it names the way past
          itself instead of suggesting a retry. -->
-    <string name="active_error_exercise_has_sets">That exercise has sets logged against it. Delete the sets first, or discard the whole workout.</string>
+    <string name="active_error_exercise_has_sets">This exercise has sets. Delete them first, or discard the workout.</string>
     <string name="active_error_remove">Could not remove that exercise. It is still in the workout.</string>
     <string name="active_error_rename">Could not rename the session. Try again.</string>
     <!-- Both directions of the superset control, which is one thing to the user. -->
@@ -202,7 +202,7 @@
     <!-- The second refusal here that is a rule rather than a failure. It names a different way
          past itself than the removal does: a swap can also be had by adding the new exercise and
          leaving the sets where they are. -->
-    <string name="active_error_swap_has_sets">That exercise has sets logged against it. Delete them first, or add the new exercise instead.</string>
+    <string name="active_error_swap_has_sets">This exercise has sets. Delete them first, or add the new exercise instead.</string>
     <string name="active_error_swap">Could not swap that exercise. The workout is unchanged.</string>
     <!-- Shown on open, when the screen could not be put back where the workout was left. -->
     <string name="active_error_restore">Could not pick the workout back up where you left it. Your logged sets are safe.</string>
@@ -316,7 +316,7 @@
          `TemplateNameDialog`'s own — this screen supplies only what is specific to saving a
          workout you have just finished. -->
     <string name="summary_template_title">Save as template</string>
-    <string name="summary_template_body">The exercises you performed, in order, with the sets, reps and weights you hit as their defaults.</string>
+    <string name="summary_template_body">Saves these exercises in order, with today’s sets as defaults.</string>
     <string name="summary_template_save">Save</string>
     <!-- Drawn under the name field, not in the snackbar: the dialog is still up with the name
          the user typed in it, and that is the thing they have to change. -->

@@ -54,9 +54,9 @@
     <!-- ── The empty windows ─────────────────────────────────────────────────────── -->
 
     <string name="stats_empty_first_run_title">Aucun entraînement enregistré</string>
-    <string name="stats_empty_first_run_body">Terminez votre première séance et tout se remplit : volume, records et ce que vous avez travaillé.</string>
+    <string name="stats_empty_first_run_body">Terminez votre première séance pour remplir cet écran.</string>
     <string name="stats_empty_quiet_title">Rien sur cette période</string>
-    <string name="stats_empty_quiet_body">Vous vous êtes déjà entraîné, mais pas sur la période affichée. Essayez-en une plus large.</string>
+    <string name="stats_empty_quiet_body">Rien sur cette période. Essayez-en une plus large.</string>
     <string name="stats_empty_quiet_action">Afficher depuis le début</string>
 
     <!-- ── Explore ───────────────────────────────────────────────────────────────── -->
@@ -127,14 +127,14 @@
     <!-- ── The empty states ──────────────────────────────────────────────────────── -->
 
     <string name="exercise_empty_nothing_title">Aucun mouvement enregistré</string>
-    <string name="exercise_empty_nothing_body">Terminez une séance et chacun de ses exercices apparaît ici, avec ses records et son évolution.</string>
+    <string name="exercise_empty_nothing_body">Terminez une séance et ses exercices apparaissent ici.</string>
     <string name="exercise_empty_never_title">Jamais enregistré</string>
-    <string name="exercise_empty_never_body">Vous n’avez pas encore fait cet exercice en séance. Enregistrez-le une fois et ses records commencent ici.</string>
+    <string name="exercise_empty_never_body">Pas encore enregistré. Faites-le une fois pour lancer ses records.</string>
     <string name="exercise_empty_quiet_title">Rien sur cette période</string>
-    <string name="exercise_empty_quiet_body">Vous avez déjà travaillé ce mouvement, mais pas sur la période affichée. Essayez-en une plus large.</string>
+    <string name="exercise_empty_quiet_body">Rien sur cette période. Essayez-en une plus large.</string>
     <string name="exercise_empty_quiet_action">Afficher depuis le début</string>
     <string name="exercise_empty_single_title">Une seule séance pour l’instant</string>
-    <string name="exercise_empty_single_body">Refaites-le et les graphiques se remplissent. Une séance seule est un point, pas une tendance.</string>
+    <string name="exercise_empty_single_body">Refaites-le pour amorcer une tendance.</string>
 
     <!-- ─── The personal records list (#103) ───────────────────────────────────────────── -->
 
@@ -195,7 +195,7 @@
     <string name="photos_take">Prendre une photo</string>
     <string name="photos_pick">Choisir dans la galerie</string>
     <string name="photos_empty_title">Aucune photo de progression</string>
-    <string name="photos_empty_body">Prenez-en une de temps en temps pour voir votre évolution. Elles restent sur ce téléphone : jamais dans une sauvegarde, jamais dans le cloud.</string>
+    <string name="photos_empty_body">Prenez-en une de temps en temps pour voir vos progrès. Les photos ne quittent jamais ce téléphone.</string>
     <string name="photos_photo_description">Photo de progression, %1$s</string>
     <string name="photos_compare">Comparer</string>
     <string name="photos_compare_hint">Choisissez une photo à comparer avec celle du %1$s</string>
@@ -247,7 +247,7 @@
     <!-- ── The empty state ──────────────────────────────────────────────────────── -->
 
     <string name="body_empty_title">Rien de mesuré pour l’instant</string>
-    <string name="body_empty_body">Enregistrez votre poids, votre masse grasse ou un tour au mètre ruban et tout se remplit — chaque champ est facultatif, donc un seul chiffre suffit pour commencer.</string>
+    <string name="body_empty_body">Notez votre poids, votre masse grasse ou une mensuration. Un seul chiffre suffit pour commencer.</string>
     <string name="body_empty_action">Enregistrer une mesure</string>
 
     <!-- ─── The quest log (#104) ──────────────────────────────────────────────────────── -->

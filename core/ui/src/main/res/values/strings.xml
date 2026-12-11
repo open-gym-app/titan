@@ -517,9 +517,9 @@
          Connect. The action names the long-press on a history row and the recap's icon. -->
     <string name="delete_session_action">Delete session</string>
     <string name="delete_session_title">Delete “%1$s”?</string>
-    <string name="delete_session_body">Its sets go, and so do the personal records they set; later records are worked out again. The XP, achievements and quests it earned stay.</string>
+    <string name="delete_session_body">Its sets and the records they set are removed. XP, achievements and quests stay.</string>
     <string name="delete_session_body_health_connect">If Titan wrote it to Health Connect, it is deleted there too.</string>
-    <string name="delete_session_body_imported">It stays in Health Connect, in the app that recorded it, and will not be imported again.</string>
+    <string name="delete_session_body_imported">It stays in Health Connect and will not be imported again.</string>
     <string name="delete_session_confirm">Delete</string>
     <string name="delete_session_cancel">Cancel</string>
 

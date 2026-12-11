@@ -152,7 +152,7 @@
     <string name="detail_exercise_save_failed">Could not save the exercise</string>
 
     <string name="detail_delete_title">Delete this exercise?</string>
-    <string name="detail_delete_body">%1$s will be removed from your library. It can only be deleted while no logged session or template still uses it.</string>
+    <string name="detail_delete_body">Removes %1$s from your library. Not possible while a session or template uses it.</string>
     <string name="detail_delete_confirm">Delete</string>
     <string name="detail_delete_cancel">Cancel</string>
     <string name="detail_delete_failed">Could not delete the exercise</string>
@@ -253,7 +253,7 @@
          which brings the sets and weights actually hit along as its defaults. -->
     <string name="sessions_templates_glyph" translatable="false">▤</string>
     <string name="sessions_templates_empty_title">No templates yet</string>
-    <string name="sessions_templates_empty_description">Build one here, or finish a workout and save it as a template to start the same session again in one tap.</string>
+    <string name="sessions_templates_empty_description">Build one here, or save a finished workout as a template.</string>
     <string name="sessions_templates_empty_action">Create a template</string>
 
     <!-- A template row's overflow menu, and the two dialogs behind it. -->
@@ -266,7 +266,7 @@
     <string name="sessions_template_rename_title">Rename template</string>
     <string name="sessions_template_rename_confirm">Rename</string>
     <string name="sessions_template_duplicate_title">Duplicate template</string>
-    <string name="sessions_template_duplicate_body">The same exercises, in the same order, with the same sets. Give the copy a name of its own.</string>
+    <string name="sessions_template_duplicate_body">Same exercises and sets. Give the copy a name.</string>
     <string name="sessions_template_duplicate_confirm">Duplicate</string>
     <!-- Drawn under the name field, not in the snackbar: the dialog is still up with the name
          the user typed in it, and that is the thing they have to change. -->
