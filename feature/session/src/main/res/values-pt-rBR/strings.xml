@@ -130,12 +130,12 @@
     <string name="active_error_set">Não foi possível registrar essa série.</string>
     <string name="active_error_pause">Não foi possível alterar o treino. Tente de novo.</string>
     <string name="active_error_add">Não foi possível adicionar esses exercícios. O treino não mudou.</string>
-    <string name="active_error_exercise_has_sets">Esse exercício tem séries registradas. Exclua as séries primeiro, ou descarte o treino inteiro.</string>
+    <string name="active_error_exercise_has_sets">Este exercício tem séries. Apague-as antes ou descarte o treino.</string>
     <string name="active_error_remove">Não foi possível remover esse exercício. Ele continua no treino.</string>
     <string name="active_error_rename">Não foi possível renomear o treino. Tente de novo.</string>
     <string name="active_error_superset">Não foi possível alterar esse bi-set. O treino não mudou.</string>
     <string name="active_error_reorder">Não foi possível salvar a nova ordem. O treino está na ordem em que estava.</string>
-    <string name="active_error_swap_has_sets">Esse exercício tem séries registradas. Exclua-as primeiro, ou adicione o novo exercício em vez disso.</string>
+    <string name="active_error_swap_has_sets">Este exercício tem séries. Apague-as antes ou adicione o novo exercício.</string>
     <string name="active_error_swap">Não foi possível trocar esse exercício. O treino não mudou.</string>
     <string name="active_error_restore">Não foi possível retomar o treino de onde você parou. Suas séries registradas estão a salvo.</string>
 
@@ -220,7 +220,7 @@
     <string name="summary_done">Concluído</string>
 
     <string name="summary_template_title">Salvar como modelo</string>
-    <string name="summary_template_body">Os exercícios que você fez, em ordem, com as séries, repetições e cargas alcançadas como padrão.</string>
+    <string name="summary_template_body">Salva estes exercícios em ordem, com as séries de hoje como padrão.</string>
     <string name="summary_template_save">Salvar</string>
     <string name="summary_template_name_taken">Você já tem um modelo com esse nome</string>
 

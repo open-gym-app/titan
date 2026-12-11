@@ -43,7 +43,7 @@
     <!-- Deliberately modest. The goal picks the rep range a suggested next load aims for
          (#M7-15) and nothing else, and a first-run screen promising tailored plans is the
          wrong place to start being wrong. -->
-    <string name="onboarding_goal_body">Sets the rep range the app suggests your next load in. Kept with your settings, and changeable any time.</string>
+    <string name="onboarding_goal_body">Sets the rep range for load suggestions. You can change it any time.</string>
 
     <!-- ── Fitness level ─────────────────────────────────────────────────────────── -->
 
@@ -51,12 +51,12 @@
          first screen, where a strength standard is one the reader this app is for would
          guess at. The level paces how quickly suggested loads go up (#M7-15). -->
     <string name="onboarding_level_title">How long have you been training?</string>
-    <string name="onboarding_level_body">Paces how quickly suggested loads go up. Kept with your settings, and changeable any time.</string>
+    <string name="onboarding_level_body">How fast suggested loads go up. You can change it any time.</string>
 
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">Kilos or pounds?</string>
-    <string name="onboarding_units_body">How weights and distances are shown. Every set is stored the same way either way, so switching later changes nothing you have logged.</string>
+    <string name="onboarding_units_body">How weights and distances are shown. You can change it any time.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 
@@ -70,7 +70,7 @@
     <!-- The last step's offer to bring a history from another app (#252), and its button,
          which finishes onboarding and opens the import. -->
     <string name="onboarding_ready_import_title">Coming from another app?</string>
-    <string name="onboarding_ready_import_body">Bring your history from Strong, Hevy, FitNotes and more. It is added to Titan, never replaced, and the records it set are worked out again.</string>
+    <string name="onboarding_ready_import_body">Bring your history from Strong, Hevy, FitNotes and more.</string>
     <string name="onboarding_ready_import_action">Import my history</string>
 
     <!-- How one recap row is read out: "Training goal, Hypertrophy". A label and a value

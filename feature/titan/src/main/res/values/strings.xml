@@ -52,13 +52,13 @@
     <string name="titan_tab_gear">Gear</string>
     <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Earned by training: finished workouts drop food. Tap an item to feed %1$s.</string>
-    <string name="titan_hint_gear">Gear is cosmetic: it changes how %1$s looks, never how strong it is. New gear unlocks with your training.</string>
-    <string name="titan_hint_habitat">Make a place %1$s’s home: it is drawn there when it is not out training. Streaks, distance and sparring open new places.</string>
+    <string name="titan_hint_gear">Gear changes how %1$s looks, never its strength. Training unlocks more.</string>
+    <string name="titan_hint_habitat">Pick where %1$s lives. Streaks, distance and sparring unlock places.</string>
     <string name="titan_place_home">Home</string>
     <string name="titan_place_move_in">Move in</string>
     <string name="titan_gear_wear">Wear</string>
     <string name="titan_none_title">No titan yet</string>
-    <string name="titan_none_body">A titan is a companion that grows with your training. Eggs sometimes drop when you finish a workout.</string>
+    <string name="titan_none_body">A companion that grows as you train. Finished workouts sometimes drop eggs.</string>
     <string name="titan_eggs">Eggs</string>
     <string name="titan_egg">Pet egg</string>
     <string name="titan_egg_found">Found %1$s</string>

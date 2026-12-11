@@ -6,7 +6,7 @@
     <string name="notification_channel_reminders_description">El aviso en los días que elegiste para entrenar.</string>
 
     <string name="notification_channel_rest_timer">Temporizador de descanso</string>
-    <string name="notification_channel_rest_timer_description">Avisa de que el descanso ha terminado con la pantalla apagada. Sin esto, no oirás nada entre series.</string>
+    <string name="notification_channel_rest_timer_description">Avisa cuando termina el descanso, incluso con la pantalla apagada.</string>
 
     <string name="notification_channel_session">Entrenamientos sin terminar</string>
     <string name="notification_channel_session_description">Un recordatorio silencioso cuando un entrenamiento se ha quedado abierto sin nada registrado.</string>

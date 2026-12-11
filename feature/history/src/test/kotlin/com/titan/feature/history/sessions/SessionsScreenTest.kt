@@ -86,7 +86,7 @@ class SessionsScreenTest {
         )
 
         composeTestRule.onNodeWithText("Delete “Push Day · Upper”?").assertIsDisplayed()
-        composeTestRule.onNodeWithText("The XP, achievements and quests it earned stay.", substring = true)
+        composeTestRule.onNodeWithText("XP, achievements and quests stay.", substring = true)
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("If Titan wrote it to Health Connect, it is deleted there too.")
             .assertIsDisplayed()
@@ -103,7 +103,7 @@ class SessionsScreenTest {
         )
 
         composeTestRule.onNodeWithText(
-            "It stays in Health Connect, in the app that recorded it, and will not be imported again.",
+            "It stays in Health Connect and will not be imported again.",
         ).assertIsDisplayed()
     }
 

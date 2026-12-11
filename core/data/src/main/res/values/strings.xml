@@ -13,7 +13,7 @@
     <string name="notification_channel_reminders_description">The nudge on the days you asked to train.</string>
 
     <string name="notification_channel_rest_timer">Rest timer</string>
-    <string name="notification_channel_rest_timer_description">Says the rest is over when the screen is off. Turning this off means hearing nothing between sets.</string>
+    <string name="notification_channel_rest_timer_description">Says when rest is over, even with the screen off.</string>
 
     <string name="notification_channel_session">Unfinished workouts</string>
     <string name="notification_channel_session_description">A silent reminder when a workout has been left open with nothing logged.</string>

@@ -130,12 +130,12 @@
     <string name="active_error_set">No se pudo registrar esa serie.</string>
     <string name="active_error_pause">No se pudo modificar la sesión. Inténtalo de nuevo.</string>
     <string name="active_error_add">No se pudieron añadir esos ejercicios. El entrenamiento no ha cambiado.</string>
-    <string name="active_error_exercise_has_sets">Ese ejercicio tiene series registradas. Elimina primero las series o descarta todo el entrenamiento.</string>
+    <string name="active_error_exercise_has_sets">Este ejercicio tiene series. Bórralas primero o descarta el entrenamiento.</string>
     <string name="active_error_remove">No se pudo quitar ese ejercicio. Sigue en el entrenamiento.</string>
     <string name="active_error_rename">No se pudo renombrar la sesión. Inténtalo de nuevo.</string>
     <string name="active_error_superset">No se pudo modificar esa superserie. El entrenamiento no ha cambiado.</string>
     <string name="active_error_reorder">No se pudo guardar el nuevo orden. El entrenamiento está en el orden que tenía.</string>
-    <string name="active_error_swap_has_sets">Ese ejercicio tiene series registradas. Elimínalas primero, o añade el ejercicio nuevo en su lugar.</string>
+    <string name="active_error_swap_has_sets">Este ejercicio tiene series. Bórralas primero o añade el nuevo ejercicio.</string>
     <string name="active_error_swap">No se pudo cambiar ese ejercicio. El entrenamiento no ha cambiado.</string>
     <string name="active_error_restore">No se pudo retomar el entrenamiento donde lo dejaste. Tus series registradas están a salvo.</string>
 
@@ -220,7 +220,7 @@
     <string name="summary_done">Hecho</string>
 
     <string name="summary_template_title">Guardar como plantilla</string>
-    <string name="summary_template_body">Los ejercicios que hiciste, en orden, con las series, repeticiones y pesos conseguidos como valores por defecto.</string>
+    <string name="summary_template_body">Guarda estos ejercicios en orden, con las series de hoy como predeterminadas.</string>
     <string name="summary_template_save">Guardar</string>
     <string name="summary_template_name_taken">Ya tienes una plantilla con ese nombre</string>
 

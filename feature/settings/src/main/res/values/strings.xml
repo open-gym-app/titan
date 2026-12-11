@@ -26,7 +26,7 @@
     <!-- Whether the rest timer's sheet comes up by itself when a set is logged. On by default;
          off leaves the countdown on the dock at the bottom of the workout until it is tapped. -->
     <string name="settings_auto_open_rest_timer">Show rest timer after a set</string>
-    <string name="settings_auto_open_rest_timer_detail">When off, the countdown stays at the bottom of the screen until you tap it</string>
+    <string name="settings_auto_open_rest_timer_detail">When off, the countdown waits at the bottom until tapped</string>
     <string name="settings_bar_weight">Plate calculator bar</string>
     <string name="settings_bar_weight_detail">The empty bar, before plates</string>
     <string name="settings_bar_weight_custom">Custom</string>
@@ -72,11 +72,11 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Backup &amp; restore</string>
-    <string name="settings_backup_detail">Export everything to a file, or replace this device from one</string>
+    <string name="settings_backup_detail">Export to a file, or restore from one</string>
     <!-- The import from another app (#252), beside the backup it is the opposite of: an import
          merges, a restore replaces. The detail says so, so the two rows cannot be mistaken. -->
     <string name="settings_import">Import from another app</string>
-    <string name="settings_import_detail">Add your history from Strong, Hevy and more. It joins what is here; nothing is replaced</string>
+    <string name="settings_import_detail">Add your history from Strong, Hevy and more; nothing is replaced</string>
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_health_connect_detail">Share workouts, weight and body fat with other fitness apps</string>
     <string name="settings_delete_all">Delete all data</string>
@@ -137,8 +137,8 @@
 
     <!-- Delete all data -->
     <string name="settings_delete_dialog_title">Delete all data</string>
-    <string name="settings_delete_dialog_body">This permanently erases the following from this phone, and every backup in Titan\'s own storage. Copies saved elsewhere stay. No undo.</string>
-    <string name="settings_delete_dialog_body_empty">There is nothing logged on this phone yet. Deleting still removes every backup in Titan\'s own storage and puts every setting back to its default.</string>
+    <string name="settings_delete_dialog_body">Erases the following and Titan’s automatic backups. Copies saved elsewhere stay. No undo.</string>
+    <string name="settings_delete_dialog_body_empty">Nothing is logged yet. This still erases Titan’s automatic backups and resets every setting.</string>
     <string name="settings_delete_dialog_settings_line">every setting, back to its defaults</string>
     <string name="settings_delete_dialog_prompt">Type %1$s to confirm</string>
     <string name="settings_delete_dialog_word">DELETE</string>
@@ -188,41 +188,41 @@
     <string name="backup_footprint_size">%1$s of data</string>
 
     <string name="backup_export_title">Export</string>
-    <string name="backup_export_detail">Writes every workout, template, record and setting to one JSON file. Save a copy where you can find it again, or send it somewhere — nothing leaves the phone until you do.</string>
+    <string name="backup_export_detail">Saves everything to one JSON file. Nothing leaves the phone unless you share it.</string>
     <string name="backup_export_action">Export a backup</string>
     <string name="backup_exporting">Exporting…</string>
     <plurals name="backup_export_done">
         <item quantity="one">Saved %1$s — %2$s row.</item>
         <item quantity="other">Saved %1$s — %2$s rows.</item>
     </plurals>
-    <string name="backup_export_failed">The backup could not be written. Check there is space on the device and try again.</string>
+    <string name="backup_export_failed">Could not write the backup. Check free space and try again.</string>
     <string name="backup_share_title">Share backup</string>
     <string name="backup_save_copy_action">Save a copy…</string>
     <string name="backup_share_action">Share</string>
     <string name="backup_saving">Saving a copy…</string>
     <string name="backup_save_done">A copy is saved where you chose.</string>
-    <string name="backup_save_failed">The copy could not be written there. Choose another location and try again.</string>
+    <string name="backup_save_failed">Could not save there. Choose another location.</string>
 
     <!-- Automatic backup (#181). The toggle under the export section. -->
     <string name="backup_auto_title">Automatic backup</string>
-    <string name="backup_auto_detail">Writes a copy of everything once a week, while the phone is charging and no one is using it. The three most recent are kept; older ones are deleted.</string>
+    <string name="backup_auto_detail">Once a week, while charging. Keeps the last three.</string>
     <string name="backup_auto_action">Weekly auto-backup</string>
     <string name="backup_auto_off">Off. Nothing is written on a schedule.</string>
     <string name="backup_auto_never">On. The first one runs the next time the phone is charging overnight.</string>
     <string name="backup_auto_last">Last backup %1$s</string>
-    <string name="backup_auto_failed">The last automatic backup did not finish, after several attempts. It will try again on the next run.</string>
+    <string name="backup_auto_failed">The last automatic backup failed. It will retry on the next run.</string>
     <string name="backup_auto_save_failed">That switch could not be saved. Try again.</string>
     <!-- The one sentence in this section a user must not miss; see AutoBackupSection. -->
-    <string name="backup_auto_uninstall">Automatic backups stay in Titan\'s own storage, even after you turn this off, until you uninstall the app or delete all data. Export and save a copy for one that outlives it.</string>
+    <string name="backup_auto_uninstall">Automatic backups stay in Titan, even after you turn this off, until you uninstall the app or delete all data. Export a copy to keep one.</string>
 
     <string name="backup_restore_title">Restore</string>
-    <string name="backup_restore_detail">Replaces everything on this device with the contents of a backup file. It does not merge the two.</string>
+    <string name="backup_restore_detail">Replaces everything here with a backup file. Nothing is merged.</string>
     <string name="backup_restore_action">Choose a backup file</string>
     <string name="backup_validating">Checking the file…</string>
     <string name="backup_importing">Restoring…</string>
     <plurals name="backup_restore_done">
-        <item quantity="one">Restored %1$s row. Everything on this device now comes from the file.</item>
-        <item quantity="other">Restored %1$s rows. Everything on this device now comes from the file.</item>
+        <item quantity="one">Restored %1$s row.</item>
+        <item quantity="other">Restored %1$s rows.</item>
     </plurals>
 
     <!--
@@ -230,29 +230,29 @@
       it, that nothing on the device was touched; the other three say what was — see
       BackupLabels.kt.
     -->
-    <string name="backup_error_malformed">That file is not a Titan backup, or it is damaged. Nothing on this device was changed.</string>
+    <string name="backup_error_malformed">Not a Titan backup, or it is damaged. Nothing was changed.</string>
     <!-- Two version numbers, not a count of anything: lint's plural heuristic does not apply. -->
-    <string name="backup_error_version" tools:ignore="PluralsCandidate">That backup was written at format version %1$d and this build reads version %2$d. Update Titan and try again. Nothing on this device was changed.</string>
-    <string name="backup_error_constraint">That backup contradicts itself — it refers to workouts it does not contain, or holds values no version of Titan writes. Nothing on this device was changed.</string>
-    <string name="backup_error_constraint_live_state">That backup contradicts itself — it refers to workouts it does not contain, or holds values no version of Titan writes. Your history and settings were not changed, but the workout or template you had open may have been closed.</string>
-    <string name="backup_error_io">The backup could not be read. Nothing on this device was changed.</string>
-    <string name="backup_error_io_live_state">The backup could not be written to this device. Your history and settings were not changed, but the workout or template you had open may have been closed.</string>
-    <string name="backup_error_live_state">That backup was not restored: the workout or template you had open could not be closed first. Your history and settings were not changed, but that workout or template may have been closed.</string>
-    <string name="backup_error_too_large">That file is larger than any Titan backup (over %1$s), so it was not read. Nothing on this device was changed.</string>
+    <string name="backup_error_version" tools:ignore="PluralsCandidate">This backup is version %1$d; this build reads version %2$d. Update Titan and try again. Nothing was changed.</string>
+    <string name="backup_error_constraint">That backup is inconsistent and cannot be restored. Nothing was changed.</string>
+    <string name="backup_error_constraint_live_state">That backup is inconsistent and cannot be restored. Your data is unchanged, but your open workout or template may have been closed.</string>
+    <string name="backup_error_io">The backup could not be read. Nothing was changed.</string>
+    <string name="backup_error_io_live_state">The backup could not be written. Your data is unchanged, but your open workout or template may have been closed.</string>
+    <string name="backup_error_live_state">Not restored. Your data is unchanged, but your open workout or template may have been closed.</string>
+    <string name="backup_error_too_large">Too large to be a Titan backup (over %1$s). Nothing was changed.</string>
     <plurals name="backup_error_settings">
-        <item quantity="one">Restored %1$s row, but your settings could not be saved and may be back at their defaults. Check them in Settings.</item>
-        <item quantity="other">Restored %1$s rows, but your settings could not be saved and may be back at their defaults. Check them in Settings.</item>
+        <item quantity="one">Restored %1$s row, but your settings could not be saved. Check them in Settings.</item>
+        <item quantity="other">Restored %1$s rows, but your settings could not be saved. Check them in Settings.</item>
     </plurals>
     <plurals name="backup_error_reminders">
-        <item quantity="one">Restored %1$s row and your settings, but your workout reminder could not be updated to match. Check it in Settings.</item>
-        <item quantity="other">Restored %1$s rows and your settings, but your workout reminder could not be updated to match. Check it in Settings.</item>
+        <item quantity="one">Restored %1$s row and your settings, but your workout reminder could not be updated. Check it in Settings.</item>
+        <item quantity="other">Restored %1$s rows and your settings, but your workout reminder could not be updated. Check it in Settings.</item>
     </plurals>
 
     <string name="backup_dismiss">Dismiss</string>
 
     <string name="backup_restore_dialog_title">Replace everything?</string>
-    <string name="backup_restore_dialog_body">Restoring does not merge. Everything below is deleted and replaced by whatever the file holds.</string>
-    <string name="backup_restore_dialog_body_empty">There is nothing logged on this device yet, so there is nothing to lose — the file\'s contents simply replace it.</string>
+    <string name="backup_restore_dialog_body">Everything below is deleted and replaced by the file.</string>
+    <string name="backup_restore_dialog_body_empty">Nothing is logged yet, so nothing is lost.</string>
     <string name="backup_restore_dialog_file">File: %1$s</string>
     <!-- The wipe resets settings; a restore replaces them with the file's. Not the same sentence. -->
     <string name="backup_restore_dialog_settings_line">every setting, replaced by the file\'s</string>
@@ -289,7 +289,7 @@
     <!-- Said rather than offered as a fix: the exact-alarm permission lives on a full-screen
          system page most people will not want, and the cost of not having it is minutes. -->
     <string name="reminder_inexact">May arrive late</string>
-    <string name="reminder_inexact_detail">Exact alarms are off for Titan, so Android may hold the reminder back a few minutes.</string>
+    <string name="reminder_inexact_detail">Exact alarms are off, so it may be a few minutes late.</string>
 
     <!-- ── Import from another app (#252) ─────────────────────────────────────────
          The source names are the apps' own and are not translated; "Plain CSV" is ours
@@ -302,7 +302,7 @@
     <string name="import_source_fitbod" translatable="false">Fitbod</string>
     <string name="import_source_stronglifts" translatable="false">StrongLifts</string>
     <string name="import_title">Import from another app</string>
-    <string name="import_intro">Pick the app your history is in. What you import is added to the history already on this phone. Nothing here is replaced or deleted, unlike a backup restore.</string>
+    <string name="import_intro">Pick the app your history is in. It is added to what is here; nothing is replaced.</string>
     <string name="import_sources_title">Import from</string>
     <string name="import_source_plain_csv">Plain CSV</string>
     <string name="import_source_strong_detail">Workouts</string>
@@ -312,7 +312,7 @@
     <string name="import_source_fitbod_detail">Workouts</string>
     <string name="import_source_stronglifts_detail">Workouts and body weight</string>
     <string name="import_source_plain_csv_detail">A spreadsheet or any other app, in Titan’s CSV format</string>
-    <string name="import_sources_footnote">Your app is not listed? Most apps export a spreadsheet you can turn into a plain CSV file.</string>
+    <string name="import_sources_footnote">App not listed? Export a spreadsheet from it and use Plain CSV.</string>
     <string name="import_guide_title">From %1$s</string>
     <string name="import_guide_steps_title">How to export</string>
     <string name="import_guide_format_title">The format</string>
@@ -320,46 +320,44 @@
     <string name="import_guide_good_to_know">Good to know</string>
     <string name="import_guide_step_description">Step %1$s: %2$s</string>
     <string name="import_guide_choose_file">Choose file</string>
-    <string name="import_guide_merge">Your history here stays. The import only adds to it.</string>
-    <string name="import_guide_twice">Importing the same file twice is safe: anything already here is recognised and skipped.</string>
-    <string name="import_guide_records">Records are worked out again from your sets, so they can differ from what %1$s showed.</string>
-    <string name="import_guide_streak">Imported weeks older than your current streak do not extend it, and an achievement you already have keeps the date you first earned it.</string>
+    <string name="import_guide_merge">Adds to your history, never replaces it. Importing a file twice is safe.</string>
+    <string name="import_guide_records">Records are recalculated, so they may differ from %1$s.</string>
     <string name="import_guide_csv_link">Read the CSV format on GitHub</string>
     <string name="import_guide_strong_step_1">In Strong, open Settings.</string>
-    <string name="import_guide_strong_step_2">Tap Export Strong Data (Export Data on Android) and save the CSV file to your phone or a drive.</string>
+    <string name="import_guide_strong_step_2">Tap Export Strong Data (Export Data on Android) and save the CSV file.</string>
     <string name="import_guide_strong_step_3">Come back here, tap Choose file and pick it.</string>
-    <string name="import_guide_strong_note">Your workouts, with their sets, rests and notes. Strong’s export does not hold your templates, measurements or supersets.</string>
+    <string name="import_guide_strong_note">Workouts with their sets, rests and notes. Not templates, measurements or supersets.</string>
     <string name="import_guide_hevy_step_1">In Hevy, go to Profile, then Settings, then Export &amp; Import Data.</string>
-    <string name="import_guide_hevy_step_2">Tap Export Workouts and save the file. For your body measurements, tap Export Measurements too.</string>
-    <string name="import_guide_hevy_step_3">Import each file on its own: the workouts first, then run the import again with the measurements.</string>
-    <string name="import_guide_hevy_note">Workouts, supersets and body measurements. The workouts export from the Hevy website works too. Routines and progress photos are not in either file.</string>
+    <string name="import_guide_hevy_step_2">Tap Export Workouts, and Export Measurements for body data.</string>
+    <string name="import_guide_hevy_step_3">Import the workouts first, then the measurements file.</string>
+    <string name="import_guide_hevy_note">Workouts, supersets and body measurements. Not routines or progress photos.</string>
     <string name="import_guide_fitnotes_step_1">In FitNotes, open Settings and choose Spreadsheet Export.</string>
     <string name="import_guide_fitnotes_step_2">Export your workouts, and your body tracker if you use it, and save the CSV files.</string>
     <string name="import_guide_fitnotes_step_3">Import each file on its own.</string>
-    <string name="import_guide_fitnotes_note">Workouts and body tracker entries. Use the spreadsheet export, not Backup: a .fitnotes backup file cannot be imported, so routines, workout comments and times of day, which only the backup holds, do not come across.</string>
+    <string name="import_guide_fitnotes_note">Workouts and body tracker. Use Spreadsheet Export: .fitnotes backups cannot be imported.</string>
     <string name="import_guide_jefit_step_1">In JEFIT, open Settings and choose Export Data.</string>
     <string name="import_guide_jefit_step_2">Save the CSV file it gives you. It holds your whole account in one file.</string>
     <string name="import_guide_jefit_step_3">Come back here, tap Choose file and pick it.</string>
-    <string name="import_guide_jefit_note">Workouts, routines (as templates), body stats and custom exercises. Program schedules do not come across: Titan has templates rather than programs.</string>
+    <string name="import_guide_jefit_note">Workouts, routines (as templates), body stats and custom exercises. Not program schedules.</string>
     <string name="import_guide_fitbod_step_1">In Fitbod, open the Log tab, then its settings menu, and choose Export Workout Data.</string>
     <string name="import_guide_fitbod_step_2">Save WorkoutExport.csv to your phone or a drive.</string>
     <string name="import_guide_fitbod_step_3">Come back here, tap Choose file and pick it.</string>
-    <string name="import_guide_fitbod_note">Your workouts and their sets. The Android app has no export of its own: ask Fitbod’s support for your workout data and import the file they send. Recommendations and muscle recovery do not come across.</string>
+    <string name="import_guide_fitbod_note">Workouts and their sets. The Android app has no export: ask Fitbod support for the file.</string>
     <string name="import_guide_stronglifts_step_1">In StrongLifts, open Settings and choose Export Data.</string>
-    <string name="import_guide_stronglifts_step_2">Save the CSV file, or share it to yourself. If the export is behind the paywall, use Contact Support in the menu: StrongLifts emails you the same file.</string>
+    <string name="import_guide_stronglifts_step_2">Save the CSV file. If export is paywalled, ask Contact Support in the menu to email it.</string>
     <string name="import_guide_stronglifts_step_3">Come back here, tap Choose file and pick it.</string>
-    <string name="import_guide_stronglifts_note">Your workouts and body weight, from both layouts StrongLifts has written. The program’s next weights do not come across: Titan suggests its own.</string>
-    <string name="import_guide_plain_csv_step_1">Write one row per set, with at least a workout_date and an exercise column. Add reps, weight, duration or distance as you have them.</string>
+    <string name="import_guide_stronglifts_note">Workouts and body weight. Not the program’s next weights: Titan suggests its own.</string>
+    <string name="import_guide_plain_csv_step_1">One row per set, with workout_date and exercise. Add reps, weight, duration or distance.</string>
     <string name="import_guide_plain_csv_step_2">Body measurements go in a file of their own, with a measurement_date column.</string>
     <string name="import_guide_plain_csv_step_3">Save it as CSV, then tap Choose file and pick it.</string>
-    <string name="import_guide_plain_csv_note">Column names are not case-sensitive and can come in any order. Every column, the units and the date formats are described on GitHub, with two example files to start from.</string>
+    <string name="import_guide_plain_csv_note">Columns can come in any order and any case. The full format is on GitHub.</string>
     <string name="import_active_workout_title">A workout is in progress</string>
-    <string name="import_active_workout_body">While the import runs, saving sets has to wait for it, and a long history can take a few minutes. You can finish your workout first, or import now.</string>
+    <string name="import_active_workout_body">Logging sets waits while the import runs, which can take a few minutes.</string>
     <string name="import_active_workout_confirm">Import now</string>
     <string name="import_active_workout_dismiss">Not now</string>
     <string name="import_running_title">Importing from %1$s</string>
     <string name="import_reading">Reading the file…</string>
-    <string name="import_reading_detail">Checking the file and planning the import. If a backup is running, the import waits for it first.</string>
+    <string name="import_reading_detail">Checking the file. Waits for any running backup first.</string>
     <string name="import_writing">Saving workouts</string>
     <plurals name="import_writing_count">
         <item quantity="one">%1$s of %2$s workout</item>
@@ -371,14 +369,14 @@
         <item quantity="other">%1$s of %2$s photos</item>
     </plurals>
     <string name="import_photos_detail">Your history is saved. Only the photos are left.</string>
-    <string name="import_running_leave">You can leave this screen. The import keeps going, and a notification shows how far it has got.</string>
+    <string name="import_running_leave">You can leave this screen. A notification shows the progress.</string>
     <string name="import_cancel">Cancel import</string>
     <string name="import_stop_photos">Stop storing photos</string>
     <string name="import_cancel_title">Cancel the import?</string>
     <string name="import_cancel_body">Nothing will be imported. You can run it again later.</string>
     <string name="import_cancel_keep">Keep importing</string>
     <string name="import_stop_photos_title">Stop storing photos?</string>
-    <string name="import_stop_photos_body">Your history is already saved and stays. Only the photos not stored yet are skipped; importing the same file again stores them.</string>
+    <string name="import_stop_photos_body">Your history stays. Import the same file again later to store the remaining photos.</string>
     <string name="import_stop_photos_confirm">Stop photos</string>
     <string name="import_stop_photos_keep">Keep going</string>
     <string name="import_done_title">Import complete</string>
@@ -452,8 +450,8 @@
         <item quantity="other">%1$s photos that could not be used</item>
     </plurals>
     <plurals name="import_report_photos_failed">
-        <item quantity="one">%1$s photo could not be stored. Your history is in all the same; importing the same file again stores only the photos that are missing.</item>
-        <item quantity="other">%1$s photos could not be stored. Your history is in all the same; importing the same file again stores only the photos that are missing.</item>
+        <item quantity="one">%1$s photo could not be stored. Import the file again to retry.</item>
+        <item quantity="other">%1$s photos could not be stored. Import the file again to retry.</item>
     </plurals>
     <string name="import_report_earned_title">What your history earned</string>
     <plurals name="import_report_records">
@@ -476,27 +474,27 @@
     <string name="import_report_nothing_earned">Nothing new this time: everything in the file was already here.</string>
     <string name="import_done_action">Done</string>
     <string name="import_failed_title">Nothing was imported</string>
-    <string name="import_failed_not_recognised">This file is not a %1$s export. Check that you picked the right app, and see how to export from %1$s.</string>
-    <string name="import_failed_malformed">This looks like a %1$s export, but it could not be read. Export it from %1$s again and pick the new file.</string>
+    <string name="import_failed_not_recognised">Not a %1$s export. Check that you picked the right app.</string>
+    <string name="import_failed_malformed">Looks like a %1$s export, but it could not be read. Export it again.</string>
     <string name="import_failed_too_large">This file is too large to import. Titan reads files up to %1$s.</string>
     <plurals name="import_failed_too_many_sets">
         <item quantity="one">This file holds more sets than Titan can import. Titan reads up to %1$s set.</item>
         <item quantity="other">This file holds more sets than Titan can import. Titan reads up to %1$s sets.</item>
     </plurals>
-    <string name="import_failed_unreadable">The file could not be opened. It may have been moved, or access to it was taken back. Pick it again.</string>
+    <string name="import_failed_unreadable">The file could not be opened. Pick it again.</string>
     <string name="import_failed_nothing">The file was read, but it holds nothing Titan can import.</string>
-    <string name="import_failed_storage">Your phone refused to save the import, often because its storage is full. Nothing was changed. Free up some space and try again.</string>
+    <string name="import_failed_storage">Could not save the import; storage may be full. Nothing was changed.</string>
     <string name="import_failed_safe">Your phone is exactly as it was, so trying again is safe.</string>
     <string name="import_try_again">Try again</string>
     <string name="import_choose_another_app">Choose another app</string>
     <string name="import_interrupted_title">The import did not finish</string>
-    <string name="import_interrupted_body">Titan was closed while importing from %1$s, before the import finished. Whatever it had not saved was left out; running it again with the same file is safe and adds only what is missing.</string>
+    <string name="import_interrupted_body">Titan closed before the %1$s import finished. Running it again is safe and adds only what is missing.</string>
     <string name="import_run_again">Run it again</string>
     <string name="import_not_now">Not now</string>
     <string name="import_stopped_title">Import stopped</string>
-    <string name="import_stopped_nothing">You stopped the import before it saved anything, so nothing was imported.</string>
-    <string name="import_stopped_photos">Your history from %1$s is in. The photos not stored yet were skipped; importing the same file again stores them.</string>
-    <string name="import_stopped_unknown">The import was stopped before it finished. Whatever it had not saved was left out; importing the same file again is safe and adds only what is missing.</string>
+    <string name="import_stopped_nothing">Stopped before anything was saved.</string>
+    <string name="import_stopped_photos">Your history from %1$s is in. Import the file again to store the remaining photos.</string>
+    <string name="import_stopped_unknown">Stopped before it finished. Importing the file again adds only what is missing.</string>
 
     <!-- Health Connect (#54, #350, #357, #362, #363, #365). The screen behind the Data & privacy
          row of the same name, the explanation shown before Health Connect's own permission dialog,
@@ -509,7 +507,7 @@
          recorded during a workout, which replace Titan's estimate and never a figure the user
          entered, and the average and highest heart rate recorded during it, which is read and
          never written. -->
-    <string name="health_connect_intro">Titan can write every workout you finish, with its calories and the distance, climb and steps of its cardio, and the weight and body fat you log, to Health Connect, where other fitness apps can see them, and bring in what they saved there. It all stays on this phone.</string>
+    <string name="health_connect_intro">Share workouts, weight and body fat with other apps through Health Connect, and bring theirs in. It all stays on this phone.</string>
     <string name="health_connect_group_connection">Connection</string>
     <string name="health_connect_connect">Connect</string>
     <string name="health_connect_connect_detail">Choose what Titan may read and write</string>
@@ -518,8 +516,8 @@
     <string name="health_connect_manage">Manage access in Health Connect</string>
     <string name="health_connect_manage_detail">Change what Titan may read and write</string>
     <string name="health_connect_disconnect">Disconnect</string>
-    <string name="health_connect_disconnect_detail">Stop sharing and importing. What was already shared stays in Health Connect.</string>
-    <string name="health_connect_disconnect_in_settings_detail">Turn off Titan’s access in Health Connect. What was already shared stays there.</string>
+    <string name="health_connect_disconnect_detail">Stop sharing. What was shared stays in Health Connect.</string>
+    <string name="health_connect_disconnect_in_settings_detail">Turn off Titan’s access in Health Connect. What was shared stays.</string>
     <string name="health_connect_group_workouts">Workouts</string>
     <string name="health_connect_write_on">Finished workouts are shared</string>
     <string name="health_connect_write_on_detail">Each one is written to Health Connect when you finish it</string>
@@ -529,26 +527,26 @@
     <string name="health_connect_calories_on_detail">Each workout’s calories are written with it, as total calories burned</string>
     <string name="health_connect_calories_off">Calories are not shared</string>
     <string name="health_connect_calories_off_detail">Allow Titan to write total calories burned in Health Connect to share them</string>
-    <string name="health_connect_calories_without_workouts_detail">Calories go with their workout: allow Titan to write exercise in Health Connect to share them</string>
+    <string name="health_connect_calories_without_workouts_detail">Calories need Titan to write exercise in Health Connect</string>
     <string name="health_connect_distance_on">Distances are shared</string>
-    <string name="health_connect_distance_on_detail">Each cardio set’s distance is written with its workout, over the time the set took</string>
+    <string name="health_connect_distance_on_detail">Each cardio set’s distance is written with its workout</string>
     <string name="health_connect_distance_off">Distances are not shared</string>
     <string name="health_connect_distance_off_detail">Allow Titan to write distance in Health Connect to share them</string>
     <string name="health_connect_elevation_on">Elevation gain is shared</string>
-    <string name="health_connect_elevation_on_detail">Each cardio set’s climb is written with its workout, as elevation gained</string>
+    <string name="health_connect_elevation_on_detail">Each cardio set’s climb is written with its workout</string>
     <string name="health_connect_elevation_off">Elevation gain is not shared</string>
     <string name="health_connect_elevation_off_detail">Allow Titan to write elevation gained in Health Connect to share it</string>
     <string name="health_connect_steps_on">Steps are shared</string>
-    <string name="health_connect_steps_on_detail">Each cardio set’s steps are written with its workout. Health Connect counts each minute’s steps once, from the app you rank first</string>
+    <string name="health_connect_steps_on_detail">Each cardio set’s steps are written with its workout</string>
     <string name="health_connect_steps_off">Steps are not shared</string>
     <string name="health_connect_steps_off_detail">Allow Titan to write steps in Health Connect to share them</string>
-    <string name="health_connect_set_figures_without_workouts_detail">Cardio figures go with their workout: allow Titan to write exercise in Health Connect to share them</string>
+    <string name="health_connect_set_figures_without_workouts_detail">Cardio figures need Titan to write exercise in Health Connect</string>
     <string name="health_connect_calories_read_on">Calories from other apps are read</string>
-    <string name="health_connect_calories_read_on_detail">What your watch or another app recorded during a workout replaces Titan’s estimate, never a figure you entered</string>
+    <string name="health_connect_calories_read_on_detail">Replaces Titan’s estimate, never a figure you entered</string>
     <string name="health_connect_calories_read_off">Calories from other apps are not read</string>
     <string name="health_connect_calories_read_off_detail">Allow Titan to read total calories burned in Health Connect to use them</string>
     <string name="health_connect_heart_rate_on">Heart rate from other apps is read</string>
-    <string name="health_connect_heart_rate_on_detail">Each workout shows the average and highest heart rate your watch or another app recorded during it</string>
+    <string name="health_connect_heart_rate_on_detail">Average and highest heart rate, shown on each workout</string>
     <string name="health_connect_heart_rate_off">Heart rate from other apps is not read</string>
     <string name="health_connect_heart_rate_off_detail">Allow Titan to read heart rate in Health Connect to show it</string>
     <string name="health_connect_import">Import the last 30 days</string>
@@ -573,9 +571,9 @@
     <string name="health_connect_request_failed">Health Connect could not be opened.</string>
     <string name="health_connect_unavailable">Health Connect is not available on this phone.</string>
     <string name="health_connect_install">Get Health Connect</string>
-    <string name="health_connect_install_detail">Install or update it from Google Play to share workouts, weight and body fat</string>
+    <string name="health_connect_install_detail">Install or update it from Google Play</string>
     <string name="health_connect_rationale_title">Before Health Connect asks</string>
-    <string name="health_connect_rationale_body">Titan asks for eight things.\n\nWrite exercise: each workout you finish, with its type, when it started and ended, its name and notes. Not the loads you lifted or your reps.\n\nWrite total calories burned: the calories of each workout you finish, Titan’s estimate or the figure you entered or imported, over the same time as the workout.\n\nWrite distance, elevation gained and steps: what you logged for each cardio set with a duration, over the time the set took. Where your phone or watch counted the same minutes, Health Connect keeps one app’s figure, by the order you give your apps, rather than adding them up.\n\nRead total calories burned: what other apps, such as your watch, recorded during a workout, when you open its summary or import it. It replaces Titan’s estimate, never a figure you entered, and is not written back.\n\nRead heart rate: the average and highest heart rate your watch or another app recorded during a workout, when you open its summary or import it. Titan does not measure heart rate or write it.\n\nRead exercise: workouts other apps saved in the last 30 days, when you import them, and which app recorded a workout you imported, when you open its summary.\n\nWrite weight and body fat: each one you log, with when you measured it. Not your other measurements or notes.\n\nRead weight and body fat: what other apps saved in the last 30 days, only when you import it.\n\nWorkouts and weigh-ins you logged before connecting are only written if you choose to share them.\n\nNothing leaves this phone. You can change any of them in Health Connect at any time.</string>
+    <string name="health_connect_rationale_body">Titan asks to:\n\n• Write each workout you finish: its type, times, name and notes, never your loads or reps.\n• Write each workout’s calories, and each cardio set’s distance, elevation gained and steps.\n• Write the weight and body fat you log.\n• Read the calories and heart rate recorded during a workout. They are never written back.\n• Read workouts, weight and body fat from the last 30 days, only when you import them.\n\nPast workouts are only shared if you ask. Nothing leaves this phone, and you can change any of this in Health Connect.</string>
     <string name="health_connect_rationale_continue">Continue</string>
     <string name="health_connect_rationale_cancel">Not now</string>
     <string name="health_connect_privacy_title">Titan and Health Connect</string>
@@ -602,7 +600,7 @@
     <string name="health_connect_backfill_stop">Stop sharing</string>
     <string name="health_connect_backfill_stop_detail">What was already sent stays in Health Connect</string>
     <string name="health_connect_backfill_dialog_title">Share past workouts</string>
-    <string name="health_connect_backfill_dialog_intro">Each workout and weigh-in is sent the way Titan sends one you log now. It carries on in the background if you leave, and sharing again never sends one twice.</string>
+    <string name="health_connect_backfill_dialog_intro">Runs in the background. Nothing is ever sent twice.</string>
     <string name="health_connect_backfill_range_30_days">Last 30 days</string>
     <string name="health_connect_backfill_range_year">Last 12 months</string>
     <string name="health_connect_backfill_range_everything">Everything</string>
@@ -626,8 +624,8 @@
         <item quantity="other">%d weigh-ins</item>
     </plurals>
     <plurals name="health_connect_backfill_file_imports_detail">
-        <item quantity="one">%d more. The app it came from may have shared it already, and it would show twice</item>
-        <item quantity="other">%d more. The apps they came from may have shared them already, and they would show twice</item>
+        <item quantity="one">%d more. Its app may have shared it already, so it could show twice</item>
+        <item quantity="other">%d more. Their apps may have shared them already, so they could show twice</item>
     </plurals>
 
 </resources>

@@ -64,9 +64,9 @@
          read its own data. -->
     <string name="stats_empty_glyph" translatable="false">◷</string>
     <string name="stats_empty_first_run_title">No training logged yet</string>
-    <string name="stats_empty_first_run_body">Finish your first workout and this fills up: volume, records, and what you have been training.</string>
+    <string name="stats_empty_first_run_body">Finish your first workout to fill this in.</string>
     <string name="stats_empty_quiet_title">Nothing in this window</string>
-    <string name="stats_empty_quiet_body">You have trained before, just not in the period you are looking at. Try a wider one.</string>
+    <string name="stats_empty_quiet_body">Nothing in this period. Try a wider one.</string>
     <string name="stats_empty_quiet_action">Show all time</string>
 
     <!-- ── Explore ───────────────────────────────────────────────────────────────── -->
@@ -161,14 +161,14 @@
          and a chart of one session is a bar filling its own track. -->
     <string name="exercise_empty_glyph" translatable="false">◷</string>
     <string name="exercise_empty_nothing_title">No lifts logged yet</string>
-    <string name="exercise_empty_nothing_body">Finish a workout and every exercise in it turns up here, with its records and how it has been going.</string>
+    <string name="exercise_empty_nothing_body">Finish a workout and its exercises show up here.</string>
     <string name="exercise_empty_never_title">Not logged yet</string>
-    <string name="exercise_empty_never_body">You have not done this one in a session yet. Log it once and its records start here.</string>
+    <string name="exercise_empty_never_body">Not logged yet. Log it once to start its records.</string>
     <string name="exercise_empty_quiet_title">Nothing in this window</string>
-    <string name="exercise_empty_quiet_body">You have trained this lift before, just not in the period you are looking at. Try a wider one.</string>
+    <string name="exercise_empty_quiet_body">Nothing in this period. Try a wider one.</string>
     <string name="exercise_empty_quiet_action">Show all time</string>
     <string name="exercise_empty_single_title">One session so far</string>
-    <string name="exercise_empty_single_body">Log it again and the charts fill in. A single session is a dot, not a trend.</string>
+    <string name="exercise_empty_single_body">Log it again to start a trend.</string>
 
     <!-- ─── The personal records list (#103) ───────────────────────────────────────────── -->
 
@@ -254,7 +254,7 @@
     <string name="photos_take">Take a photo</string>
     <string name="photos_pick">Choose from gallery</string>
     <string name="photos_empty_title">No progress photos yet</string>
-    <string name="photos_empty_body">Take one now and then to see how you change. They stay on this phone: never in a backup, never in the cloud.</string>
+    <string name="photos_empty_body">Take one now and then to see your progress. Photos never leave this phone.</string>
     <string name="photos_photo_description">Progress photo, %1$s</string>
     <string name="photos_compare">Compare</string>
     <string name="photos_compare_hint">Pick a photo to compare with %1$s</string>
@@ -318,7 +318,7 @@
          recorded rather than a sum over the window, so a quiet period has nothing to say. -->
     <string name="body_empty_glyph" translatable="false">◷</string>
     <string name="body_empty_title">Nothing measured yet</string>
-    <string name="body_empty_body">Log your weight, your body fat or a tape measurement and this fills in — every field is optional, so one number is a start.</string>
+    <string name="body_empty_body">Log your weight, body fat or a measurement. One number is a start.</string>
     <string name="body_empty_action">Log a measurement</string>
     <!-- ─── The quest log (#104) ──────────────────────────────────────────────────────── -->
 

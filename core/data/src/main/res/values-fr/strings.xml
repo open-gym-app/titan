@@ -6,7 +6,7 @@
     <string name="notification_channel_reminders_description">Le coup de pouce les jours où vous avez prévu de vous entraîner.</string>
 
     <string name="notification_channel_rest_timer">Minuteur de repos</string>
-    <string name="notification_channel_rest_timer_description">Signale la fin du repos quand l’écran est éteint. Sans lui, plus rien ne vous prévient entre les séries.</string>
+    <string name="notification_channel_rest_timer_description">Signale la fin du repos, même écran éteint.</string>
 
     <string name="notification_channel_session">Séances inachevées</string>
     <string name="notification_channel_session_description">Un rappel silencieux quand une séance est restée ouverte sans rien d’enregistré.</string>
