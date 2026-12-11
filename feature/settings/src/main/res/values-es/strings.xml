@@ -24,7 +24,7 @@
     <string name="settings_rest_timer">Descanso por defecto</string>
     <string name="settings_rest_timer_detail">Cuando el ejercicio no tiene uno propio</string>
     <string name="settings_auto_open_rest_timer">Mostrar el temporizador de descanso tras una serie</string>
-    <string name="settings_auto_open_rest_timer_detail">Desactivado, la cuenta atrás se queda abajo de la pantalla hasta que la toques</string>
+    <string name="settings_auto_open_rest_timer_detail">Si está desactivado, la cuenta atrás espera abajo hasta que la toques</string>
     <string name="settings_bar_weight">Barra de la calculadora de discos</string>
     <string name="settings_bar_weight_detail">La barra vacía, antes de los discos</string>
     <string name="settings_bar_weight_custom">Personalizada</string>
@@ -67,9 +67,9 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Copia de seguridad y restauración</string>
-    <string name="settings_backup_detail">Exporta todo a un archivo, o sustituye lo de este dispositivo desde uno</string>
+    <string name="settings_backup_detail">Exporta a un archivo o restaura desde uno</string>
     <string name="settings_import">Importar desde otra app</string>
-    <string name="settings_import_detail">Añade tu historial desde Strong, Hevy y más. Se suma a lo que ya hay; no se reemplaza nada</string>
+    <string name="settings_import_detail">Añade tu historial de Strong, Hevy y más; no se reemplaza nada</string>
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_health_connect_detail">Comparte tus entrenamientos, tu peso y tu grasa corporal con otras apps de deporte</string>
     <string name="settings_delete_all">Eliminar todos los datos</string>
@@ -119,8 +119,8 @@
 
     <!-- Delete all data -->
     <string name="settings_delete_dialog_title">Eliminar todos los datos</string>
-    <string name="settings_delete_dialog_body">Esto borra de forma permanente lo siguiente de este teléfono, y todas las copias de seguridad del almacenamiento propio de Titan. Las copias guardadas en otro lugar se conservan. No hay vuelta atrás.</string>
-    <string name="settings_delete_dialog_body_empty">Aún no hay nada registrado en este teléfono. Eliminar borra igualmente las copias de seguridad del almacenamiento propio de Titan y devuelve cada ajuste a su valor por defecto.</string>
+    <string name="settings_delete_dialog_body">Borra lo siguiente y las copias automáticas de Titan. Las copias guardadas en otro sitio se quedan. No se puede deshacer.</string>
+    <string name="settings_delete_dialog_body_empty">Aún no hay nada registrado. Igualmente borra las copias automáticas de Titan y restablece todos los ajustes.</string>
     <string name="settings_delete_dialog_settings_line">cada ajuste, a su valor por defecto</string>
     <string name="settings_delete_dialog_prompt">Escribe %1$s para confirmar</string>
     <string name="settings_delete_dialog_word">ELIMINAR</string>
@@ -176,7 +176,7 @@
     <string name="backup_footprint_size">%1$s de datos</string>
 
     <string name="backup_export_title">Exportar</string>
-    <string name="backup_export_detail">Escribe cada entrenamiento, plantilla, récord y ajuste en un solo archivo JSON. Guarda una copia donde puedas encontrarla, o envíala a algún sitio: nada sale del teléfono hasta que tú lo hagas.</string>
+    <string name="backup_export_detail">Guarda todo en un archivo JSON. Nada sale del teléfono a menos que lo compartas.</string>
     <string name="backup_export_action">Exportar una copia de seguridad</string>
     <string name="backup_exporting">Exportando…</string>
     <plurals name="backup_export_done">
@@ -184,61 +184,61 @@
         <item quantity="many">Guardado %1$s: %2$s filas.</item>
         <item quantity="other">Guardado %1$s: %2$s filas.</item>
     </plurals>
-    <string name="backup_export_failed">No se pudo escribir la copia de seguridad. Comprueba que hay espacio en el dispositivo e inténtalo de nuevo.</string>
+    <string name="backup_export_failed">No se pudo escribir la copia. Revisa el espacio libre e inténtalo de nuevo.</string>
     <string name="backup_share_title">Compartir copia de seguridad</string>
     <string name="backup_save_copy_action">Guardar una copia…</string>
     <string name="backup_share_action">Compartir</string>
     <string name="backup_saving">Guardando una copia…</string>
     <string name="backup_save_done">Hay una copia guardada donde elegiste.</string>
-    <string name="backup_save_failed">No se pudo escribir la copia ahí. Elige otra ubicación e inténtalo de nuevo.</string>
+    <string name="backup_save_failed">No se pudo guardar ahí. Elige otra ubicación.</string>
 
     <!-- Automatic backup (#181). -->
     <string name="backup_auto_title">Copia de seguridad automática</string>
-    <string name="backup_auto_detail">Escribe una copia de todo una vez a la semana, mientras el teléfono se carga y nadie lo usa. Se conservan las tres más recientes; las anteriores se eliminan.</string>
+    <string name="backup_auto_detail">Una vez a la semana, mientras se carga. Conserva las tres últimas.</string>
     <string name="backup_auto_action">Copia automática semanal</string>
     <string name="backup_auto_off">Desactivada. No se escribe nada de forma programada.</string>
     <string name="backup_auto_never">Activada. La primera se hará la próxima vez que el teléfono se cargue durante la noche.</string>
     <string name="backup_auto_last">Última copia %1$s</string>
-    <string name="backup_auto_failed">La última copia automática no terminó, tras varios intentos. Volverá a intentarlo en la próxima ejecución.</string>
+    <string name="backup_auto_failed">La última copia automática falló. Se reintentará en la próxima ejecución.</string>
     <string name="backup_auto_save_failed">No se pudo guardar ese interruptor. Inténtalo de nuevo.</string>
-    <string name="backup_auto_uninstall">Las copias automáticas se quedan en el almacenamiento propio de Titan, incluso después de desactivar esta opción, hasta que desinstales la aplicación o elimines todos los datos. Exporta y guarda una copia para tener una que sobreviva.</string>
+    <string name="backup_auto_uninstall">Las copias automáticas se quedan en Titan, incluso después de desactivar esto, hasta que desinstales la app o borres todos los datos. Exporta una copia para conservarla.</string>
 
     <string name="backup_restore_title">Restaurar</string>
-    <string name="backup_restore_detail">Sustituye todo lo de este dispositivo por el contenido de un archivo de copia de seguridad. No fusiona ambos.</string>
+    <string name="backup_restore_detail">Reemplaza todo lo de aquí por una copia de seguridad. No se combina nada.</string>
     <string name="backup_restore_action">Elegir un archivo de copia de seguridad</string>
     <string name="backup_validating">Comprobando el archivo…</string>
     <string name="backup_importing">Restaurando…</string>
     <plurals name="backup_restore_done">
-        <item quantity="one">%1$s fila restaurada. Todo lo de este dispositivo viene ahora del archivo.</item>
-        <item quantity="many">%1$s filas restauradas. Todo lo de este dispositivo viene ahora del archivo.</item>
-        <item quantity="other">%1$s filas restauradas. Todo lo de este dispositivo viene ahora del archivo.</item>
+        <item quantity="one">%1$s fila restaurada.</item>
+        <item quantity="many">%1$s filas restauradas.</item>
+        <item quantity="other">%1$s filas restauradas.</item>
     </plurals>
 
     <!-- One message per ImportError. -->
-    <string name="backup_error_malformed">Ese archivo no es una copia de seguridad de Titan, o está dañado. No se cambió nada en este dispositivo.</string>
-    <string name="backup_error_version">Esa copia se escribió con la versión %1$d del formato y esta versión lee la %2$d. Actualiza Titan e inténtalo de nuevo. No se cambió nada en este dispositivo.</string>
-    <string name="backup_error_constraint">Esa copia es incoherente: hace referencia a entrenamientos que no contiene o tiene valores que ninguna versión de Titan escribe. No se cambió nada en este dispositivo.</string>
-    <string name="backup_error_constraint_live_state">Esa copia es incoherente: hace referencia a entrenamientos que no contiene o tiene valores que ninguna versión de Titan escribe. Tu historial y tus ajustes no cambiaron, pero el entrenamiento o la plantilla que tenías abierto puede haberse cerrado.</string>
-    <string name="backup_error_io">No se pudo leer la copia de seguridad. No se cambió nada en este dispositivo.</string>
-    <string name="backup_error_io_live_state">No se pudo escribir la copia de seguridad en este dispositivo. Tu historial y tus ajustes no cambiaron, pero el entrenamiento o la plantilla que tenías abierto puede haberse cerrado.</string>
-    <string name="backup_error_live_state">No se restauró esa copia: no se pudo cerrar antes el entrenamiento o la plantilla que tenías abierto. Tu historial y tus ajustes no cambiaron, pero ese entrenamiento o esa plantilla puede haberse cerrado.</string>
-    <string name="backup_error_too_large">Ese archivo es más grande que cualquier copia de seguridad de Titan (más de %1$s), así que no se leyó. No se cambió nada en este dispositivo.</string>
+    <string name="backup_error_malformed">No es una copia de Titan o está dañada. No se cambió nada.</string>
+    <string name="backup_error_version">Esta copia es la versión %1$d; esta compilación lee la versión %2$d. Actualiza Titan e inténtalo de nuevo. No se cambió nada.</string>
+    <string name="backup_error_constraint">Esa copia es incoherente y no se puede restaurar. No se cambió nada.</string>
+    <string name="backup_error_constraint_live_state">Esa copia es incoherente y no se puede restaurar. Tus datos no cambiaron, pero el entrenamiento o la plantilla abiertos pueden haberse cerrado.</string>
+    <string name="backup_error_io">No se pudo leer la copia. No se cambió nada.</string>
+    <string name="backup_error_io_live_state">No se pudo escribir la copia. Tus datos no cambiaron, pero el entrenamiento o la plantilla abiertos pueden haberse cerrado.</string>
+    <string name="backup_error_live_state">No se restauró. Tus datos no cambiaron, pero el entrenamiento o la plantilla abiertos pueden haberse cerrado.</string>
+    <string name="backup_error_too_large">Demasiado grande para ser una copia de Titan (más de %1$s). No se cambió nada.</string>
     <plurals name="backup_error_settings">
-        <item quantity="one">Se restauró %1$s fila, pero no se pudieron guardar tus ajustes y puede que hayan vuelto a sus valores predeterminados. Revísalos en Ajustes.</item>
-        <item quantity="many">Se restauraron %1$s filas, pero no se pudieron guardar tus ajustes y puede que hayan vuelto a sus valores predeterminados. Revísalos en Ajustes.</item>
-        <item quantity="other">Se restauraron %1$s filas, pero no se pudieron guardar tus ajustes y puede que hayan vuelto a sus valores predeterminados. Revísalos en Ajustes.</item>
+        <item quantity="one">Se restauró %1$s fila, pero no se pudieron guardar tus ajustes. Revísalos en Ajustes.</item>
+        <item quantity="many">Se restauraron %1$s filas, pero no se pudieron guardar tus ajustes. Revísalos en Ajustes.</item>
+        <item quantity="other">Se restauraron %1$s filas, pero no se pudieron guardar tus ajustes. Revísalos en Ajustes.</item>
     </plurals>
     <plurals name="backup_error_reminders">
-        <item quantity="one">Se restauraron %1$s fila y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento para que coincida. Revísalo en Ajustes.</item>
-        <item quantity="many">Se restauraron %1$s filas y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento para que coincida. Revísalo en Ajustes.</item>
-        <item quantity="other">Se restauraron %1$s filas y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento para que coincida. Revísalo en Ajustes.</item>
+        <item quantity="one">Se restauró %1$s fila y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento. Revísalo en Ajustes.</item>
+        <item quantity="many">Se restauraron %1$s filas y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento. Revísalo en Ajustes.</item>
+        <item quantity="other">Se restauraron %1$s filas y tus ajustes, pero no se pudo actualizar tu recordatorio de entrenamiento. Revísalo en Ajustes.</item>
     </plurals>
 
     <string name="backup_dismiss">Cerrar</string>
 
     <string name="backup_restore_dialog_title">¿Sustituir todo?</string>
-    <string name="backup_restore_dialog_body">Restaurar no fusiona. Todo lo de abajo se elimina y se sustituye por lo que contenga el archivo.</string>
-    <string name="backup_restore_dialog_body_empty">Aún no hay nada registrado en este dispositivo, así que no hay nada que perder: el contenido del archivo simplemente ocupa su lugar.</string>
+    <string name="backup_restore_dialog_body">Todo lo de abajo se borra y se reemplaza por el archivo.</string>
+    <string name="backup_restore_dialog_body_empty">Aún no hay nada registrado, así que no pierdes nada.</string>
     <string name="backup_restore_dialog_file">Archivo: %1$s</string>
     <string name="backup_restore_dialog_settings_line">cada ajuste, sustituido por el del archivo</string>
     <string name="backup_restore_dialog_word">RESTAURAR</string>
@@ -264,11 +264,11 @@
     <string name="reminder_days_empty_detail">No hay días elegidos, así que no hay nada programado.</string>
 
     <string name="reminder_inexact">Puede llegar tarde</string>
-    <string name="reminder_inexact_detail">Las alarmas exactas están desactivadas para Titan, así que Android puede retrasar el recordatorio unos minutos.</string>
+    <string name="reminder_inexact_detail">Las alarmas exactas están desactivadas, así que puede llegar unos minutos tarde.</string>
 
     <!-- Import from another app -->
     <string name="import_title">Importar desde otra app</string>
-    <string name="import_intro">Elige la app donde está tu historial. Lo que importes se suma al historial que ya hay en este teléfono. No se reemplaza ni se borra nada, a diferencia de restaurar una copia de seguridad.</string>
+    <string name="import_intro">Elige la app de tu historial. Se suma a lo que hay aquí; no se reemplaza nada.</string>
     <string name="import_sources_title">Importar desde</string>
     <string name="import_source_plain_csv">CSV simple</string>
     <string name="import_source_strong_detail">Entrenamientos</string>
@@ -278,7 +278,7 @@
     <string name="import_source_fitbod_detail">Entrenamientos</string>
     <string name="import_source_stronglifts_detail">Entrenamientos y peso corporal</string>
     <string name="import_source_plain_csv_detail">Una hoja de cálculo o cualquier otra app, en el formato CSV de Titan</string>
-    <string name="import_sources_footnote">¿Tu app no aparece? La mayoría exporta una hoja de cálculo que puedes convertir en un archivo CSV simple.</string>
+    <string name="import_sources_footnote">¿Tu app no aparece? Exporta una hoja de cálculo y usa CSV simple.</string>
     <string name="import_guide_title">Desde %1$s</string>
     <string name="import_guide_steps_title">Cómo exportar</string>
     <string name="import_guide_format_title">El formato</string>
@@ -286,46 +286,44 @@
     <string name="import_guide_good_to_know">Conviene saber</string>
     <string name="import_guide_step_description">Paso %1$s: %2$s</string>
     <string name="import_guide_choose_file">Elegir archivo</string>
-    <string name="import_guide_merge">Tu historial se queda. La importación solo añade.</string>
-    <string name="import_guide_twice">Importar dos veces el mismo archivo es seguro: lo que ya está aquí se reconoce y se omite.</string>
-    <string name="import_guide_records">Los récords se vuelven a calcular a partir de tus series, así que pueden diferir de lo que mostraba %1$s.</string>
-    <string name="import_guide_streak">Las semanas importadas anteriores a tu racha actual no la alargan, y un logro que ya tienes conserva la fecha en que lo conseguiste.</string>
+    <string name="import_guide_merge">Se suma a tu historial sin reemplazar nada. Importar dos veces un archivo es seguro.</string>
+    <string name="import_guide_records">Los récords se recalculan y pueden diferir de %1$s.</string>
     <string name="import_guide_csv_link">Leer el formato CSV en GitHub</string>
     <string name="import_guide_strong_step_1">En Strong, abre Ajustes.</string>
-    <string name="import_guide_strong_step_2">Toca Export Strong Data (Export Data en Android) y guarda el archivo CSV en tu teléfono o en una unidad en la nube.</string>
+    <string name="import_guide_strong_step_2">Toca Export Strong Data (Export Data en Android) y guarda el archivo CSV.</string>
     <string name="import_guide_strong_step_3">Vuelve aquí, toca Elegir archivo y selecciónalo.</string>
-    <string name="import_guide_strong_note">Tus entrenamientos, con sus series, descansos y notas. La exportación de Strong no incluye tus plantillas, medidas ni superseries.</string>
+    <string name="import_guide_strong_note">Entrenamientos con sus series, descansos y notas. No plantillas, medidas ni superseries.</string>
     <string name="import_guide_hevy_step_1">En Hevy, ve a Perfil, luego Ajustes y luego Export &amp; Import Data.</string>
-    <string name="import_guide_hevy_step_2">Toca Export Workouts y guarda el archivo. Para tus medidas corporales, toca también Export Measurements.</string>
-    <string name="import_guide_hevy_step_3">Importa cada archivo por separado: primero los entrenamientos y luego vuelve a importar con las medidas.</string>
-    <string name="import_guide_hevy_note">Entrenamientos, superseries y medidas corporales. La exportación de entrenamientos desde la web de Hevy también sirve. Las rutinas y las fotos de progreso no están en ninguno de los dos archivos.</string>
+    <string name="import_guide_hevy_step_2">Toca Export Workouts, y Export Measurements para las medidas corporales.</string>
+    <string name="import_guide_hevy_step_3">Importa primero los entrenamientos y luego el archivo de medidas.</string>
+    <string name="import_guide_hevy_note">Entrenamientos, superseries y medidas corporales. No rutinas ni fotos de progreso.</string>
     <string name="import_guide_fitnotes_step_1">En FitNotes, abre Ajustes y elige Spreadsheet Export.</string>
     <string name="import_guide_fitnotes_step_2">Exporta tus entrenamientos, y tu registro corporal si lo usas, y guarda los archivos CSV.</string>
     <string name="import_guide_fitnotes_step_3">Importa cada archivo por separado.</string>
-    <string name="import_guide_fitnotes_note">Entrenamientos y entradas del registro corporal. Usa la exportación a hoja de cálculo, no la copia de seguridad: un archivo de copia .fitnotes no se puede importar, así que las rutinas, los comentarios de entrenamiento y las horas, que solo están en la copia, no se importan.</string>
+    <string name="import_guide_fitnotes_note">Entrenamientos y registro corporal. Usa Spreadsheet Export: las copias .fitnotes no se pueden importar.</string>
     <string name="import_guide_jefit_step_1">En JEFIT, abre Ajustes y elige Export Data.</string>
     <string name="import_guide_jefit_step_2">Guarda el archivo CSV que te da. Contiene toda tu cuenta en un solo archivo.</string>
     <string name="import_guide_jefit_step_3">Vuelve aquí, toca Elegir archivo y selecciónalo.</string>
-    <string name="import_guide_jefit_note">Entrenamientos, rutinas (como plantillas), medidas y ejercicios personalizados. Los calendarios de programa no se importan: Titan tiene plantillas en lugar de programas.</string>
+    <string name="import_guide_jefit_note">Entrenamientos, rutinas (como plantillas), datos corporales y ejercicios personalizados. No calendarios de programa.</string>
     <string name="import_guide_fitbod_step_1">En Fitbod, abre la pestaña Log, luego su menú de ajustes, y elige Export Workout Data.</string>
     <string name="import_guide_fitbod_step_2">Guarda WorkoutExport.csv en tu teléfono o en una unidad en la nube.</string>
     <string name="import_guide_fitbod_step_3">Vuelve aquí, toca Elegir archivo y selecciónalo.</string>
-    <string name="import_guide_fitbod_note">Tus entrenamientos y sus series. La app de Android no tiene exportación propia: pide tus datos de entrenamiento al soporte de Fitbod e importa el archivo que te envíen. Las recomendaciones y la recuperación muscular no se importan.</string>
+    <string name="import_guide_fitbod_note">Entrenamientos y sus series. La app de Android no exporta: pide el archivo al soporte de Fitbod.</string>
     <string name="import_guide_stronglifts_step_1">En StrongLifts, abre Ajustes y elige Export Data.</string>
-    <string name="import_guide_stronglifts_step_2">Guarda el archivo CSV o compártelo contigo. Si la exportación es de pago, usa Contact Support en el menú: StrongLifts te envía el mismo archivo por correo.</string>
+    <string name="import_guide_stronglifts_step_2">Guarda el archivo CSV. Si la exportación es de pago, pídelo por correo en Contact Support, en el menú.</string>
     <string name="import_guide_stronglifts_step_3">Vuelve aquí, toca Elegir archivo y selecciónalo.</string>
-    <string name="import_guide_stronglifts_note">Tus entrenamientos y tu peso corporal, de cualquier versión de StrongLifts. Los próximos pesos del programa no se importan: Titan sugiere los suyos.</string>
-    <string name="import_guide_plain_csv_step_1">Escribe una fila por serie, con al menos una columna workout_date y otra exercise. Añade reps, weight, duration o distance según lo que tengas.</string>
+    <string name="import_guide_stronglifts_note">Entrenamientos y peso corporal. No los próximos pesos del programa: Titan sugiere los suyos.</string>
+    <string name="import_guide_plain_csv_step_1">Una fila por serie, con workout_date y exercise. Añade reps, peso, duración o distancia.</string>
     <string name="import_guide_plain_csv_step_2">Las medidas corporales van en un archivo aparte, con una columna measurement_date.</string>
     <string name="import_guide_plain_csv_step_3">Guárdalo como CSV, luego toca Elegir archivo y selecciónalo.</string>
-    <string name="import_guide_plain_csv_note">Los nombres de columna no distinguen mayúsculas y pueden ir en cualquier orden. Todas las columnas, las unidades y los formatos de fecha están descritos en GitHub, con dos archivos de ejemplo para empezar.</string>
+    <string name="import_guide_plain_csv_note">Las columnas pueden ir en cualquier orden y en mayúsculas o minúsculas. El formato completo está en GitHub.</string>
     <string name="import_active_workout_title">Hay un entrenamiento en curso</string>
-    <string name="import_active_workout_body">Mientras dura la importación, guardar series tiene que esperar, y un historial largo puede tardar unos minutos. Puedes terminar tu entrenamiento primero o importar ahora.</string>
+    <string name="import_active_workout_body">Registrar series espera mientras corre la importación, que puede tardar unos minutos.</string>
     <string name="import_active_workout_confirm">Importar ahora</string>
     <string name="import_active_workout_dismiss">Ahora no</string>
     <string name="import_running_title">Importando desde %1$s</string>
     <string name="import_reading">Leyendo el archivo…</string>
-    <string name="import_reading_detail">Revisando el archivo y preparando la importación. Si hay una copia de seguridad en curso, la importación espera a que termine.</string>
+    <string name="import_reading_detail">Revisando el archivo. Espera antes a que termine cualquier copia en curso.</string>
     <string name="import_writing">Guardando entrenamientos</string>
     <plurals name="import_writing_count">
         <item quantity="one">%1$s de %2$s entrenamiento</item>
@@ -339,14 +337,14 @@
         <item quantity="other">%1$s de %2$s fotos</item>
     </plurals>
     <string name="import_photos_detail">Tu historial está guardado. Solo faltan las fotos.</string>
-    <string name="import_running_leave">Puedes salir de esta pantalla. La importación sigue y una notificación muestra su avance.</string>
+    <string name="import_running_leave">Puedes salir de esta pantalla. Una notificación muestra el progreso.</string>
     <string name="import_cancel">Cancelar importación</string>
     <string name="import_stop_photos">Dejar de guardar fotos</string>
     <string name="import_cancel_title">¿Cancelar la importación?</string>
     <string name="import_cancel_body">No se importará nada. Puedes volver a hacerlo más tarde.</string>
     <string name="import_cancel_keep">Seguir importando</string>
     <string name="import_stop_photos_title">¿Dejar de guardar fotos?</string>
-    <string name="import_stop_photos_body">Tu historial ya está guardado y se queda. Solo se omiten las fotos que aún no se han guardado; si vuelves a importar el mismo archivo, se guardan.</string>
+    <string name="import_stop_photos_body">Tu historial se queda. Vuelve a importar el archivo más tarde para guardar las fotos que faltan.</string>
     <string name="import_stop_photos_confirm">Detener fotos</string>
     <string name="import_stop_photos_keep">Continuar</string>
     <string name="import_done_title">Importación completada</string>
@@ -436,9 +434,9 @@
         <item quantity="other">%1$s fotos que no se pudieron usar</item>
     </plurals>
     <plurals name="import_report_photos_failed">
-        <item quantity="one">No se pudo guardar %1$s foto. Tu historial se importó igualmente; si vuelves a importar el mismo archivo, solo se guardan las fotos que faltan.</item>
-        <item quantity="many">No se pudieron guardar %1$s fotos. Tu historial se importó igualmente; si vuelves a importar el mismo archivo, solo se guardan las fotos que faltan.</item>
-        <item quantity="other">No se pudieron guardar %1$s fotos. Tu historial se importó igualmente; si vuelves a importar el mismo archivo, solo se guardan las fotos que faltan.</item>
+        <item quantity="one">No se pudo guardar %1$s foto. Vuelve a importar el archivo para reintentarlo.</item>
+        <item quantity="many">No se pudieron guardar %1$s fotos. Vuelve a importar el archivo para reintentarlo.</item>
+        <item quantity="other">No se pudieron guardar %1$s fotos. Vuelve a importar el archivo para reintentarlo.</item>
     </plurals>
     <string name="import_report_earned_title">Lo que ganó tu historial</string>
     <plurals name="import_report_records">
@@ -465,31 +463,31 @@
     <string name="import_report_nothing_earned">Nada nuevo esta vez: todo lo del archivo ya estaba aquí.</string>
     <string name="import_done_action">Listo</string>
     <string name="import_failed_title">No se importó nada</string>
-    <string name="import_failed_not_recognised">Este archivo no es una exportación de %1$s. Comprueba que elegiste la app correcta y revisa cómo exportar desde %1$s.</string>
-    <string name="import_failed_malformed">Parece una exportación de %1$s, pero no se pudo leer. Vuelve a exportar desde %1$s y elige el archivo nuevo.</string>
+    <string name="import_failed_not_recognised">No es una exportación de %1$s. Comprueba que elegiste la app correcta.</string>
+    <string name="import_failed_malformed">Parece una exportación de %1$s, pero no se pudo leer. Vuelve a exportarla.</string>
     <string name="import_failed_too_large">Este archivo es demasiado grande para importarlo. Titan lee archivos de hasta %1$s.</string>
     <plurals name="import_failed_too_many_sets">
         <item quantity="one">Este archivo contiene más series de las que Titan puede importar. Titan lee hasta %1$s serie.</item>
         <item quantity="many">Este archivo contiene más series de las que Titan puede importar. Titan lee hasta %1$s series.</item>
         <item quantity="other">Este archivo contiene más series de las que Titan puede importar. Titan lee hasta %1$s series.</item>
     </plurals>
-    <string name="import_failed_unreadable">No se pudo abrir el archivo. Puede que se haya movido o que se haya retirado el acceso. Vuelve a elegirlo.</string>
+    <string name="import_failed_unreadable">No se pudo abrir el archivo. Vuelve a elegirlo.</string>
     <string name="import_failed_nothing">El archivo se leyó, pero no contiene nada que Titan pueda importar.</string>
-    <string name="import_failed_storage">Tu teléfono no pudo guardar la importación, a menudo porque el almacenamiento está lleno. No se cambió nada. Libera espacio e inténtalo de nuevo.</string>
+    <string name="import_failed_storage">No se pudo guardar la importación; puede que el almacenamiento esté lleno. No se cambió nada.</string>
     <string name="import_failed_safe">Tu teléfono está exactamente como estaba, así que volver a intentarlo es seguro.</string>
     <string name="import_try_again">Intentar de nuevo</string>
     <string name="import_choose_another_app">Elegir otra app</string>
     <string name="import_interrupted_title">La importación no terminó</string>
-    <string name="import_interrupted_body">Titan se cerró mientras importaba desde %1$s, antes de terminar. Lo que no se había guardado quedó fuera; volver a hacerlo con el mismo archivo es seguro y solo añade lo que falta.</string>
+    <string name="import_interrupted_body">Titan se cerró antes de terminar la importación de %1$s. Repetirla es seguro y solo añade lo que falta.</string>
     <string name="import_run_again">Volver a importar</string>
     <string name="import_not_now">Ahora no</string>
     <string name="import_stopped_title">Importación detenida</string>
-    <string name="import_stopped_nothing">Detuviste la importación antes de que guardara nada, así que no se importó nada.</string>
-    <string name="import_stopped_photos">Tu historial de %1$s ya está dentro. Las fotos que aún no se habían guardado se omitieron; si vuelves a importar el mismo archivo, se guardan.</string>
-    <string name="import_stopped_unknown">La importación se detuvo antes de terminar. Lo que no se había guardado quedó fuera; volver a importar el mismo archivo es seguro y solo añade lo que falta.</string>
+    <string name="import_stopped_nothing">Se detuvo antes de guardar nada.</string>
+    <string name="import_stopped_photos">Tu historial de %1$s ya está. Vuelve a importar el archivo para guardar las fotos que faltan.</string>
+    <string name="import_stopped_unknown">Se detuvo antes de terminar. Volver a importar el archivo solo añade lo que falta.</string>
 
     <!-- Health Connect -->
-    <string name="health_connect_intro">Titan puede escribir en Health Connect cada entrenamiento que terminas, con sus calorías y la distancia, el desnivel y los pasos de su cardio, y el peso y la grasa corporal que registras, donde otras apps de deporte los ven, e importar lo que ellas guardaron allí. Todo se queda en este teléfono.</string>
+    <string name="health_connect_intro">Comparte entrenamientos, peso y grasa corporal con otras apps a través de Health Connect, e importa los suyos. Todo se queda en este teléfono.</string>
     <string name="health_connect_group_connection">Conexión</string>
     <string name="health_connect_connect">Conectar</string>
     <string name="health_connect_connect_detail">Elige qué puede leer y escribir Titan</string>
@@ -498,8 +496,8 @@
     <string name="health_connect_manage">Gestionar el acceso en Health Connect</string>
     <string name="health_connect_manage_detail">Cambia qué puede leer y escribir Titan</string>
     <string name="health_connect_disconnect">Desconectar</string>
-    <string name="health_connect_disconnect_detail">Deja de compartir e importar. Lo que ya se compartió se queda en Health Connect.</string>
-    <string name="health_connect_disconnect_in_settings_detail">Desactiva el acceso de Titan en Health Connect. Lo que ya se compartió se queda allí.</string>
+    <string name="health_connect_disconnect_detail">Deja de compartir. Lo compartido se queda en Health Connect.</string>
+    <string name="health_connect_disconnect_in_settings_detail">Desactiva el acceso de Titan en Health Connect. Lo compartido se queda.</string>
     <string name="health_connect_group_workouts">Entrenamientos</string>
     <string name="health_connect_write_on">Los entrenamientos terminados se comparten</string>
     <string name="health_connect_write_on_detail">Cada uno se escribe en Health Connect al terminarlo</string>
@@ -509,26 +507,26 @@
     <string name="health_connect_calories_on_detail">Las calorías de cada entrenamiento se escriben con él, como calorías totales quemadas</string>
     <string name="health_connect_calories_off">Las calorías no se comparten</string>
     <string name="health_connect_calories_off_detail">Permite a Titan escribir calorías totales quemadas en Health Connect para compartirlas</string>
-    <string name="health_connect_calories_without_workouts_detail">Las calorías van con su entrenamiento: permite a Titan escribir ejercicio en Health Connect para compartirlas</string>
+    <string name="health_connect_calories_without_workouts_detail">Las calorías necesitan que Titan escriba ejercicio en Health Connect</string>
     <string name="health_connect_distance_on">Las distancias se comparten</string>
-    <string name="health_connect_distance_on_detail">La distancia de cada serie de cardio se escribe con su entrenamiento, en el tiempo que duró la serie</string>
+    <string name="health_connect_distance_on_detail">La distancia de cada serie de cardio se escribe con su entrenamiento</string>
     <string name="health_connect_distance_off">Las distancias no se comparten</string>
     <string name="health_connect_distance_off_detail">Permite a Titan escribir distancia en Health Connect para compartirlas</string>
     <string name="health_connect_elevation_on">El desnivel se comparte</string>
-    <string name="health_connect_elevation_on_detail">El desnivel de cada serie de cardio se escribe con su entrenamiento, como elevación ganada</string>
+    <string name="health_connect_elevation_on_detail">El desnivel de cada serie de cardio se escribe con su entrenamiento</string>
     <string name="health_connect_elevation_off">El desnivel no se comparte</string>
     <string name="health_connect_elevation_off_detail">Permite a Titan escribir elevación ganada en Health Connect para compartirlo</string>
     <string name="health_connect_steps_on">Los pasos se comparten</string>
-    <string name="health_connect_steps_on_detail">Los pasos de cada serie de cardio se escriben con su entrenamiento. Health Connect cuenta los pasos de cada minuto una sola vez, de la app que pones primero</string>
+    <string name="health_connect_steps_on_detail">Los pasos de cada serie de cardio se escriben con su entrenamiento</string>
     <string name="health_connect_steps_off">Los pasos no se comparten</string>
     <string name="health_connect_steps_off_detail">Permite a Titan escribir pasos en Health Connect para compartirlos</string>
-    <string name="health_connect_set_figures_without_workouts_detail">Los datos de cardio van con su entrenamiento: permite a Titan escribir ejercicio en Health Connect para compartirlos</string>
+    <string name="health_connect_set_figures_without_workouts_detail">Los datos de cardio necesitan que Titan escriba ejercicio en Health Connect</string>
     <string name="health_connect_calories_read_on">Se leen las calorías de otras apps</string>
-    <string name="health_connect_calories_read_on_detail">Lo que tu reloj u otra app registró durante un entrenamiento sustituye la estimación de Titan, nunca una cifra que introdujiste</string>
+    <string name="health_connect_calories_read_on_detail">Reemplazan la estimación de Titan, nunca una cifra que hayas introducido</string>
     <string name="health_connect_calories_read_off">No se leen las calorías de otras apps</string>
     <string name="health_connect_calories_read_off_detail">Permite a Titan leer calorías totales quemadas en Health Connect para usarlas</string>
     <string name="health_connect_heart_rate_on">Se lee la frecuencia cardíaca de otras apps</string>
-    <string name="health_connect_heart_rate_on_detail">Cada entrenamiento muestra la frecuencia cardíaca media y máxima que tu reloj u otra app registró durante él</string>
+    <string name="health_connect_heart_rate_on_detail">Frecuencia cardiaca media y máxima, en cada entrenamiento</string>
     <string name="health_connect_heart_rate_off">No se lee la frecuencia cardíaca de otras apps</string>
     <string name="health_connect_heart_rate_off_detail">Permite a Titan leer la frecuencia cardíaca en Health Connect para mostrarla</string>
     <string name="health_connect_import">Importar los últimos 30 días</string>
@@ -553,9 +551,9 @@
     <string name="health_connect_request_failed">No se pudo abrir Health Connect.</string>
     <string name="health_connect_unavailable">Health Connect no está disponible en este teléfono.</string>
     <string name="health_connect_install">Obtener Health Connect</string>
-    <string name="health_connect_install_detail">Instálalo o actualízalo desde Google Play para compartir tus entrenamientos, tu peso y tu grasa corporal</string>
+    <string name="health_connect_install_detail">Instálalo o actualízalo desde Google Play</string>
     <string name="health_connect_rationale_title">Antes de que Health Connect te pregunte</string>
-    <string name="health_connect_rationale_body">Titan pide ocho cosas.\n\nEscribir ejercicio: cada entrenamiento que terminas, con su tipo, cuándo empezó y terminó, su nombre y sus notas. No tus cargas ni tus repeticiones.\n\nEscribir calorías totales quemadas: las calorías de cada entrenamiento que terminas, la estimación de Titan o la cifra que introdujiste o importaste, en el mismo intervalo que el entrenamiento.\n\nEscribir distancia, elevación ganada y pasos: lo que registraste en cada serie de cardio con duración, en el tiempo que duró la serie. Donde tu teléfono o tu reloj contaron los mismos minutos, Health Connect se queda con la cifra de una sola app, según el orden que das a tus apps, en lugar de sumarlas.\n\nLeer calorías totales quemadas: lo que otras apps, como tu reloj, registraron durante un entrenamiento, cuando abres su resumen o lo importas. Sustituyen la estimación de Titan, nunca una cifra que introdujiste, y no se vuelven a escribir.\n\nLeer frecuencia cardíaca: la frecuencia cardíaca media y máxima que tu reloj u otra app registró durante un entrenamiento, cuando abres su resumen o lo importas. Titan no mide ni escribe la frecuencia cardíaca.\n\nLeer ejercicio: los entrenamientos que otras apps guardaron en los últimos 30 días, cuando los importas, y qué app registró un entrenamiento importado, cuando abres su resumen.\n\nEscribir peso y grasa corporal: cada medición que registras, con cuándo la tomaste. No tus perímetros ni tus notas.\n\nLeer peso y grasa corporal: lo que otras apps guardaron en los últimos 30 días, solo cuando lo importas.\n\nLos entrenamientos y pesajes que registraste antes de conectar solo se escriben si eliges compartirlos.\n\nNada sale de este teléfono. Puedes cambiar cualquiera de ellas en Health Connect cuando quieras.</string>
+    <string name="health_connect_rationale_body">Titan pide:\n\n• Escribir cada entrenamiento que terminas: tipo, horas, nombre y notas, nunca tus pesos ni repeticiones.\n• Escribir las calorías de cada entrenamiento, y la distancia, el desnivel y los pasos de cada serie de cardio.\n• Escribir el peso y la grasa corporal que registras.\n• Leer las calorías y la frecuencia cardiaca registradas durante un entrenamiento. Nunca se vuelven a escribir.\n• Leer entrenamientos, peso y grasa corporal de los últimos 30 días, solo cuando los importas.\n\nLos entrenamientos pasados solo se comparten si lo pides. Nada sale de este teléfono, y puedes cambiar todo esto en Health Connect.</string>
     <string name="health_connect_rationale_continue">Continuar</string>
     <string name="health_connect_rationale_cancel">Ahora no</string>
     <string name="health_connect_privacy_title">Titan y Health Connect</string>
@@ -584,7 +582,7 @@
     <string name="health_connect_backfill_stop">Dejar de compartir</string>
     <string name="health_connect_backfill_stop_detail">Lo que ya se envió se queda en Health Connect</string>
     <string name="health_connect_backfill_dialog_title">Compartir entrenamientos anteriores</string>
-    <string name="health_connect_backfill_dialog_intro">Cada entrenamiento y pesaje se envía como Titan envía los que registras ahora. Sigue en segundo plano si sales, y compartir de nuevo nunca envía nada dos veces.</string>
+    <string name="health_connect_backfill_dialog_intro">Se hace en segundo plano. Nunca se envía nada dos veces.</string>
     <string name="health_connect_backfill_range_30_days">Últimos 30 días</string>
     <string name="health_connect_backfill_range_year">Últimos 12 meses</string>
     <string name="health_connect_backfill_range_everything">Todo</string>
@@ -611,9 +609,9 @@
         <item quantity="other">%d pesajes</item>
     </plurals>
     <plurals name="health_connect_backfill_file_imports_detail">
-        <item quantity="one">%d más. La app de origen puede haberlo compartido ya, y aparecería dos veces</item>
-        <item quantity="many">%d más. Las apps de origen pueden haberlos compartido ya, y aparecerían dos veces</item>
-        <item quantity="other">%d más. Las apps de origen pueden haberlos compartido ya, y aparecerían dos veces</item>
+        <item quantity="one">%d más. Su app puede haberlo compartido ya, así que saldría dos veces</item>
+        <item quantity="many">%d más. Sus apps pueden haberlos compartido ya, así que saldrían dos veces</item>
+        <item quantity="other">%d más. Sus apps pueden haberlos compartido ya, así que saldrían dos veces</item>
     </plurals>
 
 </resources>

@@ -1064,8 +1064,7 @@ class ActiveSessionScreenTest {
 
         composeTestRule
             .onNodeWithText(
-                "That exercise has sets logged against it. " +
-                    "Delete them first, or add the new exercise instead.",
+                "This exercise has sets. Delete them first, or add the new exercise instead.",
             )
             .assertIsDisplayed()
     }
@@ -1260,8 +1259,7 @@ class ActiveSessionScreenTest {
 
         composeTestRule
             .onNodeWithText(
-                "That exercise has sets logged against it. " +
-                    "Delete the sets first, or discard the whole workout.",
+                "This exercise has sets. Delete them first, or discard the workout.",
             )
             .assertIsDisplayed()
     }

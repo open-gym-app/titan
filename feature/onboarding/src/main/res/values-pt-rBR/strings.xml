@@ -25,17 +25,17 @@
     <!-- ── Training goal ─────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_goal_title">Para que você treina?</string>
-    <string name="onboarding_goal_body">Define a faixa de repetições em que o app sugere sua próxima carga. Fica salvo com suas configurações e pode ser alterado a qualquer momento.</string>
+    <string name="onboarding_goal_body">Define a faixa de repetições para sugerir cargas. Dá para mudar a qualquer momento.</string>
 
     <!-- ── Fitness level ─────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_level_title">Há quanto tempo você treina?</string>
-    <string name="onboarding_level_body">Define o ritmo em que as cargas sugeridas aumentam. Fica salvo com suas configurações e pode ser alterado a qualquer momento.</string>
+    <string name="onboarding_level_body">A velocidade com que as cargas sugeridas sobem. Dá para mudar a qualquer momento.</string>
 
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">Quilos ou libras?</string>
-    <string name="onboarding_units_body">Como cargas e distâncias são mostradas. Cada série é armazenada do mesmo jeito nos dois casos, então trocar depois não altera nada do que você registrou.</string>
+    <string name="onboarding_units_body">Como pesos e distâncias aparecem. Dá para mudar a qualquer momento.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 
@@ -47,7 +47,7 @@
     <string name="onboarding_ready_footnote">Os três ficam em Configurações, junto com todo o resto.</string>
 
     <string name="onboarding_ready_import_title">Vindo de outro app?</string>
-    <string name="onboarding_ready_import_body">Traga seu histórico do Strong, Hevy, FitNotes e outros. Ele se soma ao Titan, sem substituir nada, e os recordes são recalculados.</string>
+    <string name="onboarding_ready_import_body">Traga seu histórico do Strong, Hevy, FitNotes e outros.</string>
     <string name="onboarding_ready_import_action">Importar meu histórico</string>
 
     <string name="onboarding_ready_recap_description">%1$s, %2$s</string>

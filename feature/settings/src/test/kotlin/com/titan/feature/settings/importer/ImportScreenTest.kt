@@ -68,7 +68,7 @@ class ImportScreenTest {
     fun `the list says an import adds to the history rather than replacing it`() {
         setContent(ImportStage.ChooseSource)
 
-        composeTestRule.onNodeWithText("Nothing here is replaced or deleted", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("nothing is replaced", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -91,7 +91,7 @@ class ImportScreenTest {
     fun `the FitNotes guide says its backup file is not the one`() {
         setContent(ImportStage.Guide(HistoryImportSource.FITNOTES))
 
-        composeTestRule.onNodeWithText(".fitnotes backup file cannot be imported", substring = true)
+        composeTestRule.onNodeWithText(".fitnotes backups cannot be imported", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -183,7 +183,7 @@ class ImportScreenTest {
         )
 
         composeTestRule.onNodeWithText("Stop storing photos?").assertIsDisplayed()
-        composeTestRule.onNodeWithText("already saved and stays", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Your history stays", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Stop photos").performClick()
 
         assertEquals(listOf<ImportEvent>(ImportEvent.CancelConfirmed), events)
@@ -224,14 +224,14 @@ class ImportScreenTest {
     }
 
     @Test
-    fun `photos that would not store are explained as a history that is in`() {
+    fun `photos that would not store say how to retry`() {
         setContent(ImportStage.Completed(HistoryImportSource.HEVY, REPORT.copy(photosImported = 8, photosFailed = 2)))
 
         composeTestRule.onNodeWithText(
             "2 photos could not be stored",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your history is in all the same", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Import the file again to retry", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -267,13 +267,13 @@ class ImportScreenTest {
     @Test
     fun `every refusal has its own sentence, and none shows the engine's reason`() {
         val sentences = mapOf(
-            HistoryImportError.NotRecognised to "This file is not a Strong export",
-            HistoryImportError.Malformed(REASON) to "Export it from Strong again",
+            HistoryImportError.NotRecognised to "Not a Strong export",
+            HistoryImportError.Malformed(REASON) to "Looks like a Strong export",
             HistoryImportError.TooLarge(33_554_432) to "too large to import",
             HistoryImportError.TooManySets(500_000) to "more sets than Titan can import",
             HistoryImportError.Unreadable(REASON) to "Pick it again",
             HistoryImportError.NothingToImport to "holds nothing Titan can import",
-            HistoryImportError.StorageFailure(REASON) to "storage is full",
+            HistoryImportError.StorageFailure(REASON) to "storage may be full",
         )
         var error by mutableStateOf<HistoryImportError>(HistoryImportError.NotRecognised)
         composeTestRule.setContent {
@@ -312,7 +312,7 @@ class ImportScreenTest {
         setContent(ImportStage.Interrupted(HistoryImportRequest(HistoryImportSource.FITBOD, "content://x/1")))
 
         composeTestRule.onNodeWithText("The import did not finish").assertIsDisplayed()
-        composeTestRule.onNodeWithText("while importing from Fitbod", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("before the Fitbod import finished", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Run it again").performClick()
         composeTestRule.onNodeWithText("Not now").performClick()
 
@@ -323,7 +323,7 @@ class ImportScreenTest {
     fun `a stop says what it cost`() {
         setContent(ImportStage.Stopped(HistoryImportSource.HEVY, ImportStop.NOTHING_IMPORTED))
 
-        composeTestRule.onNodeWithText("nothing was imported", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("before anything was saved", substring = true).assertIsDisplayed()
     }
 
     /** A state no preview reaches: the report scrolled to its last button. */

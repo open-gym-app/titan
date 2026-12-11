@@ -25,17 +25,17 @@
     <!-- ── Training goal ─────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_goal_title">¿Para qué entrenas?</string>
-    <string name="onboarding_goal_body">Fija el rango de repeticiones en el que la app sugiere tu próxima carga. Se guarda con tus ajustes y se puede cambiar en cualquier momento.</string>
+    <string name="onboarding_goal_body">Define el rango de repeticiones para sugerir pesos. Puedes cambiarlo cuando quieras.</string>
 
     <!-- ── Fitness level ─────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_level_title">¿Cuánto tiempo llevas entrenando?</string>
-    <string name="onboarding_level_body">Marca el ritmo al que suben las cargas sugeridas. Se guarda con tus ajustes y se puede cambiar en cualquier momento.</string>
+    <string name="onboarding_level_body">Lo rápido que suben los pesos sugeridos. Puedes cambiarlo cuando quieras.</string>
 
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">¿Kilos o libras?</string>
-    <string name="onboarding_units_body">Cómo se muestran pesos y distancias. Cada serie se guarda igual en ambos casos, así que cambiarlo más tarde no altera nada de lo registrado.</string>
+    <string name="onboarding_units_body">Cómo se muestran los pesos y las distancias. Puedes cambiarlo cuando quieras.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 
@@ -47,7 +47,7 @@
     <string name="onboarding_ready_footnote">Los tres están en Ajustes, junto con todo lo demás.</string>
 
     <string name="onboarding_ready_import_title">¿Vienes de otra app?</string>
-    <string name="onboarding_ready_import_body">Trae tu historial desde Strong, Hevy, FitNotes y más. Se suma a Titan, nunca reemplaza nada, y sus récords se vuelven a calcular.</string>
+    <string name="onboarding_ready_import_body">Trae tu historial de Strong, Hevy, FitNotes y más.</string>
     <string name="onboarding_ready_import_action">Importar mi historial</string>
 
     <string name="onboarding_ready_recap_description">%1$s, %2$s</string>

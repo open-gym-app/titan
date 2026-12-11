@@ -170,7 +170,10 @@ class BackupScreenTest {
     fun `a failed export says so and leaves the buttons usable`() {
         setContent(lastExport = ExportOutcome.Failed)
 
-        composeTestRule.onNodeWithText("could not be written", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "Could not write the backup",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Export a backup").assertIsEnabled()
     }
 
@@ -303,7 +306,7 @@ class BackupScreenTest {
     fun `a malformed file has its own message`() {
         setContent(lastRestore = RestoreOutcome.Failed(ImportError.MalformedJson("Unexpected EOF")))
 
-        composeTestRule.onNodeWithText("not a Titan backup", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Not a Titan backup", substring = true).performScrollTo().assertIsDisplayed()
         assertSaysNothingChanged()
     }
 
@@ -322,7 +325,7 @@ class BackupScreenTest {
             lastRestore = RestoreOutcome.Failed(ImportError.ConstraintViolation("workout_set.session_exercise_id 9")),
         )
 
-        composeTestRule.onNodeWithText("contradicts itself", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("is inconsistent", substring = true).performScrollTo().assertIsDisplayed()
         assertSaysNothingChanged()
     }
 
@@ -338,7 +341,7 @@ class BackupScreenTest {
             ),
         )
 
-        composeTestRule.onNodeWithText("contradicts itself", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("is inconsistent", substring = true).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("may have been closed", substring = true).assertIsDisplayed()
         assertPromisesNothing()
     }
@@ -376,7 +379,7 @@ class BackupScreenTest {
         setContent(lastRestore = RestoreOutcome.Failed(ImportError.DocumentTooLarge(limitBytes = 64L * 1024 * 1024)))
 
         composeTestRule.onNodeWithText(
-            "larger than any Titan backup",
+            "Too large to be a Titan backup",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("MB", substring = true).assertIsDisplayed()
@@ -391,7 +394,7 @@ class BackupScreenTest {
     fun `live state that could not be cleared says what may have closed`() {
         setContent(lastRestore = RestoreOutcome.Failed(ImportError.LiveStateNotCleared("draft file is read-only")))
 
-        composeTestRule.onNodeWithText("was not restored", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Not restored", substring = true).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("may have been closed", substring = true).assertIsDisplayed()
         assertPromisesNothing()
     }
@@ -506,7 +509,7 @@ class BackupScreenTest {
             ),
         )
 
-        composeTestRule.onNodeWithText("The last automatic backup did not finish", substring = true)
+        composeTestRule.onNodeWithText("The last automatic backup failed", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Last backup Apr 26").assertIsDisplayed()
@@ -518,7 +521,7 @@ class BackupScreenTest {
         setContent(autoBackup = AutoBackupSchedule(enabled = false, lastFailureAt = LAST_FAILURE_AT))
 
         val reported = composeTestRule
-            .onAllNodesWithText("The last automatic backup did not finish", substring = true)
+            .onAllNodesWithText("The last automatic backup failed", substring = true)
             .fetchSemanticsNodes()
         assertTrue("a schedule that is off should not report on runs it will not make", reported.isEmpty())
     }
@@ -562,13 +565,13 @@ class BackupScreenTest {
     }
 
     private fun assertSaysNothingChanged() {
-        composeTestRule.onNodeWithText("Nothing on this device was changed", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Nothing was changed", substring = true).assertIsDisplayed()
     }
 
     /** For the failures that left something changed: none of them may claim the device is untouched. */
     private fun assertPromisesNothing() {
         val promises = composeTestRule
-            .onAllNodesWithText("Nothing on this device was changed", substring = true)
+            .onAllNodesWithText("Nothing was changed", substring = true)
             .fetchSemanticsNodes()
         assertTrue("this failure must not claim the device is untouched", promises.isEmpty())
     }

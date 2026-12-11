@@ -110,7 +110,7 @@
     <string name="detail_exercise_save_failed">Não foi possível salvar o exercício</string>
 
     <string name="detail_delete_title">Excluir este exercício?</string>
-    <string name="detail_delete_body">%1$s será removido da sua biblioteca. Só pode ser excluído enquanto nenhum treino registrado nem modelo ainda o usar.</string>
+    <string name="detail_delete_body">Remove %1$s da sua biblioteca. Não é possível enquanto um treino ou modelo o usar.</string>
     <string name="detail_delete_confirm">Excluir</string>
     <string name="detail_delete_cancel">Cancelar</string>
     <string name="detail_delete_failed">Não foi possível excluir o exercício</string>
@@ -184,7 +184,7 @@
     <string name="sessions_clear_filters">Limpar filtros</string>
 
     <string name="sessions_templates_empty_title">Nenhum modelo ainda</string>
-    <string name="sessions_templates_empty_description">Crie um aqui, ou finalize um treino e salve-o como modelo para repetir o mesmo treino com um toque.</string>
+    <string name="sessions_templates_empty_description">Crie um aqui ou salve um treino terminado como modelo.</string>
     <string name="sessions_templates_empty_action">Criar um modelo</string>
 
     <string name="sessions_template_actions">Mais opções para %1$s</string>
@@ -195,7 +195,7 @@
     <string name="sessions_template_rename_title">Renomear modelo</string>
     <string name="sessions_template_rename_confirm">Renomear</string>
     <string name="sessions_template_duplicate_title">Duplicar modelo</string>
-    <string name="sessions_template_duplicate_body">Os mesmos exercícios, na mesma ordem, com as mesmas séries. Dê um nome próprio à cópia.</string>
+    <string name="sessions_template_duplicate_body">Mesmos exercícios e séries. Dê um nome à cópia.</string>
     <string name="sessions_template_duplicate_confirm">Duplicar</string>
     <string name="sessions_template_name_taken">Você já tem um modelo com esse nome</string>
 

@@ -54,9 +54,9 @@
     <!-- ── The empty windows ─────────────────────────────────────────────────────── -->
 
     <string name="stats_empty_first_run_title">Aún no hay entrenamientos registrados</string>
-    <string name="stats_empty_first_run_body">Termina tu primer entrenamiento y esto se llena: volumen, récords y lo que has estado entrenando.</string>
+    <string name="stats_empty_first_run_body">Termina tu primer entrenamiento para llenar esto.</string>
     <string name="stats_empty_quiet_title">Nada en este periodo</string>
-    <string name="stats_empty_quiet_body">Has entrenado antes, pero no en el periodo que estás viendo. Prueba con uno más amplio.</string>
+    <string name="stats_empty_quiet_body">Nada en este periodo. Prueba uno más amplio.</string>
     <string name="stats_empty_quiet_action">Mostrar desde el principio</string>
 
     <!-- ── Explore ───────────────────────────────────────────────────────────────── -->
@@ -127,14 +127,14 @@
     <!-- ── The empty states ──────────────────────────────────────────────────────── -->
 
     <string name="exercise_empty_nothing_title">Aún no hay ejercicios registrados</string>
-    <string name="exercise_empty_nothing_body">Termina un entrenamiento y cada ejercicio que contenga aparecerá aquí, con sus récords y su evolución.</string>
+    <string name="exercise_empty_nothing_body">Termina un entrenamiento y sus ejercicios aparecen aquí.</string>
     <string name="exercise_empty_never_title">Sin registrar todavía</string>
-    <string name="exercise_empty_never_body">Aún no has hecho este ejercicio en una sesión. Regístralo una vez y sus récords empiezan aquí.</string>
+    <string name="exercise_empty_never_body">Aún sin registrar. Regístralo una vez para empezar sus récords.</string>
     <string name="exercise_empty_quiet_title">Nada en este periodo</string>
-    <string name="exercise_empty_quiet_body">Has entrenado este ejercicio antes, pero no en el periodo que estás viendo. Prueba con uno más amplio.</string>
+    <string name="exercise_empty_quiet_body">Nada en este periodo. Prueba uno más amplio.</string>
     <string name="exercise_empty_quiet_action">Mostrar desde el principio</string>
     <string name="exercise_empty_single_title">Una sesión por ahora</string>
-    <string name="exercise_empty_single_body">Regístralo otra vez y los gráficos se llenan. Una sola sesión es un punto, no una tendencia.</string>
+    <string name="exercise_empty_single_body">Regístralo otra vez para empezar una tendencia.</string>
 
     <!-- ─── The personal records list (#103) ───────────────────────────────────────────── -->
 
@@ -195,7 +195,7 @@
     <string name="photos_take">Hacer una foto</string>
     <string name="photos_pick">Elegir de la galería</string>
     <string name="photos_empty_title">Aún no hay fotos de progreso</string>
-    <string name="photos_empty_body">Haz una de vez en cuando para ver cómo cambias. Se quedan en este teléfono: nunca en una copia de seguridad ni en la nube.</string>
+    <string name="photos_empty_body">Hazte una de vez en cuando para ver tu progreso. Las fotos nunca salen de este teléfono.</string>
     <string name="photos_photo_description">Foto de progreso, %1$s</string>
     <string name="photos_compare">Comparar</string>
     <string name="photos_compare_hint">Elige una foto para comparar con la del %1$s</string>
@@ -247,7 +247,7 @@
     <!-- ── The empty state ──────────────────────────────────────────────────────── -->
 
     <string name="body_empty_title">Aún no hay medidas</string>
-    <string name="body_empty_body">Registra tu peso, tu grasa corporal o un perímetro con cinta métrica y esto se llena; cada campo es opcional, así que con un número basta para empezar.</string>
+    <string name="body_empty_body">Registra tu peso, tu grasa corporal o una medida. Un solo número ya es un comienzo.</string>
     <string name="body_empty_action">Registrar una medida</string>
 
     <!-- ─── The quest log (#104) ──────────────────────────────────────────────────────── -->
