@@ -67,7 +67,7 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Copia de seguridad y restauración</string>
-    <string name="settings_backup_detail">Exporta a un archivo o restaura desde uno</string>
+    <string name="settings_backup_detail">Exporta a un archivo o sustituye lo de este dispositivo desde uno</string>
     <string name="settings_import">Importar desde otra app</string>
     <string name="settings_import_detail">Añade tu historial de Strong, Hevy y más; no se reemplaza nada</string>
     <string name="settings_health_connect">Health Connect</string>
@@ -288,6 +288,7 @@
     <string name="import_guide_choose_file">Elegir archivo</string>
     <string name="import_guide_merge">Se suma a tu historial sin reemplazar nada. Importar dos veces un archivo es seguro.</string>
     <string name="import_guide_records">Los récords se recalculan y pueden diferir de %1$s.</string>
+    <string name="import_guide_streak">Las semanas importadas anteriores a tu racha actual no la alargan.</string>
     <string name="import_guide_csv_link">Leer el formato CSV en GitHub</string>
     <string name="import_guide_strong_step_1">En Strong, abre Ajustes.</string>
     <string name="import_guide_strong_step_2">Toca Export Strong Data (Export Data en Android) y guarda el archivo CSV.</string>
@@ -517,7 +518,7 @@
     <string name="health_connect_elevation_off">El desnivel no se comparte</string>
     <string name="health_connect_elevation_off_detail">Permite a Titan escribir elevación ganada en Health Connect para compartirlo</string>
     <string name="health_connect_steps_on">Los pasos se comparten</string>
-    <string name="health_connect_steps_on_detail">Los pasos de cada serie de cardio se escriben con su entrenamiento</string>
+    <string name="health_connect_steps_on_detail">Los pasos de cada serie de cardio se escriben con su entrenamiento. Health Connect cuenta los pasos de cada minuto una sola vez, de la app que pones primero</string>
     <string name="health_connect_steps_off">Los pasos no se comparten</string>
     <string name="health_connect_steps_off_detail">Permite a Titan escribir pasos en Health Connect para compartirlos</string>
     <string name="health_connect_set_figures_without_workouts_detail">Los datos de cardio necesitan que Titan escriba ejercicio en Health Connect</string>

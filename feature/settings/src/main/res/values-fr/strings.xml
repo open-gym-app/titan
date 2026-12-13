@@ -67,7 +67,7 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Sauvegarde &amp; restauration</string>
-    <string name="settings_backup_detail">Exporter vers un fichier, ou restaurer depuis un fichier</string>
+    <string name="settings_backup_detail">Exporter vers un fichier, ou remplacer cet appareil depuis un fichier</string>
     <string name="settings_import">Importer depuis une autre application</string>
     <string name="settings_import_detail">Ajoutez votre historique depuis Strong, Hevy et d’autres ; rien n’est remplacé</string>
     <string name="settings_health_connect">Santé Connect</string>
@@ -288,6 +288,7 @@
     <string name="import_guide_choose_file">Choisir le fichier</string>
     <string name="import_guide_merge">S’ajoute à votre historique sans rien remplacer. Importer deux fois un fichier est sans risque.</string>
     <string name="import_guide_records">Les records sont recalculés et peuvent différer de %1$s.</string>
+    <string name="import_guide_streak">Les semaines importées antérieures à votre enchaînement actuel ne le prolongent pas.</string>
     <string name="import_guide_csv_link">Lire le format CSV sur GitHub</string>
     <string name="import_guide_strong_step_1">Dans Strong, ouvrez les Réglages.</string>
     <string name="import_guide_strong_step_2">Touchez Export Strong Data (Export Data sur Android) et enregistrez le fichier CSV.</string>
@@ -517,7 +518,7 @@
     <string name="health_connect_elevation_off">Le dénivelé n’est pas partagé</string>
     <string name="health_connect_elevation_off_detail">Autorisez Titan à écrire le dénivelé positif dans Santé Connect pour le partager</string>
     <string name="health_connect_steps_on">Les pas sont partagés</string>
-    <string name="health_connect_steps_on_detail">Les pas de chaque série de cardio sont écrits avec sa séance</string>
+    <string name="health_connect_steps_on_detail">Les pas de chaque série de cardio sont écrits avec sa séance. Santé Connect ne compte les pas de chaque minute qu’une fois, depuis l’appli que vous placez en premier</string>
     <string name="health_connect_steps_off">Les pas ne sont pas partagés</string>
     <string name="health_connect_steps_off_detail">Autorisez Titan à écrire les pas dans Santé Connect pour les partager</string>
     <string name="health_connect_set_figures_without_workouts_detail">Les données de cardio nécessitent que Titan écrive les exercices dans Santé Connect</string>

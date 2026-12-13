@@ -72,7 +72,7 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Backup &amp; restore</string>
-    <string name="settings_backup_detail">Export to a file, or restore from one</string>
+    <string name="settings_backup_detail">Export to a file, or replace this device from one</string>
     <!-- The import from another app (#252), beside the backup it is the opposite of: an import
          merges, a restore replaces. The detail says so, so the two rows cannot be mistaken. -->
     <string name="settings_import">Import from another app</string>
@@ -322,6 +322,7 @@
     <string name="import_guide_choose_file">Choose file</string>
     <string name="import_guide_merge">Adds to your history, never replaces it. Importing a file twice is safe.</string>
     <string name="import_guide_records">Records are recalculated, so they may differ from %1$s.</string>
+    <string name="import_guide_streak">Imported weeks older than your current streak do not extend it.</string>
     <string name="import_guide_csv_link">Read the CSV format on GitHub</string>
     <string name="import_guide_strong_step_1">In Strong, open Settings.</string>
     <string name="import_guide_strong_step_2">Tap Export Strong Data (Export Data on Android) and save the CSV file.</string>
@@ -537,7 +538,7 @@
     <string name="health_connect_elevation_off">Elevation gain is not shared</string>
     <string name="health_connect_elevation_off_detail">Allow Titan to write elevation gained in Health Connect to share it</string>
     <string name="health_connect_steps_on">Steps are shared</string>
-    <string name="health_connect_steps_on_detail">Each cardio set’s steps are written with its workout</string>
+    <string name="health_connect_steps_on_detail">Each cardio set’s steps are written with its workout. Health Connect counts each minute’s steps once, from the app you rank first</string>
     <string name="health_connect_steps_off">Steps are not shared</string>
     <string name="health_connect_steps_off_detail">Allow Titan to write steps in Health Connect to share them</string>
     <string name="health_connect_set_figures_without_workouts_detail">Cardio figures need Titan to write exercise in Health Connect</string>

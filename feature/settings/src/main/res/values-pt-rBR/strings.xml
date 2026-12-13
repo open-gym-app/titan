@@ -67,7 +67,7 @@
 
     <!-- Data &amp; privacy -->
     <string name="settings_backup">Backup e restauração</string>
-    <string name="settings_backup_detail">Exporte para um arquivo ou restaure de um</string>
+    <string name="settings_backup_detail">Exporte para um arquivo ou substitua este aparelho a partir de um</string>
     <string name="settings_import">Importar de outro app</string>
     <string name="settings_import_detail">Traga seu histórico do Strong, Hevy e outros; nada é substituído</string>
     <string name="settings_health_connect">Conexão Saúde</string>
@@ -288,6 +288,7 @@
     <string name="import_guide_choose_file">Escolher arquivo</string>
     <string name="import_guide_merge">Soma-se ao seu histórico sem substituir nada. Importar um arquivo duas vezes é seguro.</string>
     <string name="import_guide_records">Os recordes são recalculados e podem não bater com o %1$s.</string>
+    <string name="import_guide_streak">Semanas importadas anteriores à sua sequência atual não a estendem.</string>
     <string name="import_guide_csv_link">Ler o formato CSV no GitHub</string>
     <string name="import_guide_strong_step_1">No Strong, abra as Configurações.</string>
     <string name="import_guide_strong_step_2">Toque em Export Strong Data (Export Data no Android) e salve o arquivo CSV.</string>
@@ -517,7 +518,7 @@
     <string name="health_connect_elevation_off">O ganho de elevação não é compartilhado</string>
     <string name="health_connect_elevation_off_detail">Permita que o Titan grave elevação ganha no Conexão Saúde para compartilhá-lo</string>
     <string name="health_connect_steps_on">Os passos são compartilhados</string>
-    <string name="health_connect_steps_on_detail">Os passos de cada série de cardio são gravados com o treino</string>
+    <string name="health_connect_steps_on_detail">Os passos de cada série de cardio são gravados com o treino. O Conexão Saúde conta os passos de cada minuto uma vez só, do app que você coloca primeiro</string>
     <string name="health_connect_steps_off">Os passos não são compartilhados</string>
     <string name="health_connect_steps_off_detail">Permita que o Titan grave passos no Conexão Saúde para compartilhá-los</string>
     <string name="health_connect_set_figures_without_workouts_detail">Os dados de cardio precisam que o Titan grave exercícios no Conexão Saúde</string>

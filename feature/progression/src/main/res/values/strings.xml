@@ -254,7 +254,7 @@
     <string name="photos_take">Take a photo</string>
     <string name="photos_pick">Choose from gallery</string>
     <string name="photos_empty_title">No progress photos yet</string>
-    <string name="photos_empty_body">Take one now and then to see your progress. Photos never leave this phone.</string>
+    <string name="photos_empty_body">Take one now and then to see your progress. Photos stay on this phone and are never backed up.</string>
     <string name="photos_photo_description">Progress photo, %1$s</string>
     <string name="photos_compare">Compare</string>
     <string name="photos_compare_hint">Pick a photo to compare with %1$s</string>

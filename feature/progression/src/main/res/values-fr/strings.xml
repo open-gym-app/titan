@@ -195,7 +195,7 @@
     <string name="photos_take">Prendre une photo</string>
     <string name="photos_pick">Choisir dans la galerie</string>
     <string name="photos_empty_title">Aucune photo de progression</string>
-    <string name="photos_empty_body">Prenez-en une de temps en temps pour voir vos progrès. Les photos ne quittent jamais ce téléphone.</string>
+    <string name="photos_empty_body">Prenez-en une de temps en temps pour voir vos progrès. Les photos restent sur ce téléphone et ne sont jamais sauvegardées.</string>
     <string name="photos_photo_description">Photo de progression, %1$s</string>
     <string name="photos_compare">Comparer</string>
     <string name="photos_compare_hint">Choisissez une photo à comparer avec celle du %1$s</string>

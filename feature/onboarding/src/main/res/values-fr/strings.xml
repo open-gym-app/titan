@@ -35,7 +35,7 @@
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">Kilos ou livres ?</string>
-    <string name="onboarding_units_body">L’affichage des poids et des distances. Modifiable à tout moment.</string>
+    <string name="onboarding_units_body">L’affichage des poids et des distances. En changer ne modifie rien de ce que vous avez noté.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 

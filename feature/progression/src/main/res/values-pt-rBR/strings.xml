@@ -195,7 +195,7 @@
     <string name="photos_take">Tirar uma foto</string>
     <string name="photos_pick">Escolher da galeria</string>
     <string name="photos_empty_title">Nenhuma foto de progresso ainda</string>
-    <string name="photos_empty_body">Tire uma de vez em quando para ver seu progresso. As fotos nunca saem deste celular.</string>
+    <string name="photos_empty_body">Tire uma de vez em quando para ver seu progresso. As fotos ficam neste celular e nunca entram no backup.</string>
     <string name="photos_photo_description">Foto de progresso, %1$s</string>
     <string name="photos_compare">Comparar</string>
     <string name="photos_compare_hint">Escolha uma foto para comparar com a de %1$s</string>

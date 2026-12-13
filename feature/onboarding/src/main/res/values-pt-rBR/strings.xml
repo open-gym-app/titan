@@ -35,7 +35,7 @@
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">Quilos ou libras?</string>
-    <string name="onboarding_units_body">Como pesos e distâncias aparecem. Dá para mudar a qualquer momento.</string>
+    <string name="onboarding_units_body">Como pesos e distâncias aparecem. Trocar depois não altera nada do que você registrou.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 

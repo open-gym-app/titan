@@ -56,7 +56,7 @@
     <!-- ── Units ─────────────────────────────────────────────────────────────────── -->
 
     <string name="onboarding_units_title">Kilos or pounds?</string>
-    <string name="onboarding_units_body">How weights and distances are shown. You can change it any time.</string>
+    <string name="onboarding_units_body">How weights and distances are shown. Switching later changes nothing you have logged.</string>
 
     <!-- ── Ready ─────────────────────────────────────────────────────────────────── -->
 
