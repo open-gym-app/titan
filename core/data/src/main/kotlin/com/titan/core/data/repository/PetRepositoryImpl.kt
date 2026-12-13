@@ -5,15 +5,19 @@ import com.titan.core.data.db.dao.PetDao
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.mapper.repaired
 import com.titan.core.data.mapper.toDomain
+import com.titan.core.domain.gamification.PetEvolution
 import com.titan.core.domain.gamification.PetNickname
 import com.titan.core.domain.gamification.PetNicknameResult
+import com.titan.core.domain.gamification.PetStages
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.gamification.level
 import com.titan.core.domain.gamification.stage
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.repository.PetRepository
 import kotlinx.coroutines.flow.Flow
@@ -85,7 +89,10 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         return HatchedPet(pet = pet, isNew = isNew)
     }
 
-    override suspend fun grow(gain: PetGain): PetGrowth? {
+    override suspend fun grow(
+        gain: PetGain,
+        evolution: PetEvolutionChoice?,
+    ): PetGrowth? {
         val (before, after) = petDao.changeActive { stored ->
             // Repaired first, so the increment lands on a row inside its ranges and the figures
             // reported below are differences of two valid rows.
@@ -95,7 +102,7 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
                 strength = (row.strength + gain.stats.strength).coerceAtMost(PetStats.MAX),
                 endurance = (row.endurance + gain.stats.endurance).coerceAtMost(PetStats.MAX),
                 mobility = (row.mobility + gain.stats.mobility).coerceAtMost(PetStats.MAX),
-            )
+            ).evolved(from = row, evolution)
         }?.let { (stored, written) -> stored.toDomain(isActive = true) to written.toDomain(isActive = true) }
             ?: return null
 
@@ -111,6 +118,39 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
             levelAfter = after.level,
             stageBefore = before.stage,
             stageAfter = after.stage,
+        )
+    }
+
+    override suspend fun settleEvolution(
+        petId: Long,
+        evolution: PetEvolutionChoice,
+    ): Boolean = petDao.settleEvolution(petId, evolution.branch.key, evolution.steadfast) > 0
+
+    override suspend fun markFormSeen(
+        petId: Long,
+        formKey: String,
+    ) = petDao.markFormSeen(petId, formKey)
+
+    /**
+     * This grown row with what [evolution] decides for the stages it entered since [from]: the
+     * branch on entering the adult stage without one, the steadfast mark on entering the titan's.
+     */
+    private fun PetEntity.evolved(
+        from: PetEntity,
+        evolution: PetEvolutionChoice?,
+    ): PetEntity {
+        evolution ?: return this
+        val stageAfter = PetStages.stageForLevel(XpCalculator.levelForTotalXp(xp))
+        val stageBefore = PetStages.stageForLevel(XpCalculator.levelForTotalXp(from.xp))
+        return copy(
+            branch = branch ?: evolution.branch.key.takeIf { stageAfter >= PetEvolution.BRANCH_STAGE },
+            steadfast = if (stageAfter == PetStage.TITAN &&
+                stageBefore < PetStage.TITAN
+            ) {
+                evolution.steadfast
+            } else {
+                steadfast
+            },
         )
     }
 }

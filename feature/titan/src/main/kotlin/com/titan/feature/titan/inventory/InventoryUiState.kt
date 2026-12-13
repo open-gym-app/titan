@@ -6,6 +6,7 @@ import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.InventoryItem
 import com.titan.core.domain.model.InventorySort
 import com.titan.core.domain.model.PantryEntry
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.TitanActivity
 
 /** The inventory's tabs: the gear bag, the backdrops, and the food the titan eats. */
@@ -22,7 +23,9 @@ sealed interface InventoryUiState {
     /**
      * The active titan dressed at the top, and the bag below.
      *
-     * @property name the nickname, or null to show the species' name.
+     * @property name the nickname, or null to show the form's name.
+     * @property form the form the titan has taken, or null for a species this build cannot draw.
+     * @property steadfast whether its titan form wears the steadfast trim.
      * @property habitat the key of the backdrop drawn behind it, or null for none.
      * @property worn the keys of the gear it wears, drawn on it.
      * @property wornBySlot the piece on each body slot; a slot left empty is missing.
@@ -48,6 +51,8 @@ sealed interface InventoryUiState {
         val bag: List<InventoryItem>,
         val pantry: List<PantryEntry>,
         val sheet: PieceSheet?,
+        val form: PetForm? = null,
+        val steadfast: Boolean = false,
     ) : InventoryUiState
 }
 

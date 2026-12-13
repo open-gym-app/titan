@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
@@ -71,6 +72,8 @@ import kotlin.math.roundToInt
  *   for none. A key this build cannot draw draws nothing.
  * @param gear the keys of the gear the titan wears, one per body slot.
  * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
+ * @param form the form the titan has taken, drawn as [TitanSprite] draws it.
+ * @param steadfast whether its titan form wears the steadfast trim.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -85,6 +88,8 @@ fun TitanDock(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    form: PetForm? = null,
+    steadfast: Boolean = false,
 ) {
     val rule = MaterialTheme.colorScheme.outlineVariant
     Box(
@@ -103,7 +108,7 @@ fun TitanDock(
             .clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            DockStage(activity, habitat, gear, Modifier.weight(1f).fillMaxHeight())
+            DockStage(activity, habitat, gear, form, steadfast, Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = rule)
             Column(
                 modifier = Modifier
@@ -140,6 +145,8 @@ private fun DockStage(
     activity: TitanActivity,
     habitat: String?,
     gear: List<String>,
+    form: PetForm?,
+    steadfast: Boolean,
     modifier: Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -165,6 +172,8 @@ private fun DockStage(
             activity = activity,
             gear = gear,
             contentDescription = null,
+            form = form,
+            steadfast = steadfast,
             bare = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)

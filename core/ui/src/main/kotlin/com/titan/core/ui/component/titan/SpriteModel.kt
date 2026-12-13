@@ -1,6 +1,9 @@
 package com.titan.core.ui.component.titan
 
-/** Which colour of [com.titan.core.ui.theme.TitanSpriteColors] a sprite pixel takes. */
+/**
+ * Which colour a sprite pixel takes: one of [com.titan.core.ui.theme.TitanSpriteColors], or — from
+ * [BODY] on — one of a species form's own fixed palette ([TitanFormArt.palette]).
+ */
 internal enum class SpriteInk {
     K,
     W,
@@ -17,6 +20,27 @@ internal enum class SpriteInk {
     FOOD,
     WATER,
     WATER_LINE,
+
+    /** A form's body. */
+    BODY,
+
+    /** A form's body shade. */
+    BODY_SHADE,
+
+    /** A form's body light. */
+    BODY_LIGHT,
+
+    /** A form's dark detail. */
+    DETAIL,
+
+    /** A form's light detail. */
+    DETAIL_LIGHT,
+
+    /** A form's eyes. */
+    IRIS,
+
+    /** A form's branch mark, gold on a steadfast titan. */
+    MARK,
 }
 
 /**

@@ -8,6 +8,7 @@ import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
 import com.titan.core.domain.model.PetStats
@@ -15,6 +16,7 @@ import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.model.TitanLife
 import com.titan.core.domain.model.TitanMeal
+import com.titan.core.domain.model.TrainedSession
 import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.LoadoutRepository
@@ -22,6 +24,7 @@ import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
+import com.titan.core.domain.usecase.TrainingHistory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -86,7 +89,22 @@ class FakePets : PetRepository {
         return HatchedPet(pet, isNew = true)
     }
 
-    override suspend fun grow(gain: PetGain): PetGrowth? = null
+    override suspend fun grow(
+        gain: PetGain,
+        evolution: PetEvolutionChoice?,
+    ): PetGrowth? = null
+
+    override suspend fun settleEvolution(
+        petId: Long,
+        evolution: PetEvolutionChoice,
+    ): Boolean = false
+
+    override suspend fun markFormSeen(
+        petId: Long,
+        formKey: String,
+    ) {
+        pets.value = pets.value.map { if (it.id == petId) it.copy(formSeen = formKey) else it }
+    }
 }
 
 /**
@@ -264,4 +282,17 @@ class FakeEggs : CollectedItemRepository {
     override suspend fun find(id: Long): CollectedItem? = eggs.value.firstOrNull { it.id == id }
 
     override fun observeUnhatchedEggs(): Flow<List<CollectedItem>> = eggs
+}
+
+/** A training log of [sessions], read the way the store reads it. */
+class FakeHistory(var sessions: List<TrainedSession> = emptyList()) : TrainingHistory {
+    override suspend fun invoke(
+        from: Long,
+        until: Long,
+    ): List<TrainedSession> = sessions.filter { it.completedAt in from..until }.sortedBy { it.completedAt }
+
+    override suspend fun finishedAt(
+        from: Long,
+        until: Long,
+    ): List<Long> = invoke(from, until).map { it.completedAt }
 }

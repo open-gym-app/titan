@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.LocalReducedMotion
@@ -62,7 +63,11 @@ import kotlin.math.floor
  *
  * @param activity what the titan is doing; the pose follows.
  * @param gear the gear keys worn, one per body slot: each is drawn on its part of the body, in
- *   every pose. A key this build cannot draw draws nothing.
+ *   every pose, fitted to the [form]'s body. A key this build cannot draw draws nothing.
+ * @param form the species form to draw: the same tree and poses in the form's own pixels and
+ *   palette ([TitanFormArt]). None, or a form this build has no art for, draws the dumbbell — the
+ *   mascot, the egg's reveal and every unknown species.
+ * @param steadfast gilds the form's branch mark: the steadfast titan's trim.
  * @param ghost draws the sprite in the faint ink: the past self a spar is fought against.
  * @param bare leaves out the ground and the water, for a host that draws its own across a wider
  *   stage — the dock does.
@@ -75,10 +80,13 @@ fun TitanSprite(
     gear: Collection<String>,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    form: PetForm? = null,
+    steadfast: Boolean = false,
     ghost: Boolean = false,
     bare: Boolean = false,
     still: Boolean = false,
 ) {
+    val art = form?.let { TITAN_FORM_ART[it.key] }
     val reducedMotion = LocalReducedMotion.current || still
     val colors = TitanTheme.sprite
     val semantics = if (contentDescription != null) {
@@ -108,7 +116,7 @@ fun TitanSprite(
             }
             Canvas(modifier = Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())) {
                 val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
-                drawSprite(frame, colors, gear = gear, ghost = ghost, bare = bare)
+                drawSprite(frame, colors, Look(art, steadfast, gear, ghost), bare = bare)
             }
         }
     }
@@ -170,21 +178,37 @@ internal val GEAR_SLOT_OF_PART: Map<SpritePart, GearSlot> = Gear.entries.associa
 
 private val GEAR_PARTS: Set<SpritePart> = GEAR_LAYERS.values.toSet()
 
+/** What is drawn, as against how it moves: the form, its trim, the gear and the ghost. */
+private class Look(
+    val art: TitanFormArt?,
+    val steadfast: Boolean,
+    val gear: Collection<String>,
+    val ghost: Boolean,
+)
+
 private fun DrawScope.drawSprite(
-    frame: PoseFrame,
+    pose: PoseFrame,
     colors: TitanSpriteColors,
-    gear: Collection<String>,
-    ghost: Boolean,
+    look: Look,
     bare: Boolean,
 ) {
+    val art = look.art
+    // In the pool a form rises by its own lift, so its eyes stay above the water.
+    val frame = if (art != null && pose.showWater) pose.lifted(art.swimLift) else pose
     val unit = pixelScale(size.width, size.height).toFloat()
     val origin = Offset(
         x = ((size.width - SPRITE_WIDTH * unit) / 2f).toInt().toFloat(),
         y = (size.height - SPRITE_HEIGHT * unit).toInt().toFloat(),
     )
-    val worn = gear.mapNotNullTo(mutableSetOf(), GEAR_LAYERS::get)
+    val worn = look.gear.mapNotNullTo(mutableSetOf(), GEAR_LAYERS::get)
     val hidden = frame.hidden + (GEAR_PARTS - worn)
-    val ink = { color: SpriteInk -> if (ghost) ghostInk(color, colors) else colors.of(color) }
+    val ink = { color: SpriteInk ->
+        when {
+            look.ghost -> ghostInk(color, colors)
+            art != null && color in FORM_INKS -> art.colorOf(color, look.steadfast)
+            else -> colors.of(color)
+        }
+    }
 
     val draw = {
         if (!bare) {
@@ -195,9 +219,9 @@ private fun DrawScope.drawSprite(
             )
             if (frame.showDash) drawDashes(origin, unit, frame.dashShift, colors.faint)
         }
-        drawNode(TITAN_GEAR_BEHIND, frame, hidden, origin, unit, 0 to 0, 1f, ink)
-        drawNode(TITAN_SPRITE, frame, hidden, origin, unit, 0 to 0, 1f, ink)
-        drawNode(TITAN_GEAR_FRONT, frame, hidden, origin, unit, 0 to 0, 1f, ink)
+        drawNode(art?.gearBehind ?: TITAN_GEAR_BEHIND, frame, hidden, origin, unit, 0 to 0, 1f, ink)
+        drawNode(art?.sprite ?: TITAN_SPRITE, frame, hidden, origin, unit, 0 to 0, 1f, ink)
+        drawNode(art?.gearFront ?: TITAN_GEAR_FRONT, frame, hidden, origin, unit, 0 to 0, 1f, ink)
         if (frame.showWater && !bare) drawWater(origin, unit, frame.waveShift, colors)
     }
     if (frame.clip) {
@@ -224,13 +248,14 @@ private fun DrawScope.drawNode(
     val opacity = alpha * node.alpha * (frame.alphas[node.part] ?: 1f)
     if (opacity <= 0f) return
 
+    // Eyes shut from the top down, towards their bottom edge; the mouth chomps from the bottom up.
+    val eyeBottom = if (node.part == SpritePart.EYE) node.pixels.maxOfOrNull { it.y + it.height } ?: 0 else 0
     node.pixels.forEach { pixel ->
         var y = pixel.y.toFloat()
         var h = pixel.height.toFloat()
         when (node.part) {
-            // Eyes shut from the top down; the mouth chomps from the bottom up.
             SpritePart.EYE -> {
-                y += h * (1f - frame.eyeScale)
+                y = eyeBottom - (eyeBottom - y) * frame.eyeScale
                 h *= frame.eyeScale
             }
 
@@ -302,27 +327,66 @@ private fun DrawScope.drawWater(
 internal fun TitanSpriteColors.of(ink: SpriteInk): Color =
     when (ink) {
         SpriteInk.K -> this.ink
+
         SpriteInk.W -> head
+
         SpriteInk.S -> headShade
+
         SpriteInk.G -> plate
+
         SpriteInk.H -> plateLight
+
         SpriteInk.E -> feet
+
         SpriteInk.D -> feetShadow
+
         SpriteInk.L -> feetLight
+
         SpriteInk.ACCENT -> spark
+
         SpriteInk.BAR -> bar
+
         SpriteInk.FAINT -> faint
+
         SpriteInk.GHOST -> ghost
+
         SpriteInk.FOOD -> food
+
         SpriteInk.WATER -> water
+
         SpriteInk.WATER_LINE -> waterLine
+
+        // A form's own inks come from its palette; without one they fall back to the
+        // dumbbell's nearest, so a stray pixel is still drawn in the app's colours.
+        SpriteInk.BODY, SpriteInk.BODY_LIGHT -> head
+
+        SpriteInk.BODY_SHADE -> headShade
+
+        SpriteInk.DETAIL -> plate
+
+        SpriteInk.DETAIL_LIGHT -> plateLight
+
+        SpriteInk.IRIS -> this.ink
+
+        SpriteInk.MARK -> spark
     }
 
-/** The past self: outlines in the faint ink, everything else in the ghost's paper. */
+/**
+ * The past self: outlines in the faint ink, everything else in the ghost's paper — but a form's
+ * shade, dark detail and mark in the faint ink too, so its features still read.
+ */
 private fun ghostInk(
     ink: SpriteInk,
     colors: TitanSpriteColors,
-): Color = if (ink == SpriteInk.K) colors.faint else colors.ghost
+): Color = if (ink in GHOST_FAINT) colors.faint else colors.ghost
+
+private val GHOST_FAINT = setOf(SpriteInk.K, SpriteInk.BODY_SHADE, SpriteInk.DETAIL, SpriteInk.MARK)
+
+/** [this] frame with the whole titan raised by [lift] sprite pixels. */
+private fun PoseFrame.lifted(lift: Int): PoseFrame {
+    val (x, y) = offsets[SpritePart.ME] ?: (0 to 0)
+    return copy(offsets = offsets + (SpritePart.ME to (x to y - lift)))
+}
 
 private const val SPRITE_WIDTH = 64
 private const val SPRITE_HEIGHT = 40
@@ -420,8 +484,8 @@ private const val PREVIEW_HEIGHT = 120
 private const val GEAR_PREVIEW_HEIGHT = 80
 private const val GEAR_PREVIEW_COLUMNS = 6
 
-/** Every piece of gear, worn across the poses so each is seen moving with the body. */
-private val PREVIEW_GEAR: Map<TitanActivity, List<String>> = mapOf(
+/** Every piece of gear, worn across the poses so each is seen moving with the body: a form's too. */
+internal val PREVIEW_GEAR: Map<TitanActivity, List<String>> = mapOf(
     TitanActivity.IDLE to listOf("cap", "scarf"),
     TitanActivity.WALK to listOf("cape", "medal"),
     TitanActivity.RUN to listOf("shades", "headband"),

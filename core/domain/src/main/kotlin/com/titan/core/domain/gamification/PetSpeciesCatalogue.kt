@@ -33,20 +33,38 @@ object PetSpeciesCatalogue {
     /** Small, pale, and leaves marks on everything. */
     val CHALK_SPRITE = PetSpecies("chalk_sprite", Rarity.COMMON)
 
+    /** Ears like a skipping rope's handles, and never stops bouncing. */
+    val ROPE_HARE = PetSpecies("rope_hare", Rarity.COMMON)
+
+    /** Ridged like a foam roller, and rolls out after every session. */
+    val ROLLER_PUP = PetSpecies("roller_pup", Rarity.COMMON)
+
     // ─── Uncommon ───────────────────────────────────────────────────────────────────────────
 
     /** Slow, and carries its plates on its back. */
     val PLATE_TORTOISE = PetSpecies("plate_tortoise", Rarity.UNCOMMON)
+
+    /** Squats on the edge of a plyo box, waiting to jump. */
+    val BOX_FROG = PetSpecies("box_frog", Rarity.UNCOMMON)
+
+    /** A sandbag with a face, tied at the top. */
+    val SANDBAG_BADGER = PetSpecies("sandbag_badger", Rarity.UNCOMMON)
 
     // ─── Rare ───────────────────────────────────────────────────────────────────────────────
 
     /** Horns like a kettlebell's handle. */
     val KETTLE_RAM = PetSpecies("kettle_ram", Rarity.RARE)
 
+    /** Wears the harness of the sled it pulls. */
+    val SLED_OX = PetSpecies("sled_ox", Rarity.RARE)
+
     // ─── Epic ───────────────────────────────────────────────────────────────────────────────
 
     /** A drake with a bar for a spine. */
     val BARBELL_DRAKE = PetSpecies("barbell_drake", Rarity.EPIC)
+
+    /** Keeps the tempo of every rep with its arms. */
+    val METRONOME_MANTIS = PetSpecies("metronome_mantis", Rarity.EPIC)
 
     // ─── Legendary ──────────────────────────────────────────────────────────────────────────
 
@@ -57,9 +75,15 @@ object PetSpeciesCatalogue {
     val ALL: List<PetSpecies> = listOf(
         IRON_CUB,
         CHALK_SPRITE,
+        ROPE_HARE,
+        ROLLER_PUP,
         PLATE_TORTOISE,
+        BOX_FROG,
+        SANDBAG_BADGER,
         KETTLE_RAM,
+        SLED_OX,
         BARBELL_DRAKE,
+        METRONOME_MANTIS,
         ATLAS,
     )
 

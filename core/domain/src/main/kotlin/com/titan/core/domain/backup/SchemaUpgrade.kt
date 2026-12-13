@@ -12,6 +12,7 @@ import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.PetStage
 
 /**
  * The up-converters that let a file written at an older `schema_version` restore on this build.
@@ -77,11 +78,23 @@ import com.titan.core.domain.model.GearSlot
  *
  * A version 2 writer never wrote `pet_backdrop` or `unlock_drop`, so whatever a file holds under
  * those keys is dropped, as for version 1's new tables.
+ *
+ * ### 3 → 4
+ *
+ * Version 4 is the titan's evolution: `pet.branch`, `pet.steadfast` and `pet.form_seen`. A version
+ * 3 file holds none of them, so its pets restore with no branch and no trim, and
+ * `SettlePetEvolutionUseCase` decides both from the restored history, as it does after
+ * `MIGRATION_3_4` on an upgraded install. The converter writes what that migration writes: every
+ * pet at the juvenile stage or past it was last shown as its juvenile form, so the form it is
+ * settled into is announced once rather than appearing in silence.
  */
 internal object SchemaUpgrade {
 
     /** The versions below the current one that [toCurrent] carries forward. */
-    val READABLE_OLDER_VERSIONS: Set<Int> = setOf(1, 2)
+    val READABLE_OLDER_VERSIONS: Set<Int> = setOf(1, 2, VERSION_THREE)
+
+    /** The version the life simulation wrote, before the titan's evolution. */
+    private const val VERSION_THREE = 3
 
     /** The loadout slot a version 2 file stores a titan's home in. */
     private const val VERSION_TWO_HOME_SLOT = "home"
@@ -100,8 +113,9 @@ internal object SchemaUpgrade {
     fun toCurrent(document: ExportDocument): ExportDocument =
         when (document.schemaVersion) {
             ExportDocument.SCHEMA_VERSION -> document
-            2 -> fromTwo(document)
-            1 -> fromTwo(fromOne(document))
+            VERSION_THREE -> fromThree(document)
+            2 -> fromThree(fromTwo(document))
+            1 -> fromThree(fromTwo(fromOne(document)))
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")
         }
 
@@ -132,7 +146,7 @@ internal object SchemaUpgrade {
 
     private fun fromTwo(document: ExportDocument): ExportDocument =
         document.copy(
-            schemaVersion = ExportDocument.SCHEMA_VERSION,
+            schemaVersion = VERSION_THREE,
             petState = document.petState.map { it.copy(updatedAt = it.updatedAt.saturatingIncrement()) },
             petLoadout = bodySlots(document.petLoadout.filter { it.slot != VERSION_TWO_HOME_SLOT }),
             petBackdrop = document.petLoadout
@@ -169,6 +183,20 @@ internal object SchemaUpgrade {
                 seen = true,
             )
         }
+    }
+
+    private fun fromThree(document: ExportDocument): ExportDocument {
+        val juvenile = XpCalculator.xpRequiredForLevel(PetStage.JUVENILE.fromLevel)
+        return document.copy(
+            schemaVersion = ExportDocument.SCHEMA_VERSION,
+            pet = document.pet.map {
+                it.copy(
+                    branch = null,
+                    steadfast = false,
+                    formSeen = "${it.speciesId}.juvenile".takeIf { _ -> it.xp >= juvenile },
+                )
+            },
+        )
     }
 
     /** What version 2 would have unlocked for a version 1 [document]'s training, as of its export. */

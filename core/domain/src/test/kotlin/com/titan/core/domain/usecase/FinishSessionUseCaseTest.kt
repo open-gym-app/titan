@@ -86,7 +86,7 @@ class FinishSessionUseCaseTest {
             sessionRepository = sessions,
         ),
         // No pet: the step runs, spends its claim and grows nothing.
-        growPet = GrowPetUseCase(sessions, FakeExerciseRepository(), FakePetRepository(), gamification),
+        growPet = growPetUseCase(sessions, FakeExerciseRepository(), FakePetRepository(), gamification),
         rollDrops = RollDropsUseCase(gamification, FakeUnlockRepository()),
         sessionRepository = sessions,
         personalRecordRepository = personalRecords,

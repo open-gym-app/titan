@@ -10,6 +10,7 @@ import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.backup.model.UnlockDropRow
 import com.titan.core.domain.gamification.Drops
 import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.model.PetStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -312,6 +313,24 @@ class SchemaUpgradeTest {
         val upgraded = SchemaUpgrade.toCurrent(versionTwo)
 
         assertEquals(listOf(PetStateRow(1, 62, 1_001), PetStateRow(2, 5, Long.MAX_VALUE)), upgraded.petState)
+    }
+
+    /** Branches are decided from the restored history after it; the converter only marks what was seen. */
+    @Test
+    fun `a version 3 pet comes back with no branch, its juvenile form seen once it is one`() {
+        val versionThree = sampleDocument().copy(schemaVersion = 3)
+        val grown = versionThree.pet.first().copy(xp = XpCalculator.xpRequiredForLevel(PetStage.JUVENILE.fromLevel))
+        val fresh = versionThree.pet.first().copy(id = 9, xp = 0, branch = "power", steadfast = true)
+
+        val upgraded = SchemaUpgrade.toCurrent(versionThree.copy(pet = listOf(grown, fresh)))
+
+        assertEquals(
+            listOf(
+                grown.copy(formSeen = "iron_cub.juvenile"),
+                fresh.copy(branch = null, steadfast = false, formSeen = null),
+            ),
+            upgraded.pet,
+        )
     }
 
     @Test

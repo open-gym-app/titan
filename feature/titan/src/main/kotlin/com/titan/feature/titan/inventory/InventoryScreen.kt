@@ -95,7 +95,7 @@ import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.description
 import com.titan.core.ui.component.titan.foodLabel
 import com.titan.core.ui.component.titan.label
-import com.titan.core.ui.component.titan.petSpeciesLabel
+import com.titan.core.ui.component.titan.titanName
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
@@ -158,7 +158,7 @@ fun InventoryScreen(
     val ready = state as? InventoryUiState.Ready
     val sheet = ready?.sheet
     if (sheet != null) {
-        val name = ready.name ?: petSpeciesLabel(ready.speciesId)
+        val name = titanName(ready.name, ready.speciesId, ready.form)
         ModalBottomSheet(onDismissRequest = { onEvent(InventoryEvent.CloseSheet) }) {
             PieceSheetContent(sheet, name, onEvent)
         }
@@ -170,7 +170,7 @@ private fun Ready(
     state: InventoryUiState.Ready,
     onEvent: (InventoryEvent) -> Unit,
 ) {
-    val name = state.name ?: petSpeciesLabel(state.speciesId)
+    val name = titanName(state.name, state.speciesId, state.form)
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
         modifier = Modifier.fillMaxSize(),
@@ -249,6 +249,8 @@ private fun DressedTitan(
                     TitanSprite(
                         activity = TitanActivity.IDLE,
                         gear = state.worn,
+                        form = state.form,
+                        steadfast = state.steadfast,
                         contentDescription = name,
                         modifier = Modifier.fillMaxSize(),
                     )

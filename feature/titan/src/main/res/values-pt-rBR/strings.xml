@@ -112,4 +112,9 @@
     <string name="titan_achievement_twelve_week_streak">Três meses de sequência</string>
     <string name="titan_achievement_first_record">Primeiro recorde pessoal</string>
     <string name="titan_achievement_unknown">uma conquista</string>
+    <string name="titan_evolved_title">Seu titã evoluiu</string>
+    <string name="titan_evolved_body">%1$s agora é %2$s.</string>
+    <string name="titan_evolved_branch">Seu treino o moldou: %1$s.</string>
+    <string name="titan_evolved_steadfast">Detalhe dourado: você treinou em pelo menos três de cada quatro semanas.</string>
+    <string name="titan_evolved_ok">Legal</string>
 </resources>

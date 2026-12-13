@@ -5,8 +5,10 @@ import com.titan.core.domain.gamification.level
 import com.titan.core.domain.gamification.stage
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.repository.PetRepository
 import kotlinx.coroutines.flow.Flow
@@ -101,15 +103,26 @@ class FakePetRepository : PetRepository {
     }
 
     /** Held at the same bounds the real store holds, and reporting only what was added. */
-    override suspend fun grow(gain: PetGain): PetGrowth? {
+    override suspend fun grow(
+        gain: PetGain,
+        evolution: PetEvolutionChoice?,
+    ): PetGrowth? {
         val before = pets.value.firstOrNull { it.isActive } ?: return null
-        val after = before.copy(
+        val grown = before.copy(
             xp = (before.xp + gain.xp).coerceAtMost(XpCalculator.MAX_TOTAL_XP),
             stats = PetStats(
                 strength = (before.stats.strength + gain.stats.strength).coerceAtMost(PetStats.MAX),
                 endurance = (before.stats.endurance + gain.stats.endurance).coerceAtMost(PetStats.MAX),
                 mobility = (before.stats.mobility + gain.stats.mobility).coerceAtMost(PetStats.MAX),
             ),
+        )
+        val after = grown.copy(
+            branch = grown.branch ?: evolution?.branch?.takeIf { grown.stage >= PetStage.ADULT },
+            steadfast = if (evolution != null && grown.stage == PetStage.TITAN && before.stage < PetStage.TITAN) {
+                evolution.steadfast
+            } else {
+                grown.steadfast
+            },
         )
         pets.value = pets.value.map { if (it.id == after.id) after else it }
         return PetGrowth(
@@ -125,6 +138,22 @@ class FakePetRepository : PetRepository {
             stageBefore = before.stage,
             stageAfter = after.stage,
         )
+    }
+
+    override suspend fun settleEvolution(
+        petId: Long,
+        evolution: PetEvolutionChoice,
+    ): Boolean {
+        val pet = pets.value.firstOrNull { it.id == petId && it.branch == null } ?: return false
+        put(pet.copy(branch = evolution.branch, steadfast = pet.steadfast || evolution.steadfast))
+        return true
+    }
+
+    override suspend fun markFormSeen(
+        petId: Long,
+        formKey: String,
+    ) {
+        pets.value.firstOrNull { it.id == petId }?.let { put(it.copy(formSeen = formKey)) }
     }
 
     /** Puts [pet] in the store as it is, for a test that needs one already grown. */
