@@ -139,7 +139,11 @@ data class ExportDocument(
          * Version 2 added the Titans milestone's tables: `pet`, `pet_state`, `pet_loadout`, `pet_feed`,
          * `food_seen`, `pet_unlock`, `session_pet_claim` and `deleted_health_connect_session`. A
          * version 1 file still restores, through [com.titan.core.domain.backup.SchemaUpgrade].
+         *
+         * Version 3 made the titan's life a simulation: `pet_state` keeps only `fuel` and
+         * `updated_at`, and a titan's home became the habitat it wears, in `pet_loadout`'s
+         * `habitat` slot. Version 1 and 2 files still restore, through the same converter.
          */
-        const val SCHEMA_VERSION: Int = 2
+        const val SCHEMA_VERSION: Int = 3
     }
 }

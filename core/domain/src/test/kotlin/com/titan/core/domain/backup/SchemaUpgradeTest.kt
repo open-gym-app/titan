@@ -2,6 +2,8 @@ package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.PetLoadoutRow
+import com.titan.core.domain.backup.model.PetStateRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -152,6 +154,43 @@ class SchemaUpgradeTest {
         assertTrue(upgraded.foodSeen.isEmpty())
         assertTrue(upgraded.petUnlock.isEmpty())
         assertTrue(upgraded.deletedHealthConnectSession.isEmpty())
+    }
+
+    @Test
+    fun `a version 2 document wears its home as a habitat, and keeps every other loadout row`() {
+        val versionTwo = sampleDocument().copy(
+            schemaVersion = 2,
+            petLoadout = listOf(
+                PetLoadoutRow(1, "home", "pool"),
+                PetLoadoutRow(1, "head", "headband"),
+                PetLoadoutRow(2, "tail", "a_newer_gear"),
+            ),
+        )
+
+        val upgraded = SchemaUpgrade.toCurrent(versionTwo)
+
+        assertEquals(
+            listOf(
+                PetLoadoutRow(1, "habitat", "pool"),
+                PetLoadoutRow(1, "head", "headband"),
+                PetLoadoutRow(2, "tail", "a_newer_gear"),
+            ),
+            upgraded.petLoadout,
+        )
+        assertEquals(versionTwo.petUnlock, upgraded.petUnlock)
+    }
+
+    /** A version 2 feed wrote the row and its meal in the same instant: the row already counts it. */
+    @Test
+    fun `a version 2 state becomes a checkpoint just after the meal it already counts`() {
+        val versionTwo = sampleDocument().copy(
+            schemaVersion = 2,
+            petState = listOf(PetStateRow(1, fuel = 62, updatedAt = 1_000), PetStateRow(2, 5, Long.MAX_VALUE)),
+        )
+
+        val upgraded = SchemaUpgrade.toCurrent(versionTwo)
+
+        assertEquals(listOf(PetStateRow(1, 62, 1_001), PetStateRow(2, 5, Long.MAX_VALUE)), upgraded.petState)
     }
 
     @Test

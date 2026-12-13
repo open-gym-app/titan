@@ -15,16 +15,22 @@ class GearTest {
     @Test
     fun `the gear and slot keys are the ones a loadout row stores`() {
         assertEquals(
-            listOf("headband", "shades", "crown", "chalk", "cap", "cape", "scarf", "medal"),
+            listOf(
+                "headband", "shades", "crown", "chalk", "cap", "cape", "scarf", "medal",
+                "track", "rack", "pool", "ring", "sauna", "trail", "dojo", "summit",
+            ),
             Gear.entries.map { it.key },
         )
-        assertEquals(listOf("head", "face", "hands", "neck", "back", "chest"), GearSlot.entries.map { it.key })
+        assertEquals(
+            listOf("head", "face", "hands", "neck", "back", "chest", "habitat"),
+            GearSlot.entries.map { it.key },
+        )
     }
 
     @Test
-    fun `headband, shades and crown are owned from hatch, the rest are earned`() {
+    fun `headband, shades, crown and the four first habitats are owned from hatch, the rest are earned`() {
         assertEquals(
-            listOf(Gear.HEADBAND, Gear.SHADES, Gear.CROWN),
+            listOf(Gear.HEADBAND, Gear.SHADES, Gear.CROWN, Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING),
             Gear.entries.filter { it.isOwned(unlocked = emptySet()) },
         )
         assertTrue(Gear.CAPE.isOwned(setOf("cape")))
@@ -40,7 +46,7 @@ class GearTest {
     }
 
     @Test
-    fun `gear joins the unlocks, with no key shared with a place`() {
+    fun `gear is the unlocks, with no key shared`() {
         assertEquals(Unlocks.ALL.size, Unlocks.ALL.map { it.key }.toSet().size)
         assertTrue(
             Gear.CHALK in Unlocks.earned(

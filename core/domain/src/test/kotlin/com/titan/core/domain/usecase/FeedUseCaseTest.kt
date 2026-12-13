@@ -1,17 +1,14 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.gamification.Collectibles
-import com.titan.core.domain.gamification.TitanRules
+import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.FeedResult
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanChange
-import com.titan.core.domain.model.TitanState
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanCheckpoint
+import com.titan.core.domain.model.TitanLife
 import com.titan.core.domain.repository.PantryRepository
-import com.titan.core.domain.repository.TitanStateRepository
+import com.titan.core.domain.repository.TitanLifeRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -20,32 +17,35 @@ import org.junit.Test
 
 class FeedUseCaseTest {
 
-    private val titan = MutableStateFlow(TitanRules.starting(NOW).copy(vitals = TitanVitals(22, 80, 55)))
+    private val titan = OneTitan(fuel = 22)
     private val pantry = FakePantry(mutableMapOf("steak" to mutableListOf(11L, 12L)))
-    private val feed = FeedUseCase(pantry, OneTitan(titan))
+    private val feed = FeedUseCase(pantry, titan)
 
     @Test
-    fun `feeding eats the oldest copy and applies the previewed effect`() =
+    fun `feeding eats the oldest copy, at the moment the fuel was read`() =
         runTest {
-            val preview = TitanRules.previewFeed(titan.value, Collectibles.STEAK)
-
             val result = feed(PET, "steak")
 
-            assertEquals(FeedResult.Fed(preview), result)
-            assertEquals(listOf(11L), pantry.eaten)
-            assertEquals(preview.after, titan.value.vitals)
-            assertEquals(TitanActivity.EAT, titan.value.activity)
+            assertEquals(FeedResult.Fed(FeedEffect(before = 22, after = 62)), result)
+            assertEquals(listOf(Triple(11L, PET, NOW)), pantry.eaten)
+        }
+
+    @Test
+    fun `a meal that would overfill the tank reports only what fits`() =
+        runTest {
+            titan.fuel = 80
+
+            assertEquals(FeedResult.Fed(FeedEffect(before = 80, after = 100)), feed(PET, "steak"))
+            assertEquals(20, FeedEffect(before = 80, after = 100).change)
         }
 
     @Test
     fun `a full titan is not fed, and nothing is eaten`() =
         runTest {
-            titan.value = titan.value.copy(vitals = TitanVitals(100, 80, 55))
-            val before = titan.value
+            titan.fuel = 100
 
             assertEquals(FeedResult.Full, feed(PET, "steak"))
             assertTrue(pantry.eaten.isEmpty())
-            assertEquals(before, titan.value)
         }
 
     @Test
@@ -77,26 +77,36 @@ class FeedUseCaseTest {
     @Test
     fun `none in stock is out of stock even for a full titan`() =
         runTest {
-            titan.value = titan.value.copy(vitals = TitanVitals(100, 80, 55))
+            titan.fuel = 100
 
             assertEquals(FeedResult.OutOfStock, feed(PET, "rice"))
         }
 
-    private class FakePantry(private val stock: MutableMap<String, MutableList<Long>>) : PantryRepository {
+    @Test
+    fun `the last copy feeds once`() =
+        runTest {
+            pantry.stock["shake"] = mutableListOf(20L)
 
-        val eaten = mutableListOf<Long>()
+            assertTrue(feed(PET, "shake") is FeedResult.Fed)
+            assertEquals(FeedResult.OutOfStock, feed(PET, "shake"))
+        }
+
+    private class FakePantry(val stock: MutableMap<String, MutableList<Long>>) : PantryRepository {
+
+        val eaten = mutableListOf<Triple<Long, Long, Long>>()
 
         override fun observePantry(): Flow<List<PantryEntry>> = flowOf(emptyList())
 
-        override suspend fun oldestInStock(foodId: String): Long? = stock[foodId]?.firstOrNull { it !in eaten }
+        override suspend fun oldestInStock(foodId: String): Long? =
+            stock[foodId]?.firstOrNull { item -> eaten.none { it.first == item } }
 
         override suspend fun consume(
             collectedItemId: Long,
             petId: Long,
             fedAt: Long,
         ) {
-            check(collectedItemId !in eaten)
-            eaten += collectedItemId
+            check(eaten.none { it.first == collectedItemId })
+            eaten += Triple(collectedItemId, petId, fedAt)
         }
 
         override suspend fun markSeen(foodId: String) = Unit
@@ -104,19 +114,16 @@ class FeedUseCaseTest {
         override suspend fun <T> atomically(block: suspend () -> T): T = block()
     }
 
-    private class OneTitan(private val state: MutableStateFlow<TitanState>) : TitanStateRepository {
+    private class OneTitan(var fuel: Int) : TitanLifeRepository {
 
-        override fun observe(petId: Long): Flow<TitanState?> = state
+        override fun observe(petId: Long): Flow<TitanLife?> = flowOf(life())
 
-        override suspend fun <R> modify(
+        override suspend fun <R> update(
             petId: Long,
-            change: (state: TitanState, now: Long) -> TitanChange<R>,
-        ): R? {
-            if (petId != PET) return null
-            val decided = change(state.value, NOW)
-            decided.state?.let { state.value = it }
-            return decided.result
-        }
+            block: suspend (life: TitanLife, now: Long) -> R,
+        ): R? = if (petId == PET) block(life(), NOW) else null
+
+        private fun life() = TitanLife(fuel, TitanActivity.IDLE, NOW, emptyList(), TitanCheckpoint(fuel, NOW))
     }
 
     private companion object {

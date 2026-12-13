@@ -393,20 +393,17 @@ class HostileBackupTest : RoomTestBase() {
         }
 
     @Test
-    fun `a restored pet state with vitals out of range is clamped on its way in`() =
+    fun `a restored checkpoint with fuel out of range is clamped on its way in`() =
         runBlocking {
             val progress = restore { document ->
                 document.copy(
-                    petState = document.petState.map { it.copy(fuel = -40, energy = 900, spirit = Int.MAX_VALUE) },
+                    petState = document.petState.mapIndexed { i, row -> row.copy(fuel = if (i == 0) -40 else 900) },
                 )
             }
 
             assertComplete(progress)
             val rows = db.backupDao().readPetStates(limit = 10, offset = 0)
-            assertEquals(listOf(0, 0), rows.map { it.fuel })
-            assertEquals(listOf(100, 100), rows.map { it.energy })
-            assertEquals(listOf(100, 100), rows.map { it.spirit })
-            assertEquals("an unknown activity is kept as written", "fly", rows.last().activity)
+            assertEquals(listOf(0, 100), rows.map { it.fuel })
         }
 
     @Test

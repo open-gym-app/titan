@@ -3,6 +3,7 @@ package com.titan.core.domain.backup
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.GearSlot
 
 /**
  * The up-converters that let a file written at an older `schema_version` restore on this build.
@@ -38,14 +39,31 @@ import com.titan.core.domain.model.CalorieSource
  * See [VersionOneSeedActivities] for why a match by name is safe on these rows; every other
  * exercise gets no activity, whatever the file claims. Every other row comes back as the file
  * holds it.
+ *
+ * ### 2 → 3
+ *
+ * Version 3 is the titan's life as a simulation (`TitanSimulation`), with habitats worn as gear.
+ * Two things a version 2 file holds change meaning, and `MIGRATION_2_3` changes them the same way
+ * on an upgraded install:
+ *
+ * - `pet_state` keeps only `fuel` and `updated_at`, now the checkpoint the simulation starts from.
+ *   The energy, spirit and chosen activity a version 2 row also holds are dropped on decode. Its
+ *   `updated_at` moves on by one millisecond: a version 2 feed wrote the row and the meal in the
+ *   same instant, so the row's fuel already counts that meal, and a checkpoint counts only the
+ *   meals *before* its moment.
+ * - The `home` loadout slot is the [GearSlot.HABITAT] slot: a place made home is the habitat worn.
+ *   The place keys are the habitat gear keys, so `pet_unlock` needs nothing.
  */
 internal object SchemaUpgrade {
 
     /** The versions below the current one that [toCurrent] carries forward. */
-    val READABLE_OLDER_VERSIONS: Set<Int> = setOf(1)
+    val READABLE_OLDER_VERSIONS: Set<Int> = setOf(1, 2)
+
+    /** The loadout slot a version 2 file stores a titan's home in. */
+    private const val VERSION_TWO_HOME_SLOT = "home"
 
     /**
-     * [document] as this build's version would have written it.
+     * [document] as this build's version would have written it, one version at a time.
      *
      * A document already at the current version is returned as it is.
      *
@@ -55,29 +73,42 @@ internal object SchemaUpgrade {
     fun toCurrent(document: ExportDocument): ExportDocument =
         when (document.schemaVersion) {
             ExportDocument.SCHEMA_VERSION -> document
-
-            1 -> document.copy(
-                schemaVersion = ExportDocument.SCHEMA_VERSION,
-                workoutSession = document.workoutSession.map { session ->
-                    if (session.isInProgress || session.calories != null || session.healthConnectId != null) {
-                        session
-                    } else {
-                        session.copy(caloriesSource = CalorieSource.USER.name)
-                    }
-                },
-                exercise = document.exercise.map { it.copy(workoutActivity = VersionOneSeedActivities.of(it)?.name) },
-                sessionPetClaim = document.workoutSession
-                    .filter { !it.isInProgress && it.healthConnectId == null }
-                    .map { SessionPetClaimRow(sessionId = it.id) },
-                pet = emptyList(),
-                petState = emptyList(),
-                petLoadout = emptyList(),
-                petFeed = emptyList(),
-                foodSeen = emptyList(),
-                petUnlock = emptyList(),
-                deletedHealthConnectSession = emptyList(),
-            )
-
+            2 -> fromTwo(document)
+            1 -> fromTwo(fromOne(document))
             else -> throw IllegalArgumentException("no up-converter from version ${document.schemaVersion}")
         }
+
+    private fun fromOne(document: ExportDocument): ExportDocument =
+        document.copy(
+            schemaVersion = 2,
+            workoutSession = document.workoutSession.map { session ->
+                if (session.isInProgress || session.calories != null || session.healthConnectId != null) {
+                    session
+                } else {
+                    session.copy(caloriesSource = CalorieSource.USER.name)
+                }
+            },
+            exercise = document.exercise.map { it.copy(workoutActivity = VersionOneSeedActivities.of(it)?.name) },
+            sessionPetClaim = document.workoutSession
+                .filter { !it.isInProgress && it.healthConnectId == null }
+                .map { SessionPetClaimRow(sessionId = it.id) },
+            pet = emptyList(),
+            petState = emptyList(),
+            petLoadout = emptyList(),
+            petFeed = emptyList(),
+            foodSeen = emptyList(),
+            petUnlock = emptyList(),
+            deletedHealthConnectSession = emptyList(),
+        )
+
+    private fun fromTwo(document: ExportDocument): ExportDocument =
+        document.copy(
+            schemaVersion = ExportDocument.SCHEMA_VERSION,
+            petState = document.petState.map { it.copy(updatedAt = it.updatedAt.saturatingIncrement()) },
+            petLoadout = document.petLoadout.map {
+                if (it.slot == VERSION_TWO_HOME_SLOT) it.copy(slot = GearSlot.HABITAT.key) else it
+            },
+        )
+
+    private fun Long.saturatingIncrement(): Long = if (this == Long.MAX_VALUE) this else this + 1
 }
