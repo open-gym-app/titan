@@ -48,13 +48,13 @@
     <string name="titan_tab_gear">Equipo</string>
     <string name="titan_tab_habitat">Hábitat</string>
     <string name="titan_hint_food">Se gana entrenando: cada entrenamiento terminado da comida. Toca un alimento para dárselo a %1$s.</string>
-    <string name="titan_hint_gear">El equipo es estético: cambia el aspecto de %1$s, nunca su fuerza. Se desbloquea con tu entrenamiento.</string>
-    <string name="titan_hint_habitat">Elige el lugar donde vive %1$s: aparece allí cuando no está entrenando en otro sitio. Las rachas, la distancia y los combates abren lugares nuevos.</string>
+    <string name="titan_hint_gear">El equipo cambia el aspecto de %1$s, nunca su fuerza. Entrenar desbloquea más.</string>
+    <string name="titan_hint_habitat">Elige dónde vive %1$s. Las rachas, la distancia y los combates desbloquean lugares.</string>
     <string name="titan_place_home">Hogar</string>
     <string name="titan_place_move_in">Mudarse</string>
     <string name="titan_gear_wear">Poner</string>
     <string name="titan_none_title">Aún no tienes titán</string>
-    <string name="titan_none_body">Un titán es un compañero que crece con tu entrenamiento. A veces cae un huevo al terminar un entrenamiento.</string>
+    <string name="titan_none_body">Un compañero que crece con tu entrenamiento. Los entrenamientos terminados a veces dan huevos.</string>
     <string name="titan_eggs">Huevos</string>
     <string name="titan_egg">Huevo de mascota</string>
     <string name="titan_egg_found">Encontrado el %1$s</string>

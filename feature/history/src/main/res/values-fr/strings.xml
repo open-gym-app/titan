@@ -110,7 +110,7 @@
     <string name="detail_exercise_save_failed">Impossible d’enregistrer l’exercice</string>
 
     <string name="detail_delete_title">Supprimer cet exercice ?</string>
-    <string name="detail_delete_body">%1$s sera retiré de votre bibliothèque. Un exercice ne peut être supprimé que si aucune séance enregistrée ni aucun modèle ne l’utilise encore.</string>
+    <string name="detail_delete_body">Retire %1$s de votre bibliothèque. Impossible tant qu’une séance ou un modèle l’utilise.</string>
     <string name="detail_delete_confirm">Supprimer</string>
     <string name="detail_delete_cancel">Annuler</string>
     <string name="detail_delete_failed">Impossible de supprimer l’exercice</string>
@@ -184,7 +184,7 @@
     <string name="sessions_clear_filters">Effacer les filtres</string>
 
     <string name="sessions_templates_empty_title">Aucun modèle pour l’instant</string>
-    <string name="sessions_templates_empty_description">Créez-en un ici, ou terminez une séance et enregistrez-la comme modèle pour la relancer en un geste.</string>
+    <string name="sessions_templates_empty_description">Créez-en un ici, ou enregistrez une séance terminée comme modèle.</string>
     <string name="sessions_templates_empty_action">Créer un modèle</string>
 
     <string name="sessions_template_actions">Plus d’options pour %1$s</string>
@@ -195,7 +195,7 @@
     <string name="sessions_template_rename_title">Renommer le modèle</string>
     <string name="sessions_template_rename_confirm">Renommer</string>
     <string name="sessions_template_duplicate_title">Dupliquer le modèle</string>
-    <string name="sessions_template_duplicate_body">Les mêmes exercices, dans le même ordre, avec les mêmes séries. Donnez un nom à la copie.</string>
+    <string name="sessions_template_duplicate_body">Mêmes exercices et séries. Donnez un nom à la copie.</string>
     <string name="sessions_template_duplicate_confirm">Dupliquer</string>
     <string name="sessions_template_name_taken">Vous avez déjà un modèle de ce nom</string>
 

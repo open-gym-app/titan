@@ -334,9 +334,9 @@
     <string name="discard_session_cancel">Continuar treinando</string>
     <string name="delete_session_action">Excluir treino</string>
     <string name="delete_session_title">Excluir “%1$s”?</string>
-    <string name="delete_session_body">As séries dele são excluídas, assim como os recordes que elas bateram; os recordes seguintes são recalculados. O XP, as conquistas e as missões que ele rendeu continuam.</string>
+    <string name="delete_session_body">As séries e os recordes que elas bateram são removidos. XP, conquistas e missões ficam.</string>
     <string name="delete_session_body_health_connect">Se o Titan gravou o treino na Conexão Saúde, ele também é excluído lá.</string>
-    <string name="delete_session_body_imported">Ele continua na Conexão Saúde, no app que o registrou, e não será importado de novo.</string>
+    <string name="delete_session_body_imported">Ele fica no Conexão Saúde e não será importado de novo.</string>
     <string name="delete_session_confirm">Excluir</string>
     <string name="delete_session_cancel">Cancelar</string>
 

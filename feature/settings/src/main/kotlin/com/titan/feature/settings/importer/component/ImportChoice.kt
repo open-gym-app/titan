@@ -71,10 +71,9 @@ internal fun ImportSourceList(
  * How to export from [source]: the steps, what comes across, what is worth knowing before the
  * import runs, and the button that opens the system file picker.
  *
- * The behaviour the engine promises is said here rather than after the import, because it is
- * what decides whether to run it: the history already on the phone stays, a second run of the
- * same file is harmless, records are recalculated rather than copied, and two things an older
- * history cannot rewrite.
+ * What decides whether to run it is said here rather than after the import: the history already
+ * on the phone stays and a second run of the same file is harmless, records are recalculated
+ * rather than copied, and older imported weeks do not extend the current streak.
  *
  * @param onOpenFormat opens the plain CSV specification. Only the plain CSV guide offers it.
  */
@@ -127,7 +126,6 @@ internal fun ImportGuide(
                 ) {
                     listOf(
                         stringResource(R.string.import_guide_merge),
-                        stringResource(R.string.import_guide_twice),
                         stringResource(R.string.import_guide_records, name),
                         stringResource(R.string.import_guide_streak),
                     ).forEach { fact ->

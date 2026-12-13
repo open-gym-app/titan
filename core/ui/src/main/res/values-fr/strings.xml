@@ -335,9 +335,9 @@
     <string name="discard_session_cancel">Continuer la séance</string>
     <string name="delete_session_action">Supprimer la séance</string>
     <string name="delete_session_title">Supprimer « %1$s » ?</string>
-    <string name="delete_session_body">Ses séries sont supprimées, ainsi que les records qu’elles ont établis ; les records suivants sont recalculés. L’XP, les succès et les quêtes qu’elle a rapportés sont conservés.</string>
+    <string name="delete_session_body">Ses séries et les records qu’elles ont établis sont supprimés. L’XP, les succès et les quêtes restent.</string>
     <string name="delete_session_body_health_connect">Si Titan l’a enregistrée dans Santé Connect, elle y est aussi supprimée.</string>
-    <string name="delete_session_body_imported">Elle reste dans Santé Connect, dans l’application qui l’a enregistrée, et ne sera pas importée de nouveau.</string>
+    <string name="delete_session_body_imported">Elle reste dans Santé Connect et ne sera pas importée de nouveau.</string>
     <string name="delete_session_confirm">Supprimer</string>
     <string name="delete_session_cancel">Annuler</string>
 
