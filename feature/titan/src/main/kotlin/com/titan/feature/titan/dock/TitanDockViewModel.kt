@@ -2,9 +2,11 @@ package com.titan.feature.titan.dock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.titan.core.domain.gamification.PetEvolution
 import com.titan.core.domain.gamification.level
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.repository.LoadoutRepository
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -33,13 +36,17 @@ sealed interface TitanDockUiState {
     data object Hidden : TitanDockUiState
 
     /**
-     * @property name the nickname, or null to show the species' name.
+     * @property name the nickname, or null to show the form's name.
+     * @property form the form the titan has taken, or null for a species this build cannot draw.
+     * @property steadfast whether its titan form wears the steadfast trim.
+     * @property evolution a form it has taken that the user has not been shown yet.
      * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, or null for
      *   the plain strip.
      * @property gear the keys of the gear it wears, one per body slot.
      * @property hungry whether its fuel is low enough to say so.
      */
     data class Shown(
+        val petId: Long,
         val speciesId: String,
         val name: String?,
         val level: Int,
@@ -48,13 +55,18 @@ sealed interface TitanDockUiState {
         val fuel: Int,
         val hungry: Boolean,
         val gear: List<String>,
+        val form: PetForm? = null,
+        val steadfast: Boolean = false,
+        val evolution: PetForm? = null,
     ) : TitanDockUiState
 }
 
 /**
  * The scaffold's view of the active titan, for the dock above the bottom bar.
  *
- * Reads, never writes: the titan lives on its own, and the dock re-reads it on a timer so it
+ * Reads, and writes one thing: that the user has seen a form the titan evolved into, which the
+ * dock announces on whichever tab the user is on — the next time the app opens, for a titan that
+ * evolved at launch. The titan lives on its own, and the dock re-reads it on a timer so it
  * changes activity while the user is on another tab.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,6 +85,14 @@ class TitanDockViewModel @Inject constructor(
             .flatMapLatest { pet -> if (pet == null) flowOf(TitanDockUiState.Hidden) else shown(pet) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TitanDockUiState.Hidden)
 
+    /** Marks [form] seen on the active titan, so it is announced once. */
+    fun onEvolutionSeen(form: PetForm) {
+        viewModelScope.launch {
+            val pet = (uiState.value as? TitanDockUiState.Shown)?.petId ?: return@launch
+            petRepository.markFormSeen(pet, form.key)
+        }
+    }
+
     private fun shown(pet: Pet): Flow<TitanDockUiState> {
         val life = ticker().flatMapLatest { titanLifeRepository.observe(pet.id) }.filterNotNull()
         return combine(
@@ -81,6 +101,7 @@ class TitanDockViewModel @Inject constructor(
             loadoutRepository.observeBackdrop(pet.id),
         ) { titan, loadout, backdrop ->
             TitanDockUiState.Shown(
+                petId = pet.id,
                 speciesId = pet.speciesId,
                 name = pet.nickname,
                 level = pet.level,
@@ -89,6 +110,9 @@ class TitanDockViewModel @Inject constructor(
                 fuel = titan.fuel,
                 hungry = TitanFuel.isLow(titan.fuel),
                 gear = Gear.wornIn(loadout).map { it.key },
+                form = PetEvolution.formOf(pet),
+                steadfast = pet.steadfast,
+                evolution = PetEvolution.revealOf(pet),
             )
         }
     }

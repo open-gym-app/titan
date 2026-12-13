@@ -68,11 +68,12 @@ import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
 import com.titan.core.ui.component.titan.TitanItemState
 import com.titan.core.ui.component.titan.TitanItemTile
+import com.titan.core.ui.component.titan.TitanLean
 import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.foodLabel
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
-import com.titan.core.ui.component.titan.petSpeciesLabel
+import com.titan.core.ui.component.titan.titanName
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
@@ -118,7 +119,7 @@ private fun TitanHome(
     onEvent: (TitanTabEvent) -> Unit,
     onOpenInventory: (item: String?) -> Unit,
 ) {
-    val name = state.name ?: petSpeciesLabel(state.speciesId)
+    val name = titanName(state.name, state.speciesId, state.form)
     // Under the opaque reveal the page is out of sight, so a screen reader must not reach it either.
     val covered = if (state.drops.isEmpty()) Modifier else Modifier.clearAndSetSemantics { }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().then(covered)) {
@@ -165,6 +166,14 @@ private fun TitanHome(
     state.rename?.let { RenameDialog(it, name, onEvent) }
     state.choice?.let { KeepDialog(it, onEvent) }
     if (state.releasing) ReleaseDialog(name, onEvent)
+    state.evolution?.let { form ->
+        EvolutionDialog(
+            state.name,
+            state.speciesId,
+            form,
+            state.steadfast,
+        ) { onEvent(TitanTabEvent.SeeEvolution(form)) }
+    }
 }
 
 @Composable
@@ -211,6 +220,9 @@ private fun ColumnScope.PageSections(
     onEvent: (TitanTabEvent) -> Unit,
     onOpenInventory: (item: String?) -> Unit,
 ) {
+    state.lean?.let { lean ->
+        TitanCard { TitanLean(lean, modifier = Modifier.padding(TitanTheme.spacing.card)) }
+    }
     Fuel(state)
     if (state.recent.isNotEmpty()) Recent(state)
     Supplies(state, name, onEvent, onOpenInventory)
@@ -309,6 +321,8 @@ private fun StageCard(
                 TitanSprite(
                     activity = state.activity,
                     gear = state.worn,
+                    form = state.form,
+                    steadfast = state.steadfast,
                     contentDescription = stringResource(R.string.titan_stage_description, name, status),
                     modifier = Modifier.fillMaxSize(),
                 )

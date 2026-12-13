@@ -123,4 +123,11 @@
     <string name="titan_achievement_twelve_week_streak">A three-month streak</string>
     <string name="titan_achievement_first_record">First personal record</string>
     <string name="titan_achievement_unknown">an achievement</string>
+
+    <!-- The evolution moment, shown once: "Brick is now Forgeback." -->
+    <string name="titan_evolved_title">Your titan evolved</string>
+    <string name="titan_evolved_body">%1$s is now %2$s.</string>
+    <string name="titan_evolved_branch">Your training shaped it: %1$s.</string>
+    <string name="titan_evolved_steadfast">Gold trim: you trained in at least three weeks out of four.</string>
+    <string name="titan_evolved_ok">Great</string>
 </resources>

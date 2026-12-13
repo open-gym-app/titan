@@ -1,14 +1,18 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.gamification.PetGrowthRates
-import com.titan.core.domain.model.ExerciseType
+import com.titan.core.domain.gamification.PetBranchRules
+import com.titan.core.domain.gamification.PetEvolution
+import com.titan.core.domain.gamification.PetStages
+import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.gamification.stage
+import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
-import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PetRepository
-import com.titan.core.domain.repository.SessionRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -34,6 +38,14 @@ import kotlinx.coroutines.withContext
  * history import passes `grows = false`, which takes the claim — so no later replay of that
  * session can pay it either — and reads nothing.
  *
+ * ### Evolution is decided by the growth that reaches it
+ *
+ * A growth that carries the pet into [PetStage.ADULT] picks its branch from the sessions in the
+ * [PetBranchRules.WINDOW] up to this one ([PetBranchRules.pick]); one into [PetStage.TITAN] marks
+ * it steadfast or not ([PetBranchRules.isSteadfast]). Both are read before the write — the
+ * history read is the slow part — and stored by it, in its transaction
+ * ([PetRepository.grow]); a growth that crosses neither reads no history.
+ *
  * ### Null has five answers
  *
  * The session was already claimed, there is no active pet, the session holds no paid set, the
@@ -42,10 +54,10 @@ import kotlinx.coroutines.withContext
  * as "+0" on a recap.
  */
 class GrowPetUseCase(
-    private val sessionRepository: SessionRepository,
-    private val exerciseRepository: ExerciseRepository,
     private val petRepository: PetRepository,
     private val gamificationRepository: GamificationRepository,
+    private val history: ReadTrainingHistoryUseCase,
+    private val decideEvolution: DecidePetEvolutionUseCase,
 ) {
 
     /**
@@ -63,24 +75,31 @@ class GrowPetUseCase(
 
         // Read before the claim, as the XP step does: a read that throws leaves the claim
         // untaken, and the re-entered run pays in full.
-        val gain = gainFor(sessionId)
+        val gain = history.gainFor(sessionId)
+        val evolution = petRepository.observeActive().first()?.let { evolutionFor(it, gain, sessionId) }
 
         return withContext(NonCancellable) {
             if (!gamificationRepository.claimSessionPet(sessionId)) return@withContext null
             if (gain.isNothing) return@withContext null
-            petRepository.grow(gain)?.takeUnless { it.xpGained == 0L && it.statsGained == PetStats.ZERO }
+            petRepository.grow(gain, evolution)?.takeUnless { it.xpGained == 0L && it.statsGained == PetStats.ZERO }
         }
     }
 
-    private suspend fun gainFor(sessionId: Long): PetGain {
-        val exerciseIdBySlot = sessionRepository.getExercises(sessionId).first().associate { it.id to it.exerciseId }
-        val typeByExercise = exerciseRepository.getByIds(exerciseIdBySlot.values.toSet()).associate { it.id to it.type }
+    /** What [pet]'s history decides, if [gain] carries it into a stage that decides something. */
+    private suspend fun evolutionFor(
+        pet: Pet,
+        gain: PetGain,
+        sessionId: Long,
+    ): PetEvolutionChoice? {
+        val after = PetStages.stageForLevel(
+            XpCalculator.levelForTotalXp((pet.xp + gain.xp).coerceAtMost(XpCalculator.MAX_TOTAL_XP)),
+        )
+        val branches = pet.branch == null && after >= PetEvolution.BRANCH_STAGE
+        val titans = after == PetStage.TITAN && pet.stage < PetStage.TITAN
+        if (!branches && !titans) return null
 
-        // An exercise the catalogue does not hold is a lift, the call `PrDetectionUseCase` makes.
-        // The schema's RESTRICT means production never meets one.
-        val sets = sessionRepository.getSetsForSession(sessionId).first().map { set ->
-            set to (typeByExercise[exerciseIdBySlot[set.sessionExerciseId]] ?: ExerciseType.STRENGTH)
-        }
-        return PetGrowthRates.gainFor(sets)
+        // This session is the one that reaches the stage, so the window ends where it finished.
+        val at = history.finishedAtOf(sessionId) ?: return null
+        return decideEvolution(pet, at)
     }
 }

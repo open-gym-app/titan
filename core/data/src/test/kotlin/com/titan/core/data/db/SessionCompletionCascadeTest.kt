@@ -38,7 +38,6 @@ import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
-import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.QuestCompletionUseCase
@@ -199,7 +198,8 @@ class SessionCompletionCascadeTest : RoomTestBase() {
                 awardXp = awardXp,
             ),
             rollLoot = rollLoot,
-            growPet = GrowPetUseCase(
+            growPet = growPetUseCase(
+                db = db,
                 sessionRepository = sessions,
                 exerciseRepository = ExerciseRepositoryImpl(
                     exerciseDao = db.exerciseDao(),

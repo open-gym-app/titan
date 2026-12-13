@@ -5,6 +5,7 @@ import com.titan.core.domain.backup.model.PetRow
 import com.titan.core.domain.gamification.PetNickname
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetBranch
 import com.titan.core.domain.model.PetStats
 import java.time.Instant
 
@@ -29,6 +30,9 @@ fun PetEntity.toDomain(isActive: Boolean): Pet =
             stats = PetStats(strength = row.strength, endurance = row.endurance, mobility = row.mobility),
             nickname = row.nickname,
             isActive = isActive,
+            branch = PetBranch.fromKey(row.branch),
+            steadfast = row.steadfast,
+            formSeen = row.formSeen,
         )
     }
 
@@ -58,6 +62,9 @@ fun PetEntity.toRow(): PetRow =
         nickname = nickname,
         isActive = isActive,
         releasedAt = releasedAt,
+        branch = branch,
+        steadfast = steadfast,
+        formSeen = formSeen,
     )
 
 fun PetRow.toEntity(): PetEntity =
@@ -73,4 +80,7 @@ fun PetRow.toEntity(): PetEntity =
         nickname = nickname,
         isActive = isActive,
         releasedAt = releasedAt,
+        branch = branch,
+        steadfast = steadfast,
+        formSeen = formSeen,
     ).repaired()

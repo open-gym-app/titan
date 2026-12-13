@@ -101,6 +101,7 @@ class AnimatedTitanDockTest {
         const val PAST_THE_ANIMATION = 2_000L
 
         val BRICK = TitanDockUiState.Shown(
+            petId = 1,
             speciesId = "iron_cub",
             name = "Brick",
             level = 14,

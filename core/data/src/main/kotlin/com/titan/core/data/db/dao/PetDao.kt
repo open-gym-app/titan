@@ -75,6 +75,26 @@ interface PetDao {
     @Query("SELECT * FROM pet WHERE id = :id AND released_at IS NULL")
     suspend fun find(id: Long): PetEntity?
 
+    /**
+     * Stores a branch on pet [id] where it has none, and the steadfast mark with it when
+     * [steadfast]; a pet with a branch is left as it is. Returns the rows written.
+     */
+    @Query(
+        "UPDATE pet SET branch = :branch, steadfast = (steadfast OR :steadfast) " +
+            "WHERE id = :id AND branch IS NULL AND released_at IS NULL",
+    )
+    suspend fun settleEvolution(
+        id: Long,
+        branch: String,
+        steadfast: Boolean,
+    ): Int
+
+    @Query("UPDATE pet SET form_seen = :formKey WHERE id = :id")
+    suspend fun markFormSeen(
+        id: Long,
+        formKey: String,
+    )
+
     /** The lowest flagged id, or null with no active pet. */
     @Query("SELECT MIN(id) FROM pet WHERE is_active = 1 AND released_at IS NULL")
     suspend fun activeId(): Long?

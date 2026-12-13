@@ -3,11 +3,16 @@ package com.titan.feature.titan.tab
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.gamification.Collectibles
+import com.titan.core.domain.model.BranchScores
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.PantryEntry
+import com.titan.core.domain.model.PetBranch
+import com.titan.core.domain.model.PetForm
+import com.titan.core.domain.model.PetLean
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
@@ -82,6 +87,39 @@ fun TitanTabHabitatDropDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
         TitanTabScreen(
             previewTitan().copy(drops = listOf(UnseenDrop("achievement:first_workout", Habitat.SUMMIT.key, 0))),
+            {},
+            {},
+        )
+    }
+}
+
+/** Level 22 and not branched yet: the juvenile form, and the lean from its training. */
+@Preview(name = "Titan tab, leaning", widthDp = 390, heightDp = 1400)
+@Composable
+fun TitanTabLeaningPreview() {
+    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+        TitanTabScreen(
+            previewTitan().copy(
+                speciesId = "rope_hare",
+                name = null,
+                level = 22,
+                form = PetForm("rope_hare", PetStage.JUVENILE, null),
+                lean = PetLean(BranchScores(power = 90.0, engine = 260.0, flow = 60.0), PetBranch.ENGINE),
+            ),
+            {},
+            {},
+        )
+    }
+}
+
+/** A steadfast titan just evolved: the evolution moment, over the tab. */
+@Preview(name = "Titan tab, evolved, dark", widthDp = 390, heightDp = 900)
+@Composable
+fun TitanTabEvolvedPreview() {
+    val titan = PetForm("sled_ox", PetStage.TITAN, PetBranch.POWER)
+    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+        TitanTabScreen(
+            previewTitan().copy(speciesId = "sled_ox", level = 50, form = titan, steadfast = true, evolution = titan),
             {},
             {},
         )

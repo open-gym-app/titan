@@ -29,6 +29,13 @@ import java.time.Instant
  * @property nickname what the user calls it, already through
  *   [com.titan.core.domain.gamification.PetNickname]'s rule, or null for the species' own name.
  * @property isActive whether this is the one pet that grows when a workout finishes.
+ * @property branch which way it grew at [PetStage.ADULT], set once in the transaction that
+ *   carried it there; null before, and for a pet that reached the stage before branches existed
+ *   until `SettlePetEvolutionUseCase` reads it off the pet's history.
+ * @property steadfast whether it trained in at least three weeks out of four from its hatch to
+ *   [PetStage.TITAN] — set once with that stage, and drawn as a gold trim.
+ * @property formSeen the key of the last form the user was shown this pet evolve into, or null
+ *   for none since its hatch: a form other than this one is an evolution still to show.
  */
 data class Pet(
     val id: Long,
@@ -38,6 +45,9 @@ data class Pet(
     val stats: PetStats,
     val nickname: String?,
     val isActive: Boolean,
+    val branch: PetBranch? = null,
+    val steadfast: Boolean = false,
+    val formSeen: String? = null,
 ) {
 
     init {

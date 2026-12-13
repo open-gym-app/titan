@@ -149,7 +149,10 @@ data class ExportDocument(
          * event in `unlock_drop`; `pet_loadout`'s slots are body parts; and a titan's home became
          * the habitat drawn behind it, in `pet_backdrop`. Version 1 and 2 files still restore,
          * through the same converter.
+         *
+         * Version 4 is the titan's evolution: `pet.branch`, `pet.steadfast` and `pet.form_seen`.
+         * Older files still restore, their pets settled into a branch from their history after it.
          */
-        const val SCHEMA_VERSION: Int = 3
+        const val SCHEMA_VERSION: Int = 4
     }
 }

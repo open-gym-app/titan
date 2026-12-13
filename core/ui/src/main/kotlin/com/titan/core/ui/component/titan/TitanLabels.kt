@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Habitat
+import com.titan.core.domain.model.PetBranch
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.UnlockCondition
@@ -176,11 +178,41 @@ fun petSpeciesLabel(id: String): String =
         when (id) {
             "iron_cub" -> R.string.titan_species_iron_cub
             "chalk_sprite" -> R.string.titan_species_chalk_sprite
+            "rope_hare" -> R.string.titan_species_rope_hare
+            "roller_pup" -> R.string.titan_species_roller_pup
             "plate_tortoise" -> R.string.titan_species_plate_tortoise
+            "box_frog" -> R.string.titan_species_box_frog
+            "sandbag_badger" -> R.string.titan_species_sandbag_badger
             "kettle_ram" -> R.string.titan_species_kettle_ram
+            "sled_ox" -> R.string.titan_species_sled_ox
             "barbell_drake" -> R.string.titan_species_barbell_drake
+            "metronome_mantis" -> R.string.titan_species_metronome_mantis
             "atlas" -> R.string.titan_species_atlas
             else -> R.string.titan_species_unknown
+        },
+    )
+
+/**
+ * What a titan is called: its [nickname], else the name of the [form] it has taken, else — for a
+ * species or form this build has no name for — its species' name.
+ */
+@Composable
+@ReadOnlyComposable
+fun titanName(
+    nickname: String?,
+    speciesId: String,
+    form: PetForm?,
+): String =
+    nickname ?: form?.let { TITAN_FORM_ART[it.key] }?.let { stringResource(it.name) } ?: petSpeciesLabel(speciesId)
+
+@Composable
+@ReadOnlyComposable
+fun PetBranch.label(): String =
+    stringResource(
+        when (this) {
+            PetBranch.POWER -> R.string.titan_branch_power
+            PetBranch.ENGINE -> R.string.titan_branch_engine
+            PetBranch.FLOW -> R.string.titan_branch_flow
         },
     )
 

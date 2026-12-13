@@ -6,10 +6,14 @@ import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetUnlockEntity
+import com.titan.core.data.mapper.toDomain
 import com.titan.core.data.mapper.toEntity
 import com.titan.core.data.mapper.toRow
 import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.model.PetBranch
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanCheckpoint
 import kotlinx.coroutines.Dispatchers
@@ -226,6 +230,7 @@ class PetRepositoryImplTest : RoomTestBase() {
 
             val growth = repository.grow(
                 PetGain(xp = 65, stats = PetStats(strength = 3, endurance = 0, mobility = 1)),
+                evolution = null,
             )!!
 
             assertEquals(active, growth.pet.id)
@@ -241,7 +246,7 @@ class PetRepositoryImplTest : RoomTestBase() {
         runBlocking {
             dao.insert(pet(egg()))
 
-            assertNull(repository.grow(PetGain(xp = 65, stats = PetStats(1, 0, 0))))
+            assertNull(repository.grow(PetGain(xp = 65, stats = PetStats(1, 0, 0)), evolution = null))
             assertEquals(0L, repository.observeAll().first().single().xp)
         }
 
@@ -252,6 +257,7 @@ class PetRepositoryImplTest : RoomTestBase() {
 
             val growth = repository.grow(
                 PetGain(xp = 65, stats = PetStats(strength = 3, endurance = 2, mobility = 0)),
+                evolution = null,
             )!!
 
             assertEquals(XpCalculator.MAX_TOTAL_XP, growth.pet.xp)
@@ -265,12 +271,92 @@ class PetRepositoryImplTest : RoomTestBase() {
             dao.insert(pet(egg(), isActive = true))
 
             withContext(Dispatchers.IO) {
-                List(20) { async { repository.grow(PetGain(xp = 5, stats = PetStats(1, 0, 0))) } }.awaitAll()
+                List(
+                    20,
+                ) { async { repository.grow(PetGain(xp = 5, stats = PetStats(1, 0, 0)), evolution = null) } }.awaitAll()
             }
 
             val pet = repository.observeActive().first()!!
             assertEquals(100L, pet.xp)
             assertEquals(20, pet.stats.strength)
+        }
+
+    // ─── Evolution ──────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `the growth into the adult stage stores the branch with it, and none before`() =
+        runBlocking {
+            val adultAt = XpCalculator.xpRequiredForLevel(PetStage.ADULT.fromLevel)
+            dao.insert(pet(egg(), xp = adultAt - 20, isActive = true))
+            val choice = PetEvolutionChoice(PetBranch.ENGINE, steadfast = true)
+
+            repository.grow(PetGain(xp = 5, stats = PetStats.ZERO), choice)
+            assertNull(repository.observeActive().first()!!.branch)
+
+            repository.grow(PetGain(xp = 15, stats = PetStats.ZERO), choice)
+            val adult = repository.observeActive().first()!!
+            assertEquals(PetBranch.ENGINE, adult.branch)
+            // Steadfast is the titan stage's to decide, not the adult's.
+            assertFalse(adult.steadfast)
+
+            repository.grow(PetGain(xp = 5, stats = PetStats.ZERO), choice.copy(branch = PetBranch.FLOW))
+            assertEquals(PetBranch.ENGINE, repository.observeActive().first()!!.branch)
+        }
+
+    @Test
+    fun `the growth into the titan stage stores the steadfast mark, once`() =
+        runBlocking {
+            val titanAt = XpCalculator.xpRequiredForLevel(PetStage.TITAN.fromLevel)
+            dao.insert(pet(egg(), xp = titanAt - 1, isActive = true).copy(branch = "power"))
+
+            repository.grow(
+                PetGain(xp = 5, stats = PetStats.ZERO),
+                PetEvolutionChoice(PetBranch.FLOW, steadfast = true),
+            )
+            repository.grow(
+                PetGain(xp = 5, stats = PetStats.ZERO),
+                PetEvolutionChoice(PetBranch.FLOW, steadfast = false),
+            )
+
+            val titan = repository.observeActive().first()!!
+            assertTrue(titan.steadfast)
+            assertEquals(PetBranch.POWER, titan.branch)
+        }
+
+    @Test
+    fun `settling stores a branch only where there is none`() =
+        runBlocking {
+            val unsettled = dao.insert(pet(egg(), xp = 90_000, isActive = true))
+            val settled = dao.insert(pet(egg(), xp = 90_000).copy(branch = "flow"))
+
+            assertTrue(repository.settleEvolution(unsettled, PetEvolutionChoice(PetBranch.POWER, steadfast = true)))
+            assertFalse(repository.settleEvolution(settled, PetEvolutionChoice(PetBranch.POWER, steadfast = true)))
+            assertFalse(repository.settleEvolution(unsettled, PetEvolutionChoice(PetBranch.ENGINE, steadfast = false)))
+
+            val pets = repository.observeAll().first().associateBy { it.id }
+            assertEquals(PetBranch.POWER, pets.getValue(unsettled).branch)
+            assertTrue(pets.getValue(unsettled).steadfast)
+            assertEquals(PetBranch.FLOW, pets.getValue(settled).branch)
+            assertFalse(pets.getValue(settled).steadfast)
+        }
+
+    @Test
+    fun `the form the user was shown is recorded on the pet`() =
+        runBlocking {
+            val id = dao.insert(pet(egg(), isActive = true))
+
+            repository.markFormSeen(id, "iron_cub.juvenile")
+
+            assertEquals("iron_cub.juvenile", repository.observeActive().first()!!.formSeen)
+        }
+
+    @Test
+    fun `a branch this build does not know reads as none, and survives the backup round trip`() =
+        runBlocking {
+            val row = pet(eggId = 3).copy(id = 9, branch = "aerial", steadfast = true, formSeen = "iron_cub.juvenile")
+
+            assertNull(row.toDomain(isActive = false).branch)
+            assertEquals(row, row.toRow().toEntity())
         }
 
     // ─── Release ────────────────────────────────────────────────────────────────────────
@@ -319,7 +405,7 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertFalse(repository.release(id, Instant.ofEpochMilli(6_000)))
             assertFalse(repository.release(404, Instant.ofEpochMilli(6_000)))
             assertFalse(repository.setActive(id))
-            assertNull(repository.grow(PetGain(xp = 10, stats = PetStats.ZERO)))
+            assertNull(repository.grow(PetGain(xp = 10, stats = PetStats.ZERO), evolution = null))
             assertFalse(repository.rename(id, "Ghost"))
             assertNull(dao.find(id))
             assertEquals(5_000L, dao.findByEgg(egg)?.releasedAt)

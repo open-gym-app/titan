@@ -2,7 +2,11 @@ package com.titan.feature.titan.dock
 
 import app.cash.turbine.test
 import com.titan.core.domain.gamification.TitanSimulation
+import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetBranch
+import com.titan.core.domain.model.PetForm
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.feature.titan.tab.FakeLoadout
@@ -81,6 +85,33 @@ class TitanDockViewModelTest {
                 while (state !is TitanDockUiState.Shown) state = awaitItem()
                 assertEquals("sauna", state.habitat)
                 assertFalse(state.hungry)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `the dock draws the titan's form, and announces an evolution until it is seen`() =
+        runTest(dispatcher) {
+            val adult = PetForm("iron_cub", PetStage.ADULT, PetBranch.ENGINE)
+            pets.pets.value = listOf(
+                BRICK.copy(
+                    xp = XpCalculator.xpRequiredForLevel(PetStage.ADULT.fromLevel),
+                    branch = PetBranch.ENGINE,
+                    formSeen = "iron_cub.juvenile",
+                ),
+            )
+            titans.fuel(BRICK.id, 80)
+            val vm = viewModel()
+
+            vm.uiState.test {
+                var state = awaitItem()
+                while (state !is TitanDockUiState.Shown) state = awaitItem()
+                assertEquals(adult, state.form)
+                assertEquals(adult, state.evolution)
+
+                vm.onEvolutionSeen(adult)
+                while (state !is TitanDockUiState.Shown || state.evolution != null) state = awaitItem()
+                assertEquals(adult.key, pets.pets.value.single().formSeen)
                 cancelAndIgnoreRemainingEvents()
             }
         }

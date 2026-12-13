@@ -70,4 +70,16 @@ data class PetEntity(
      */
     @ColumnInfo(name = "released_at")
     val releasedAt: Long? = null,
+    /**
+     * `PetBranch.key`: which way the pet grew at the adult stage, written once by the growth that
+     * took it there, or by `SettlePetEvolutionUseCase` for a pet that got there first. Null before.
+     */
+    @ColumnInfo(name = "branch")
+    val branch: String? = null,
+    /** Whether it trained in three weeks out of four up to the titan stage; written with that stage. */
+    @ColumnInfo(name = "steadfast", defaultValue = "0")
+    val steadfast: Boolean = false,
+    /** The key of the last form the user was shown it evolve into; null for none since its hatch. */
+    @ColumnInfo(name = "form_seen")
+    val formSeen: String? = null,
 )

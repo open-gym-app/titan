@@ -4,17 +4,26 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.titan.core.domain.gamification.Collectibles
+import com.titan.core.domain.gamification.PetBranchRules
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.gamification.TitanSimulation
+import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetBranch
+import com.titan.core.domain.model.PetForm
+import com.titan.core.domain.model.PetGain
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.model.TitanFuel
+import com.titan.core.domain.model.TrainedSession
 import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.usecase.ChooseBackdropUseCase
+import com.titan.core.domain.usecase.DecidePetEvolutionUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
@@ -45,6 +54,7 @@ class TitanTabViewModelTest {
     private val loadout = FakeLoadout()
     private val eggs = FakeEggs()
     private val saved = SavedStateHandle()
+    private val history = FakeHistory()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -65,6 +75,8 @@ class TitanTabViewModelTest {
             releasePet = ReleasePetUseCase(pets, clock = { NOW }),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
             chooseBackdrop = ChooseBackdropUseCase(pets, unlocks, loadout),
+            decideEvolution = DecidePetEvolutionUseCase(history),
+            clock = { NOW },
             savedStateHandle = handle,
         ).also {
             // No timed refresh: the store's writes drive every emission these tests wait for, and
@@ -267,7 +279,14 @@ class TitanTabViewModelTest {
                 vm.onEvent(TitanTabEvent.Hatch(7))
                 val choice = checkNotNull(awaitUntil<TitanTabUiState.Titan> { it.choice != null }.choice)
                 assertEquals(
-                    TitanTabUiState.TitanCard(1, "iron_cub", "Brick", level = 1, gear = listOf("crown")),
+                    TitanTabUiState.TitanCard(
+                        1,
+                        "iron_cub",
+                        "Brick",
+                        level = 1,
+                        gear = listOf("crown"),
+                        form = PetForm("iron_cub", PetStage.HATCHLING, null),
+                    ),
                     choice.current,
                 )
                 assertEquals(7L, choice.newcomer.petId)
@@ -396,6 +415,70 @@ class TitanTabViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    // ─── Evolution ──────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `the titan is drawn in the form it took, its branch and trim as stored`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(
+                brick().copy(xp = xpFor(PetStage.TITAN.fromLevel), branch = PetBranch.FLOW, steadfast = true),
+            )
+            viewModel().uiState.test {
+                val state = awaitUntil<TitanTabUiState.Titan>()
+                assertEquals(PetForm("iron_cub", PetStage.TITAN, PetBranch.FLOW), state.form)
+                assertTrue(state.steadfast)
+                assertNull("a titan that branched leans no more", state.lean)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `from level 20 the tab shows which way the training leans, and before it nothing`() =
+        runTest(dispatcher) {
+            history.sessions = listOf(run(at = NOW, minutes = 40))
+            pets.pets.value = listOf(brick().copy(xp = xpFor(PetBranchRules.LEAN_FROM_LEVEL - 1)))
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertNull(awaitUntil<TitanTabUiState.Titan>().lean)
+                pets.pets.value = listOf(brick().copy(xp = xpFor(PetBranchRules.LEAN_FROM_LEVEL)))
+                val lean = awaitUntil<TitanTabUiState.Titan> { it.lean != null }.lean
+                assertEquals(PetBranch.ENGINE, lean?.toward)
+                assertEquals(40.0, lean?.scores?.engine ?: 0.0, 0.0)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a form not yet shown is announced once, and seeing it marks it seen`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick().copy(xp = xpFor(PetStage.JUVENILE.fromLevel)))
+            val vm = viewModel()
+
+            vm.uiState.test {
+                val juvenile = PetForm("iron_cub", PetStage.JUVENILE, null)
+                assertEquals(juvenile, awaitUntil<TitanTabUiState.Titan>().evolution)
+
+                vm.onEvent(TitanTabEvent.SeeEvolution(juvenile))
+                awaitUntil<TitanTabUiState.Titan> { it.evolution == null }
+                assertEquals(juvenile.key, pets.pets.value.single().formSeen)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    private fun xpFor(level: Int) = XpCalculator.xpRequiredForLevel(level)
+
+    private fun run(
+        at: Long,
+        minutes: Int,
+    ) = TrainedSession(
+        sessionId = at,
+        completedAt = at,
+        minutes = minutes,
+        activity = WorkoutActivity.RUNNING,
+        gain = PetGain(xp = 0, stats = PetStats.ZERO),
+    )
 
     private suspend inline fun <reified S : TitanTabUiState> ReceiveTurbine<TitanTabUiState>.awaitUntil(
         crossinline accept: (S) -> Boolean = { true },
