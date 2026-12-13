@@ -24,14 +24,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * The habitat drawn behind the titan: a backdrop, nothing more. Purely decorative, so it says
- * nothing to a screen reader.
+ * The habitat the titan wears, drawn behind it: a backdrop, nothing more. Purely decorative, so
+ * it says nothing to a screen reader. [habitat] is a habitat gear key; one this build cannot draw
+ * draws nothing.
  *
  * Drawn on the sprite's own pixel grid, sized the way [TitanSprite] sizes itself in the same
  * box, so the floor meets the sprite's ground line whatever the stage's width. Faint on purpose:
@@ -39,25 +41,28 @@ import com.titan.core.ui.theme.TitanTheme
  */
 @Composable
 fun TitanHabitat(
-    place: TitanPlace,
+    habitat: String,
     modifier: Modifier = Modifier,
 ) {
+    val draw = HABITATS[habitat] ?: return
     val ink = MaterialTheme.colorScheme.onSurface
     Canvas(modifier = modifier) {
         val unit = pixelScale(minOf(size.width, size.height * SPRITE_RATIO), size.height).toFloat()
-        val grid = Grid(this, unit, top = size.height - ROWS * unit)
-        when (place) {
-            TitanPlace.TRACK -> grid.track()
-            TitanPlace.RACK -> grid.rack(ink)
-            TitanPlace.POOL -> grid.pool()
-            TitanPlace.RING -> grid.ring(ink)
-            TitanPlace.SAUNA -> grid.sauna()
-            TitanPlace.TRAIL -> grid.trail()
-            TitanPlace.DOJO -> grid.dojo(ink)
-            TitanPlace.SUMMIT -> grid.summit()
-        }
+        draw(Grid(this, unit, top = size.height - ROWS * unit), ink)
     }
 }
+
+/** Each habitat this build can draw, by its gear key, as the habitat gear names it. */
+private val HABITATS: Map<String, Grid.(ink: Color) -> Unit> = mapOf(
+    Gear.TRACK.key to { track() },
+    Gear.RACK.key to { ink -> rack(ink) },
+    Gear.POOL.key to { pool() },
+    Gear.RING.key to { ink -> ring(ink) },
+    Gear.SAUNA.key to { sauna() },
+    Gear.TRAIL.key to { trail() },
+    Gear.DOJO.key to { ink -> dojo(ink) },
+    Gear.SUMMIT.key to { summit() },
+)
 
 /** Sprite pixels on a canvas: [cols] across the whole width, [ROWS] down, ground at [GROUND]. */
 private class Grid(
@@ -201,9 +206,9 @@ private fun HabitatsPreview(theme: ThemePreference) {
                 modifier = Modifier.padding(TitanTheme.spacing.screen),
                 verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
             ) {
-                TitanPlace.entries.forEach { place ->
+                Gear.entries.filter { it.slot == GearSlot.HABITAT }.forEach { habitat ->
                     Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
-                        TitanHabitat(place, Modifier.matchParentSize())
+                        TitanHabitat(habitat.key, Modifier.matchParentSize())
                         TitanSprite(
                             TitanActivity.IDLE,
                             head = null,

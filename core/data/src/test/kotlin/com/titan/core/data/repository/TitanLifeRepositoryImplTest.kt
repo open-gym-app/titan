@@ -40,7 +40,10 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
 
             val read = repository.observe(petId).first()!!
 
-            assertEquals(TitanSimulation.live(petId, TitanCheckpoint(TitanFuel.START, HATCHED_AT), emptyList(), now), read)
+            assertEquals(
+                TitanSimulation.live(petId, TitanCheckpoint(TitanFuel.START, HATCHED_AT), emptyList(), now),
+                read,
+            )
             assertEquals(HATCHED_AT, db.petStateDao().get(petId)!!.updatedAt)
         }
 
@@ -87,7 +90,10 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
             val seen = repository.update(petId) { life, at -> life to at }
 
             assertEquals(before to now, seen)
-            assertEquals(before.checkpoint, db.petStateDao().get(petId)!!.let { TitanCheckpoint(it.fuel, it.updatedAt) })
+            assertEquals(
+                before.checkpoint,
+                db.petStateDao().get(petId)!!.let { TitanCheckpoint(it.fuel, it.updatedAt) },
+            )
             assertEquals(before, repository.observe(petId).first())
             now += 7 * HOUR
             assertEquals(

@@ -231,7 +231,10 @@ class TitanSimulationTest {
             val expected = DRAWS * activity.weight / total
             val seen = counts[activity] ?: 0
             val slack = DRAWS / 50
-            assertTrue("$activity drawn $seen times, expected about $expected", seen in expected - slack..expected + slack)
+            assertTrue(
+                "$activity drawn $seen times, expected about $expected",
+                seen in expected - slack..expected + slack,
+            )
         }
     }
 

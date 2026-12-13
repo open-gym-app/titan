@@ -43,22 +43,21 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.GearEntry
 import com.titan.core.domain.model.PantryEntry
-import com.titan.core.domain.model.TitanVital
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.component.TitanTabRow
+import com.titan.core.ui.component.titan.TitanFuelRow
 import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
 import com.titan.core.ui.component.titan.TitanSprite
-import com.titan.core.ui.component.titan.TitanVitalRow
 import com.titan.core.ui.component.titan.foodLabel
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
 import com.titan.core.ui.component.titan.petSpeciesLabel
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
-import com.titan.core.ui.theme.vital
+import com.titan.core.ui.theme.fuel
 import com.titan.feature.titan.R
 import com.titan.feature.titan.tab.SuppliesTab
 import com.titan.core.ui.R as UiR
@@ -74,7 +73,7 @@ fun InventoryRoute(
 
 /**
  * The inventory (canvas *Inventory*): the titan and its fuel, pinned, over the supplies listed
- * one row each — food to feed, gear to wear, places to make home. A locked row has no action and
+ * one row each — food to feed, gear to wear, habitats to carry. A locked row has no action and
  * says what it needs.
  *
  * Pushed from the Titan tab's Inventory link, outside the tabs, so it draws its own bar.
@@ -137,7 +136,7 @@ private fun Ready(
             when (state.tab) {
                 SuppliesTab.FOOD -> items(state.pantry, key = { it.food.id }) { FoodRow(it, state.fuel, onEvent) }
                 SuppliesTab.GEAR -> items(state.gear, key = { it.gear.key }) { GearRow(it, onEvent) }
-                SuppliesTab.HABITAT -> items(state.places, key = { it.place.key }) { PlaceRow(it, onEvent) }
+                SuppliesTab.HABITAT -> items(state.habitats, key = { it.gear.key }) { GearRow(it, onEvent) }
             }
         }
     }
@@ -157,7 +156,7 @@ private fun Preview(
                     .height(PREVIEW_HEIGHT.dp)
                     .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small),
             ) {
-                state.place?.let { TitanHabitat(place = it, modifier = Modifier.fillMaxSize()) }
+                state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
                     head = state.head,
@@ -166,7 +165,7 @@ private fun Preview(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            TitanVitalRow(TitanVital.FUEL, state.fuel, alert = state.fuelLow)
+            TitanFuelRow(state.fuel, low = state.fuelLow)
         }
     }
 }
@@ -179,7 +178,7 @@ private fun FoodRow(
 ) {
     val name = foodLabel(entry.food.id)
     // What a feed would add now, not the food's nominal value: fuel stops at the maximum.
-    val gain = minOf(entry.food.fuel ?: 0, TitanVitals.MAX - fuel)
+    val gain = minOf(entry.food.fuel ?: 0, TitanFuel.MAX - fuel)
     val detail: String
     val spoken: String
     if (entry.count == 0) {
@@ -189,12 +188,12 @@ private fun FoodRow(
         detail = stringResource(R.string.titan_inventory_food_detail, gain, entry.count)
         spoken = stringResource(
             R.string.titan_inventory_food_spoken,
-            TitanVital.FUEL.label(),
+            stringResource(UiR.string.titan_vital_fuel),
             gain,
             pluralStringResource(R.plurals.titan_food_left, entry.count, entry.count),
         )
     }
-    val colors = TitanTheme.vital(TitanVital.FUEL)
+    val colors = TitanTheme.fuel
     SupplyRow(
         TitanIcons.food(entry.food.id),
         colors.container,
@@ -205,7 +204,7 @@ private fun FoodRow(
         faint = entry.count == 0,
     ) {
         // Hidden rather than disabled at full fuel: there is nothing to do, not something refused.
-        if (entry.count > 0 && fuel < TitanVitals.MAX) {
+        if (entry.count > 0 && fuel < TitanFuel.MAX) {
             val description = stringResource(R.string.titan_feed_description, name)
             OutlinedButton(
                 onClick = { onEvent(InventoryEvent.Feed(entry.food.id)) },
@@ -231,47 +230,14 @@ private fun GearRow(
         detail,
         faint = !entry.owned,
     ) {
-        if (entry.owned) {
+        // A worn piece keeps its toggle even when not owned, so one a restore left on can come off.
+        if (entry.owned || entry.worn) {
             Toggle(
                 selected = entry.worn,
                 label = stringResource(if (entry.worn) UiR.string.titan_item_worn else R.string.titan_gear_wear),
                 name = name,
                 offer = stringResource(R.string.titan_wear_description, name),
                 onClick = { onEvent(InventoryEvent.ToggleGear(entry.gear.key)) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlaceRow(
-    entry: InventoryUiState.PlaceEntry,
-    onEvent: (InventoryEvent) -> Unit,
-) {
-    val name = entry.place.label()
-    val detail = when {
-        !entry.owned -> entry.place.condition.needLabel()
-        entry.place.enables.isEmpty() -> stringResource(UiR.string.titan_owned)
-        else -> entry.place.enables.map { it.label() }.joinToString(" · ")
-    }
-    val colors = TitanTheme.vital(TitanVital.ENERGY)
-    SupplyRow(
-        TitanIcons.of(entry.place),
-        colors.container,
-        colors.content,
-        name,
-        detail,
-        detail,
-        faint = !entry.owned,
-    ) {
-        // The home keeps its toggle even when not owned, so a restored home can still be left.
-        if (entry.owned || entry.home) {
-            Toggle(
-                selected = entry.home,
-                label = stringResource(if (entry.home) R.string.titan_place_home else R.string.titan_place_move_in),
-                name = name,
-                offer = stringResource(R.string.titan_home_description, name),
-                onClick = { onEvent(InventoryEvent.ToggleHome(entry.place.key)) },
             )
         }
     }

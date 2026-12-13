@@ -3,14 +3,16 @@ package com.titan.feature.titan.tab
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.PetNicknameResult
+import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.usecase.ChooseActivityUseCase
-import com.titan.core.domain.usecase.ChooseHomeUseCase
+import com.titan.core.domain.model.TitanCheckpoint
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
@@ -36,7 +38,7 @@ class TitanTabViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val pets = FakePets()
     private val titans = FakeTitans(NOW)
-    private val pantry = FakePantry()
+    private val pantry = FakePantry(titans)
     private val unlocks = FakeUnlocks()
     private val loadout = FakeLoadout()
     private val eggs = FakeEggs()
@@ -51,13 +53,11 @@ class TitanTabViewModelTest {
     private fun viewModel(handle: SavedStateHandle = saved) =
         TitanTabViewModel(
             petRepository = pets,
-            titanStateRepository = titans,
+            titanLifeRepository = titans,
             pantryRepository = pantry,
             unlockRepository = unlocks,
             loadoutRepository = loadout,
             collectedItemRepository = eggs,
-            chooseActivity = ChooseActivityUseCase(titans),
-            chooseHome = ChooseHomeUseCase(pets, unlocks, loadout),
             feed = FeedUseCase(pantry, titans),
             hatchEgg = HatchEggUseCase(eggs, pets, random = { 0 }, clock = { NOW }),
             releasePet = ReleasePetUseCase(pets, clock = { NOW }),
@@ -86,7 +86,7 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `with no titan and no egg the tab says what a titan is, with no vitals`() =
+    fun `with no titan and no egg the tab says what a titan is, with no fuel`() =
         runTest(dispatcher) {
             viewModel().uiState.test {
                 assertEquals(TitanTabUiState.NoTitan(eggs = emptyList()), awaitUntil<TitanTabUiState.NoTitan>())
@@ -95,26 +95,44 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `choosing an activity updates the stage and the energy without leaving the screen`() =
+    fun `the tab shows the life the titan lived on its own, as the simulation tells it`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
-            val vm = viewModel()
+            val since = TitanCheckpoint(fuel = 70, at = NOW - 9 * HOUR)
+            titans.checkpoints.value = mapOf(1L to since)
+            val lived = TitanSimulation.live(seed = 1, from = since, meals = emptyList(), now = NOW)
 
-            vm.uiState.test {
-                val before = awaitUntil<TitanTabUiState.Titan>()
-                assertEquals(TitanActivity.IDLE, before.activity)
-
-                vm.onEvent(TitanTabEvent.Choose(TitanActivity.RUN))
-                val after = awaitUntil<TitanTabUiState.Titan> { it.activity == TitanActivity.RUN }
-                assertEquals(before.vitals.energy - TitanActivity.RUN.energyCost, after.vitals.energy)
+            viewModel().uiState.test {
+                val state = awaitUntil<TitanTabUiState.Titan>()
+                assertEquals(lived.activity, state.activity)
+                assertEquals(lived.since, state.since)
+                assertEquals(lived.recent.take(6), state.recent)
+                assertEquals(lived.fuel, state.fuel)
+                assertEquals(TitanFuel.isLow(lived.fuel), state.hungry)
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `feeding shows the effect chip, and the next action clears it`() =
+    fun `a titan low on fuel reads as hungry`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
+            titans.fuel(1, 10)
+
+            viewModel().uiState.test {
+                val state = awaitUntil<TitanTabUiState.Titan>()
+                assertEquals(10, state.fuel)
+                assertTrue(state.hungry)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `feeding fills the tank, and the chip shows what it added while the titan eats`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            titans.fuel(1, 40)
+            val steak = checkNotNull(Collectibles.FOOD.first { it.id == "steak" }.fuel)
             val vm = viewModel()
 
             vm.uiState.test {
@@ -122,10 +140,9 @@ class TitanTabViewModelTest {
                 vm.onEvent(TitanTabEvent.Feed("steak"))
                 val fed = awaitUntil<TitanTabUiState.Titan> { it.lastEffect != null }
                 assertEquals(TitanActivity.EAT, fed.activity)
+                assertEquals(minOf(40 + steak, TitanFuel.MAX), fed.fuel)
+                assertEquals(fed.fuel - 40, fed.lastEffect?.change)
                 assertEquals(listOf("steak"), pantry.eaten)
-
-                vm.onEvent(TitanTabEvent.Choose(TitanActivity.WALK))
-                awaitUntil<TitanTabUiState.Titan> { it.lastEffect == null }
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -147,39 +164,36 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `tapping an owned place makes it home and draws the idle titan there, tapping it again leaves`() =
+    fun `a habitat is gear - wearing one draws it behind the titan, another replaces it, a tap takes it off`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             val vm = viewModel()
 
             vm.uiState.test {
-                assertNull(awaitUntil<TitanTabUiState.Titan>().place)
-                vm.onEvent(TitanTabEvent.ToggleHome("ring"))
-                val home = awaitUntil<TitanTabUiState.Titan> { it.home == TitanPlace.RING }
-                assertEquals(TitanPlace.RING, home.place)
-
-                // A run happens on the track, wherever home is.
-                vm.onEvent(TitanTabEvent.Choose(TitanActivity.RUN))
-                awaitUntil<TitanTabUiState.Titan> { it.place == TitanPlace.TRACK && it.home == TitanPlace.RING }
-
-                vm.onEvent(TitanTabEvent.ToggleHome("ring"))
-                awaitUntil<TitanTabUiState.Titan> { it.home == null }
+                assertNull(awaitUntil<TitanTabUiState.Titan>().habitat)
+                vm.onEvent(TitanTabEvent.ToggleGear("ring"))
+                awaitUntil<TitanTabUiState.Titan> { it.habitat == "ring" }
+                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                val pool = awaitUntil<TitanTabUiState.Titan> { it.habitat == "pool" }
+                assertEquals(listOf("pool"), pool.habitats.filter { it.worn }.map { it.gear.key })
+                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                awaitUntil<TitanTabUiState.Titan> { it.habitat == null }
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `a locked place cannot be made home`() =
+    fun `a locked habitat cannot be worn`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             val vm = viewModel()
 
             vm.uiState.test {
                 awaitUntil<TitanTabUiState.Titan>()
-                vm.onEvent(TitanTabEvent.ToggleHome("summit"))
-                vm.onEvent(TitanTabEvent.ToggleHome("pool"))
-                awaitUntil<TitanTabUiState.Titan> { it.home == TitanPlace.POOL }
-                assertEquals(mapOf("home" to "pool"), loadout.rows.value)
+                vm.onEvent(TitanTabEvent.ToggleGear("summit"))
+                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                awaitUntil<TitanTabUiState.Titan> { it.habitat == "pool" }
+                assertEquals(mapOf("habitat" to "pool"), loadout.rows.value)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -310,13 +324,16 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `the gear list puts owned pieces first`() =
+    fun `the gear and habitat lists put owned pieces first, and habitats are not on the gear list`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             viewModel().uiState.test {
                 val state = awaitUntil<TitanTabUiState.Titan>()
                 assertTrue(state.gear.take(3).all { it.owned })
                 assertTrue(state.gear.drop(3).none { it.owned })
+                assertTrue(state.habitats.take(4).all { it.owned })
+                assertTrue(state.habitats.drop(4).none { it.owned })
+                assertTrue(state.gear.none { it.gear.slot == GearSlot.HABITAT })
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -343,5 +360,6 @@ class TitanTabViewModelTest {
 
     private companion object {
         const val NOW = 1_788_603_600_000L
+        const val HOUR = 3_600_000L
     }
 }

@@ -21,7 +21,7 @@ here that is not a change to those tests is a change nobody made.
 
 ```jsonc
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "exported_at": 1788686970491,        // epoch milliseconds, UTC
   "app_version": "1.0-debug",          // diagnostic only; nothing reads it back
   "preferences": { … },                // the settings store — see below
@@ -281,10 +281,8 @@ over them would trade a training history for a figure the app can recompute:
   reader applies it again. A `released_at` is a pet the user let go: it is kept, so its egg stays
   hatched, and read by nothing else. A file written before pets could be released has no
   `released_at` key and restores every pet as kept.
-- **`pet_state`**: `fuel`, `energy` and `spirit` are clamped into `0` to `100`. An `activity` or
-  `resume_activity` this build does not know is kept as written, and read as idle and as
-  none respectively. A moment in the future is kept as written too, and the reader, which is
-  the one that knows what now is, takes it back to the pet's `hatched_at`.
+- **`pet_state`**: `fuel` is clamped into `0` to `100`. An `updated_at` in the future is kept as
+  written, and the reader, which is the one that knows what now is, reads it as now.
 - **The settings**, per the next section: a `default_rest_duration_seconds` past one day, and a
   `bar_weight_milligrams` or `custom_increment_milligrams` past ten tonnes, read back as the
   default.
@@ -325,6 +323,7 @@ every other one.**
 | --- | --- | --- |
 | 1 | the 1.0.0 release candidates | Initial format: 19 tables, plus `preferences` |
 | 2 | unreleased | The Titans milestone: adds `pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock` and `session_pet_claim`, the nullable `collected_item.session_id`, the nullable `workout_session.health_connect_id` and `.health_connect_activity` of a session imported from Health Connect, the nullable `workout_session.calories_source` (`ESTIMATE`, `USER`, `IMPORT` or `HEALTH_CONNECT`: whether the session's calories are the app's estimate, typed by the user, read from another app's export or read from another app's records in Health Connect; `USER` with no `calories` is a figure the user cleared), the nullable `workout_session.heart_rate_avg` and `.heart_rate_max` (the average and highest heart rate other apps recorded in Health Connect over the session, in beats per minute), `workout_session.imported_from_file`, set on a session a file import stored, `body_measurement.from_health_connect`, set on an entry imported from it, the nullable `exercise.workout_activity` (the `WorkoutActivity` a session of the exercise is written to Health Connect as, set on the seeded cardio rows Health Connect has a type for), and `deleted_health_connect_session` (`health_connect_id` and `started_at`: the imported sessions the user deleted, which the import must not bring back); a version 1 file restores the six `workout_session` and `collected_item` columns as `null`, except `calories_source` as `USER` on a finished session with no `calories` (version 1 cleared a figure without a trace, so the empty one may be the user's), `from_health_connect` and `imported_from_file` as `false`, and `workout_activity` as `null` but on the seeded cardio rows, which `SchemaUpgrade` gives the activity `MIGRATION_1_2` gives them on an upgraded install. A `calories_source` that is `null`, or a name the reading build does not know, reads back as unknown, which the app never labels as an estimate, and a `workout_activity` this build does not know reads back as none; like every enum-like column neither is refused. **Reads version 1** through `SchemaUpgrade`: `session_pet_claim` holds a claim for every finished session but one imported from Health Connect (they were finished before any pet existed, and no cascade runs for an import), the other new arrays are empty, and anything a version 1 file claims under a key its version never had is dropped |
+| 3 | unreleased | The titan's life simulation: `pet_state` is a checkpoint, `pet_id`, `fuel` and `updated_at`, and the titan's activities are replayed from it and from `pet_feed` rather than stored; a `pet_loadout` row in the `habitat` slot is the habitat the titan wears, which version 2 called `home`. **Reads version 2** through `SchemaUpgrade`: a `pet_state` row keeps its `fuel` and moves `updated_at` one millisecond later (version 2 wrote a feed's state and its meal at the same moment, and a checkpoint counts only meals at or after its own), drops `energy`, `spirit` and the activity, and a `home` loadout row becomes `habitat`. **Reads version 1** through version 2's converter, then this one |
 
 Version 1 has been amended once in place, while unreleased, in a way the rule below would
 otherwise call a bump: the streak moved from sessions to weeks, `user_progress` gained
@@ -338,11 +337,12 @@ Refusing an older file is the default rather than an oversight. A v1 reader hand
 cannot know which columns moved; a v2 reader handed a v1 file would have to invent the values v1
 never stored. Either is a silent, permanent corruption of the only copy of somebody's training
 history. An older version is readable only because an up-converter was written for it and
-listed in the table above: version 2 only added tables, so its converter has nothing to invent.
+listed in the table above: version 2 only added tables, so its converter has nothing to invent,
+and version 3 only dropped what the simulation now derives, so its converter drops it.
 
-Version 2 is amended in place for the length of the Titans milestone — each of its tables joins
-this version and its converter — on the condition PERSISTENCE.md states: no release containing
-version 2 has been tagged. From the first one that has, a further table is version 3.
+Version 2 was amended in place for the length of the Titans milestone, and that has ended:
+it had reached development and tester installs, so the life simulation is version 3 rather than
+a further amendment, and version 2 stays as it was written.
 
 `ExportFormat.decode` reads `schema_version` **before** interpreting anything else, so a file
 from a newer build is refused for the reason a user can act on rather than incidentally, by the

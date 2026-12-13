@@ -2,7 +2,6 @@ package com.titan.feature.titan.tab
 
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,12 +36,11 @@ class TitanTabScreenTest {
     val composeTestRule = createComposeRule()
 
     private val events = mutableListOf<TitanTabEvent>()
-    private var sparOpened = 0
 
     private fun show(state: TitanTabUiState) {
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
-                TitanTabScreen(state, events::add, onOpenInventory = {}, onOpenSpar = { sparOpened++ })
+                TitanTabScreen(state, events::add, onOpenInventory = {})
             }
         }
     }
@@ -50,33 +49,36 @@ class TitanTabScreenTest {
     fun `the stage reads as the titan and what it is doing`() {
         show(previewTitan())
 
-        composeTestRule.onNodeWithContentDescription("Brick, Squatting").assertExists()
+        composeTestRule.onNodeWithContentDescription("Brick, Out for a walk").assertExists()
     }
 
     @Test
-    fun `each vital is read with its value, the low one as low`() {
+    fun `fuel is read with its value, and as low when the titan is hungry`() {
         show(previewTitan())
 
         composeTestRule.onNodeWithContentDescription("Fuel, low, 22 of 100").performScrollTo()
-        composeTestRule.onNodeWithContentDescription("Energy, 80 of 100").performScrollTo()
     }
 
     @Test
-    fun `choosing an option sends it, and spar opens the spar screen instead`() {
-        show(previewTitan())
+    fun `the stage says since when, and an empty titan says it rests until it eats`() {
+        val state = previewTitan().copy(activity = TitanActivity.REST, fuel = 0)
+        show(state)
 
-        composeTestRule.onNodeWithContentDescription("Walk, costs 5 energy").performScrollTo().performClick()
-        composeTestRule.onNodeWithContentDescription("Spar, costs 20 energy").performScrollTo().performClick()
-
-        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Choose(TitanActivity.WALK)), events)
-        assertEquals(1, sparOpened)
+        composeTestRule.onNodeWithText("Out of fuel: resting until it eats", substring = true).assertExists()
+        composeTestRule.onNodeWithText("since ${formatTimeOfDay(state.since)}", substring = true).assertExists()
     }
 
     @Test
-    fun `an unaffordable option does nothing and says why`() {
-        show(previewTitan().let { it.copy(vitals = it.vitals.copy(energy = 4)) })
+    fun `what the titan did before is listed, each bout read as one sentence`() {
+        val state = previewTitan()
+        show(state)
 
-        composeTestRule.onNodeWithContentDescription("Run, needs 15 energy").performScrollTo().assertIsNotEnabled()
+        state.recent.forEach { bout ->
+            val name = bout.activity.name.lowercase().replaceFirstChar(Char::uppercase)
+            val from = formatTimeOfDay(bout.startedAt)
+            val to = formatTimeOfDay(bout.endedAt)
+            composeTestRule.onNodeWithContentDescription("$name from $from to $to").performScrollTo()
+        }
     }
 
     @Test
@@ -94,14 +96,14 @@ class TitanTabScreenTest {
 
         composeTestRule.onNodeWithContentDescription("Crown, Wear").performScrollTo().performClick()
 
-        composeTestRule.onNodeWithContentDescription("Brick, Squatting").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Brick, Out for a walk").assertIsDisplayed()
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("crown")), events)
     }
 
     @Test
     fun `dragging the page up shrinks the stage to its pinned height`() {
         show(previewTitan())
-        val stage = composeTestRule.onNodeWithContentDescription("Brick, Squatting")
+        val stage = composeTestRule.onNodeWithContentDescription("Brick, Out for a walk")
         stage.assertHeightIsEqualTo(190.dp)
 
         composeTestRule.onRoot().performTouchInput { swipeUp(startY = bottom - 1f, endY = top) }
@@ -110,14 +112,14 @@ class TitanTabScreenTest {
     }
 
     @Test
-    fun `an owned place is made home, the home reads as selected, and a locked one does nothing`() {
+    fun `habitats are worn like gear, the worn one reads as selected, and a locked one does nothing`() {
         show(previewTitan(SuppliesTab.HABITAT))
 
-        composeTestRule.onNodeWithContentDescription("Ring, Home").performScrollTo().assertIsSelected()
-        composeTestRule.onNodeWithContentDescription("Pool, Move in").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Ring, Worn").performScrollTo().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Pool, Wear").performScrollTo().performClick()
         composeTestRule.onNodeWithContentDescription("Sauna", substring = true).performScrollTo().performClick()
 
-        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleHome("pool")), events)
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("pool")), events)
     }
 
     @Test

@@ -24,12 +24,10 @@ data object TitanInventoryDestination
  * The Titan tab, as a top-level graph.
  *
  * @param onOpenInventory the supplies' Inventory link: opens [TitanInventoryDestination].
- * @param onOpenSpar the Spar option, which opens the spar screen rather than starting a bout (#299).
  * @param onBack the inventory's way back to the tab.
  */
 fun NavGraphBuilder.titanGraph(
     onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
     onBack: () -> Unit,
 ) {
     navigation<TitanGraphDestination>(startDestination = TitanTabDestination) {
@@ -37,7 +35,7 @@ fun NavGraphBuilder.titanGraph(
         // on the tab does (`TitanAppState.openDeepLink`). Registered as a deep link, it would be
         // navigated into, and the tab bar's save-and-restore would then send Home back here.
         composable<TitanTabDestination> {
-            TitanTabRoute(onOpenInventory = onOpenInventory, onOpenSpar = onOpenSpar)
+            TitanTabRoute(onOpenInventory = onOpenInventory)
         }
     }
     composable<TitanInventoryDestination> {

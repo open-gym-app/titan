@@ -68,4 +68,21 @@ class GearTest {
         assertNull(Gear.byKey("jetpack"))
         assertFalse(Gear.entries.any { it.key == "jetpack" })
     }
+
+    @Test
+    fun `the supplies list a slot's pieces owned first, with the worn one marked`() {
+        val habitats = Gear.entriesIn(
+            setOf(GearSlot.HABITAT),
+            unlocked = setOf("dojo"),
+            loadout = mapOf("habitat" to "pool"),
+        )
+
+        assertEquals(
+            listOf(Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING, Gear.DOJO, Gear.SAUNA, Gear.TRAIL, Gear.SUMMIT),
+            habitats.map { it.gear },
+        )
+        assertEquals(listOf(Gear.POOL), habitats.filter { it.worn }.map { it.gear })
+        assertEquals(5, habitats.count { it.owned })
+        assertTrue(Gear.entriesIn(Gear.WORN_ON_BODY, emptySet(), emptyMap()).none { it.gear.slot == GearSlot.HABITAT })
+    }
 }

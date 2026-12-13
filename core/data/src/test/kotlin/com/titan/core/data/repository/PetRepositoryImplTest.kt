@@ -8,10 +8,10 @@ import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetUnlockEntity
 import com.titan.core.data.mapper.toEntity
 import com.titan.core.data.mapper.toRow
-import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetStats
+import com.titan.core.domain.model.TitanCheckpoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

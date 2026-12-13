@@ -4,16 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Pet
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
-import com.titan.core.domain.repository.TitanStateRepository
+import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
-import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import com.titan.feature.titan.tab.SuppliesTab
@@ -36,7 +34,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The inventory: the active titan's food, gear and places, one row each, with the titan drawn
+ * The inventory: the active titan's food, gear and habitats, one row each, with the titan drawn
  * above them so a feed or a wear shows on it at once.
  *
  * The same stores and use cases as the Titan tab's supplies grid, listed rather than tiled, and
@@ -47,13 +45,12 @@ import kotlin.time.Duration.Companion.seconds
 @Suppress("LongParameterList")
 class InventoryViewModel @Inject constructor(
     private val petRepository: PetRepository,
-    private val titanStateRepository: TitanStateRepository,
+    private val titanLifeRepository: TitanLifeRepository,
     private val pantryRepository: PantryRepository,
     private val unlockRepository: UnlockRepository,
     private val loadoutRepository: LoadoutRepository,
     private val feed: FeedUseCase,
     private val wearGear: WearGearUseCase,
-    private val chooseHome: ChooseHomeUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -77,11 +74,6 @@ class InventoryViewModel @Inject constructor(
                 val worn = loadoutRepository.observeLoadout(petId).first().containsValue(event.gearKey)
                 if (worn) wearGear.takeOff(petId, event.gearKey) else wearGear.wear(petId, event.gearKey)
             }
-
-            is InventoryEvent.ToggleHome -> act { petId ->
-                val home = TitanPlace.homeIn(loadoutRepository.observeLoadout(petId).first())
-                if (home?.key == event.placeKey) chooseHome.leave(petId) else chooseHome(petId, event.placeKey)
-            }
         }
     }
 
@@ -93,33 +85,27 @@ class InventoryViewModel @Inject constructor(
     }
 
     private fun ready(pet: Pet): Flow<InventoryUiState> {
-        val state = ticker().flatMapLatest { titanStateRepository.observe(pet.id) }.filterNotNull()
+        val life = ticker().flatMapLatest { titanLifeRepository.observe(pet.id) }.filterNotNull()
         return combine(
-            state,
+            life,
             pantryRepository.observePantry(),
             unlockRepository.observeUnlocked(),
             loadoutRepository.observeLoadout(pet.id),
             tab,
         ) { titan, pantry, unlocked, loadout, tab ->
-            val owned = TitanPlace.owned(unlocked)
-            val home = TitanPlace.homeIn(loadout)
             InventoryUiState.Ready(
                 name = pet.nickname,
                 speciesId = pet.speciesId,
                 activity = titan.activity,
-                place = TitanPlace.drawnAt(titan.activity, loadout),
-                head = loadout["head"],
-                face = loadout["face"],
-                fuel = titan.vitals.fuel,
-                fuelLow = titan.vitals.isLow(TitanVital.FUEL),
+                habitat = loadout[GearSlot.HABITAT.key],
+                head = loadout[GearSlot.HEAD.key],
+                face = loadout[GearSlot.FACE.key],
+                fuel = titan.fuel,
+                fuelLow = TitanFuel.isLow(titan.fuel),
                 tab = SuppliesTab.valueOf(tab),
                 pantry = pantry.sortedByDescending { it.count > 0 },
-                gear = Gear.entries
-                    .map { GearEntry(it, owned = it.isOwned(unlocked), worn = loadout[it.slot.key] == it.key) }
-                    .sortedByDescending { it.owned },
-                places = TitanPlace.entries
-                    .map { InventoryUiState.PlaceEntry(it, owned = it in owned, home = it == home) }
-                    .sortedByDescending { it.owned },
+                gear = Gear.entriesIn(Gear.WORN_ON_BODY, unlocked, loadout),
+                habitats = Gear.entriesIn(setOf(GearSlot.HABITAT), unlocked, loadout),
             )
         }
     }

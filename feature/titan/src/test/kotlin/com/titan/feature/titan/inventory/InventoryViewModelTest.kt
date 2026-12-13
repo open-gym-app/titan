@@ -6,8 +6,6 @@ import app.cash.turbine.test
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import com.titan.feature.titan.tab.FakeLoadout
@@ -36,7 +34,7 @@ class InventoryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val pets = FakePets()
     private val titans = FakeTitans(NOW)
-    private val pantry = FakePantry()
+    private val pantry = FakePantry(titans)
     private val unlocks = FakeUnlocks()
     private val loadout = FakeLoadout()
     private val saved = SavedStateHandle()
@@ -50,13 +48,12 @@ class InventoryViewModelTest {
     private fun viewModel(handle: SavedStateHandle = saved) =
         InventoryViewModel(
             petRepository = pets,
-            titanStateRepository = titans,
+            titanLifeRepository = titans,
             pantryRepository = pantry,
             unlockRepository = unlocks,
             loadoutRepository = loadout,
             feed = FeedUseCase(pantry, titans),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
-            chooseHome = ChooseHomeUseCase(pets, unlocks, loadout),
             savedStateHandle = handle,
         ).also { it.refresh = Duration.INFINITE }
 
@@ -64,6 +61,7 @@ class InventoryViewModelTest {
     fun `feeding from a row updates the count, the fuel and the titan without leaving`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
+            titans.fuel(BRICK.id, 30)
             val vm = viewModel()
 
             vm.uiState.test {
@@ -96,17 +94,17 @@ class InventoryViewModelTest {
         }
 
     @Test
-    fun `making a place home draws the resting titan there, and owned places list first`() =
+    fun `wearing a habitat draws the titan in it, and owned habitats list first`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
             val vm = viewModel()
 
             vm.uiState.test {
                 val first = awaitUntil<InventoryUiState.Ready>()
-                assertTrue(first.places.take(4).all { it.owned } && first.places.drop(4).none { it.owned })
-                vm.onEvent(InventoryEvent.ToggleHome("pool"))
-                val home = awaitUntil<InventoryUiState.Ready> { it.places.any { p -> p.home } }
-                assertEquals(TitanPlace.POOL, home.place)
+                assertTrue(first.habitats.take(4).all { it.owned } && first.habitats.drop(4).none { it.owned })
+                vm.onEvent(InventoryEvent.ToggleGear("pool"))
+                val worn = awaitUntil<InventoryUiState.Ready> { it.habitats.any { h -> h.worn } }
+                assertEquals("pool", worn.habitat)
                 cancelAndIgnoreRemainingEvents()
             }
         }

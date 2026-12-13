@@ -1,7 +1,6 @@
 package com.titan.core.data.db
 
 import android.database.sqlite.SQLiteConstraintException
-import androidx.sqlite.db.SupportSQLiteDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -37,7 +36,11 @@ internal fun versionTwoFixture(): MigrationFixture {
                 db.dump("pet_state"),
             )
             assertEquals(
-                listOf(listOf("1", "head", "headband"), listOf("1", "habitat", "sauna"), listOf("2", "habitat", "pool")),
+                listOf(
+                    listOf("1", "head", "headband"),
+                    listOf("1", "habitat", "sauna"),
+                    listOf("2", "habitat", "pool"),
+                ),
                 db.dump("pet_loadout", listOf("pet_id", "slot", "gear")),
             )
 

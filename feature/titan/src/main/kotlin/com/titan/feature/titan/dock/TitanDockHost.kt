@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.ui.component.titan.TitanDock
-import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.petSpeciesLabel
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.feature.titan.R
@@ -82,17 +81,18 @@ fun TitanDockContent(
     val status = stringResource(state.activity.status())
     // One format string per shape rather than pieces joined in Kotlin: the order of the parts and
     // what goes between them belong to the locale.
-    val spoken = when (val alert = state.alert) {
-        null -> stringResource(R.string.titan_dock_description, name, status)
-        else -> stringResource(R.string.titan_dock_alert_description, name, status, alert.label())
+    val spoken = if (state.hungry) {
+        stringResource(R.string.titan_dock_hungry_description, name, status)
+    } else {
+        stringResource(R.string.titan_dock_description, name, status)
     }
     TitanDock(
         header = stringResource(R.string.titan_header, name, state.level),
         status = status,
         activity = state.activity,
-        place = state.place,
-        vitals = state.vitals,
-        alert = state.alert,
+        habitat = state.habitat,
+        fuel = state.fuel,
+        hungry = state.hungry,
         head = state.head,
         face = state.face,
         contentDescription = spoken,
