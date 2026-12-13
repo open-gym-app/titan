@@ -357,8 +357,6 @@ object BackupValidator {
             Column(BackupTable.PET, "released_at") { document.pet.map { it.releasedAt } },
             Column(BackupTable.PET_FEED, "fed_at") { document.petFeed.map { it.fedAt } },
             Column(BackupTable.PET_UNLOCK, "unlocked_at") { document.petUnlock.map { it.unlockedAt } },
-            Column(BackupTable.PET_STATE, "activity_started_at") { document.petState.map { it.activityStartedAt } },
-            Column(BackupTable.PET_STATE, "activity_ends_at") { document.petState.map { it.activityEndsAt } },
             Column(BackupTable.PET_STATE, "updated_at") { document.petState.map { it.updatedAt } },
         )
     }

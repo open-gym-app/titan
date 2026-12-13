@@ -8,7 +8,8 @@ import androidx.room.Update
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetStateEntity
 import com.titan.core.data.mapper.toEntity
-import com.titan.core.domain.gamification.TitanRules
+import com.titan.core.domain.model.TitanCheckpoint
+import com.titan.core.domain.model.TitanFuel
 import kotlinx.coroutines.flow.Flow
 
 // One function per statement, and a transaction can only call its own DAO's: the release has to
@@ -48,11 +49,11 @@ interface PetDao {
     @Transaction
     suspend fun hatch(pet: PetEntity): Long {
         val id = insert(pet.copy(isActive = activeId() == null))
-        insertState(TitanRules.starting(pet.hatchedAt).toEntity(id))
+        insertState(TitanCheckpoint(fuel = TitanFuel.START, at = pet.hatchedAt).toEntity(id))
         return id
     }
 
-    /** The starting state, written in the hatch's own transaction. */
+    /** The checkpoint its life starts from, written in the hatch's own transaction. */
     @Insert
     suspend fun insertState(state: PetStateEntity)
 

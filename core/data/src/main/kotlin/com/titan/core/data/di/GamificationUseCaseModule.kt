@@ -12,14 +12,12 @@ import com.titan.core.domain.repository.ProgressionRepository
 import com.titan.core.domain.repository.QuestRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.SparTally
-import com.titan.core.domain.repository.TitanStateRepository
+import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
-import com.titan.core.domain.usecase.ChooseActivityUseCase
-import com.titan.core.domain.usecase.ChooseHomeUseCase
 import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
@@ -195,14 +193,10 @@ object GamificationUseCaseModule {
         )
 
     @Provides
-    fun provideChooseActivityUseCase(titanStateRepository: TitanStateRepository): ChooseActivityUseCase =
-        ChooseActivityUseCase(titanStateRepository)
-
-    @Provides
     fun provideFeedUseCase(
         pantryRepository: PantryRepository,
-        titanStateRepository: TitanStateRepository,
-    ): FeedUseCase = FeedUseCase(pantryRepository, titanStateRepository)
+        titanLifeRepository: TitanLifeRepository,
+    ): FeedUseCase = FeedUseCase(pantryRepository, titanLifeRepository)
 
     @Provides
     fun provideEvaluateUnlocksUseCase(
@@ -232,11 +226,4 @@ object GamificationUseCaseModule {
         petRepository: PetRepository,
         clock: Clock,
     ): ReleasePetUseCase = ReleasePetUseCase(petRepository, clock)
-
-    @Provides
-    fun provideChooseHomeUseCase(
-        petRepository: PetRepository,
-        unlockRepository: UnlockRepository,
-        loadoutRepository: LoadoutRepository,
-    ): ChooseHomeUseCase = ChooseHomeUseCase(petRepository, unlockRepository, loadoutRepository)
 }

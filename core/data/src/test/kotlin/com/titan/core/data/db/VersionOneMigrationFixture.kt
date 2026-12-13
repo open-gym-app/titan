@@ -57,15 +57,9 @@ internal fun versionOneFixture(): MigrationFixture {
             assertEquals(emptyList<List<String?>>(), db.dump("deleted_health_connect_session"))
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL(PET_INSERT, arrayOf<Any>(1))
-            db.execSQL(
-                "INSERT INTO pet_state (pet_id, fuel, energy, spirit, activity, activity_started_at, " +
-                    "activity_ends_at, resume_activity, updated_at) VALUES (1, 80, 100, 60, 'idle', 3000, NULL, NULL, 3000)",
-            )
+            db.execSQL("INSERT INTO pet_state (pet_id, fuel, updated_at) VALUES (1, 80, 3000)")
             assertThrows(SQLiteConstraintException::class.java) {
-                db.execSQL(
-                    "INSERT INTO pet_state (pet_id, fuel, energy, spirit, activity, activity_started_at, " +
-                        "activity_ends_at, resume_activity, updated_at) VALUES (404, 80, 100, 60, 'idle', 0, NULL, NULL, 0)",
-                )
+                db.execSQL("INSERT INTO pet_state (pet_id, fuel, updated_at) VALUES (404, 80, 0)")
             }
             assertThrows(SQLiteConstraintException::class.java) { db.execSQL(PET_INSERT, arrayOf<Any>(1)) }
             assertThrows(SQLiteConstraintException::class.java) { db.execSQL(PET_INSERT, arrayOf<Any>(99)) }
@@ -121,14 +115,14 @@ private const val PET_INSERT =
         "VALUES ('iron_cub', ?, 3000, 0, 0, 0, 0, 1)"
 
 /** Every table the app owns in this database, by name. */
-private fun SupportSQLiteDatabase.userTables(): List<String> =
+internal fun SupportSQLiteDatabase.userTables(): List<String> =
     query(
         "SELECT name FROM sqlite_master WHERE type = 'table' " +
             "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('android_metadata', 'room_master_table') ORDER BY name",
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
 
 /** The columns [table] has, in declaration order. */
-private fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
+internal fun SupportSQLiteDatabase.columnsOf(table: String): List<String> =
     query("PRAGMA table_info(`$table`)").use { cursor ->
         buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name"))) }
     }
@@ -169,7 +163,7 @@ private fun SupportSQLiteDatabase.assertGainedColumnsEmpty() {
 }
 
 /** Every row of [table], in rowid order, each as the values of [columns] (all of them by default). */
-private fun SupportSQLiteDatabase.dump(
+internal fun SupportSQLiteDatabase.dump(
     table: String,
     columns: List<String>? = null,
 ): List<List<String?>> =

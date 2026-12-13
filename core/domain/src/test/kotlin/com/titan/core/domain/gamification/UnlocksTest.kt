@@ -1,7 +1,7 @@
 package com.titan.core.domain.gamification
 
-import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
+import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.UnlockProgress
 import org.junit.Assert.assertEquals
@@ -11,20 +11,27 @@ import org.junit.Test
 
 class UnlocksTest {
 
+    /** The keys the places were stored under before they were gear, so an earned one stays owned. */
     @Test
-    fun `every activity that needs a place names one that exists, and is enabled by it`() {
-        TitanActivity.entries.mapNotNull { it.place }.forEach { place ->
-            assertTrue(place in TitanPlace.entries)
-        }
-        assertEquals(listOf(TitanActivity.WALK, TitanActivity.RUN), TitanPlace.TRACK.enables)
-        assertEquals(listOf(TitanActivity.SPAR), TitanPlace.RING.enables)
-        assertTrue("what the sauna does is not decided yet", TitanPlace.SAUNA.enables.isEmpty())
+    fun `the habitats are gear, under the keys the places had`() {
+        assertEquals(
+            listOf("track", "rack", "pool", "ring", "sauna", "trail", "dojo", "summit"),
+            Gear.entries.filter { it.slot == GearSlot.HABITAT }.map { it.key },
+        )
     }
 
     @Test
-    fun `the four starting places are owned from hatch, the other four are earned`() {
-        assertEquals(setOf(TitanPlace.TRACK, TitanPlace.RACK, TitanPlace.POOL, TitanPlace.RING), TitanPlace.STARTING)
-        assertEquals(TitanPlace.STARTING + TitanPlace.DOJO, TitanPlace.owned(setOf("dojo", "a_newer_unlock")))
+    fun `the four starting habitats are owned from hatch, the other four are earned`() {
+        val habitats = Gear.entries.filter { it.slot == GearSlot.HABITAT }
+
+        assertEquals(
+            listOf(Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING),
+            habitats.filter { it.isOwned(emptySet()) },
+        )
+        assertEquals(
+            listOf(Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING, Gear.DOJO),
+            habitats.filter { it.isOwned(setOf("dojo", "a_newer_unlock")) },
+        )
     }
 
     @Test
@@ -46,14 +53,14 @@ class UnlocksTest {
 
     @Test
     fun `legend rank is the summit's level`() {
-        assertEquals(UnlockCondition.Level(LevelTitles.LEGEND.fromLevel), TitanPlace.SUMMIT.condition)
+        assertEquals(UnlockCondition.Level(LevelTitles.LEGEND.fromLevel), Gear.SUMMIT.condition)
     }
 
     @Test
-    fun `only earned places and gear that are not owned from hatch are stored`() {
+    fun `only earned gear that is not owned from hatch is stored`() {
         assertEquals(emptyList<String>(), Unlocks.earned(progress()).map { it.key })
         assertEquals(
-            listOf("sauna", "trail", "dojo", "summit", "chalk", "cap", "cape", "scarf", "medal"),
+            listOf("chalk", "cap", "cape", "scarf", "medal", "sauna", "trail", "dojo", "summit"),
             Unlocks.earned(progress(streak = 12, distance = Long.MAX_VALUE, spars = 10, level = 120)).map { it.key },
         )
     }

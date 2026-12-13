@@ -1,11 +1,9 @@
 package com.titan.core.domain.repository
 
-import com.titan.core.domain.model.TitanPlace
 import kotlinx.coroutines.flow.Flow
 
 /**
- * What each pet is wearing: one gear key per slot — and, in the [TitanPlace.HOME_SLOT] slot, the
- * place it calls home.
+ * What each pet is wearing: one gear key per slot, its habitat among them.
  *
  * Keys are stored as written. A row naming a slot or a gear this build does not know — a newer
  * build's, restored — is kept; readers skip what they cannot name, and nothing deletes a row for

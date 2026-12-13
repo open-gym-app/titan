@@ -106,17 +106,18 @@ fun sampleDocument(
         ),
         collectedItem = sampleCollectedItems(),
         pet = samplePets(),
-        // A headband on the first pet, and on the second a piece and a slot this build does not know.
-        petLoadout = listOf(PetLoadoutRow(1, "head", "headband"), PetLoadoutRow(2, "tail", "a_newer_gear")),
+        // A headband and a habitat on the first pet, and on the second a piece and a slot this build
+        // does not know.
+        petLoadout = listOf(
+            PetLoadoutRow(1, "habitat", "sauna"),
+            PetLoadoutRow(1, "head", "headband"),
+            PetLoadoutRow(2, "tail", "a_newer_gear"),
+        ),
         petFeed = listOf(PetFeedRow(collectedItemId = 5, petId = 1, fedAt = FINISHED_AT)),
         foodSeen = listOf(FoodSeenRow(collectibleId = "steak", seenUpTo = 5)),
         // One this build knows and one it does not: both are kept.
         petUnlock = listOf(PetUnlockRow("from_a_newer_version", FINISHED_AT), PetUnlockRow("sauna", FINISHED_AT)),
-        petState = listOf(
-            PetStateRow(1, fuel = 22, energy = 80, spirit = 55, "train", FINISHED_AT, FINISHED_AT + 900_000, null, FINISHED_AT),
-            // An activity this build has never heard of, kept as written.
-            PetStateRow(2, fuel = 64, energy = 80, spirit = 55, "fly", FINISHED_AT, null, "train", FINISHED_AT),
-        ),
+        petState = listOf(PetStateRow(1, fuel = 22, updatedAt = FINISHED_AT), PetStateRow(2, fuel = 64, updatedAt = FINISHED_AT)),
     )
 
 private fun sampleCollectedItems() =

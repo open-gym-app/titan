@@ -321,14 +321,17 @@ private suspend fun TitanDatabase.seedPets() {
 private suspend fun TitanDatabase.seedTitanState() {
     backupDao().insertPetStates(
         listOf(
-            PetStateEntity(1, fuel = 22, energy = 80, spirit = 55, "train", FINISHED_AT, FINISHED_AT + 900_000, null, FINISHED_AT),
-            // An activity this build has never heard of, kept as written.
-            PetStateEntity(2, fuel = 64, energy = 80, spirit = 55, "fly", FINISHED_AT, null, "train", FINISHED_AT),
+            PetStateEntity(1, fuel = 22, updatedAt = FINISHED_AT),
+            PetStateEntity(2, fuel = 64, updatedAt = FINISHED_AT),
         ),
     )
     backupDao().insertPetFeeds(listOf(PetFeedEntity(collectedItemId = 5, petId = 1, fedAt = FINISHED_AT)))
     backupDao().insertPetLoadouts(
-        listOf(PetLoadoutEntity(1, "head", "headband"), PetLoadoutEntity(2, "tail", "a_newer_gear")),
+        listOf(
+            PetLoadoutEntity(1, "habitat", "sauna"),
+            PetLoadoutEntity(1, "head", "headband"),
+            PetLoadoutEntity(2, "tail", "a_newer_gear"),
+        ),
     )
     backupDao().insertFoodSeen(listOf(FoodSeenEntity(collectibleId = "steak", seenUpTo = 5)))
     backupDao().insertPetUnlocks(
