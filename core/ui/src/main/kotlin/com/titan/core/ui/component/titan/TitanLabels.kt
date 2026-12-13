@@ -7,8 +7,6 @@ import androidx.compose.ui.res.stringResource
 import com.titan.core.domain.gamification.LevelTitles
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.ui.R
 
@@ -20,17 +18,6 @@ import com.titan.core.ui.R
 
 @Composable
 @ReadOnlyComposable
-fun TitanVital.label(): String =
-    stringResource(
-        when (this) {
-            TitanVital.FUEL -> R.string.titan_vital_fuel
-            TitanVital.ENERGY -> R.string.titan_vital_energy
-            TitanVital.SPIRIT -> R.string.titan_vital_spirit
-        },
-    )
-
-@Composable
-@ReadOnlyComposable
 fun TitanActivity.label(): String =
     stringResource(
         when (this) {
@@ -39,7 +26,6 @@ fun TitanActivity.label(): String =
             TitanActivity.RUN -> R.string.titan_activity_run
             TitanActivity.SWIM -> R.string.titan_activity_swim
             TitanActivity.TRAIN -> R.string.titan_activity_train
-            TitanActivity.SPAR -> R.string.titan_activity_spar
             TitanActivity.REST -> R.string.titan_activity_rest
             TitanActivity.EAT -> R.string.titan_activity_eat
         },
@@ -58,22 +44,14 @@ fun Gear.label(): String =
             Gear.CAPE -> R.string.titan_gear_cape
             Gear.SCARF -> R.string.titan_gear_scarf
             Gear.MEDAL -> R.string.titan_gear_medal
-        },
-    )
-
-@Composable
-@ReadOnlyComposable
-fun TitanPlace.label(): String =
-    stringResource(
-        when (this) {
-            TitanPlace.TRACK -> R.string.titan_place_track
-            TitanPlace.RACK -> R.string.titan_place_rack
-            TitanPlace.POOL -> R.string.titan_place_pool
-            TitanPlace.RING -> R.string.titan_place_ring
-            TitanPlace.SAUNA -> R.string.titan_place_sauna
-            TitanPlace.TRAIL -> R.string.titan_place_trail
-            TitanPlace.DOJO -> R.string.titan_place_dojo
-            TitanPlace.SUMMIT -> R.string.titan_place_summit
+            Gear.TRACK -> R.string.titan_habitat_track
+            Gear.RACK -> R.string.titan_habitat_rack
+            Gear.POOL -> R.string.titan_habitat_pool
+            Gear.RING -> R.string.titan_habitat_ring
+            Gear.SAUNA -> R.string.titan_habitat_sauna
+            Gear.TRAIL -> R.string.titan_habitat_trail
+            Gear.DOJO -> R.string.titan_habitat_dojo
+            Gear.SUMMIT -> R.string.titan_habitat_summit
         },
     )
 
@@ -111,7 +89,7 @@ fun petSpeciesLabel(id: String): String =
         },
     )
 
-/** What a locked place or piece of gear needs: "Level 20", "100 km", "8-week streak", "Legend rank". */
+/** What a locked piece of gear needs: "Level 20", "100 km", "8-week streak", "Legend rank". */
 @Composable
 fun UnlockCondition.needLabel(): String =
     when (this) {

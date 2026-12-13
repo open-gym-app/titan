@@ -656,22 +656,12 @@
     <!-- The companion's vocabulary, shared by the tab, the dock, the feed sheet, the inventory
          and the spar screen. Written in sentence case: the components uppercase the mono labels. -->
     <string name="titan_vital_fuel">Fuel</string>
-    <string name="titan_vital_energy">Energy</string>
-    <string name="titan_vital_spirit">Spirit</string>
     <string name="titan_vital_value">%1$d / %2$d</string>
     <string name="titan_vital_low">Low</string>
     <string name="titan_vital_description">%1$s, %2$d of %3$d</string>
     <string name="titan_vital_low_description">%1$s, low, %2$d of %3$d</string>
     <string name="titan_item_new">New</string>
     <string name="titan_item_worn">Worn</string>
-    <string name="titan_activity_now">Now</string>
-    <string name="titan_activity_cost">−%1$d en</string>
-    <string name="titan_activity_refills">+Energy</string>
-    <string name="titan_activity_needs">Needs %1$d en</string>
-    <string name="titan_activity_needs_description">needs %1$d energy</string>
-    <string name="titan_activity_cost_description">costs %1$d energy</string>
-    <string name="titan_activity_now_description">doing it now</string>
-    <string name="titan_activity_refills_description">refills energy</string>
     <string name="titan_effect">+%1$d %2$s</string>
     <string name="titan_effect_description">plus %2$d %1$s</string>
     <string name="titan_activity_idle">Idle</string>
@@ -679,7 +669,6 @@
     <string name="titan_activity_run">Run</string>
     <string name="titan_activity_swim">Swim</string>
     <string name="titan_activity_train">Train</string>
-    <string name="titan_activity_spar">Spar</string>
     <string name="titan_activity_rest">Rest</string>
     <string name="titan_activity_eat">Eat</string>
     <string name="titan_gear_headband">Headband</string>
@@ -690,14 +679,14 @@
     <string name="titan_gear_cape">Cape</string>
     <string name="titan_gear_scarf">Scarf</string>
     <string name="titan_gear_medal">Medal</string>
-    <string name="titan_place_track">Track</string>
-    <string name="titan_place_rack">Rack</string>
-    <string name="titan_place_pool">Pool</string>
-    <string name="titan_place_ring">Ring</string>
-    <string name="titan_place_sauna">Sauna</string>
-    <string name="titan_place_trail">Trail</string>
-    <string name="titan_place_dojo">Dojo</string>
-    <string name="titan_place_summit">Summit</string>
+    <string name="titan_habitat_track">Track</string>
+    <string name="titan_habitat_rack">Rack</string>
+    <string name="titan_habitat_pool">Pool</string>
+    <string name="titan_habitat_ring">Ring</string>
+    <string name="titan_habitat_sauna">Sauna</string>
+    <string name="titan_habitat_trail">Trail</string>
+    <string name="titan_habitat_dojo">Dojo</string>
+    <string name="titan_habitat_summit">Summit</string>
     <string name="titan_food_steak">Steak</string>
     <string name="titan_food_rice">Rice</string>
     <string name="titan_food_shake">Shake</string>
@@ -725,10 +714,6 @@
     <plurals name="titan_need_spars">
         <item quantity="one">%1$d spar won</item>
         <item quantity="other">%1$d spars won</item>
-    </plurals>
-    <plurals name="titan_minutes_left">
-        <item quantity="one">%1$d min left</item>
-        <item quantity="other">%1$d min left</item>
     </plurals>
 
     <!-- The rarity bands, shared by the quest log's loot and the titans. Ordered commonest

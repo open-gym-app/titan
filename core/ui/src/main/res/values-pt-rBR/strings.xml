@@ -418,22 +418,12 @@
 
     <!-- ── The titan ────────────────────────────────────────────────────────────── -->
     <string name="titan_vital_fuel">Combustível</string>
-    <string name="titan_vital_energy">Energia</string>
-    <string name="titan_vital_spirit">Ânimo</string>
     <string name="titan_vital_value">%1$d / %2$d</string>
     <string name="titan_vital_low">Baixo</string>
     <string name="titan_vital_description">%1$s, %2$d de %3$d</string>
     <string name="titan_vital_low_description">%1$s, baixo, %2$d de %3$d</string>
     <string name="titan_item_new">Novo</string>
     <string name="titan_item_worn">Em uso</string>
-    <string name="titan_activity_now">Agora</string>
-    <string name="titan_activity_cost">−%1$d en</string>
-    <string name="titan_activity_refills">+Energia</string>
-    <string name="titan_activity_needs">Precisa de %1$d en</string>
-    <string name="titan_activity_needs_description">precisa de %1$d energia</string>
-    <string name="titan_activity_cost_description">custa %1$d energia</string>
-    <string name="titan_activity_now_description">agora, em andamento</string>
-    <string name="titan_activity_refills_description">recarrega a energia</string>
     <string name="titan_effect">+%1$d %2$s</string>
     <string name="titan_effect_description">mais %2$d %1$s</string>
     <string name="titan_activity_idle">Pausa</string>
@@ -441,7 +431,6 @@
     <string name="titan_activity_run">Correr</string>
     <string name="titan_activity_swim">Nadar</string>
     <string name="titan_activity_train">Treinar</string>
-    <string name="titan_activity_spar">Luta</string>
     <string name="titan_activity_rest">Descanso</string>
     <string name="titan_activity_eat">Comer</string>
     <string name="titan_gear_headband">Faixa</string>
@@ -452,14 +441,14 @@
     <string name="titan_gear_cape">Capa</string>
     <string name="titan_gear_scarf">Cachecol</string>
     <string name="titan_gear_medal">Medalha</string>
-    <string name="titan_place_track">Pista</string>
-    <string name="titan_place_rack">Rack</string>
-    <string name="titan_place_pool">Piscina</string>
-    <string name="titan_place_ring">Ringue</string>
-    <string name="titan_place_sauna">Sauna</string>
-    <string name="titan_place_trail">Trilha</string>
-    <string name="titan_place_dojo">Dojô</string>
-    <string name="titan_place_summit">Cume</string>
+    <string name="titan_habitat_track">Pista</string>
+    <string name="titan_habitat_rack">Rack</string>
+    <string name="titan_habitat_pool">Piscina</string>
+    <string name="titan_habitat_ring">Ringue</string>
+    <string name="titan_habitat_sauna">Sauna</string>
+    <string name="titan_habitat_trail">Trilha</string>
+    <string name="titan_habitat_dojo">Dojô</string>
+    <string name="titan_habitat_summit">Cume</string>
     <string name="titan_food_steak">Bife</string>
     <string name="titan_food_rice">Arroz</string>
     <string name="titan_food_shake">Shake</string>
@@ -489,11 +478,6 @@
         <item quantity="one">%1$d luta vencida</item>
         <item quantity="many">%1$d lutas vencidas</item>
         <item quantity="other">%1$d lutas vencidas</item>
-    </plurals>
-    <plurals name="titan_minutes_left">
-        <item quantity="one">Falta %1$d min</item>
-        <item quantity="many">Faltam %1$d min</item>
-        <item quantity="other">Faltam %1$d min</item>
     </plurals>
 
     <string name="rarity_common">Comum</string>

@@ -21,14 +21,12 @@ internal enum class SpriteInk {
 
 /**
  * The drawing's named groups. A pose moves, hides or fades whole groups, never single pixels,
- * which is what keeps eight poses one sprite.
+ * which is what keeps seven poses one sprite.
  */
 internal enum class SpritePart {
     ROOT,
     SHADOW,
     SPEED,
-    RIVAL_ACC,
-    RIVAL,
     ME,
     LEAN,
     LEG_L,
@@ -51,8 +49,6 @@ internal enum class SpritePart {
     FOOD_ACC,
     FOOD,
     BITE,
-    SPARK_ACC,
-    SPARK,
     SPLASH,
     SPLASH_1,
     SPLASH_2,

@@ -79,28 +79,29 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun `an owned place reads what it enables and can be made home`() {
+    fun `habitats are worn like gear, and a locked one reads its need`() {
         show(previewInventory(SuppliesTab.HABITAT))
 
-        composeTestRule.onNodeWithContentDescription("Track, Walk · Run").assertExists()
-        row("Ring, Home").assertIsSelected()
-        row("Move in to Pool").performClick()
+        row("Ring, Worn").assertIsSelected()
+        row("Wear Pool").assertIsNotSelected().performClick()
+        composeTestRule.onNodeWithContentDescription("Wear Sauna").assertDoesNotExist()
 
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("pool")), events)
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("pool")), events)
     }
 
     @Test
-    fun `a home the titan does not own can still be left`() {
+    fun `a habitat the titan wears but does not own can still be taken off`() {
         val state = previewInventory(SuppliesTab.HABITAT)
         show(
             state.copy(
-                places = state.places.map { it.copy(owned = it.place.key == "ring", home = it.place.key == "sauna") },
+                habitat = "sauna",
+                habitats = state.habitats.map { it.copy(worn = it.gear.key == "sauna") },
             ),
         )
 
-        row("Sauna, Home").assertIsSelected().performClick()
+        row("Sauna, Worn").assertIsSelected().performClick()
 
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("sauna")), events)
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("sauna")), events)
     }
 
     @Test

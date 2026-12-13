@@ -60,7 +60,7 @@ class TitanSpriteTest {
     }
 
     @Test
-    fun `the barbell, the food, the water and the ghost belong to their own poses`() {
+    fun `the barbell, the food and the water belong to their own poses`() {
         fun shows(
             activity: TitanActivity,
             part: SpritePart,
@@ -68,7 +68,6 @@ class TitanSpriteTest {
 
         assertEquals(listOf(TitanActivity.TRAIN), TitanActivity.entries.filter { shows(it, SpritePart.BAR) })
         assertEquals(listOf(TitanActivity.EAT), TitanActivity.entries.filter { shows(it, SpritePart.FOOD_ACC) })
-        assertEquals(listOf(TitanActivity.SPAR), TitanActivity.entries.filter { shows(it, SpritePart.RIVAL_ACC) })
         assertEquals(
             listOf(TitanActivity.SWIM),
             TitanActivity.entries.filter { TitanPoses.frame(it, 0, true).showWater },
@@ -120,7 +119,7 @@ class TitanSpriteTest {
         fun count(node: SpriteNode): Int = node.pixels.size + node.children.sumOf(::count)
         fun parts(node: SpriteNode): List<SpritePart> = listOf(node.part) + node.children.flatMap(::parts)
 
-        assertEquals(342, count(TITAN_SPRITE))
+        assertEquals(198, count(TITAN_SPRITE))
         val drawn = parts(TITAN_SPRITE).toSet()
         assertTrue("a part the poses move is missing", SpritePart.entries.all { it in drawn })
     }
@@ -146,11 +145,11 @@ class TitanSpriteTest {
     }
 
     @Test
-    fun `gear and a pose this build cannot draw render without a throw`() {
+    fun `gear this build cannot draw renders without a throw`() {
         composeTestRule.setContent {
             TitanTheme {
                 TitanSprite(
-                    TitanActivity.SPAR,
+                    TitanActivity.RUN,
                     head = "jetpack",
                     face = "monocle",
                     contentDescription = "x",

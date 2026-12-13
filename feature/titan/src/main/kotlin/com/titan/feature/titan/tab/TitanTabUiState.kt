@@ -6,9 +6,7 @@ import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.GearEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanBout
 
 /** The three supplies tabs, in the canvas's order. */
 enum class SuppliesTab { FOOD, GEAR, HABITAT }
@@ -27,16 +25,17 @@ sealed interface TitanTabUiState {
     ) : TitanTabUiState
 
     /**
-     * The active titan.
+     * The active titan, living its life: what it is doing, since when, what it did before, and its
+     * fuel. Nothing here is chosen by the user but what it eats and wears.
      *
      * @property name the nickname, or null to show the species' name.
-     * @property minutesLeft how long the current activity has to run, or null when it ends on a
-     *   condition (rest) or is nearly over.
-     * @property alert the one vital to flag, if any.
-     * @property lastEffect what the last feed did, shown as a chip until the next action.
-     * @property place where to draw the titan: where its activity happens, else its home.
-     * @property home the place the user made its home, if any.
-     * @property places every place, owned or not.
+     * @property since when it started what it is doing, epoch millis UTC.
+     * @property recent what it did before that, newest first.
+     * @property hungry whether its fuel is low, so it only rests, idles and walks.
+     * @property lastEffect what the last feed did, shown as a chip while the titan eats it.
+     * @property habitat the key of the habitat it wears, drawn behind it, if any.
+     * @property gear every piece worn on the body, owned first.
+     * @property habitats every habitat, owned first: gear too, worn in its own slot.
      * @property eggs the eggs waiting to hatch: each one a chance at a rarer titan.
      * @property choice the two titans to choose between after a hatch, until the user keeps one.
      * @property releasing whether "Release" is waiting to be confirmed.
@@ -48,17 +47,17 @@ sealed interface TitanTabUiState {
         val level: Int,
         val power: Int,
         val activity: TitanActivity,
-        val minutesLeft: Int?,
-        val vitals: TitanVitals,
-        val alert: TitanVital?,
+        val since: Long,
+        val recent: List<TitanBout>,
+        val fuel: Int,
+        val hungry: Boolean,
         val head: String?,
         val face: String?,
+        val habitat: String?,
         val tab: SuppliesTab,
         val pantry: List<PantryEntry>,
         val gear: List<GearEntry>,
-        val places: List<Pair<TitanPlace, Boolean>>,
-        val place: TitanPlace? = null,
-        val home: TitanPlace? = null,
+        val habitats: List<GearEntry>,
         val lastEffect: FeedEffect? = null,
         val rename: RenameState? = null,
         val eggs: List<CollectedItem> = emptyList(),
@@ -104,13 +103,11 @@ sealed interface TitanTabUiState {
 
 /** What the Titan tab can be asked to do. */
 sealed interface TitanTabEvent {
-    data class Choose(val activity: TitanActivity) : TitanTabEvent
     data class SelectTab(val tab: SuppliesTab) : TitanTabEvent
     data class Feed(val foodId: String) : TitanTabEvent
-    data class ToggleGear(val gearKey: String) : TitanTabEvent
 
-    /** Makes a place home, or, tapped on the current home, leaves it. */
-    data class ToggleHome(val placeKey: String) : TitanTabEvent
+    /** Puts a piece of gear on, habitats included, or takes it off when it is worn. */
+    data class ToggleGear(val gearKey: String) : TitanTabEvent
     data class Hatch(val collectedItemId: Long) : TitanTabEvent
     data object StartRename : TitanTabEvent
     data class EditRename(val draft: String) : TitanTabEvent

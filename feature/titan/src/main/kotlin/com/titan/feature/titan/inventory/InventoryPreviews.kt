@@ -4,12 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.titan.tab.SuppliesTab
 
@@ -20,7 +18,7 @@ internal fun previewInventory(tab: SuppliesTab = SuppliesTab.FOOD) =
         name = "Brick",
         speciesId = "iron_cub",
         activity = TitanActivity.REST,
-        place = TitanPlace.RING,
+        habitat = Gear.RING.key,
         head = "headband",
         face = null,
         fuel = 22,
@@ -29,12 +27,8 @@ internal fun previewInventory(tab: SuppliesTab = SuppliesTab.FOOD) =
         pantry = Collectibles.FOOD.mapIndexed { i, food ->
             PantryEntry(food, count = PREVIEW_STOCK[i], isNew = false, newestFrom = null)
         }.sortedByDescending { it.count > 0 },
-        gear = Gear.entries
-            .map { GearEntry(it, owned = it.condition == UnlockCondition.FromHatch, worn = it == Gear.HEADBAND) }
-            .sortedByDescending { it.owned },
-        places = TitanPlace.entries.map {
-            InventoryUiState.PlaceEntry(it, owned = it in TitanPlace.STARTING, home = it == TitanPlace.RING)
-        },
+        gear = Gear.entriesIn(Gear.WORN_ON_BODY, PREVIEW_UNLOCKED, PREVIEW_LOADOUT),
+        habitats = Gear.entriesIn(setOf(GearSlot.HABITAT), PREVIEW_UNLOCKED, PREVIEW_LOADOUT),
     )
 
 @Preview(name = "Inventory, food", widthDp = 390, heightDp = 900)
@@ -60,6 +54,11 @@ fun InventoryHabitatLargeFontPreview() {
         InventoryScreen(previewInventory(SuppliesTab.HABITAT), {}, {})
     }
 }
+
+/** A new titan: it owns what it hatched with and nothing more. */
+private val PREVIEW_UNLOCKED = emptySet<String>()
+
+private val PREVIEW_LOADOUT = mapOf(GearSlot.HEAD.key to Gear.HEADBAND.key, GearSlot.HABITAT.key to Gear.RING.key)
 
 /** The canvas's pantry, food by food. */
 private val PREVIEW_STOCK = listOf(1, 0, 3, 6, 4, 0, 2, 2)

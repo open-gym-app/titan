@@ -49,12 +49,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanTheme
-import com.titan.core.ui.theme.vital
+import com.titan.core.ui.theme.fuel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -64,14 +62,14 @@ import kotlin.math.roundToInt
  *
  * A 72 dp strip. On the left a stage with the titan alone on it — walking, running and swimming
  * cross it and turn round at each end, with reduced motion it stands still in the middle. On the
- * right a 128 dp column: [header], [status] and a thin bar per vital, the [alert] one in the
- * accent. The whole strip is **one button** to a screen reader, reading [contentDescription].
+ * right a 128 dp column: [header], [status] and a thin fuel bar, in the accent when [hungry]. The
+ * whole strip is **one button** to a screen reader, reading [contentDescription].
  *
  * @param header the `NAME · LVL n` line, as given (it is drawn uppercase).
  * @param status what the titan is doing, in words.
- * @param place where the titan is, drawn behind it: the place its activity happens, or, for one
- *   that happens anywhere, its home. Null draws no backdrop.
- * @param alert the one vital to flag, if any.
+ * @param habitat the key of the habitat the titan wears, drawn behind it, or null for none. A key
+ *   this build cannot draw draws nothing.
+ * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -79,9 +77,9 @@ fun TitanDock(
     header: String,
     status: String,
     activity: TitanActivity,
-    place: TitanPlace?,
-    vitals: TitanVitals,
-    alert: TitanVital?,
+    habitat: String?,
+    fuel: Int,
+    hungry: Boolean,
     head: String?,
     face: String?,
     contentDescription: String,
@@ -105,7 +103,7 @@ fun TitanDock(
             .clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            DockStage(activity, place, head, face, Modifier.weight(1f).fillMaxHeight())
+            DockStage(activity, habitat, head, face, Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = rule)
             Column(
                 modifier = Modifier
@@ -129,24 +127,18 @@ fun TitanDock(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // The bars share the column's width rather than each taking a fixed one, so every vital
-                // fits however many there are.
-                Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm)) {
-                    TitanVital.entries.forEach { vital ->
-                        VitalBar(vital, vitals[vital], alert == vital, Modifier.weight(1f))
-                    }
-                }
+                FuelBar(fuel, hungry)
             }
         }
         HorizontalDivider(color = rule, modifier = Modifier.align(Alignment.TopCenter))
     }
 }
 
-/** The stage: the place, if there is one, the titan, and the water when it swims. Clipped to the strip. */
+/** The stage: the habitat, if one is worn, the titan, and the water when it swims. Clipped to the strip. */
 @Composable
 private fun DockStage(
     activity: TitanActivity,
-    place: TitanPlace?,
+    habitat: String?,
     head: String?,
     face: String?,
     modifier: Modifier,
@@ -162,9 +154,9 @@ private fun DockStage(
         // and heads left: the sprite, drawn facing right, turns to face the way it walks.
         val outFacesLeft = roams && LocalLayoutDirection.current == LayoutDirection.Rtl
 
-        if (place != null) {
+        if (habitat != null) {
             TitanHabitat(
-                place = place,
+                habitat = habitat,
                 // The sprite's own height, overflowing the strip the same way, so the habitat's
                 // floor is drawn at the sprite's scale and meets its feet.
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().requiredHeight(SPRITE_HEIGHT),
@@ -226,14 +218,13 @@ private fun roamX(
 }
 
 @Composable
-private fun VitalBar(
-    vital: TitanVital,
-    value: Int,
-    alert: Boolean,
+private fun FuelBar(
+    fuel: Int,
+    hungry: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val tint = TitanTheme.vital(vital).content
-    val fill = if (alert) MaterialTheme.colorScheme.primary else tint
+    val tint = TitanTheme.fuel.content
+    val fill = if (hungry) MaterialTheme.colorScheme.primary else tint
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -248,7 +239,7 @@ private fun VitalBar(
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(value / TitanVitals.MAX.toFloat())
+                    .fillMaxWidth(fuel.coerceIn(0, TitanFuel.MAX) / TitanFuel.MAX.toFloat())
                     .height(3.dp)
                     .background(fill, BAR_SHAPE),
             )
@@ -297,28 +288,14 @@ private fun DockPreviews(theme: ThemePreference) {
             modifier = Modifier.background(MaterialTheme.colorScheme.background),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
         ) {
-            listOf(
-                Triple(TitanActivity.WALK, "Out for a walk", null),
-                Triple(TitanActivity.RUN, "On a run", null),
-                Triple(TitanActivity.EAT, "Eating", null),
-                Triple(TitanActivity.TRAIN, "Squatting", null),
-                Triple(TitanActivity.SWIM, "Swimming", null),
-                Triple(TitanActivity.REST, "Resting", null),
-                Triple(TitanActivity.WALK, "Hungry", TitanVital.FUEL),
-                Triple(TitanActivity.REST, "Tired", TitanVital.ENERGY),
-                Triple(TitanActivity.IDLE, "Bored", TitanVital.SPIRIT),
-            ).forEach { (activity, status, alert) ->
+            PREVIEW_DOCKS.forEachIndexed { index, (activity, status, fuel) ->
                 TitanDock(
                     header = "Brick · Lvl 14",
                     status = status,
                     activity = activity,
-                    place = activity.place,
-                    vitals = TitanVitals(
-                        fuel = if (alert == TitanVital.FUEL) 22 else 64,
-                        energy = if (alert == TitanVital.ENERGY) 12 else 70,
-                        spirit = if (alert == TitanVital.SPIRIT) 18 else 55,
-                    ),
-                    alert = alert,
+                    habitat = PREVIEW_HABITATS[index % PREVIEW_HABITATS.size],
+                    fuel = fuel,
+                    hungry = fuel < TitanFuel.LOW_BELOW,
                     head = "headband".takeIf { activity == TitanActivity.TRAIN },
                     face = null,
                     contentDescription = status,
@@ -328,3 +305,21 @@ private fun DockPreviews(theme: ThemePreference) {
         }
     }
 }
+
+/** Each activity on a fed titan, then a hungry one and an empty one: (activity, status, fuel). */
+private val PREVIEW_DOCKS = listOf(
+    Triple(TitanActivity.WALK, "Out for a walk", PREVIEW_FED),
+    Triple(TitanActivity.RUN, "On a run", PREVIEW_FED),
+    Triple(TitanActivity.EAT, "Eating", PREVIEW_FED),
+    Triple(TitanActivity.TRAIN, "Squatting", PREVIEW_FED),
+    Triple(TitanActivity.SWIM, "Swimming", PREVIEW_FED),
+    Triple(TitanActivity.IDLE, "Hanging out", PREVIEW_FED),
+    Triple(TitanActivity.WALK, "Hungry", PREVIEW_HUNGRY),
+    Triple(TitanActivity.REST, "Out of fuel", 0),
+)
+
+private const val PREVIEW_FED = 64
+private const val PREVIEW_HUNGRY = 22
+
+/** Habitats for the previews, so the strip is seen over each kind of backdrop and over none. */
+private val PREVIEW_HABITATS = listOf("track", null, "pool", "rack", "pool", "sauna", "track", null)

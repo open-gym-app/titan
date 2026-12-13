@@ -67,6 +67,23 @@ enum class Gear(
 
         /** The gear [key] names, or null for one this build does not know. */
         fun byKey(key: String): Gear? = entries.firstOrNull { it.key == key }
+
+        /**
+         * Every piece in [slots], as the supplies list it for a pet wearing [loadout] with
+         * [unlocked] stored: owned first, each half in catalogue order.
+         */
+        fun entriesIn(
+            slots: Set<GearSlot>,
+            unlocked: Set<String>,
+            loadout: Map<String, String>,
+        ): List<GearEntry> =
+            entries
+                .filter { it.slot in slots }
+                .map { GearEntry(it, owned = it.isOwned(unlocked), worn = loadout[it.slot.key] == it.key) }
+                .sortedByDescending { it.owned }
+
+        /** The slots a titan wears on itself: every one but [GearSlot.HABITAT]. */
+        val WORN_ON_BODY: Set<GearSlot> = GearSlot.entries.toSet() - GearSlot.HABITAT
     }
 }
 

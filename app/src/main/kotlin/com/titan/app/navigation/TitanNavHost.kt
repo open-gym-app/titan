@@ -348,7 +348,6 @@ fun TitanNavHost(
                     navController.navigate(TitanInventoryDestination) { launchSingleTop = true }
                 },
                 // The spar screen (#299) has no destination yet, so the option does nothing.
-                onOpenSpar = {},
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
