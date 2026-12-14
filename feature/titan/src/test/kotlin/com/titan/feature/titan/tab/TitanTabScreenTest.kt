@@ -92,6 +92,18 @@ class TitanTabScreenTest {
     }
 
     @Test
+    fun `a worn gear card still says its slot, and the pieces of a slot are listed under it`() {
+        show(previewTitan(SuppliesTab.GEAR))
+
+        composeTestRule.onNodeWithContentDescription("Headband, Head, Worn").performScrollTo().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Monocle, Eyes, Worn").performScrollTo().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Beanie, Head").performScrollTo().assertExists()
+        listOf("HEAD", "EYES", "NECK", "BACK", "HANDS").forEach {
+            composeTestRule.onNodeWithText(it).performScrollTo().assertExists()
+        }
+    }
+
+    @Test
     fun `the titan stays on screen while gear is worn from the bottom of the page`() {
         show(previewTitan(SuppliesTab.GEAR))
 
@@ -154,7 +166,7 @@ class TitanTabScreenTest {
 
     @Test
     fun `a drop this build cannot name is seen without a reveal`() {
-        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "jetpack", 0))))
+        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "rocket_boots", 0))))
 
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("New drop", substring = true).assertDoesNotExist()

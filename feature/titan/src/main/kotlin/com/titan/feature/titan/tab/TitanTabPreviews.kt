@@ -51,7 +51,7 @@ fun TitanTabPreview() {
     }
 }
 
-@Preview(name = "Titan tab, dark, gear, an egg waiting", widthDp = 390, heightDp = 1500)
+@Preview(name = "Titan tab, dark, gear, an egg waiting", widthDp = 390, heightDp = 2600)
 @Composable
 fun TitanTabDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
@@ -105,9 +105,13 @@ fun TitanTabNoTitanPreview() {
 private val PREVIEW_EGG = CollectedItem(1, "pet_egg", "session_finished", Instant.parse("2026-11-12T18:00:00Z"))
 
 /** Two drops owned: a piece worn on the back, and a habitat not shown. */
-private val PREVIEW_UNLOCKED = setOf(Gear.CAPE.key, Habitat.SAUNA.key)
+private val PREVIEW_UNLOCKED = setOf(Gear.CAPE.key, Gear.BEANIE.key, Gear.MONOCLE.key, Habitat.SAUNA.key)
 
-private val PREVIEW_LOADOUT = mapOf(GearSlot.HEAD.key to Gear.HEADBAND.key, GearSlot.BACK.key to Gear.CAPE.key)
+private val PREVIEW_LOADOUT = mapOf(
+    GearSlot.HEAD.key to Gear.HEADBAND.key,
+    GearSlot.EYES.key to Gear.MONOCLE.key,
+    GearSlot.BACK.key to Gear.CAPE.key,
+)
 
 /** A fixed day, so the times on the stage and in the recent list draw the same every run. */
 private fun at(time: String): Long = Instant.parse("2026-11-12T$time:00Z").toEpochMilli()

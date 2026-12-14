@@ -185,7 +185,7 @@ class TitanSpriteTest {
             TitanTheme {
                 TitanSprite(
                     TitanActivity.RUN,
-                    gear = listOf("jetpack", "monocle"),
+                    gear = listOf("rocket_boots", "tutu"),
                     contentDescription = "x",
                     modifier = Modifier.size(256.dp, 160.dp),
                 )

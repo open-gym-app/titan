@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.LocalReducedMotion
@@ -119,19 +121,53 @@ internal fun pixelScale(
 ): Int = minOf(width / SPRITE_WIDTH, height / SPRITE_HEIGHT).toInt().coerceAtLeast(1)
 
 /**
- * The layer each piece of gear is drawn as, by its key: the headband, the shades and the crown
- * in the generated sprite, the rest in [TITAN_GEAR_BEHIND] and [TITAN_GEAR_FRONT].
+ * The layer [this] piece is drawn as: the headband, the shades and the crown in the generated
+ * sprite, the rest in [TITAN_GEAR_BEHIND] and [TITAN_GEAR_FRONT]. Exhaustive, so a new piece cannot
+ * be added to the catalogue without a picture.
  */
-private val GEAR_LAYERS: Map<String, SpritePart> = mapOf(
-    "headband" to SpritePart.HEADBAND,
-    "shades" to SpritePart.SHADES,
-    "crown" to SpritePart.CROWN,
-    "cap" to SpritePart.CAP,
-    "scarf" to SpritePart.SCARF,
-    "chalk" to SpritePart.CHALK,
-    "cape" to SpritePart.CAPE,
-    "medal" to SpritePart.MEDAL,
-)
+@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
+internal fun Gear.spritePart(): SpritePart =
+    when (this) {
+        Gear.HEADBAND -> SpritePart.HEADBAND
+        Gear.CROWN -> SpritePart.CROWN
+        Gear.CAP -> SpritePart.CAP
+        Gear.BEANIE -> SpritePart.BEANIE
+        Gear.HELMET -> SpritePart.HELMET
+        Gear.LAUREL -> SpritePart.LAUREL
+        Gear.SHADES -> SpritePart.SHADES
+        Gear.GOGGLES -> SpritePart.GOGGLES
+        Gear.GLASSES -> SpritePart.GLASSES
+        Gear.EYE_PATCH -> SpritePart.EYE_PATCH
+        Gear.MONOCLE -> SpritePart.MONOCLE
+        Gear.STAR_SHADES -> SpritePart.STAR_SHADES
+        Gear.SCARF -> SpritePart.SCARF
+        Gear.BANDANA -> SpritePart.BANDANA
+        Gear.WHISTLE -> SpritePart.WHISTLE
+        Gear.TOWEL -> SpritePart.TOWEL
+        Gear.CHAIN -> SpritePart.CHAIN
+        Gear.MEDAL -> SpritePart.MEDAL
+        Gear.BACKPACK -> SpritePart.BACKPACK
+        Gear.YOGA_MAT -> SpritePart.YOGA_MAT
+        Gear.CAPE -> SpritePart.CAPE
+        Gear.WINGS -> SpritePart.WINGS
+        Gear.JETPACK -> SpritePart.JETPACK
+        Gear.CHALK -> SpritePart.CHALK
+        Gear.GLOVES -> SpritePart.GLOVES
+        Gear.WRAPS -> SpritePart.WRAPS
+        Gear.SHAKER -> SpritePart.SHAKER
+        Gear.KETTLEBELL -> SpritePart.KETTLEBELL
+        Gear.BOXING_GLOVES -> SpritePart.BOXING_GLOVES
+    }
+
+/** The layer each piece of gear is drawn as, by its key. */
+private val GEAR_LAYERS: Map<String, SpritePart> = Gear.entries.associate { it.key to it.spritePart() }
+
+/**
+ * The slot each gear layer is worn in, for fitting a layer to a body by where it is worn rather
+ * than by naming every piece.
+ */
+internal val GEAR_SLOT_OF_PART: Map<SpritePart, GearSlot> = Gear.entries.associate { it.spritePart() to it.slot }
+
 private val GEAR_PARTS: Set<SpritePart> = GEAR_LAYERS.values.toSet()
 
 private fun DrawScope.drawSprite(
@@ -312,6 +348,44 @@ fun TitanSpritePosesDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { SpriteCatalogue() }
 }
 
+@Preview(name = "Titan sprite, every piece of gear, slot by slot", widthDp = 480, heightDp = 460)
+@Composable
+fun TitanSpriteGearPreview() {
+    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { GearCatalogue() }
+}
+
+@Preview(name = "Titan sprite, every piece of gear, dark", widthDp = 480, heightDp = 460)
+@Composable
+fun TitanSpriteGearDarkPreview() {
+    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { GearCatalogue() }
+}
+
+/** One row per slot, each piece worn alone. */
+@Composable
+private fun GearCatalogue() {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.padding(TitanTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs),
+        ) {
+            GearSlot.entries.forEach { slot ->
+                Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs)) {
+                    val pieces = Gear.entries.filter { it.slot == slot }
+                    pieces.forEach { piece ->
+                        TitanSprite(
+                            activity = TitanActivity.IDLE,
+                            gear = listOf(piece.key),
+                            contentDescription = piece.key,
+                            modifier = Modifier.weight(1f).height(GEAR_PREVIEW_HEIGHT.dp),
+                        )
+                    }
+                    repeat(GEAR_PREVIEW_COLUMNS - pieces.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SpriteCatalogue() {
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -343,6 +417,8 @@ private fun SpriteCatalogue() {
 }
 
 private const val PREVIEW_HEIGHT = 120
+private const val GEAR_PREVIEW_HEIGHT = 80
+private const val GEAR_PREVIEW_COLUMNS = 6
 
 /** Every piece of gear, worn across the poses so each is seen moving with the body. */
 private val PREVIEW_GEAR: Map<TitanActivity, List<String>> = mapOf(

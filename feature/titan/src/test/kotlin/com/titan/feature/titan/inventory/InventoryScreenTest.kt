@@ -72,7 +72,8 @@ class InventoryScreenTest {
         // Worn, it reads the word drawn on it: a tap takes it off, so "Wear" would be the wrong action.
         composeTestRule.onNodeWithContentDescription("Headband, Worn").assertIsSelected()
         row("Wear Crown").assertIsNotSelected().performClick()
-        row("Chalk, Hands · Common drop").assertExists()
+        row("Chalk, Hands · Common drop, Chalk on the grips for a firm hold.").assertExists()
+        row("Wear Beanie").assertIsNotSelected()
         composeTestRule.onNodeWithContentDescription("Wear Chalk").assertDoesNotExist()
 
         assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("crown")), events)

@@ -37,11 +37,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanFuel
@@ -52,6 +54,7 @@ import com.titan.core.ui.component.titan.TitanFuelRow
 import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
 import com.titan.core.ui.component.titan.TitanSprite
+import com.titan.core.ui.component.titan.description
 import com.titan.core.ui.component.titan.foodLabel
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
@@ -136,7 +139,13 @@ private fun Ready(
         LazyColumn(modifier = Modifier.weight(1f)) {
             when (state.tab) {
                 SuppliesTab.FOOD -> items(state.pantry, key = { it.food.id }) { FoodRow(it, state.fuel, onEvent) }
-                SuppliesTab.GEAR -> items(state.gear, key = { it.gear.key }) { GearRow(it, onEvent) }
+
+                // One piece worn per slot: the pieces are listed under the slot they share.
+                SuppliesTab.GEAR -> state.gear.groupBy { it.gear.slot }.forEach { (slot, pieces) ->
+                    item(key = "slot:${slot.key}") { SlotHeader(slot) }
+                    items(pieces, key = { it.gear.key }) { GearRow(it, onEvent) }
+                }
+
                 SuppliesTab.HABITAT -> items(state.habitats, key = { it.habitat.key }) { HabitatRow(it, onEvent) }
             }
         }
@@ -223,14 +232,16 @@ private fun GearRow(
     // Where it goes, and how it is found while it is not owned: "Back · Rare drop".
     val slot = entry.gear.slot.label()
     val detail = if (entry.owned) slot else "$slot · ${entry.gear.condition.needLabel()}"
+    val description = entry.gear.description()
     SupplyRow(
         TitanIcons.of(entry.gear),
         MaterialTheme.colorScheme.surfaceContainerHighest,
         MaterialTheme.colorScheme.onSurface,
         name,
         detail,
-        detail,
+        listOf(detail, description).joinToString(stringResource(UiR.string.spoken_separator)),
         faint = !entry.owned,
+        description = description,
     ) {
         // A worn piece keeps its toggle even when not owned, so one a restore left on can come off.
         if (entry.owned || entry.worn) {
@@ -243,6 +254,20 @@ private fun GearRow(
             )
         }
     }
+}
+
+/** The slot the pieces under it share, of which the titan wears one at a time. */
+@Composable
+private fun SlotHeader(slot: GearSlot) {
+    Text(
+        slot.label().uppercase(),
+        style = TitanTheme.typography.eyebrow,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = TitanTheme.spacing.lg, bottom = TitanTheme.spacing.xs)
+            .semantics { heading() },
+    )
 }
 
 @Composable
@@ -318,6 +343,7 @@ private fun SupplyRow(
     detail: String?,
     spokenDetail: String?,
     faint: Boolean,
+    description: String? = null,
     action: @Composable () -> Unit,
 ) {
     val ink = if (faint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
@@ -351,6 +377,13 @@ private fun SupplyRow(
                     Text(
                         detail.uppercase(),
                         style = TitanTheme.typography.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (description != null) {
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

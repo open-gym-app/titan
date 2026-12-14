@@ -80,13 +80,42 @@ object TitanIcons {
     private val gearIcons by lazy {
         mapOf(
             Gear.HEADBAND to icon("M4 12a8 4 0 0 0 16 0a8 4 0 0 0-16 0zM16 15.5l2 4.5"),
-            Gear.SHADES to icon("M3 10h18M5 10a3 3 0 0 0 6 0M13 10a3 3 0 0 0 6 0"),
             Gear.CROWN to icon("M4 18h16M5 18L4 7l5 4 3-6 3 6 5-4-1 11"),
-            Gear.CHALK to icon("M8 4h8v6l2 10H6l2-10zM8 10h8"),
             Gear.CAP to icon("M4 15a8 8 0 0 1 16 0zM4 15h17v2.5H4z"),
-            Gear.CAPE to icon("M7 4h10l3 16H4zM12 4v16"),
+            Gear.BEANIE to icon("M5 16a7 7 0 0 1 14 0zM5 16h14v3H5zM10.5 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0"),
+            Gear.HELMET to icon("M5 17a7 7 0 0 1 14 0zM5 17h14M6.5 12L3 6M17.5 12L21 6"),
+            Gear.LAUREL to icon(
+                "M9 20C4 16 4 9 7 5M15 20c5-4 5-11 2-15M5.5 9L3 8M5 13H3M6.5 17l-2 1M18.5 9l2.5-1M19 13h2M17.5 17l2 1",
+            ),
+            Gear.SHADES to icon("M3 10h18M5 10a3 3 0 0 0 6 0M13 10a3 3 0 0 0 6 0"),
+            Gear.GOGGLES to icon("M2 11h3M19 11h3M5 8h6v6H5zM13 8h6v6h-6zM11 11h2"),
+            Gear.GLASSES to icon("M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M9 12h6"),
+            Gear.EYE_PATCH to icon("M3 7l18 2M13 8.5v4a3 3 0 0 0 6 0V9.2M5 12h3"),
+            Gear.MONOCLE to icon("M8 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 13.5l3 7"),
+            Gear.STAR_SHADES to icon(
+                "M6.5 6l1.5 3.5 3.5.5-2.5 2.5.5 3.5-3-1.8-3 1.8.5-3.5L1.5 10l3.5-.5z" +
+                    "M17.5 6l1.5 3.5 3.5.5-2.5 2.5.5 3.5-3-1.8-3 1.8.5-3.5-2.5-2.5 3.5-.5z",
+            ),
             Gear.SCARF to icon("M6 6h12v4H6zM14 10v9l3-2v-7"),
+            Gear.BANDANA to icon("M4 6h16l-8 12zM9 6l3 5 3-5"),
+            Gear.WHISTLE to icon("M4 3l5 9M20 3l-5 9M7 12h10v5a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3zM17 14h3"),
+            Gear.TOWEL to icon("M6 4h12v4H6zM6 8v12h4V8M14 8v12h4V8"),
+            Gear.CHAIN to icon("M4 4c2 7 5 9 8 9s6-2 8-9M10 13h4v5h-4z"),
             Gear.MEDAL to icon("M8 3l4 7 4-7M12 18a4 4 0 1 0 0-8a4 4 0 0 0 0 8z"),
+            Gear.BACKPACK to icon("M6 9a6 5 0 0 1 12 0v11H6zM8 14h8v4H8zM10 4V3h4v1"),
+            Gear.YOGA_MAT to icon("M3 9h14v6H3zM17 9a3 3 0 0 1 0 6M7 9v6"),
+            Gear.CAPE to icon("M7 4h10l3 16H4zM12 4v16"),
+            Gear.WINGS to icon(
+                "M12 9C8 5 4 5 2 7c2 0 3 1 3 3-1 0-2 1-2 3 2-1 5 0 9-2" +
+                    "M12 9c4-4 8-4 10-2-2 0-3 1-3 3 1 0 2 1 2 3-2-1-5 0-9-2",
+            ),
+            Gear.JETPACK to icon("M6 4h5v12H6zM13 4h5v12h-5zM7 16l1.5 4L10 16M14 16l1.5 4L17 16"),
+            Gear.CHALK to icon("M8 4h8v6l2 10H6l2-10zM8 10h8"),
+            Gear.GLOVES to icon("M6 20V9a2 2 0 0 1 4 0V7a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v11zM6 17h12"),
+            Gear.WRAPS to icon("M8 3v18M16 3v18M8 6l8 3M8 10l8 3M8 14l8 3"),
+            Gear.SHAKER to icon("M8 7h8l-1 14H9zM9 3h6v4H9zM8.5 12h7"),
+            Gear.KETTLEBELL to icon("M6 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M9 9.8V6a3 3 0 0 1 6 0v3.8"),
+            Gear.BOXING_GLOVES to icon("M6 10a6 6 0 0 1 12 0v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM8 18v3h8v-3M6 12h4"),
         )
     }
 

@@ -404,16 +404,23 @@ private fun Supplies(
             selectedIndex = state.tab.ordinal,
             onSelect = { onEvent(TitanTabEvent.SelectTab(SuppliesTab.entries[it])) },
         )
-        val tiles: List<@Composable (Modifier) -> Unit> = when (state.tab) {
-            SuppliesTab.FOOD -> state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } }
-            SuppliesTab.GEAR -> state.gear.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } }
-            SuppliesTab.HABITAT -> state.habitats.map { entry -> { modifier -> HabitatTile(entry, onEvent, modifier) } }
-        }
-        tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                row.forEach { tile -> tile(Modifier.weight(1f)) }
-                repeat(COLUMNS_SUPPLIES - row.size) { Box(Modifier.weight(1f)) }
+        when (state.tab) {
+            SuppliesTab.FOOD -> Tiles(state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } })
+
+            // One piece worn per slot: the pieces are grouped under the slot they share.
+            SuppliesTab.GEAR -> state.gear.groupBy { it.gear.slot }.forEach { (slot, pieces) ->
+                Text(
+                    slot.label().uppercase(),
+                    style = TitanTheme.typography.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Tiles(pieces.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } })
             }
+
+            SuppliesTab.HABITAT -> Tiles(
+                state.habitats.map { entry -> { modifier -> HabitatTile(entry, onEvent, modifier) } },
+            )
         }
         Text(
             when (state.tab) {
@@ -424,6 +431,17 @@ private fun Supplies(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** [tiles] in rows of [COLUMNS_SUPPLIES], the last row padded so every tile keeps its width. */
+@Composable
+private fun Tiles(tiles: List<@Composable (Modifier) -> Unit>) {
+    tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
+            row.forEach { tile -> tile(Modifier.weight(1f)) }
+            repeat(COLUMNS_SUPPLIES - row.size) { Box(Modifier.weight(1f)) }
+        }
     }
 }
 
@@ -457,12 +475,9 @@ private fun GearTile(
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
-    // Owned, a piece says where it goes; worn, that it is on; not owned, how it is found.
-    val detail = when {
-        entry.worn -> stringResource(UiR.string.titan_item_worn)
-        entry.owned -> entry.gear.slot.label()
-        else -> entry.gear.condition.needLabel()
-    }
+    // Owned or worn, a piece says where it goes; the tile adds a WORN badge and speaks it after
+    // the slot ("Crown, Head, Worn"), so being worn never hides the slot. Not owned, how it is found.
+    val detail = if (entry.owned || entry.worn) entry.gear.slot.label() else entry.gear.condition.needLabel()
     TitanItemTile(
         icon = TitanIcons.of(entry.gear),
         name = entry.gear.label(),

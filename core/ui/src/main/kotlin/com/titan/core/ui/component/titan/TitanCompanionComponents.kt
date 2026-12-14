@@ -293,9 +293,16 @@ private fun ItemTileBody(
             modifier = Modifier.fillMaxWidth().height(tagHeight).padding(end = 1.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            if (state == TitanItemState.NEW) {
+            // New, or worn: a worn piece keeps its slot on the line under its name and says it is
+            // on up here, so the state never takes the place of where it goes.
+            val tag = when (state) {
+                TitanItemState.NEW -> R.string.titan_item_new
+                TitanItemState.WORN -> R.string.titan_item_worn
+                else -> null
+            }
+            if (tag != null) {
                 Text(
-                    stringResource(R.string.titan_item_new).uppercase(),
+                    stringResource(tag).uppercase(),
                     style = TitanTheme.typography.eyebrow,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -386,8 +393,8 @@ private fun ComponentCatalogue() {
                 TitanItemTile(
                     TitanIcons.of(com.titan.core.domain.model.Gear.HEADBAND),
                     com.titan.core.domain.model.Gear.HEADBAND.label(),
-                    stringResource(R.string.titan_item_worn),
-                    stringResource(R.string.titan_item_worn),
+                    com.titan.core.domain.model.GearSlot.HEAD.label(),
+                    com.titan.core.domain.model.GearSlot.HEAD.label(),
                     TitanItemState.WORN,
                     MaterialTheme.colorScheme.surfaceContainerHighest,
                     MaterialTheme.colorScheme.onSurface,
