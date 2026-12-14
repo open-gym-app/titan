@@ -56,7 +56,7 @@ fun InventoryHabitatLargeFontPreview() {
 }
 
 /** A new titan: it owns what it hatched with and nothing more. */
-private val PREVIEW_UNLOCKED = emptySet<String>()
+private val PREVIEW_UNLOCKED = setOf(Gear.BEANIE.key)
 
 private val PREVIEW_LOADOUT = mapOf(GearSlot.HEAD.key to Gear.HEADBAND.key)
 

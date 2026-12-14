@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
+import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.WearResult
 import com.titan.core.domain.usecase.WearGearUseCase
@@ -34,6 +35,20 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
                 runBlocking { db.backupDao().insertPetLoadouts(List(2) { PetLoadoutEntity(pet, "face", "shades") }) }
             }
             Unit
+        }
+
+    @Test
+    fun `wearing every piece in turn leaves one row per slot in the store`() =
+        runBlocking {
+            val pet = hatch()
+
+            Gear.entries.forEach { loadout.wear(pet, it.slot.key, it.key) }
+
+            assertEquals(GearSlot.entries.size, countRows("pet_loadout"))
+            assertEquals(
+                GearSlot.entries.associate { slot -> slot.key to Gear.entries.last { it.slot == slot }.key },
+                loadout.observeLoadout(pet).first(),
+            )
         }
 
     @Test

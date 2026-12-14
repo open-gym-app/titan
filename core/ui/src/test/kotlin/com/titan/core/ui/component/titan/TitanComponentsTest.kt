@@ -121,6 +121,27 @@ class TitanComponentsTest {
     }
 
     @Test
+    fun `a worn tile still shows and speaks its slot, with the worn state beside it`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                TitanItemTile(
+                    TitanIcons.of(Gear.CROWN),
+                    "Crown",
+                    "Head",
+                    "Head",
+                    TitanItemState.WORN,
+                    Color0,
+                    Color0,
+                    {},
+                )
+            }
+        }
+
+        // The tile is one node: its drawn lines are read only through what it speaks.
+        composeTestRule.onNodeWithContentDescription("Crown, Head, Worn").assertIsSelected()
+    }
+
+    @Test
     fun `an empty tile is a disabled button that does nothing`() {
         var taps = 0
         composeTestRule.setContent {

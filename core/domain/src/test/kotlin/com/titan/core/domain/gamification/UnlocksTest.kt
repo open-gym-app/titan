@@ -37,7 +37,7 @@ class UnlocksTest {
         assertEquals(Unlocks.ALL.size, Unlocks.ALL.map { it.key }.toSet().size)
         assertEquals(Habitat.DOJO, Unlocks.byKey("dojo"))
         assertEquals(Gear.CAP, Unlocks.byKey("cap"))
-        assertNull(Unlocks.byKey("jetpack"))
+        assertNull(Unlocks.byKey("rocket_boots"))
         assertNull(Habitat.byKey("cap"))
     }
 

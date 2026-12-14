@@ -365,13 +365,16 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `the gear and habitat lists put owned pieces first, and habitats are not on the gear list`() =
+    fun `the gear list goes slot by slot with owned pieces first, and habitats are not on the gear list`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             viewModel().uiState.test {
                 val state = awaitUntil<TitanTabUiState.Titan>()
-                assertTrue(state.gear.take(3).all { it.owned })
-                assertTrue(state.gear.drop(3).none { it.owned })
+                assertEquals(state.gear, state.gear.sortedBy { it.gear.slot.ordinal })
+                state.gear.groupBy { it.gear.slot }.values.forEach { pieces ->
+                    assertEquals(pieces, pieces.sortedBy { !it.owned })
+                }
+                assertEquals(listOf("headband", "crown", "shades"), state.gear.filter { it.owned }.map { it.gear.key })
                 assertTrue(state.habitats.take(4).all { it.owned })
                 assertTrue(state.habitats.drop(4).none { it.owned })
                 assertTrue(state.gear.none { Habitat.byKey(it.gear.key) != null })

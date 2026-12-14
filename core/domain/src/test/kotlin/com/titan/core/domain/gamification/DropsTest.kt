@@ -1,6 +1,8 @@
 package com.titan.core.domain.gamification
 
 import com.titan.core.domain.model.DropEvent
+import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.UnlockedAchievement
@@ -46,7 +48,7 @@ class DropsTest {
         val byRarity = drops.groupingBy { (it.condition as UnlockCondition.Drop).rarity }.eachCount()
 
         assertTrue(drops.all { it in Drops.DROPPABLE })
-        // Four commons at 6, four rares at 3 and two epics at 1: 24 : 12 : 2 of 38.
+        // Thirteen commons at 6, ten rares at 3 and seven epics at 1: 78 : 30 : 7 of 115.
         assertTrue(byRarity.toString(), byRarity.getValue(Rarity.COMMON) > byRarity.getValue(Rarity.RARE))
         assertTrue(byRarity.toString(), byRarity.getValue(Rarity.RARE) > byRarity.getValue(Rarity.EPIC))
     }
@@ -61,6 +63,18 @@ class DropsTest {
     }
 
     @Test
+    fun `every piece of gear in every slot can be found by levelling up`() {
+        val owned = mutableSetOf<String>()
+        levels.forEach { event -> Drops.roll(event, owned)?.let { owned += it.key } }
+
+        assertEquals(Drops.DROPPABLE.map { it.key }.toSet(), owned)
+        GearSlot.entries.forEach { slot ->
+            val droppable = Gear.entries.filter { it.slot == slot && it.condition != UnlockCondition.FromHatch }
+            assertTrue("$slot", droppable.isNotEmpty() && droppable.all { it.key in owned })
+        }
+    }
+
+    @Test
     fun `once everything is owned nothing drops`() {
         val owned = Drops.DROPPABLE.map { it.key }.toSet()
 
@@ -70,7 +84,12 @@ class DropsTest {
     @Test
     fun `the droppables are the gear and habitats not owned from hatch`() {
         assertEquals(
-            listOf("cap", "scarf", "chalk", "cape", "medal", "trail", "sauna", "dojo", "summit"),
+            Unlocks.ALL.filter { it.condition is UnlockCondition.Drop },
+            Drops.DROPPABLE,
+        )
+        assertEquals(
+            Gear.entries.filter { it.condition != UnlockCondition.FromHatch }.map { it.key } +
+                listOf("trail", "sauna", "dojo", "summit"),
             Drops.DROPPABLE.map { it.key },
         )
         assertEquals(mapOf(Rarity.COMMON to 6, Rarity.RARE to 3, Rarity.EPIC to 1), Drops.WEIGHTS)

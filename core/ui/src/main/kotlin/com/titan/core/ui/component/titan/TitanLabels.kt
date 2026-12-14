@@ -35,17 +35,78 @@ fun TitanActivity.label(): String =
 
 @Composable
 @ReadOnlyComposable
+@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
 fun Gear.label(): String =
     stringResource(
         when (this) {
             Gear.HEADBAND -> R.string.titan_gear_headband
-            Gear.SHADES -> R.string.titan_gear_shades
             Gear.CROWN -> R.string.titan_gear_crown
-            Gear.CHALK -> R.string.titan_gear_chalk
             Gear.CAP -> R.string.titan_gear_cap
-            Gear.CAPE -> R.string.titan_gear_cape
+            Gear.BEANIE -> R.string.titan_gear_beanie
+            Gear.HELMET -> R.string.titan_gear_helmet
+            Gear.LAUREL -> R.string.titan_gear_laurel
+            Gear.SHADES -> R.string.titan_gear_shades
+            Gear.GOGGLES -> R.string.titan_gear_goggles
+            Gear.GLASSES -> R.string.titan_gear_glasses
+            Gear.EYE_PATCH -> R.string.titan_gear_eye_patch
+            Gear.MONOCLE -> R.string.titan_gear_monocle
+            Gear.STAR_SHADES -> R.string.titan_gear_star_shades
             Gear.SCARF -> R.string.titan_gear_scarf
+            Gear.BANDANA -> R.string.titan_gear_bandana
+            Gear.WHISTLE -> R.string.titan_gear_whistle
+            Gear.TOWEL -> R.string.titan_gear_towel
+            Gear.CHAIN -> R.string.titan_gear_chain
             Gear.MEDAL -> R.string.titan_gear_medal
+            Gear.BACKPACK -> R.string.titan_gear_backpack
+            Gear.YOGA_MAT -> R.string.titan_gear_yoga_mat
+            Gear.CAPE -> R.string.titan_gear_cape
+            Gear.WINGS -> R.string.titan_gear_wings
+            Gear.JETPACK -> R.string.titan_gear_jetpack
+            Gear.CHALK -> R.string.titan_gear_chalk
+            Gear.GLOVES -> R.string.titan_gear_gloves
+            Gear.WRAPS -> R.string.titan_gear_wraps
+            Gear.SHAKER -> R.string.titan_gear_shaker
+            Gear.KETTLEBELL -> R.string.titan_gear_kettlebell
+            Gear.BOXING_GLOVES -> R.string.titan_gear_boxing_gloves
+        },
+    )
+
+/** What [this] piece is, in a line, for the gear list. */
+@Composable
+@ReadOnlyComposable
+@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
+fun Gear.description(): String =
+    stringResource(
+        when (this) {
+            Gear.HEADBAND -> R.string.titan_gear_headband_description
+            Gear.CROWN -> R.string.titan_gear_crown_description
+            Gear.CAP -> R.string.titan_gear_cap_description
+            Gear.BEANIE -> R.string.titan_gear_beanie_description
+            Gear.HELMET -> R.string.titan_gear_helmet_description
+            Gear.LAUREL -> R.string.titan_gear_laurel_description
+            Gear.SHADES -> R.string.titan_gear_shades_description
+            Gear.GOGGLES -> R.string.titan_gear_goggles_description
+            Gear.GLASSES -> R.string.titan_gear_glasses_description
+            Gear.EYE_PATCH -> R.string.titan_gear_eye_patch_description
+            Gear.MONOCLE -> R.string.titan_gear_monocle_description
+            Gear.STAR_SHADES -> R.string.titan_gear_star_shades_description
+            Gear.SCARF -> R.string.titan_gear_scarf_description
+            Gear.BANDANA -> R.string.titan_gear_bandana_description
+            Gear.WHISTLE -> R.string.titan_gear_whistle_description
+            Gear.TOWEL -> R.string.titan_gear_towel_description
+            Gear.CHAIN -> R.string.titan_gear_chain_description
+            Gear.MEDAL -> R.string.titan_gear_medal_description
+            Gear.BACKPACK -> R.string.titan_gear_backpack_description
+            Gear.YOGA_MAT -> R.string.titan_gear_yoga_mat_description
+            Gear.CAPE -> R.string.titan_gear_cape_description
+            Gear.WINGS -> R.string.titan_gear_wings_description
+            Gear.JETPACK -> R.string.titan_gear_jetpack_description
+            Gear.CHALK -> R.string.titan_gear_chalk_description
+            Gear.GLOVES -> R.string.titan_gear_gloves_description
+            Gear.WRAPS -> R.string.titan_gear_wraps_description
+            Gear.SHAKER -> R.string.titan_gear_shaker_description
+            Gear.KETTLEBELL -> R.string.titan_gear_kettlebell_description
+            Gear.BOXING_GLOVES -> R.string.titan_gear_boxing_gloves_description
         },
     )
 
