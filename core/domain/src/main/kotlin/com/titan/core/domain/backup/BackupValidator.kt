@@ -81,6 +81,7 @@ import com.titan.core.domain.model.WorkoutSet
  * moved. The readers degrade on such a value instead — see docs/export-schema.md, which states
  * this as the format's rule rather than leaving it here.
  */
+@Suppress("TooManyFunctions") // One check per family of constraints, each kept under the complexity bound.
 object BackupValidator {
 
     /**
@@ -268,7 +269,8 @@ object BackupValidator {
 
     /**
      * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
-     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock`, `pet_loadout` and `pet_state`.
+     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock`, `unlock_drop`, and through
+     * [perPetConstraints] `pet_loadout`, `pet_backdrop` and `pet_state`.
      *
      * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
      * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
@@ -289,16 +291,30 @@ object BackupValidator {
             )
             ?: unique(BackupTable.FOOD_SEEN, "collectible_id", document.foodSeen.map { it.collectibleId })
             ?: unique(BackupTable.PET_UNLOCK, "key", document.petUnlock.map { it.key })
-            ?: unique(BackupTable.PET_LOADOUT, "(pet_id, slot)", document.petLoadout.map { it.petId to it.slot })
+            ?: unique(BackupTable.UNLOCK_DROP, "event", document.unlockDrop.map { it.event })
+            ?: perPetConstraints(document)
+    }
+
+    /** What `pet_loadout`, `pet_backdrop` and `pet_state`, each keyed by or under a pet, will demand. */
+    private fun perPetConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
+        val pets by lazy { document.pet.mapTo(mutableSetOf()) { it.id } }
+
+        return unique(BackupTable.PET_LOADOUT, "(pet_id, slot)", document.petLoadout.map { it.petId to it.slot })
             ?: references(
                 PET_LOADOUT_TO_PET,
-                document.pet.mapTo(mutableSetOf()) { it.id },
+                pets,
                 document.petLoadout.map { it.petId },
+            )
+            ?: unique(BackupTable.PET_BACKDROP, "pet_id", document.petBackdrop.map { it.petId })
+            ?: references(
+                PET_BACKDROP_TO_PET,
+                pets,
+                document.petBackdrop.map { it.petId },
             )
             ?: unique(BackupTable.PET_STATE, "pet_id", document.petState.map { it.petId })
             ?: references(
                 PET_STATE_TO_PET,
-                document.pet.mapTo(mutableSetOf()) { it.id },
+                pets,
                 document.petState.map { it.petId },
             )
     }
@@ -357,6 +373,7 @@ object BackupValidator {
             Column(BackupTable.PET, "released_at") { document.pet.map { it.releasedAt } },
             Column(BackupTable.PET_FEED, "fed_at") { document.petFeed.map { it.fedAt } },
             Column(BackupTable.PET_UNLOCK, "unlocked_at") { document.petUnlock.map { it.unlockedAt } },
+            Column(BackupTable.UNLOCK_DROP, "rolled_at") { document.unlockDrop.map { it.rolledAt } },
             Column(BackupTable.PET_STATE, "updated_at") { document.petState.map { it.updatedAt } },
         )
     }
@@ -436,6 +453,9 @@ object BackupValidator {
             TextColumn(BackupTable.FOOD_SEEN, "collectible_id") { document.foodSeen.map { it.collectibleId } },
             TextColumn(BackupTable.PET_UNLOCK, "key") { document.petUnlock.map { it.key } },
             TextColumn(BackupTable.PET_LOADOUT, "slot") { document.petLoadout.map { it.slot } },
+            TextColumn(BackupTable.PET_BACKDROP, "habitat") { document.petBackdrop.map { it.habitat } },
+            TextColumn(BackupTable.UNLOCK_DROP, "event") { document.unlockDrop.map { it.event } },
+            TextColumn(BackupTable.UNLOCK_DROP, "item_key") { document.unlockDrop.map { it.itemKey } },
             TextColumn(BackupTable.WORKOUT_SESSION, "health_connect_id") {
                 document.workoutSession.map { it.healthConnectId }
             },
@@ -651,6 +671,8 @@ object BackupValidator {
         ForeignKey(BackupTable.PET_FEED, "pet_id", BackupTable.PET)
     private val PET_LOADOUT_TO_PET =
         ForeignKey(BackupTable.PET_LOADOUT, "pet_id", BackupTable.PET)
+    private val PET_BACKDROP_TO_PET =
+        ForeignKey(BackupTable.PET_BACKDROP, "pet_id", BackupTable.PET)
     private val PET_STATE_TO_PET =
         ForeignKey(BackupTable.PET_STATE, "pet_id", BackupTable.PET)
     private val PET_TO_COLLECTED_ITEM =

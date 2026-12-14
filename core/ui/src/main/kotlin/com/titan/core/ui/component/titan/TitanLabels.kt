@@ -2,12 +2,14 @@ package com.titan.core.ui.component.titan
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.titan.core.domain.gamification.LevelTitles
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.UnlockCondition
+import com.titan.core.domain.model.Unlockable
 import com.titan.core.ui.R
 
 /*
@@ -44,14 +46,46 @@ fun Gear.label(): String =
             Gear.CAPE -> R.string.titan_gear_cape
             Gear.SCARF -> R.string.titan_gear_scarf
             Gear.MEDAL -> R.string.titan_gear_medal
-            Gear.TRACK -> R.string.titan_habitat_track
-            Gear.RACK -> R.string.titan_habitat_rack
-            Gear.POOL -> R.string.titan_habitat_pool
-            Gear.RING -> R.string.titan_habitat_ring
-            Gear.SAUNA -> R.string.titan_habitat_sauna
-            Gear.TRAIL -> R.string.titan_habitat_trail
-            Gear.DOJO -> R.string.titan_habitat_dojo
-            Gear.SUMMIT -> R.string.titan_habitat_summit
+        },
+    )
+
+@Composable
+@ReadOnlyComposable
+fun Habitat.label(): String =
+    stringResource(
+        when (this) {
+            Habitat.TRACK -> R.string.titan_habitat_track
+            Habitat.RACK -> R.string.titan_habitat_rack
+            Habitat.POOL -> R.string.titan_habitat_pool
+            Habitat.RING -> R.string.titan_habitat_ring
+            Habitat.SAUNA -> R.string.titan_habitat_sauna
+            Habitat.TRAIL -> R.string.titan_habitat_trail
+            Habitat.DOJO -> R.string.titan_habitat_dojo
+            Habitat.SUMMIT -> R.string.titan_habitat_summit
+        },
+    )
+
+/** A piece of gear's or a habitat's name. */
+@Composable
+@ReadOnlyComposable
+fun Unlockable.label(): String =
+    when (this) {
+        is Gear -> label()
+        is Habitat -> label()
+        else -> stringResource(R.string.titan_need_drop)
+    }
+
+/** The part of the body a slot is worn on: "Head", "Eyes", "Neck", "Back", "Hands". */
+@Composable
+@ReadOnlyComposable
+fun GearSlot.label(): String =
+    stringResource(
+        when (this) {
+            GearSlot.HEAD -> R.string.titan_slot_head
+            GearSlot.EYES -> R.string.titan_slot_eyes
+            GearSlot.NECK -> R.string.titan_slot_neck
+            GearSlot.BACK -> R.string.titan_slot_back
+            GearSlot.HANDS -> R.string.titan_slot_hands
         },
     )
 
@@ -89,22 +123,19 @@ fun petSpeciesLabel(id: String): String =
         },
     )
 
-/** What a locked piece of gear needs: "Level 20", "100 km", "8-week streak", "Legend rank". */
+/** How something not owned yet is found: "Common drop", "Rare drop", "Epic drop". */
 @Composable
+@ReadOnlyComposable
 fun UnlockCondition.needLabel(): String =
-    when (this) {
-        UnlockCondition.FromHatch -> stringResource(R.string.titan_owned)
+    stringResource(
+        when (this) {
+            UnlockCondition.FromHatch -> R.string.titan_owned
 
-        is UnlockCondition.Level ->
-            if (level == LevelTitles.LEGEND.fromLevel) {
-                stringResource(R.string.titan_need_legend)
-            } else {
-                stringResource(R.string.titan_need_level, level)
+            is UnlockCondition.Drop -> when (rarity) {
+                Rarity.COMMON -> R.string.titan_need_drop_common
+                Rarity.RARE -> R.string.titan_need_drop_rare
+                Rarity.EPIC -> R.string.titan_need_drop_epic
+                else -> R.string.titan_need_drop
             }
-
-        is UnlockCondition.DistanceKm -> stringResource(R.string.titan_need_km, kilometres)
-
-        is UnlockCondition.StreakWeeks -> pluralStringResource(R.plurals.titan_need_streak, weeks, weeks)
-
-        is UnlockCondition.SparsWon -> pluralStringResource(R.plurals.titan_need_spars, count, count)
-    }
+        },
+    )

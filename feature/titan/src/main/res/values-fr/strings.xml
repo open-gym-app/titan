@@ -48,9 +48,14 @@
     <string name="titan_tab_gear">Équipement</string>
     <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Gagnée en s’entraînant : chaque séance terminée en rapporte. Touchez un aliment pour nourrir %1$s.</string>
-    <string name="titan_hint_gear">L’équipement change l’apparence de %1$s, jamais sa force. L’entraînement en débloque d’autre.</string>
-    <string name="titan_hint_habitat">Les habitats sont de l’équipement : %1$s en porte un. Séries, distance et combats en débloquent d’autres.</string>
+    <string name="titan_hint_gear">L’équipement change l’apparence de %1$s, jamais sa force : une pièce par emplacement. Les niveaux et les succès en font tomber d’autres.</string>
+    <string name="titan_hint_habitat">Un habitat est le décor derrière %1$s. Les niveaux et les succès en font tomber d’autres.</string>
     <string name="titan_gear_wear">Porter</string>
+    <string name="titan_habitat_show">Afficher</string>
+    <string name="titan_show_description">Afficher %1$s derrière le titan</string>
+    <string name="titan_drop_title">Nouveau butin !</string>
+    <string name="titan_drop_spoken">Nouveau butin : %1$s, %2$s</string>
+    <string name="titan_drop_continue">Touchez pour continuer</string>
     <string name="titan_none_title">Pas encore de titan</string>
     <string name="titan_none_body">Un compagnon qui grandit avec votre entraînement. Les séances terminées donnent parfois des œufs.</string>
     <string name="titan_eggs">Œufs</string>

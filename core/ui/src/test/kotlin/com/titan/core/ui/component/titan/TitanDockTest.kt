@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
@@ -37,11 +37,10 @@ class TitanDockTest {
                     header = "Brick · Lvl 14",
                     status = "On a run",
                     activity = activity,
-                    habitat = Gear.POOL.key,
+                    habitat = Habitat.POOL.key,
                     fuel = 22,
                     hungry = true,
-                    head = null,
-                    face = null,
+                    gear = emptyList(),
                     contentDescription = SPOKEN,
                     onClick = { opened++ },
                 )

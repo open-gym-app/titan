@@ -3,7 +3,7 @@ package com.titan.feature.titan.dock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.gamification.level
-import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
@@ -34,8 +34,9 @@ sealed interface TitanDockUiState {
 
     /**
      * @property name the nickname, or null to show the species' name.
-     * @property habitat the key of the habitat gear it wears, drawn behind it, or null for the plain
-     *   strip.
+     * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, or null for
+     *   the plain strip.
+     * @property gear the keys of the gear it wears, one per body slot.
      * @property hungry whether its fuel is low enough to say so.
      */
     data class Shown(
@@ -46,8 +47,7 @@ sealed interface TitanDockUiState {
         val habitat: String?,
         val fuel: Int,
         val hungry: Boolean,
-        val head: String?,
-        val face: String?,
+        val gear: List<String>,
     ) : TitanDockUiState
 }
 
@@ -75,17 +75,20 @@ class TitanDockViewModel @Inject constructor(
 
     private fun shown(pet: Pet): Flow<TitanDockUiState> {
         val life = ticker().flatMapLatest { titanLifeRepository.observe(pet.id) }.filterNotNull()
-        return combine(life, loadoutRepository.observeLoadout(pet.id)) { titan, loadout ->
+        return combine(
+            life,
+            loadoutRepository.observeLoadout(pet.id),
+            loadoutRepository.observeBackdrop(pet.id),
+        ) { titan, loadout, backdrop ->
             TitanDockUiState.Shown(
                 speciesId = pet.speciesId,
                 name = pet.nickname,
                 level = pet.level,
                 activity = titan.activity,
-                habitat = loadout[GearSlot.HABITAT.key],
+                habitat = backdrop,
                 fuel = titan.fuel,
                 hungry = TitanFuel.isLow(titan.fuel),
-                head = loadout[GearSlot.HEAD.key],
-                face = loadout[GearSlot.FACE.key],
+                gear = Gear.wornIn(loadout).map { it.key },
             )
         }
     }

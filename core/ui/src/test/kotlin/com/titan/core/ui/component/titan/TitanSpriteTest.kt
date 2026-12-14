@@ -120,8 +120,44 @@ class TitanSpriteTest {
         fun parts(node: SpriteNode): List<SpritePart> = listOf(node.part) + node.children.flatMap(::parts)
 
         assertEquals(198, count(TITAN_SPRITE))
-        val drawn = parts(TITAN_SPRITE).toSet()
+        val drawn = (parts(TITAN_SPRITE) + parts(TITAN_GEAR_BEHIND) + parts(TITAN_GEAR_FRONT)).toSet()
         assertTrue("a part the poses move is missing", SpritePart.entries.all { it in drawn })
+    }
+
+    @Test
+    fun `every piece of gear has a layer on the grid, under the head`() {
+        fun pixels(node: SpriteNode): List<SpritePixel> = node.pixels + node.children.flatMap(::pixels)
+        fun find(
+            node: SpriteNode,
+            part: SpritePart,
+            path: List<SpritePart> = emptyList(),
+        ): Pair<SpriteNode, List<SpritePart>>? =
+            if (node.part == part) {
+                node to path
+            } else {
+                node.children.firstNotNullOfOrNull { find(it, part, path + node.part) }
+            }
+
+        val layers = listOf(
+            SpritePart.HEADBAND,
+            SpritePart.SHADES,
+            SpritePart.CROWN,
+            SpritePart.CAP,
+            SpritePart.SCARF,
+            SpritePart.MEDAL,
+            SpritePart.CHALK,
+            SpritePart.CAPE,
+        )
+        layers.forEach { part ->
+            val (layer, path) = listOf(TITAN_SPRITE, TITAN_GEAR_FRONT, TITAN_GEAR_BEHIND)
+                .firstNotNullOf { find(it, part) }
+            assertEquals("$part hangs under the head", SpritePart.HEAD, path.last())
+            assertTrue("$part draws nothing", pixels(layer).isNotEmpty())
+            assertTrue(
+                "$part leaves the grid",
+                pixels(layer).all { it.x >= 0 && it.y >= 0 && it.x + it.width <= 64 && it.y + it.height <= 40 },
+            )
+        }
     }
 
     // ─── On screen ──────────────────────────────────────────────────────────────────────
@@ -132,8 +168,7 @@ class TitanSpriteTest {
             TitanTheme(reducedMotion = true) {
                 TitanSprite(
                     TitanActivity.RUN,
-                    head = "headband",
-                    face = "shades",
+                    gear = listOf("headband", "shades", "cape", "scarf"),
                     contentDescription = "Brick, on a run",
                 )
             }
@@ -150,8 +185,7 @@ class TitanSpriteTest {
             TitanTheme {
                 TitanSprite(
                     TitanActivity.RUN,
-                    head = "jetpack",
-                    face = "monocle",
+                    gear = listOf("jetpack", "monocle"),
                     contentDescription = "x",
                     modifier = Modifier.size(256.dp, 160.dp),
                 )

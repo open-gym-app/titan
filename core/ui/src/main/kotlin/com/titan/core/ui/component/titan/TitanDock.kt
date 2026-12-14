@@ -67,8 +67,9 @@ import kotlin.math.roundToInt
  *
  * @param header the `NAME · LVL n` line, as given (it is drawn uppercase).
  * @param status what the titan is doing, in words.
- * @param habitat the key of the habitat the titan wears, drawn behind it, or null for none. A key
- *   this build cannot draw draws nothing.
+ * @param habitat the key of the habitat chosen as the titan's backdrop, drawn behind it, or null
+ *   for none. A key this build cannot draw draws nothing.
+ * @param gear the keys of the gear the titan wears, one per body slot.
  * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
  */
 @Composable
@@ -80,8 +81,7 @@ fun TitanDock(
     habitat: String?,
     fuel: Int,
     hungry: Boolean,
-    head: String?,
-    face: String?,
+    gear: List<String>,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -103,7 +103,7 @@ fun TitanDock(
             .clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            DockStage(activity, habitat, head, face, Modifier.weight(1f).fillMaxHeight())
+            DockStage(activity, habitat, gear, Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = rule)
             Column(
                 modifier = Modifier
@@ -134,13 +134,12 @@ fun TitanDock(
     }
 }
 
-/** The stage: the habitat, if one is worn, the titan, and the water when it swims. Clipped to the strip. */
+/** The stage: the backdrop, if one is chosen, the titan, and the water when it swims. Clipped to the strip. */
 @Composable
 private fun DockStage(
     activity: TitanActivity,
     habitat: String?,
-    head: String?,
-    face: String?,
+    gear: List<String>,
     modifier: Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -164,8 +163,7 @@ private fun DockStage(
         }
         TitanSprite(
             activity = activity,
-            head = head,
-            face = face,
+            gear = gear,
             contentDescription = null,
             bare = true,
             modifier = Modifier
@@ -296,8 +294,7 @@ private fun DockPreviews(theme: ThemePreference) {
                     habitat = PREVIEW_HABITATS[index % PREVIEW_HABITATS.size],
                     fuel = fuel,
                     hungry = fuel < TitanFuel.LOW_BELOW,
-                    head = "headband".takeIf { activity == TitanActivity.TRAIN },
-                    face = null,
+                    gear = listOfNotNull("headband".takeIf { activity == TitanActivity.TRAIN }),
                     contentDescription = status,
                     onClick = {},
                 )

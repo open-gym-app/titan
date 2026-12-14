@@ -53,6 +53,14 @@ internal fun versionOneFixture(): MigrationFixture {
             assertEquals(listOf("sauna"), unlocks.map { it[0] })
             assertTrue(unlocks.single()[1]!!.toLong() >= upgradedFrom)
             assertEquals(emptyList<List<String?>>(), db.dump("pet_loadout"))
+            assertEquals(emptyList<List<String?>>(), db.dump("pet_backdrop"))
+            // Level 8 and the one achievement were paid by version 2's unlocks: each is claimed,
+            // dropping nothing and seen, so the next drop step does not roll them again.
+            val claims = db.dump("unlock_drop", listOf("event", "item_key", "seen"))
+            assertEquals(
+                (2..8).map { listOf("level:$it", null, "1") } + listOf(listOf("achievement:first_workout", null, "1")),
+                claims,
+            )
             assertEquals(emptyList<List<String?>>(), db.dump("health_connect_body_import"))
             assertEquals(emptyList<List<String?>>(), db.dump("deleted_health_connect_session"))
             db.execSQL("PRAGMA foreign_keys = ON")

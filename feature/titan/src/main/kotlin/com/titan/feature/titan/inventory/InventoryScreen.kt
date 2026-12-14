@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.component.EmptyState
@@ -136,7 +137,7 @@ private fun Ready(
             when (state.tab) {
                 SuppliesTab.FOOD -> items(state.pantry, key = { it.food.id }) { FoodRow(it, state.fuel, onEvent) }
                 SuppliesTab.GEAR -> items(state.gear, key = { it.gear.key }) { GearRow(it, onEvent) }
-                SuppliesTab.HABITAT -> items(state.habitats, key = { it.gear.key }) { GearRow(it, onEvent) }
+                SuppliesTab.HABITAT -> items(state.habitats, key = { it.habitat.key }) { HabitatRow(it, onEvent) }
             }
         }
     }
@@ -159,8 +160,7 @@ private fun Preview(
                 state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
-                    head = state.head,
-                    face = state.face,
+                    gear = state.worn,
                     contentDescription = name,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -220,7 +220,9 @@ private fun GearRow(
     onEvent: (InventoryEvent) -> Unit,
 ) {
     val name = entry.gear.label()
-    val detail = if (entry.owned) null else entry.gear.condition.needLabel()
+    // Where it goes, and how it is found while it is not owned: "Back · Rare drop".
+    val slot = entry.gear.slot.label()
+    val detail = if (entry.owned) slot else "$slot · ${entry.gear.condition.needLabel()}"
     SupplyRow(
         TitanIcons.of(entry.gear),
         MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -238,6 +240,35 @@ private fun GearRow(
                 name = name,
                 offer = stringResource(R.string.titan_wear_description, name),
                 onClick = { onEvent(InventoryEvent.ToggleGear(entry.gear.key)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HabitatRow(
+    entry: HabitatEntry,
+    onEvent: (InventoryEvent) -> Unit,
+) {
+    val name = entry.habitat.label()
+    val detail = if (entry.owned) null else entry.habitat.condition.needLabel()
+    SupplyRow(
+        TitanIcons.of(entry.habitat),
+        MaterialTheme.colorScheme.surfaceContainerHighest,
+        MaterialTheme.colorScheme.onSurface,
+        name,
+        detail,
+        detail,
+        faint = !entry.owned,
+    ) {
+        // A shown backdrop keeps its toggle even when not owned, so one a restore left can go.
+        if (entry.owned || entry.shown) {
+            Toggle(
+                selected = entry.shown,
+                label = stringResource(if (entry.shown) UiR.string.titan_item_shown else R.string.titan_habitat_show),
+                name = name,
+                offer = stringResource(R.string.titan_show_description, name),
+                onClick = { onEvent(InventoryEvent.ToggleBackdrop(entry.habitat.key)) },
             )
         }
     }

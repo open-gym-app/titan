@@ -108,8 +108,7 @@ class AnimatedTitanDockTest {
             habitat = null,
             fuel = 80,
             hungry = false,
-            head = null,
-            face = null,
+            gear = emptyList(),
         )
     }
 }

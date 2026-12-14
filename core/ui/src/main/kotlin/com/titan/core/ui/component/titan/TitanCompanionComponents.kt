@@ -162,6 +162,9 @@ enum class TitanItemState {
     /** On the titan: a 2 dp ink rule along the top, like the tab marker. */
     WORN,
 
+    /** Behind the titan, as its backdrop: drawn as [WORN] is, and said as shown. */
+    SHOWN,
+
     /** None held, or not unlocked: dashed, faint, still listed, and does nothing when tapped. */
     EMPTY,
 }
@@ -198,6 +201,7 @@ fun TitanItemTile(
     val stateWord = when (state) {
         TitanItemState.NEW -> stringResource(R.string.titan_item_new)
         TitanItemState.WORN -> stringResource(R.string.titan_item_worn)
+        TitanItemState.SHOWN -> stringResource(R.string.titan_item_shown)
         else -> null
     }?.takeUnless { it.equals(spokenDetail, ignoreCase = true) }
     val spoken = listOfNotNull(name, spokenDetail, stateWord).joinToString(stringResource(R.string.spoken_separator))
@@ -209,7 +213,7 @@ fun TitanItemTile(
             .heightIn(min = MIN_TOUCH_TARGET)
             .clearAndSetSemantics {
                 contentDescription = spoken
-                if (state == TitanItemState.WORN) selected = true
+                if (state == TitanItemState.WORN || state == TitanItemState.SHOWN) selected = true
                 if (action != null) {
                     role = Role.Button
                     if (faint) disabled()
@@ -240,7 +244,7 @@ fun TitanItemTile(
 
                     else -> drawRoundRect(outline, cornerRadius = radius, style = Stroke(HAIRLINE_WIDTH.toPx()))
                 }
-                if (state == TitanItemState.WORN) {
+                if (state == TitanItemState.WORN || state == TitanItemState.SHOWN) {
                     drawRect(
                         rule,
                         topLeft = Offset(14.dp.toPx(), 0f),

@@ -1,6 +1,7 @@
 package com.titan.core.data.repository
 
 import com.titan.core.data.db.dao.LoadoutDao
+import com.titan.core.data.db.entity.PetBackdropEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
 import com.titan.core.domain.repository.LoadoutRepository
 import kotlinx.coroutines.flow.Flow
@@ -22,4 +23,17 @@ class LoadoutRepositoryImpl @Inject constructor(private val dao: LoadoutDao) : L
         petId: Long,
         slotKey: String,
     ) = dao.delete(petId, slotKey)
+
+    override fun observeBackdrop(petId: Long): Flow<String?> = dao.observeBackdrop(petId)
+
+    override suspend fun setBackdrop(
+        petId: Long,
+        habitatKey: String?,
+    ) {
+        if (habitatKey == null) {
+            dao.deleteBackdrop(petId)
+        } else {
+            dao.upsertBackdrop(PetBackdropEntity(petId = petId, habitat = habitatKey))
+        }
+    }
 }

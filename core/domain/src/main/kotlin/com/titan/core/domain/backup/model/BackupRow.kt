@@ -468,6 +468,29 @@ data class PetUnlockRow(
 ) : BackupRow
 
 /**
+ * A row of `pet_backdrop`: the habitat drawn behind one pet, keyed by the pet. [habitat] is not
+ * validated against this build, for `species_id`'s reason.
+ */
+@Serializable
+data class PetBackdropRow(
+    @SerialName("pet_id") val petId: Long,
+    @SerialName("habitat") val habitat: String,
+) : BackupRow
+
+/**
+ * A row of `unlock_drop`: one level-up or achievement rolled for a titan drop, keyed by [event]
+ * (`level:<n>` or `achievement:<id>`). [itemKey] is what it dropped, or null for nothing; [seen]
+ * is whether the drop's reveal has played. Neither key is validated against this build.
+ */
+@Serializable
+data class UnlockDropRow(
+    @SerialName("event") val event: String,
+    @SerialName("item_key") val itemKey: String? = null,
+    @SerialName("rolled_at") val rolledAt: Long,
+    @SerialName("seen") val seen: Boolean = true,
+) : BackupRow
+
+/**
  * A row of `pet_loadout`: one piece of gear worn by one pet, keyed by the pet and the slot.
  * Neither [slot] nor [gear] is validated against this build, for `species_id`'s reason.
  */

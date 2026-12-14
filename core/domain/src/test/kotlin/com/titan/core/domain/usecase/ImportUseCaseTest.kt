@@ -25,7 +25,7 @@ import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import com.titan.core.domain.repository.FakeTemplateDraftRepository
-import com.titan.core.domain.repository.SparTally
+import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.timer.BackgroundRest
@@ -682,38 +682,34 @@ class ImportUseCaseTest {
         }
 
     @Test
-    fun `a restore stores what the restored training has unlocked, stamped now`() =
+    fun `a restore rolls the drops of the levels it reached and had not rolled, stamped now`() =
         runTest {
             val unlocks = FakeUnlockRepository()
+            val gamification = FakeGamificationRepository().apply { addXp(0) { 3 } }
 
-            val emissions = importer(unlocksFrom(unlocks, spars = { 10 })).invoke(encode(sampleDocument())).toList()
+            val emissions = importer(RollDropsUseCase(gamification, unlocks, MutableClock(now = RESTORED_AT)))
+                .invoke(encode(sampleDocument()))
+                .toList()
 
             assertEquals(ImportProgress.Complete(rowsWritten = sampleDocument().rowCount), emissions.last())
-            assertEquals(mapOf("dojo" to RESTORED_AT, "scarf" to RESTORED_AT), unlocks.unlocked)
+            assertEquals(listOf("level:2", "level:3"), unlocks.claimed.keys.toList())
+            assertTrue(unlocks.claimed.values.all { it.rolledAt == RESTORED_AT })
         }
 
     @Test
-    fun `an unlock check that fails does not fail the restore`() =
+    fun `a drop roll that fails does not fail the restore`() =
         runTest {
-            val failing = unlocksFrom(FakeUnlockRepository(), spars = { throw IOException("unreadable") })
+            val failing = object : UnlockRepository by FakeUnlockRepository() {
+                override suspend fun claimedEvents(): Set<String> = throw IOException("unreadable")
+            }
+            val gamification = FakeGamificationRepository().apply { addXp(0) { 3 } }
 
-            val emissions = importer(failing).invoke(encode(sampleDocument())).toList()
+            val emissions = importer(RollDropsUseCase(gamification, failing)).invoke(encode(sampleDocument())).toList()
 
             assertEquals(ImportProgress.Complete(rowsWritten = sampleDocument().rowCount), emissions.last())
         }
 
-    private fun unlocksFrom(
-        unlocks: FakeUnlockRepository,
-        spars: SparTally,
-    ) = EvaluateUnlocksUseCase(
-        FakeGamificationRepository(),
-        FakeSessionRepository(),
-        spars,
-        unlocks,
-        MutableClock(now = RESTORED_AT),
-    )
-
-    private fun importer(evaluateUnlocks: EvaluateUnlocksUseCase? = null) =
+    private fun importer(rollDrops: RollDropsUseCase? = null) =
         ImportUseCase(
             backupRepository = backup,
             userPreferencesRepository = preferences,
@@ -725,7 +721,7 @@ class ImportUseCaseTest {
             reminderScheduler = reminders,
             backupLock = backupLock,
             sessionLock = sessionLock,
-            evaluateUnlocks = evaluateUnlocks,
+            rollDrops = rollDrops,
         )
 
     /** Lets every coroutine the test has started run as far as it can before the next assertion. */
@@ -765,7 +761,7 @@ class ImportUseCaseTest {
         /** More than the handful of suspension points between an import starting and its first write. */
         const val YIELDS = 50
 
-        /** What the clock reads when a restore stores its unlocks. */
+        /** What the clock reads when a restore rolls its drops. */
         const val RESTORED_AT = 1_790_000_000_000L
     }
 }

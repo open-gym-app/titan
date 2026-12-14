@@ -13,7 +13,7 @@ import com.titan.core.domain.model.TitanFuel
 import kotlinx.coroutines.flow.Flow
 
 // One function per statement, and a transaction can only call its own DAO's: the release has to
-// empty `pet_loadout` and `pet_state` from here, so the count grows with what one write touches.
+// empty `pet_loadout`, `pet_backdrop` and `pet_state` from here, so the count grows with what one write touches.
 @Suppress("TooManyFunctions")
 @Dao
 interface PetDao {
@@ -139,6 +139,9 @@ interface PetDao {
     @Query("DELETE FROM pet_loadout WHERE pet_id = :id")
     suspend fun deleteLoadout(id: Long)
 
+    @Query("DELETE FROM pet_backdrop WHERE pet_id = :id")
+    suspend fun deleteBackdrop(id: Long)
+
     @Query("DELETE FROM pet_state WHERE pet_id = :id")
     suspend fun deleteState(id: Long)
 
@@ -147,11 +150,11 @@ interface PetDao {
     suspend fun oldestKeptId(): Long?
 
     /**
-     * Lets pet [id] go: marks it released, empties its loadout and drops its vitals, and — if it
+     * Lets pet [id] go: marks it released, empties its loadout and backdrop and drops its vitals, and — if it
      * was the active pet — makes the oldest pet still kept active, all in one transaction.
      *
-     * Its gear is not lost: what the user owns is the unlock table's, which no pet holds, so a
-     * piece taken off here can be worn by the next one.
+     * Its gear and habitat are not lost: what the user owns is the unlock table's, which no pet
+     * holds, so a piece taken off here can be worn by the next one.
      *
      * @return false, having changed nothing, for an id that is not there or already released.
      */
@@ -163,6 +166,7 @@ interface PetDao {
         val wasActive = activeId() == id
         if (markReleased(id, at) == 0) return false
         deleteLoadout(id)
+        deleteBackdrop(id)
         deleteState(id)
         if (wasActive) oldestKeptId()?.let { flagOnly(it) }
         return true

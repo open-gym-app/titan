@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
@@ -139,6 +141,17 @@ private fun TitanHome(
             }
         } else {
             PinnedStageHome(state, name, onEvent, onOpenInventory)
+        }
+    }
+    // Over everything on the tab, the oldest drop not yet revealed; the next plays once it is seen.
+    state.drops.firstOrNull()?.let { drop ->
+        key(drop.eventKey) {
+            DropReveal(
+                drop = drop,
+                worn = state.worn,
+                habitat = state.habitat,
+                onSeen = { onEvent(TitanTabEvent.DropSeen(drop.eventKey)) },
+            )
         }
     }
     state.rename?.let { RenameDialog(it, name, onEvent) }
@@ -287,8 +300,7 @@ private fun StageCard(
                 state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
-                    head = state.head,
-                    face = state.face,
+                    gear = state.worn,
                     contentDescription = stringResource(R.string.titan_stage_description, name, status),
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -395,7 +407,7 @@ private fun Supplies(
         val tiles: List<@Composable (Modifier) -> Unit> = when (state.tab) {
             SuppliesTab.FOOD -> state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } }
             SuppliesTab.GEAR -> state.gear.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } }
-            SuppliesTab.HABITAT -> state.habitats.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } }
+            SuppliesTab.HABITAT -> state.habitats.map { entry -> { modifier -> HabitatTile(entry, onEvent, modifier) } }
         }
         tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
@@ -445,9 +457,10 @@ private fun GearTile(
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
+    // Owned, a piece says where it goes; worn, that it is on; not owned, how it is found.
     val detail = when {
         entry.worn -> stringResource(UiR.string.titan_item_worn)
-        entry.owned -> stringResource(R.string.titan_gear_wear)
+        entry.owned -> entry.gear.slot.label()
         else -> entry.gear.condition.needLabel()
     }
     TitanItemTile(
@@ -464,6 +477,35 @@ private fun GearTile(
         content = MaterialTheme.colorScheme.onSurface,
         // Worn but not owned — left on by a restore — it can still come off.
         onClick = { if (entry.owned || entry.worn) onEvent(TitanTabEvent.ToggleGear(entry.gear.key)) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun HabitatTile(
+    entry: HabitatEntry,
+    onEvent: (TitanTabEvent) -> Unit,
+    modifier: Modifier,
+) {
+    val detail = when {
+        entry.shown -> stringResource(UiR.string.titan_item_shown)
+        entry.owned -> stringResource(R.string.titan_habitat_show)
+        else -> entry.habitat.condition.needLabel()
+    }
+    TitanItemTile(
+        icon = TitanIcons.of(entry.habitat),
+        name = entry.habitat.label(),
+        detail = detail,
+        spokenDetail = detail,
+        state = when {
+            entry.shown -> TitanItemState.SHOWN
+            entry.owned -> TitanItemState.STOCKED
+            else -> TitanItemState.EMPTY
+        },
+        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+        content = MaterialTheme.colorScheme.onSurface,
+        // Shown but not owned — restored — it can still be cleared.
+        onClick = { if (entry.owned || entry.shown) onEvent(TitanTabEvent.ToggleBackdrop(entry.habitat.key)) },
         modifier = modifier,
     )
 }

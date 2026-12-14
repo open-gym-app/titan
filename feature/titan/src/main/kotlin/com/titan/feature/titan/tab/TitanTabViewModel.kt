@@ -11,7 +11,7 @@ import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.FeedResult
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.TitanActivity
@@ -23,6 +23,7 @@ import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
+import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
@@ -71,6 +72,7 @@ class TitanTabViewModel @Inject constructor(
     private val hatchEgg: HatchEggUseCase,
     private val releasePet: ReleasePetUseCase,
     private val wearGear: WearGearUseCase,
+    private val chooseBackdrop: ChooseBackdropUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -105,6 +107,13 @@ class TitanTabViewModel @Inject constructor(
                 val worn = loadoutRepository.observeLoadout(petId).first().containsValue(event.gearKey)
                 if (worn) wearGear.takeOff(petId, event.gearKey) else wearGear.wear(petId, event.gearKey)
             }
+
+            is TitanTabEvent.ToggleBackdrop -> act { petId ->
+                val shown = loadoutRepository.observeBackdrop(petId).first() == event.habitatKey
+                if (shown) chooseBackdrop.clear(petId) else chooseBackdrop(petId, event.habitatKey)
+            }
+
+            is TitanTabEvent.DropSeen -> viewModelScope.launch { unlockRepository.markSeen(event.eventKey) }
 
             is TitanTabEvent.Hatch -> viewModelScope.launch {
                 hatching.value = true
@@ -196,7 +205,9 @@ class TitanTabViewModel @Inject constructor(
             pantryRepository.observePantry(),
             unlockRepository.observeUnlocked(),
             loadoutRepository.observeLoadout(pet.id),
-        ) { pantry, unlocked, loadout -> Triple(pantry, unlocked, loadout) }
+            loadoutRepository.observeBackdrop(pet.id),
+            ::Supplies,
+        )
         val chrome = combine(tab, lastEffect, renameDraft, renameRefusal) { tab, effect, draft, refusal ->
             Chrome(SuppliesTab.valueOf(tab), effect, draft?.let { TitanTabUiState.RenameState(it, refusal) })
         }
@@ -211,13 +222,20 @@ class TitanTabViewModel @Inject constructor(
             val newcomer = all.lastOrNull { !it.isActive && it.id != pet.id }
             Kin(eggs, busy, newcomer?.card(), releasing)
         }
-        return combine(life, supplies, chrome, kin) { titan, (pantry, unlocked, loadout), chrome, kin ->
-            build(pet, titan, pantry, unlocked, loadout, chrome).copy(
+        return combine(
+            life,
+            supplies,
+            chrome,
+            kin,
+            unlockRepository.observeUnseenDrops(),
+        ) { titan, supplies, chrome, kin, drops ->
+            build(pet, titan, supplies, chrome).copy(
+                drops = drops,
                 eggs = kin.eggs,
                 hatching = kin.hatching,
                 choice = kin.newcomer?.let {
                     TitanTabUiState.KeepChoice(
-                        current = pet.card().copy(head = loadout[GearSlot.HEAD.key], face = loadout[GearSlot.FACE.key]),
+                        current = pet.card().copy(gear = Gear.wornIn(supplies.loadout).map { it.key }),
                         newcomer = it,
                     )
                 },
@@ -232,9 +250,7 @@ class TitanTabViewModel @Inject constructor(
     private fun build(
         pet: Pet,
         life: TitanLife,
-        pantry: List<PantryEntry>,
-        unlocked: Set<String>,
-        loadout: Map<String, String>,
+        supplies: Supplies,
         chrome: Chrome,
     ): TitanTabUiState.Titan =
         TitanTabUiState.Titan(
@@ -248,13 +264,12 @@ class TitanTabViewModel @Inject constructor(
             recent = life.recent.take(RECENT_SHOWN),
             fuel = life.fuel,
             hungry = TitanFuel.isLow(life.fuel),
-            head = loadout[GearSlot.HEAD.key],
-            face = loadout[GearSlot.FACE.key],
-            habitat = loadout[GearSlot.HABITAT.key],
+            worn = Gear.wornIn(supplies.loadout).map { it.key },
+            habitat = supplies.backdrop,
             tab = chrome.tab,
-            pantry = pantry,
-            gear = Gear.entriesIn(Gear.WORN_ON_BODY, unlocked, loadout),
-            habitats = Gear.entriesIn(setOf(GearSlot.HABITAT), unlocked, loadout),
+            pantry = supplies.pantry,
+            gear = Gear.entriesFor(supplies.unlocked, supplies.loadout),
+            habitats = Habitat.entriesFor(supplies.unlocked, supplies.backdrop),
             // The chip lasts as long as the meal: once the titan is back to its own life, it goes.
             lastEffect = chrome.effect?.takeIf { life.activity == TitanActivity.EAT },
             rename = chrome.rename,
@@ -267,6 +282,13 @@ class TitanTabViewModel @Inject constructor(
                 delay(refresh)
             }
         }
+
+    private data class Supplies(
+        val pantry: List<PantryEntry>,
+        val unlocked: Set<String>,
+        val loadout: Map<String, String>,
+        val backdrop: String?,
+    )
 
     private data class Kin(
         val eggs: List<CollectedItem>,

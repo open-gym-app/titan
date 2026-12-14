@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.repository.LoadoutRepository
@@ -12,6 +12,7 @@ import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
+import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import com.titan.feature.titan.tab.SuppliesTab
@@ -51,6 +52,7 @@ class InventoryViewModel @Inject constructor(
     private val loadoutRepository: LoadoutRepository,
     private val feed: FeedUseCase,
     private val wearGear: WearGearUseCase,
+    private val chooseBackdrop: ChooseBackdropUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -74,6 +76,11 @@ class InventoryViewModel @Inject constructor(
                 val worn = loadoutRepository.observeLoadout(petId).first().containsValue(event.gearKey)
                 if (worn) wearGear.takeOff(petId, event.gearKey) else wearGear.wear(petId, event.gearKey)
             }
+
+            is InventoryEvent.ToggleBackdrop -> act { petId ->
+                val shown = loadoutRepository.observeBackdrop(petId).first() == event.habitatKey
+                if (shown) chooseBackdrop.clear(petId) else chooseBackdrop(petId, event.habitatKey)
+            }
         }
     }
 
@@ -90,22 +97,21 @@ class InventoryViewModel @Inject constructor(
             life,
             pantryRepository.observePantry(),
             unlockRepository.observeUnlocked(),
-            loadoutRepository.observeLoadout(pet.id),
+            combine(loadoutRepository.observeLoadout(pet.id), loadoutRepository.observeBackdrop(pet.id), ::Pair),
             tab,
-        ) { titan, pantry, unlocked, loadout, tab ->
+        ) { titan, pantry, unlocked, (loadout, backdrop), tab ->
             InventoryUiState.Ready(
                 name = pet.nickname,
                 speciesId = pet.speciesId,
                 activity = titan.activity,
-                habitat = loadout[GearSlot.HABITAT.key],
-                head = loadout[GearSlot.HEAD.key],
-                face = loadout[GearSlot.FACE.key],
+                habitat = backdrop,
+                worn = Gear.wornIn(loadout).map { it.key },
                 fuel = titan.fuel,
                 fuelLow = TitanFuel.isLow(titan.fuel),
                 tab = SuppliesTab.valueOf(tab),
                 pantry = pantry.sortedByDescending { it.count > 0 },
-                gear = Gear.entriesIn(Gear.WORN_ON_BODY, unlocked, loadout),
-                habitats = Gear.entriesIn(setOf(GearSlot.HABITAT), unlocked, loadout),
+                gear = Gear.entriesFor(unlocked, loadout),
+                habitats = Habitat.entriesFor(unlocked, backdrop),
             )
         }
     }

@@ -111,8 +111,8 @@ import java.time.Instant
  *   ([AchievementTriggerUseCase]);
  * - a quest completion is the same insert-if-absent, narrowed to a period, with its XP behind
  *   the same answer ([QuestCompletionUseCase]);
- * - a titan unlock is insert-or-ignore by its key, and never taken back
- *   ([EvaluateUnlocksUseCase]).
+ * - a titan drop is rolled once per level-up or achievement, behind a claim keyed by the event,
+ *   and what it dropped is never taken back ([RollDropsUseCase]).
  *
  * The remaining three are not, and cannot be. [AwardXpUseCase] banks what it is handed,
  * deliberately, so re-emitting a session's events would pay for them twice; and a roll is a
@@ -170,14 +170,13 @@ import java.time.Instant
  * spends the session's claim, and grows nothing. See [GrowPetUseCase]. The same flag keeps the
  * loot step from paying such a workout any food, while its trophy roll is made as ever.
  *
- * ### The unlocks step is last, because it reads what the others write
+ * ### The drops step is last, because it reads what the others write
  *
- * [SessionProgressionStep.UNLOCKS] judges the titan's places against the user's level, best
- * streak and distance, so it runs after every step that can move them: XP and the awards
- * achievements and quests pay move the level, and the streak step moves the streak. A step above
- * it that failed leaves it judging a figure that is merely short; an unlock is kept once earned,
- * so the next finished session catches up whatever this one missed. See [EvaluateUnlocksUseCase]
- * for the moment each unlock is stamped with.
+ * [SessionProgressionStep.UNLOCKS] rolls a titan drop for each level-up and achievement the user
+ * has reached, so it runs after every step that can reach one: XP and the awards achievements and
+ * quests pay move the level, and the achievements step unlocks achievements. A step above it that
+ * failed leaves an event unreached for now; each event is rolled once, whenever it is first
+ * seen, so the next finished session catches up whatever this one missed. See [RollDropsUseCase].
  *
  * ### Where this is invoked from
  *
@@ -206,7 +205,7 @@ class SessionCompletionPipeline(
     private val completeQuests: QuestCompletionUseCase,
     private val rollLoot: LootRollUseCase,
     private val growPet: GrowPetUseCase,
-    private val evaluateUnlocks: EvaluateUnlocksUseCase,
+    private val rollDrops: RollDropsUseCase,
     private val sessionRepository: SessionRepository,
     private val personalRecordRepository: PersonalRecordRepository,
     private val gamificationRepository: GamificationRepository,
@@ -229,16 +228,11 @@ class SessionCompletionPipeline(
      *   happened in.
      * @param growsPet false for a workout trained in another app, which spends its pet claim
      *   and grows nothing — see [GrowPetUseCase] — and pays the titan no food.
-     * @param distanceByThen the distance of every session finished by [finishedAt], this one
-     *   included, when the caller already holds it, or null for the unlock step to read it. A
-     *   history import passes its running total, so its replay does not re-sum the whole
-     *   history for every workout — see [EvaluateUnlocksUseCase].
      */
     suspend operator fun invoke(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean = true,
-        distanceByThen: Long? = null,
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
@@ -289,8 +283,8 @@ class SessionCompletionPipeline(
         }
 
         val unlocked = runStep(SessionProgressionStep.UNLOCKS, failures) {
-            evaluateUnlocks(finishedAt.toEpochMilli(), distanceByThen)
-        }.orEmpty()
+            rollDrops(finishedAt.toEpochMilli())
+        }.orEmpty().toSet()
 
         return SessionProgression(
             sessionId = sessionId,

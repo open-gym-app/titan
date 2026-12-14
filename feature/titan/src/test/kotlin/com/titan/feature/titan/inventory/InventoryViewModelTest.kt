@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import com.titan.feature.titan.tab.FakeLoadout
@@ -54,6 +55,7 @@ class InventoryViewModelTest {
             loadoutRepository = loadout,
             feed = FeedUseCase(pantry, titans),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
+            chooseBackdrop = ChooseBackdropUseCase(pets, unlocks, loadout),
             savedStateHandle = handle,
         ).also { it.refresh = Duration.INFINITE }
 
@@ -85,16 +87,16 @@ class InventoryViewModelTest {
             vm.uiState.test {
                 awaitUntil<InventoryUiState.Ready>()
                 vm.onEvent(InventoryEvent.ToggleGear("headband"))
-                awaitUntil<InventoryUiState.Ready> { it.head == "headband" }
+                awaitUntil<InventoryUiState.Ready> { it.worn == listOf("headband") }
                 vm.onEvent(InventoryEvent.ToggleGear("crown"))
-                val crowned = awaitUntil<InventoryUiState.Ready> { it.head == "crown" }
+                val crowned = awaitUntil<InventoryUiState.Ready> { it.worn == listOf("crown") }
                 assertEquals(listOf("crown"), crowned.gear.filter { it.worn }.map { it.gear.key })
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `wearing a habitat draws the titan in it, and owned habitats list first`() =
+    fun `choosing a habitat draws it behind the titan, and owned habitats list first`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
             val vm = viewModel()
@@ -102,9 +104,12 @@ class InventoryViewModelTest {
             vm.uiState.test {
                 val first = awaitUntil<InventoryUiState.Ready>()
                 assertTrue(first.habitats.take(4).all { it.owned } && first.habitats.drop(4).none { it.owned })
-                vm.onEvent(InventoryEvent.ToggleGear("pool"))
-                val worn = awaitUntil<InventoryUiState.Ready> { it.habitats.any { h -> h.worn } }
-                assertEquals("pool", worn.habitat)
+                vm.onEvent(InventoryEvent.ToggleBackdrop("pool"))
+                val shown = awaitUntil<InventoryUiState.Ready> { it.habitats.any { h -> h.shown } }
+                assertEquals("pool", shown.habitat)
+                assertEquals("pool", loadout.backdrop.value)
+                vm.onEvent(InventoryEvent.ToggleBackdrop("pool"))
+                awaitUntil<InventoryUiState.Ready> { it.habitat == null }
                 cancelAndIgnoreRemainingEvents()
             }
         }

@@ -2,6 +2,9 @@ package com.titan.core.data.repository
 
 import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
+import com.titan.core.domain.model.DropEvent
+import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.domain.repository.UnlockRepository.ClaimResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -12,37 +15,80 @@ class UnlockRepositoryImplTest : RoomTestBase() {
     private val repository by lazy { UnlockRepositoryImpl(db.petUnlockDao()) }
 
     @Test
-    fun `an unlock is stored once, with the moment it was first earned`() =
+    fun `a claim rolls once, owns what dropped and stamps it with the moment`() =
         runBlocking {
-            assertEquals(setOf("sauna", "dojo"), repository.unlock(setOf("sauna", "dojo"), at = 1))
-            assertEquals(setOf("trail"), repository.unlock(setOf("sauna", "trail"), at = 2))
+            var rolls = 0
+            val roll: (Set<String>) -> String? = {
+                rolls++
+                "sauna"
+            }
 
-            assertEquals(setOf("sauna", "dojo", "trail"), repository.observeUnlocked().first())
-            val sauna = db.query("SELECT unlocked_at FROM pet_unlock WHERE `key` = 'sauna'", emptyArray())
-                .use {
-                    it.moveToFirst()
-                    it.getLong(0)
-                }
-            assertEquals(1L, sauna)
+            assertEquals(ClaimResult.Rolled("sauna"), repository.claimDrop(DropEvent.LevelReached(2), at = 7, roll))
+            assertEquals(ClaimResult.AlreadyClaimed, repository.claimDrop(DropEvent.LevelReached(2), at = 8, roll))
+
+            assertEquals(1, rolls)
+            assertEquals(setOf("sauna"), repository.observeUnlocked().first())
+            assertEquals(7L, longAt("SELECT unlocked_at FROM pet_unlock WHERE `key` = 'sauna'"))
+            assertEquals(setOf("level:2"), repository.claimedEvents())
         }
 
     @Test
-    fun `nothing new is nothing`() =
+    fun `the roll is handed every key owned`() =
         runBlocking {
-            repository.unlock(setOf("sauna"), at = 1)
+            repository.claimDrop(DropEvent.LevelReached(2), at = 1) { "cap" }
+            var seen: Set<String>? = null
 
-            assertEquals(emptySet<String>(), repository.unlock(setOf("sauna"), at = 2))
-            assertEquals(emptySet<String>(), repository.unlock(emptySet(), at = 3))
+            repository.claimDrop(DropEvent.AchievementUnlocked("first_session"), at = 2) { owned ->
+                seen = owned
+                null
+            }
+
+            assertEquals(setOf("cap"), seen)
         }
 
     @Test
-    fun `the unlocked keys are observed as they are written`() =
+    fun `a roll that drops nothing is claimed, owns nothing and is never shown`() =
         runBlocking {
-            repository.observeUnlocked().test {
-                assertEquals(emptySet<String>(), awaitItem())
-                repository.unlock(setOf("dojo"), at = 1)
-                assertEquals(setOf("dojo"), awaitItem())
+            assertEquals(ClaimResult.Rolled(null), repository.claimDrop(DropEvent.LevelReached(3), at = 1) { null })
+
+            assertEquals(emptySet<String>(), repository.observeUnlocked().first())
+            assertEquals(setOf("level:3"), repository.claimedEvents())
+            assertEquals(emptyList<UnseenDrop>(), repository.observeUnseenDrops().first())
+        }
+
+    @Test
+    fun `a key dropped again keeps the moment it was first owned`() =
+        runBlocking {
+            repository.claimDrop(DropEvent.LevelReached(2), at = 1) { "cap" }
+            repository.claimDrop(DropEvent.LevelReached(3), at = 2) { "cap" }
+
+            assertEquals(1L, longAt("SELECT unlocked_at FROM pet_unlock WHERE `key` = 'cap'"))
+        }
+
+    @Test
+    fun `unseen drops are observed oldest first until each is marked seen`() =
+        runBlocking {
+            repository.observeUnseenDrops().test {
+                assertEquals(emptyList<UnseenDrop>(), awaitItem())
+                repository.claimDrop(DropEvent.LevelReached(3), at = 5) { "cape" }
+                assertEquals(listOf(UnseenDrop("level:3", "cape", 5)), awaitItem())
+                repository.claimDrop(DropEvent.LevelReached(2), at = 4) { "pool" }
+                assertEquals(
+                    listOf(UnseenDrop("level:2", "pool", 4), UnseenDrop("level:3", "cape", 5)),
+                    awaitItem(),
+                )
+                repository.markSeen("level:2")
+                assertEquals(listOf(UnseenDrop("level:3", "cape", 5)), awaitItem())
+                repository.markSeen("level:3")
+                assertEquals(emptyList<UnseenDrop>(), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
+            repository.markSeen("level:99")
+        }
+
+    private fun longAt(sql: String): Long =
+        db.query(sql, emptyArray()).use {
+            it.moveToFirst()
+            it.getLong(0)
         }
 }
