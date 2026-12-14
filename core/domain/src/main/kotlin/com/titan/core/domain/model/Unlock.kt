@@ -1,58 +1,65 @@
 package com.titan.core.domain.model
 
 /**
- * What the user's training has to reach for something to unlock. Data, so a place or an item
- * names its condition and the evaluator walks them all.
+ * How something the titan can have is obtained: owned the moment a titan hatches, or found in a
+ * drop. Data, so a piece of gear or a habitat names its own way in and a screen can say it.
  */
 sealed interface UnlockCondition {
 
-    /** Owned the moment a titan hatches. Never stored: it is always met. */
+    /** Owned the moment a titan hatches. Never stored: it is always owned. */
     data object FromHatch : UnlockCondition
 
-    /** A weekly streak of at least [weeks], at any point — the best one held counts. */
-    data class StreakWeeks(val weeks: Int) : UnlockCondition
+    /**
+     * Found in a drop, at [rarity] — the collectibles' bands, of which titan drops use common,
+     * rare and epic, weighted in `Drops.WEIGHTS`: rolled when the user levels up or unlocks an achievement
+     * (`Drops`). Owned once dropped, and stored then.
+     */
+    data class Drop(val rarity: Rarity) : UnlockCondition
+}
 
-    /** At least [kilometres] logged in all, across every distance set. */
-    data class DistanceKm(val kilometres: Int) : UnlockCondition
+/** Something the titan can have: a [key] stored once owned, and the [condition] that owns it. */
+interface Unlockable {
+    val key: String
+    val condition: UnlockCondition
 
-    /** At least [count] spars won. */
-    data class SparsWon(val count: Int) : UnlockCondition
+    /** Whether this is owned, given the unlock keys stored. */
+    fun isOwned(unlocked: Set<String>): Boolean = condition == UnlockCondition.FromHatch || key in unlocked
+}
 
-    /** The user at [level] or above. */
-    data class Level(val level: Int) : UnlockCondition
+/**
+ * What a level-up or an achievement can drop. Each one rolls **once**: its [key] is the claim the
+ * store keeps, so a replayed session, a re-run cascade or a restore never rolls it again.
+ */
+sealed interface DropEvent {
 
-    /** Whether [progress] meets this. */
-    fun isMetBy(progress: UnlockProgress): Boolean =
-        when (this) {
-            FromHatch -> true
-            is StreakWeeks -> progress.bestStreakWeeks >= weeks
-            is DistanceKm -> progress.distanceCentimetres >= kilometres * CENTIMETRES_PER_KILOMETRE
-            is SparsWon -> progress.sparsWon >= count
-            is Level -> progress.level >= level
-        }
+    /** The stable id the claim is stored under, and the seed of the roll. */
+    val key: String
 
-    private companion object {
-        const val CENTIMETRES_PER_KILOMETRE = 100_000L
+    /** The user reached [level]. */
+    data class LevelReached(val level: Int) : DropEvent {
+        override val key: String get() = "$LEVEL_PREFIX$level"
+    }
+
+    /** The user unlocked the achievement [achievementId]. */
+    data class AchievementUnlocked(val achievementId: String) : DropEvent {
+        override val key: String get() = "$ACHIEVEMENT_PREFIX$achievementId"
+    }
+
+    companion object {
+        const val LEVEL_PREFIX = "level:"
+        const val ACHIEVEMENT_PREFIX = "achievement:"
     }
 }
 
 /**
- * The figures unlocks are judged against: the user's training, read, never written.
+ * A drop the user has not been shown yet: what the reveal plays, oldest first.
  *
- * @property bestStreakWeeks the longer of the current weekly streak and the best one held.
- * @property distanceCentimetres every distance set's distance, in all.
- * @property level the user's level.
- * @property sparsWon how many spars the titan has won.
+ * @property eventKey the [DropEvent.key] it came from, which marks it seen.
+ * @property itemKey the gear or habitat it dropped.
+ * @property droppedAt when it was rolled, epoch millis UTC.
  */
-data class UnlockProgress(
-    val bestStreakWeeks: Int,
-    val distanceCentimetres: Long,
-    val level: Int,
-    val sparsWon: Int,
+data class UnseenDrop(
+    val eventKey: String,
+    val itemKey: String,
+    val droppedAt: Long,
 )
-
-/** Something that unlocks: a [key] stored once earned, and the [condition] that earns it. */
-interface Unlockable {
-    val key: String
-    val condition: UnlockCondition
-}

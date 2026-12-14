@@ -11,6 +11,7 @@ import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.FoodSeenRow
 import com.titan.core.domain.backup.model.MuscleGroupRow
 import com.titan.core.domain.backup.model.PersonalRecordRow
+import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetFeedRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetRow
@@ -26,6 +27,7 @@ import com.titan.core.domain.backup.model.SessionXpClaimRow
 import com.titan.core.domain.backup.model.TagRow
 import com.titan.core.domain.backup.model.TemplateExerciseRow
 import com.titan.core.domain.backup.model.TemplateSetRow
+import com.titan.core.domain.backup.model.UnlockDropRow
 import com.titan.core.domain.backup.model.UserProgressRow
 import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
@@ -106,23 +108,49 @@ fun sampleDocument(
         ),
         collectedItem = sampleCollectedItems(),
         pet = samplePets(),
-        // A headband and a habitat on the first pet, and on the second a piece and a slot this build
+        // A headband and shades on the first pet, and on the second a piece and a slot this build
         // does not know.
         petLoadout = samplePetLoadout(),
+        // A habitat behind the first pet, and behind the second one this build does not know.
+        petBackdrop = listOf(PetBackdropRow(1, "sauna"), PetBackdropRow(2, "a_newer_habitat")),
         petFeed = listOf(PetFeedRow(collectedItemId = 5, petId = 1, fedAt = FINISHED_AT)),
         foodSeen = listOf(FoodSeenRow(collectibleId = "steak", seenUpTo = 5)),
         // One this build knows and one it does not: both are kept.
         petUnlock = listOf(PetUnlockRow("from_a_newer_version", FINISHED_AT), PetUnlockRow("sauna", FINISHED_AT)),
+        unlockDrop = sampleUnlockDrops(),
         petState = listOf(
             PetStateRow(1, fuel = 22, updatedAt = FINISHED_AT),
             PetStateRow(2, fuel = 64, updatedAt = FINISHED_AT),
         ),
     )
 
+/** A level that dropped a habitat, seen; one that dropped nothing; one not yet seen. */
+private fun sampleUnlockDrops() =
+    listOf(
+        UnlockDropRow(event = "level:2", itemKey = "sauna", rolledAt = FINISHED_AT, seen = true),
+        UnlockDropRow(event = "level:3", itemKey = null, rolledAt = FINISHED_AT, seen = true),
+        UnlockDropRow(
+            event = "achievement:first_workout",
+            itemKey = "from_a_newer_version",
+            rolledAt = FINISHED_AT,
+            seen = false,
+        ),
+    )
+
+/**
+ * The claims a version 2 [document] gains on its way up: one per level from the second to its
+ * own and per achievement, dropping nothing, seen, stamped with the file's moment.
+ */
+fun claimedMilestonesOf(document: ExportDocument): List<UnlockDropRow> {
+    val level = document.userProgress.maxOfOrNull { it.currentLevel } ?: 1
+    return ((2..level).map { "level:$it" } + document.achievement.map { "achievement:${it.achievementId}" })
+        .map { UnlockDropRow(event = it, itemKey = null, rolledAt = document.exportedAt, seen = true) }
+}
+
 private fun samplePetLoadout() =
     listOf(
-        PetLoadoutRow(1, "habitat", "sauna"),
         PetLoadoutRow(1, "head", "headband"),
+        PetLoadoutRow(1, "eyes", "shades"),
         PetLoadoutRow(2, "tail", "a_newer_gear"),
     )
 

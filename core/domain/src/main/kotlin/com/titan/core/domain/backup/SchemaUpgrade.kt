@@ -1,8 +1,13 @@
 package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.PetBackdropRow
+import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
+import com.titan.core.domain.backup.model.UnlockDropRow
+import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.CalorieSource
+import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.GearSlot
 
 /**
@@ -42,17 +47,27 @@ import com.titan.core.domain.model.GearSlot
  *
  * ### 2 → 3
  *
- * Version 3 is the titan's life as a simulation (`TitanSimulation`), with habitats worn as gear.
- * Two things a version 2 file holds change meaning, and `MIGRATION_2_3` changes them the same way
- * on an upgraded install:
+ * Version 3 is the titan's life as a simulation (`TitanSimulation`), with gear and habitats
+ * dropped by level-ups and achievements, gear worn on body slots and the habitat a backdrop.
+ * What a version 2 file holds changes the way `MIGRATION_2_3` changes it on an upgraded install:
  *
  * - `pet_state` keeps only `fuel` and `updated_at`, now the checkpoint the simulation starts from.
  *   The energy, spirit and chosen activity a version 2 row also holds are dropped on decode. Its
  *   `updated_at` moves on by one millisecond: a version 2 feed wrote the row and the meal in the
  *   same instant, so the row's fuel already counts that meal, and a checkpoint counts only the
  *   meals *before* its moment.
- * - The `home` loadout slot is the [GearSlot.HABITAT] slot: a place made home is the habitat worn.
- *   The place keys are the habitat gear keys, so `pet_unlock` needs nothing.
+ * - A `home` loadout row becomes the pet's `pet_backdrop`: the place made home is the habitat shown
+ *   behind it. The place keys are the habitat keys, so `pet_unlock` needs nothing.
+ * - The other loadout slots move onto the body ([GearSlot]): `face` becomes `eyes`, and `chest`
+ *   becomes `neck` unless the pet already wears something there, which keeps its place. `head`,
+ *   `neck`, `back` and `hands` stay as they are.
+ * - Every level from the second up to `user_progress`'s and every achievement held gets a claim in
+ *   `unlock_drop` that dropped nothing and has been seen, stamped with the file's `exported_at`.
+ *   Version 2 paid those milestones with its own unlocks, which the file already holds; without a
+ *   claim, the restore's drop step would roll them all over again.
+ *
+ * A version 2 writer never wrote `pet_backdrop` or `unlock_drop`, so whatever a file holds under
+ * those keys is dropped, as for version 1's new tables.
  */
 internal object SchemaUpgrade {
 
@@ -61,6 +76,9 @@ internal object SchemaUpgrade {
 
     /** The loadout slot a version 2 file stores a titan's home in. */
     private const val VERSION_TWO_HOME_SLOT = "home"
+
+    /** Version 2's loadout slots that version 3 renames, to the body slot each moves to. */
+    private val VERSION_TWO_SLOTS: Map<String, GearSlot> = mapOf("face" to GearSlot.EYES, "chest" to GearSlot.NECK)
 
     /**
      * [document] as this build's version would have written it, one version at a time.
@@ -98,6 +116,8 @@ internal object SchemaUpgrade {
             petFeed = emptyList(),
             foodSeen = emptyList(),
             petUnlock = emptyList(),
+            petBackdrop = emptyList(),
+            unlockDrop = emptyList(),
             deletedHealthConnectSession = emptyList(),
         )
 
@@ -105,10 +125,41 @@ internal object SchemaUpgrade {
         document.copy(
             schemaVersion = ExportDocument.SCHEMA_VERSION,
             petState = document.petState.map { it.copy(updatedAt = it.updatedAt.saturatingIncrement()) },
-            petLoadout = document.petLoadout.map {
-                if (it.slot == VERSION_TWO_HOME_SLOT) it.copy(slot = GearSlot.HABITAT.key) else it
-            },
+            petLoadout = bodySlots(document.petLoadout.filter { it.slot != VERSION_TWO_HOME_SLOT }),
+            petBackdrop = document.petLoadout
+                .filter { it.slot == VERSION_TWO_HOME_SLOT }
+                .map { PetBackdropRow(petId = it.petId, habitat = it.gear) },
+            unlockDrop = claimedMilestones(document),
         )
+
+    /**
+     * Version 2's [loadout] on version 3's body slots. A renamed slot gives way to a row already
+     * on its new slot, which keeps its place; a slot not renamed is kept as it is, known or not.
+     */
+    private fun bodySlots(loadout: List<PetLoadoutRow>): List<PetLoadoutRow> {
+        val kept = loadout.filter { it.slot !in VERSION_TWO_SLOTS }
+        val taken = kept.mapTo(mutableSetOf()) { it.petId to it.slot }
+        val moved = loadout
+            .filter { it.slot in VERSION_TWO_SLOTS }
+            .map { it.copy(slot = VERSION_TWO_SLOTS.getValue(it.slot).key) }
+            .filter { taken.add(it.petId to it.slot) }
+        return kept + moved
+    }
+
+    /** A claim, dropping nothing and seen, for every level-up and achievement [document] holds. */
+    private fun claimedMilestones(document: ExportDocument): List<UnlockDropRow> {
+        val level = document.userProgress.maxOfOrNull { it.currentLevel } ?: XpCalculator.FIRST_LEVEL
+        val events = (XpCalculator.FIRST_LEVEL + 1..level).map { DropEvent.LevelReached(it).key } +
+            document.achievement.map { DropEvent.AchievementUnlocked(it.achievementId).key }
+        return events.distinct().map {
+            UnlockDropRow(
+                event = it,
+                itemKey = null,
+                rolledAt = document.exportedAt,
+                seen = true,
+            )
+        }
+    }
 
     private fun Long.saturatingIncrement(): Long = if (this == Long.MAX_VALUE) this else this + 1
 }

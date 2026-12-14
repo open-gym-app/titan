@@ -425,6 +425,7 @@
     <string name="titan_vital_low_description">%1$s, bas, %2$d sur %3$d</string>
     <string name="titan_item_new">Nouveau</string>
     <string name="titan_item_worn">Porté</string>
+    <string name="titan_item_shown">Affiché</string>
     <string name="titan_effect">+%1$d %2$s</string>
     <string name="titan_effect_description">plus %2$d %1$s</string>
     <string name="titan_activity_idle">Pause</string>
@@ -466,20 +467,16 @@
     <string name="titan_species_barbell_drake">Drake d’haltère</string>
     <string name="titan_species_atlas">Atlas</string>
     <string name="titan_species_unknown">Titan inconnu</string>
-    <string name="titan_need_level">Niveau %1$d</string>
-    <string name="titan_need_km">%1$d km</string>
-    <string name="titan_need_legend">Rang Légende</string>
     <string name="titan_owned">Acquis</string>
-    <plurals name="titan_need_streak">
-        <item quantity="one">Série de %1$d semaine</item>
-        <item quantity="many">Série de %1$d semaines</item>
-        <item quantity="other">Série de %1$d semaines</item>
-    </plurals>
-    <plurals name="titan_need_spars">
-        <item quantity="one">%1$d combat gagné</item>
-        <item quantity="many">%1$d combats gagnés</item>
-        <item quantity="other">%1$d combats gagnés</item>
-    </plurals>
+    <string name="titan_need_drop_common">Butin commun</string>
+    <string name="titan_need_drop_rare">Butin rare</string>
+    <string name="titan_need_drop_epic">Butin épique</string>
+    <string name="titan_need_drop">Trouvé dans un butin</string>
+    <string name="titan_slot_head">Tête</string>
+    <string name="titan_slot_eyes">Yeux</string>
+    <string name="titan_slot_neck">Cou</string>
+    <string name="titan_slot_back">Dos</string>
+    <string name="titan_slot_hands">Mains</string>
 
     <string name="rarity_common">Commun</string>
     <string name="rarity_uncommon">Peu commun</string>

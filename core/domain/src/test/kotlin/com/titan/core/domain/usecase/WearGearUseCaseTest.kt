@@ -1,6 +1,7 @@
 package com.titan.core.domain.usecase
 
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.WearResult
 import kotlinx.coroutines.test.runTest
@@ -41,7 +42,7 @@ class WearGearUseCaseTest {
             gear.wear(pet, "headband")
             gear.wear(pet, "shades")
 
-            assertEquals(mapOf("head" to "headband", "face" to "shades"), loadout.of(pet))
+            assertEquals(mapOf("head" to "headband", "eyes" to "shades"), loadout.of(pet))
         }
 
     @Test
@@ -49,10 +50,10 @@ class WearGearUseCaseTest {
         runTest {
             val pet = hatch()
 
-            assertEquals(WearResult.Locked(UnlockCondition.Level(40)), gear.wear(pet, "cape"))
+            assertEquals(WearResult.Locked(UnlockCondition.Drop(Rarity.RARE)), gear.wear(pet, "cape"))
             assertEquals(emptyMap<String, String>(), loadout.of(pet))
 
-            unlocks.unlock(setOf("cape"), at = 1)
+            unlocks.own("cape")
             assertEquals(WearResult.Worn(replaced = null), gear.wear(pet, "cape"))
         }
 
@@ -88,6 +89,24 @@ class WearGearUseCaseTest {
             gear.takeOff(pet, "headband")
 
             assertEquals(emptyMap<String, String>(), loadout.of(pet))
+        }
+
+    @Test
+    fun `a scarf and a medal share the neck`() =
+        runTest {
+            val pet = hatch()
+            unlocks.own("scarf")
+            unlocks.own("medal")
+            gear.wear(pet, "scarf")
+
+            assertEquals(WearResult.Worn(replaced = Gear.SCARF), gear.wear(pet, "medal"))
+            assertEquals(mapOf("neck" to "medal"), loadout.of(pet))
+        }
+
+    @Test
+    fun `a habitat is not gear`() =
+        runTest {
+            assertEquals(WearResult.NotGear, gear.wear(hatch(), "pool"))
         }
 
     @Test

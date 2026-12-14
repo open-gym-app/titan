@@ -1,37 +1,39 @@
 package com.titan.core.domain.model
 
 /**
- * Where on the titan a piece of gear is worn. One piece per slot.
+ * The part of the titan a piece of gear is worn on. One piece per slot, and the sprite draws each
+ * slot on its own part, in every pose.
  *
- * The canvas draws the head and the face, and [HABITAT] — the place the titan carries with it,
- * drawn behind it. The other slots hold the pieces it lists without drawing them, so they are
- * named here and drawn once the art has them.
+ * Version 2 stored a pair of shades under `face` and a medal under `chest`; schema 3 moved them to
+ * [EYES] and [NECK].
  *
  * @property key the stable id a loadout row stores. Pinned by a test; not validated on restore.
  */
 enum class GearSlot(val key: String) {
-    HEAD("head"),
-    FACE("face"),
-    HANDS("hands"),
-    NECK("neck"),
-    BACK("back"),
-    CHEST("chest"),
 
-    /**
-     * The habitat the titan carries: the backdrop it is drawn against, whatever it is doing. The
-     * slot a titan's home was stored in before habitats were gear was `home`; schema 3 renamed it.
-     */
-    HABITAT("habitat"),
+    /** On top of the head: a headband, a crown, a cap. */
+    HEAD("head"),
+
+    /** Over the eyes: shades. */
+    EYES("eyes"),
+
+    /** Round the neck, under the mouth: a scarf, a medal on its ribbon. */
+    NECK("neck"),
+
+    /** Behind the body, showing round its edges: a cape. */
+    BACK("back"),
+
+    /** On the grips at either side of the body: chalk. */
+    HANDS("hands"),
 }
 
 /**
  * One piece of gear. **Gear is cosmetic**: it changes how the titan looks, never how strong it
  * is — neither power, fuel nor what the titan picks to do reads it.
  *
- * Owned from hatch, or unlocked by the user's training, through the [Unlockable] contract and
- * its one table. **The habitats are gear** in the [GearSlot.HABITAT] slot: the four owned from
- * hatch and the four training opens. Their keys are the ones the places had before they were
- * gear, so an unlock earned then is owned now without a write.
+ * Owned from hatch, or found in a drop when the user levels up or unlocks an achievement
+ * ([com.titan.core.domain.gamification.Drops]). Found pieces are stored in the one unlock table
+ * the habitats share, so their keys and the habitats' are one key space.
  *
  * @property key the stable id the loadout and the unlock table store, and the string-resource key.
  */
@@ -41,27 +43,14 @@ enum class Gear(
     override val condition: UnlockCondition,
 ) : Unlockable {
     HEADBAND("headband", GearSlot.HEAD, UnlockCondition.FromHatch),
-    SHADES("shades", GearSlot.FACE, UnlockCondition.FromHatch),
+    SHADES("shades", GearSlot.EYES, UnlockCondition.FromHatch),
     CROWN("crown", GearSlot.HEAD, UnlockCondition.FromHatch),
-    CHALK("chalk", GearSlot.HANDS, UnlockCondition.Level(level = 20)),
-    CAP("cap", GearSlot.HEAD, UnlockCondition.DistanceKm(kilometres = 100)),
-    CAPE("cape", GearSlot.BACK, UnlockCondition.Level(level = 40)),
-    SCARF("scarf", GearSlot.NECK, UnlockCondition.SparsWon(count = 10)),
-    MEDAL("medal", GearSlot.CHEST, UnlockCondition.Level(level = 100)),
-    TRACK("track", GearSlot.HABITAT, UnlockCondition.FromHatch),
-    RACK("rack", GearSlot.HABITAT, UnlockCondition.FromHatch),
-    POOL("pool", GearSlot.HABITAT, UnlockCondition.FromHatch),
-    RING("ring", GearSlot.HABITAT, UnlockCondition.FromHatch),
-    SAUNA("sauna", GearSlot.HABITAT, UnlockCondition.StreakWeeks(weeks = 8)),
-    TRAIL("trail", GearSlot.HABITAT, UnlockCondition.DistanceKm(kilometres = 100)),
-    DOJO("dojo", GearSlot.HABITAT, UnlockCondition.SparsWon(count = 10)),
-
-    /** "Legend rank": the user's `LevelTitles.LEGEND`, from level 100. */
-    SUMMIT("summit", GearSlot.HABITAT, UnlockCondition.Level(level = 100)),
+    CAP("cap", GearSlot.HEAD, UnlockCondition.Drop(Rarity.COMMON)),
+    SCARF("scarf", GearSlot.NECK, UnlockCondition.Drop(Rarity.COMMON)),
+    CHALK("chalk", GearSlot.HANDS, UnlockCondition.Drop(Rarity.COMMON)),
+    CAPE("cape", GearSlot.BACK, UnlockCondition.Drop(Rarity.RARE)),
+    MEDAL("medal", GearSlot.NECK, UnlockCondition.Drop(Rarity.EPIC)),
     ;
-
-    /** Whether this is owned, given the unlock keys stored. */
-    fun isOwned(unlocked: Set<String>): Boolean = condition == UnlockCondition.FromHatch || key in unlocked
 
     companion object {
 
@@ -69,28 +58,27 @@ enum class Gear(
         fun byKey(key: String): Gear? = entries.firstOrNull { it.key == key }
 
         /**
-         * Every piece in [slots], as the supplies list it for a pet wearing [loadout] with
-         * [unlocked] stored: owned first, each half in catalogue order.
+         * Every piece, as the supplies list it for a pet wearing [loadout] with [unlocked]
+         * stored: owned first, each half in catalogue order.
          */
-        fun entriesIn(
-            slots: Set<GearSlot>,
+        fun entriesFor(
             unlocked: Set<String>,
             loadout: Map<String, String>,
         ): List<GearEntry> =
             entries
-                .filter { it.slot in slots }
                 .map { GearEntry(it, owned = it.isOwned(unlocked), worn = loadout[it.slot.key] == it.key) }
                 .sortedByDescending { it.owned }
 
-        /** The slots a titan wears on itself: every one but [GearSlot.HABITAT]. */
-        val WORN_ON_BODY: Set<GearSlot> = GearSlot.entries.toSet() - GearSlot.HABITAT
+        /** What [loadout] has on, slot by slot, skipping a row this build cannot name or draw. */
+        fun wornIn(loadout: Map<String, String>): List<Gear> =
+            GearSlot.entries.mapNotNull { slot -> loadout[slot.key]?.let(::byKey)?.takeIf { it.slot == slot } }
     }
 }
 
 /**
  * One piece of gear as the supplies grid and the inventory draw it.
  *
- * @property owned whether the user has it; a locked one shows what it needs ([Gear.condition]).
+ * @property owned whether the user has it; a locked one says how it is found ([Gear.condition]).
  * @property worn whether this pet has it on.
  */
 data class GearEntry(
@@ -105,7 +93,7 @@ sealed interface WearResult {
     /** On, in its slot, replacing whatever was there ([replaced], if anything). */
     data class Worn(val replaced: Gear?) : WearResult
 
-    /** Not owned yet: it unlocks on [needs]. */
+    /** Not owned yet: it is found by [needs]. */
     data class Locked(val needs: UnlockCondition) : WearResult
 
     /** There is no such gear. */

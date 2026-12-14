@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
@@ -94,7 +95,7 @@ class TitanTabScreenTest {
     fun `the titan stays on screen while gear is worn from the bottom of the page`() {
         show(previewTitan(SuppliesTab.GEAR))
 
-        composeTestRule.onNodeWithContentDescription("Crown, Wear").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Crown, Head").performScrollTo().performClick()
 
         composeTestRule.onNodeWithContentDescription("Brick, Out for a walk").assertIsDisplayed()
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("crown")), events)
@@ -112,14 +113,52 @@ class TitanTabScreenTest {
     }
 
     @Test
-    fun `habitats are worn like gear, the worn one reads as selected, and a locked one does nothing`() {
+    fun `a habitat is chosen as the backdrop, the shown one reads as selected, and a locked one does nothing`() {
         show(previewTitan(SuppliesTab.HABITAT))
 
-        composeTestRule.onNodeWithContentDescription("Ring, Worn").performScrollTo().assertIsSelected()
-        composeTestRule.onNodeWithContentDescription("Pool, Wear").performScrollTo().performClick()
-        composeTestRule.onNodeWithContentDescription("Sauna", substring = true).performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Ring, Shown").performScrollTo().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Pool, Show").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Summit, Epic drop").performScrollTo().performClick()
 
-        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleGear("pool")), events)
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.ToggleBackdrop("pool")), events)
+    }
+
+    @Test
+    fun `a drop is revealed over the tab, with its name, rarity and slot, and a tap at rest sees it`() {
+        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "cape", 0))))
+
+        composeTestRule.onNodeWithContentDescription("New drop: Cape, Rare drop · Back").performClick()
+
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropSeen("level:15")), events)
+    }
+
+    @Test
+    fun `a tap while the reveal plays skips to its end, and only a tap at rest sees it`() {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = false) {
+                TitanTabScreen(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "cape", 0))), events::add, {})
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 6)
+        val reveal = composeTestRule.onNodeWithContentDescription("New drop", substring = true)
+
+        reveal.performClick()
+        composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 2)
+        assertEquals(emptyList<TitanTabEvent>(), events)
+
+        reveal.performClick()
+        composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 2)
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropSeen("level:15")), events)
+    }
+
+    @Test
+    fun `a drop this build cannot name is seen without a reveal`() {
+        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "jetpack", 0))))
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("New drop", substring = true).assertDoesNotExist()
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropSeen("level:15")), events)
     }
 
     @Test
@@ -211,5 +250,9 @@ class TitanTabScreenTest {
         composeTestRule.onNodeWithText("Hatch").performClick()
 
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Hatch(3)), events)
+    }
+
+    private companion object {
+        const val FRAME_MILLIS = 16L
     }
 }

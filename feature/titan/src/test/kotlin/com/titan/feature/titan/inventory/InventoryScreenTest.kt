@@ -72,36 +72,36 @@ class InventoryScreenTest {
         // Worn, it reads the word drawn on it: a tap takes it off, so "Wear" would be the wrong action.
         composeTestRule.onNodeWithContentDescription("Headband, Worn").assertIsSelected()
         row("Wear Crown").assertIsNotSelected().performClick()
-        row("Chalk, Level 20").assertExists()
+        row("Chalk, Hands · Common drop").assertExists()
         composeTestRule.onNodeWithContentDescription("Wear Chalk").assertDoesNotExist()
 
         assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("crown")), events)
     }
 
     @Test
-    fun `habitats are worn like gear, and a locked one reads its need`() {
+    fun `a habitat is shown behind the titan, and a locked one offers nothing`() {
         show(previewInventory(SuppliesTab.HABITAT))
 
-        row("Ring, Worn").assertIsSelected()
-        row("Wear Pool").assertIsNotSelected().performClick()
-        composeTestRule.onNodeWithContentDescription("Wear Sauna").assertDoesNotExist()
+        row("Ring, Shown").assertIsSelected()
+        row("Show Pool behind the titan").assertIsNotSelected().performClick()
+        composeTestRule.onNodeWithContentDescription("Show Sauna behind the titan").assertDoesNotExist()
 
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("pool")), events)
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleBackdrop("pool")), events)
     }
 
     @Test
-    fun `a habitat the titan wears but does not own can still be taken off`() {
+    fun `a backdrop shown but not owned can still be cleared`() {
         val state = previewInventory(SuppliesTab.HABITAT)
         show(
             state.copy(
                 habitat = "sauna",
-                habitats = state.habitats.map { it.copy(worn = it.gear.key == "sauna") },
+                habitats = state.habitats.map { it.copy(shown = it.habitat.key == "sauna") },
             ),
         )
 
-        row("Sauna, Worn").assertIsSelected().performClick()
+        row("Sauna, Shown").assertIsSelected().performClick()
 
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("sauna")), events)
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleBackdrop("sauna")), events)
     }
 
     @Test

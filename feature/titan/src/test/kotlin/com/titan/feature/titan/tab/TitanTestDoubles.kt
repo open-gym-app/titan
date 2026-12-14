@@ -3,6 +3,7 @@ package com.titan.feature.titan.tab
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
+import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
@@ -13,6 +14,7 @@ import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.model.TitanLife
 import com.titan.core.domain.model.TitanMeal
+import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PantryRepository
@@ -172,17 +174,39 @@ class FakeUnlocks : UnlockRepository {
 
     val keys = MutableStateFlow<Set<String>>(emptySet())
 
+    /** The drops not yet revealed, oldest first. */
+    val unseen = MutableStateFlow<List<UnseenDrop>>(emptyList())
+
     override fun observeUnlocked(): Flow<Set<String>> = keys
 
-    override suspend fun unlock(
-        keys: Set<String>,
+    override suspend fun claimDrop(
+        event: DropEvent,
         at: Long,
-    ): Set<String> = emptySet()
+        roll: (owned: Set<String>) -> String?,
+    ): UnlockRepository.ClaimResult = UnlockRepository.ClaimResult.AlreadyClaimed
+
+    override suspend fun claimedEvents(): Set<String> = emptySet()
+
+    override fun observeUnseenDrops(): Flow<List<UnseenDrop>> = unseen
+
+    override suspend fun markSeen(eventKey: String) {
+        unseen.value = unseen.value.filterNot { it.eventKey == eventKey }
+    }
 }
 
 class FakeLoadout : LoadoutRepository {
 
     val rows = MutableStateFlow<Map<String, String>>(emptyMap())
+    val backdrop = MutableStateFlow<String?>(null)
+
+    override fun observeBackdrop(petId: Long): Flow<String?> = backdrop
+
+    override suspend fun setBackdrop(
+        petId: Long,
+        habitatKey: String?,
+    ) {
+        backdrop.value = habitatKey
+    }
 
     override fun observeLoadout(petId: Long): Flow<Map<String, String>> = rows
 

@@ -11,14 +11,13 @@ import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.ProgressionRepository
 import com.titan.core.domain.repository.QuestRepository
 import com.titan.core.domain.repository.SessionRepository
-import com.titan.core.domain.repository.SparTally
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
-import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
+import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
@@ -27,6 +26,7 @@ import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
+import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.Module
@@ -142,7 +142,7 @@ object GamificationUseCaseModule {
         completeQuests: QuestCompletionUseCase,
         rollLoot: LootRollUseCase,
         growPet: GrowPetUseCase,
-        evaluateUnlocks: EvaluateUnlocksUseCase,
+        rollDrops: RollDropsUseCase,
         sessionRepository: SessionRepository,
         personalRecordRepository: PersonalRecordRepository,
         gamificationRepository: GamificationRepository,
@@ -155,7 +155,7 @@ object GamificationUseCaseModule {
             completeQuests = completeQuests,
             rollLoot = rollLoot,
             growPet = growPet,
-            evaluateUnlocks = evaluateUnlocks,
+            rollDrops = rollDrops,
             sessionRepository = sessionRepository,
             personalRecordRepository = personalRecordRepository,
             gamificationRepository = gamificationRepository,
@@ -199,20 +199,18 @@ object GamificationUseCaseModule {
     ): FeedUseCase = FeedUseCase(pantryRepository, titanLifeRepository)
 
     @Provides
-    fun provideEvaluateUnlocksUseCase(
+    fun provideRollDropsUseCase(
         gamificationRepository: GamificationRepository,
-        sessionRepository: SessionRepository,
-        sparTally: SparTally,
         unlockRepository: UnlockRepository,
         clock: Clock,
-    ): EvaluateUnlocksUseCase =
-        EvaluateUnlocksUseCase(
-            gamificationRepository = gamificationRepository,
-            sessionRepository = sessionRepository,
-            sparTally = sparTally,
-            unlockRepository = unlockRepository,
-            clock = clock,
-        )
+    ): RollDropsUseCase = RollDropsUseCase(gamificationRepository, unlockRepository, clock)
+
+    @Provides
+    fun provideChooseBackdropUseCase(
+        petRepository: PetRepository,
+        unlockRepository: UnlockRepository,
+        loadoutRepository: LoadoutRepository,
+    ): ChooseBackdropUseCase = ChooseBackdropUseCase(petRepository, unlockRepository, loadoutRepository)
 
     @Provides
     fun provideWearGearUseCase(

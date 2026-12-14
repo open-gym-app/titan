@@ -29,7 +29,6 @@ import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
-import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.ImportUseCase
@@ -37,6 +36,7 @@ import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
+import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -178,10 +178,8 @@ class BackupIdempotencyTest : RoomTestBase() {
                 petRepository = pets,
                 gamificationRepository = gamification,
             ),
-            evaluateUnlocks = EvaluateUnlocksUseCase(
+            rollDrops = RollDropsUseCase(
                 gamificationRepository = gamification,
-                sessionRepository = sessions,
-                sparTally = { 0 },
                 unlockRepository = UnlockRepositoryImpl(db.petUnlockDao()),
             ),
             sessionRepository = sessions,

@@ -7,12 +7,14 @@ import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
-import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.model.TitanFuel
+import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
@@ -62,6 +64,7 @@ class TitanTabViewModelTest {
             hatchEgg = HatchEggUseCase(eggs, pets, random = { 0 }, clock = { NOW }),
             releasePet = ReleasePetUseCase(pets, clock = { NOW }),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
+            chooseBackdrop = ChooseBackdropUseCase(pets, unlocks, loadout),
             savedStateHandle = handle,
         ).also {
             // No timed refresh: the store's writes drive every emission these tests wait for, and
@@ -156,44 +159,82 @@ class TitanTabViewModelTest {
             vm.uiState.test {
                 awaitUntil<TitanTabUiState.Titan>()
                 vm.onEvent(TitanTabEvent.ToggleGear("headband"))
-                awaitUntil<TitanTabUiState.Titan> { it.head == "headband" }
+                awaitUntil<TitanTabUiState.Titan> { it.worn == listOf("headband") }
                 vm.onEvent(TitanTabEvent.ToggleGear("headband"))
-                awaitUntil<TitanTabUiState.Titan> { it.head == null }
+                awaitUntil<TitanTabUiState.Titan> { it.worn.isEmpty() }
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `a habitat is gear - wearing one draws it behind the titan, another replaces it, a tap takes it off`() =
+    fun `gear goes on its body slot, and a piece on the same slot replaces it`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            unlocks.keys.value = setOf("scarf", "medal", "cape")
+            val vm = viewModel()
+
+            vm.uiState.test {
+                awaitUntil<TitanTabUiState.Titan>()
+                vm.onEvent(TitanTabEvent.ToggleGear("scarf"))
+                vm.onEvent(TitanTabEvent.ToggleGear("cape"))
+                awaitUntil<TitanTabUiState.Titan> { it.worn == listOf("scarf", "cape") }
+                vm.onEvent(TitanTabEvent.ToggleGear("medal"))
+                awaitUntil<TitanTabUiState.Titan> { it.worn == listOf("medal", "cape") }
+                assertEquals(mapOf("neck" to "medal", "back" to "cape"), loadout.rows.value)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a habitat is a backdrop - choosing one draws it behind the titan, another replaces it, a tap clears it`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             val vm = viewModel()
 
             vm.uiState.test {
                 assertNull(awaitUntil<TitanTabUiState.Titan>().habitat)
-                vm.onEvent(TitanTabEvent.ToggleGear("ring"))
+                vm.onEvent(TitanTabEvent.ToggleBackdrop("ring"))
                 awaitUntil<TitanTabUiState.Titan> { it.habitat == "ring" }
-                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                vm.onEvent(TitanTabEvent.ToggleBackdrop("pool"))
                 val pool = awaitUntil<TitanTabUiState.Titan> { it.habitat == "pool" }
-                assertEquals(listOf("pool"), pool.habitats.filter { it.worn }.map { it.gear.key })
-                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                assertEquals(listOf("pool"), pool.habitats.filter { it.shown }.map { it.habitat.key })
+                assertEquals(emptyMap<String, String>(), loadout.rows.value)
+                vm.onEvent(TitanTabEvent.ToggleBackdrop("pool"))
                 awaitUntil<TitanTabUiState.Titan> { it.habitat == null }
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `a locked habitat cannot be worn`() =
+    fun `a locked habitat cannot be shown`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             val vm = viewModel()
 
             vm.uiState.test {
                 awaitUntil<TitanTabUiState.Titan>()
-                vm.onEvent(TitanTabEvent.ToggleGear("summit"))
-                vm.onEvent(TitanTabEvent.ToggleGear("pool"))
+                vm.onEvent(TitanTabEvent.ToggleBackdrop("summit"))
+                vm.onEvent(TitanTabEvent.ToggleBackdrop("pool"))
                 awaitUntil<TitanTabUiState.Titan> { it.habitat == "pool" }
-                assertEquals(mapOf("habitat" to "pool"), loadout.rows.value)
+                assertEquals("pool", loadout.backdrop.value)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `unseen drops queue oldest first, and each is gone once seen`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            unlocks.unseen.value = listOf(UnseenDrop("level:2", "cape", 1), UnseenDrop("level:3", "dojo", 2))
+            val vm = viewModel()
+
+            vm.uiState.test {
+                val first = awaitUntil<TitanTabUiState.Titan> { it.drops.isNotEmpty() }
+                assertEquals(listOf("cape", "dojo"), first.drops.map { it.itemKey })
+                vm.onEvent(TitanTabEvent.DropSeen("level:2"))
+                awaitUntil<TitanTabUiState.Titan> { it.drops.map(UnseenDrop::itemKey) == listOf("dojo") }
+                vm.onEvent(TitanTabEvent.DropSeen("level:3"))
+                awaitUntil<TitanTabUiState.Titan> { it.drops.isEmpty() }
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -211,7 +252,7 @@ class TitanTabViewModelTest {
                 vm.onEvent(TitanTabEvent.Hatch(7))
                 val choice = checkNotNull(awaitUntil<TitanTabUiState.Titan> { it.choice != null }.choice)
                 assertEquals(
-                    TitanTabUiState.TitanCard(1, "iron_cub", "Brick", level = 1, head = "crown"),
+                    TitanTabUiState.TitanCard(1, "iron_cub", "Brick", level = 1, gear = listOf("crown")),
                     choice.current,
                 )
                 assertEquals(7L, choice.newcomer.petId)
@@ -333,7 +374,7 @@ class TitanTabViewModelTest {
                 assertTrue(state.gear.drop(3).none { it.owned })
                 assertTrue(state.habitats.take(4).all { it.owned })
                 assertTrue(state.habitats.drop(4).none { it.owned })
-                assertTrue(state.gear.none { it.gear.slot == GearSlot.HABITAT })
+                assertTrue(state.gear.none { Habitat.byKey(it.gear.key) != null })
                 cancelAndIgnoreRemainingEvents()
             }
         }

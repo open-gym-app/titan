@@ -1,79 +1,64 @@
 package com.titan.core.domain.gamification
 
 import com.titan.core.domain.model.Gear
-import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.UnlockCondition
-import com.titan.core.domain.model.UnlockProgress
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UnlocksTest {
 
-    /** The keys the places were stored under before they were gear, so an earned one stays owned. */
+    /** The keys the places were stored under before they were gear, so an owned one stays owned. */
     @Test
-    fun `the habitats are gear, under the keys the places had`() {
+    fun `the habitats keep the keys the places had`() {
         assertEquals(
-            listOf("track", "rack", "pool", "ring", "sauna", "trail", "dojo", "summit"),
-            Gear.entries.filter { it.slot == GearSlot.HABITAT }.map { it.key },
+            listOf("track", "rack", "pool", "ring", "trail", "sauna", "dojo", "summit"),
+            Habitat.entries.map { it.key },
         )
     }
 
     @Test
-    fun `the four starting habitats are owned from hatch, the other four are earned`() {
-        val habitats = Gear.entries.filter { it.slot == GearSlot.HABITAT }
-
+    fun `the four starting habitats are owned from hatch, the other four drop`() {
         assertEquals(
-            listOf(Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING),
-            habitats.filter { it.isOwned(emptySet()) },
+            listOf(Habitat.TRACK, Habitat.RACK, Habitat.POOL, Habitat.RING),
+            Habitat.entries.filter { it.isOwned(emptySet()) },
         )
-        assertEquals(
-            listOf(Gear.TRACK, Gear.RACK, Gear.POOL, Gear.RING, Gear.DOJO),
-            habitats.filter { it.isOwned(setOf("dojo", "a_newer_unlock")) },
-        )
+        assertEquals(UnlockCondition.Drop(Rarity.COMMON), Habitat.TRAIL.condition)
+        assertEquals(UnlockCondition.Drop(Rarity.RARE), Habitat.SAUNA.condition)
+        assertEquals(UnlockCondition.Drop(Rarity.RARE), Habitat.DOJO.condition)
+        assertEquals(UnlockCondition.Drop(Rarity.EPIC), Habitat.SUMMIT.condition)
     }
 
     @Test
-    fun `each condition is met at its threshold and not one below`() {
-        assertTrue(UnlockCondition.StreakWeeks(8).isMetBy(progress(streak = 8)))
-        assertFalse(UnlockCondition.StreakWeeks(8).isMetBy(progress(streak = 7)))
-
-        assertTrue(UnlockCondition.DistanceKm(100).isMetBy(progress(distance = 10_000_000)))
-        assertFalse(UnlockCondition.DistanceKm(100).isMetBy(progress(distance = 9_999_999)))
-
-        assertTrue(UnlockCondition.SparsWon(10).isMetBy(progress(spars = 10)))
-        assertFalse(UnlockCondition.SparsWon(10).isMetBy(progress(spars = 9)))
-
-        assertTrue(UnlockCondition.Level(100).isMetBy(progress(level = 100)))
-        assertFalse(UnlockCondition.Level(100).isMetBy(progress(level = 99)))
-
-        assertTrue(UnlockCondition.FromHatch.isMetBy(progress()))
-    }
-
-    @Test
-    fun `legend rank is the summit's level`() {
-        assertEquals(UnlockCondition.Level(LevelTitles.LEGEND.fromLevel), Gear.SUMMIT.condition)
-    }
-
-    @Test
-    fun `only earned gear that is not owned from hatch is stored`() {
-        assertEquals(emptyList<String>(), Unlocks.earned(progress()).map { it.key })
-        assertEquals(
-            listOf("chalk", "cap", "cape", "scarf", "medal", "sauna", "trail", "dojo", "summit"),
-            Unlocks.earned(progress(streak = 12, distance = Long.MAX_VALUE, spars = 10, level = 120)).map { it.key },
-        )
-    }
-
-    @Test
-    fun `no two unlockables share a key`() {
+    fun `gear and habitats share one key space with no key twice`() {
+        assertEquals(Gear.entries + Habitat.entries, Unlocks.ALL)
         assertEquals(Unlocks.ALL.size, Unlocks.ALL.map { it.key }.toSet().size)
+        assertEquals(Habitat.DOJO, Unlocks.byKey("dojo"))
+        assertEquals(Gear.CAP, Unlocks.byKey("cap"))
+        assertNull(Unlocks.byKey("jetpack"))
+        assertNull(Habitat.byKey("cap"))
     }
 
-    private fun progress(
-        streak: Int = 0,
-        distance: Long = 0,
-        level: Int = 1,
-        spars: Int = 0,
-    ) = UnlockProgress(bestStreakWeeks = streak, distanceCentimetres = distance, level = level, sparsWon = spars)
+    @Test
+    fun `the habitat list shows the owned ones first, with the backdrop marked`() {
+        val entries = Habitat.entriesFor(unlocked = setOf("dojo"), backdrop = "pool")
+
+        assertEquals(
+            listOf(
+                Habitat.TRACK,
+                Habitat.RACK,
+                Habitat.POOL,
+                Habitat.RING,
+                Habitat.DOJO,
+                Habitat.TRAIL,
+                Habitat.SAUNA,
+                Habitat.SUMMIT,
+            ),
+            entries.map { it.habitat },
+        )
+        assertEquals(listOf(Habitat.POOL), entries.filter { it.shown }.map { it.habitat })
+        assertEquals(5, entries.count { it.owned })
+    }
 }

@@ -1,7 +1,8 @@
 package com.titan.core.data.repository
 
 import com.titan.core.data.db.dao.PetUnlockDao
-import com.titan.core.data.db.entity.PetUnlockEntity
+import com.titan.core.domain.model.DropEvent
+import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.domain.repository.UnlockRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -11,16 +12,21 @@ class UnlockRepositoryImpl @Inject constructor(private val dao: PetUnlockDao) : 
 
     override fun observeUnlocked(): Flow<Set<String>> = dao.observeKeys().map { it.toSet() }
 
-    override suspend fun unlock(
-        keys: Set<String>,
+    override suspend fun claimDrop(
+        event: DropEvent,
         at: Long,
-    ): Set<String> {
-        val ordered = keys.toList()
-        val ids = dao.insertOrIgnore(ordered.map { PetUnlockEntity(key = it, unlockedAt = at) })
-        return ordered.filterIndexed { index, _ -> ids[index] != NOT_INSERTED }.toSet()
-    }
+        roll: (owned: Set<String>) -> String?,
+    ): UnlockRepository.ClaimResult =
+        dao.claim(event.key, at, roll)
+            ?.let { UnlockRepository.ClaimResult.Rolled(it.itemKey) }
+            ?: UnlockRepository.ClaimResult.AlreadyClaimed
 
-    private companion object {
-        const val NOT_INSERTED = -1L
-    }
+    override suspend fun claimedEvents(): Set<String> = dao.claimedEvents().toSet()
+
+    override fun observeUnseenDrops(): Flow<List<UnseenDrop>> =
+        dao.observeUnseen().map { rows ->
+            rows.mapNotNull { row -> row.itemKey?.let { UnseenDrop(row.event, it, row.rolledAt) } }
+        }
+
+    override suspend fun markSeen(eventKey: String) = dao.markSeen(eventKey)
 }

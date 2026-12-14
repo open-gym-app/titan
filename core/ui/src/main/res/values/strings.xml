@@ -662,6 +662,7 @@
     <string name="titan_vital_low_description">%1$s, low, %2$d of %3$d</string>
     <string name="titan_item_new">New</string>
     <string name="titan_item_worn">Worn</string>
+    <string name="titan_item_shown">Shown</string>
     <string name="titan_effect">+%1$d %2$s</string>
     <string name="titan_effect_description">plus %2$d %1$s</string>
     <string name="titan_activity_idle">Idle</string>
@@ -703,18 +704,16 @@
     <string name="titan_species_barbell_drake">Barbell drake</string>
     <string name="titan_species_atlas">Atlas</string>
     <string name="titan_species_unknown">Unknown titan</string>
-    <string name="titan_need_level">Level %1$d</string>
-    <string name="titan_need_km">%1$d km</string>
-    <string name="titan_need_legend">Legend rank</string>
     <string name="titan_owned">Owned</string>
-    <plurals name="titan_need_streak">
-        <item quantity="one">%1$d-week streak</item>
-        <item quantity="other">%1$d-week streak</item>
-    </plurals>
-    <plurals name="titan_need_spars">
-        <item quantity="one">%1$d spar won</item>
-        <item quantity="other">%1$d spars won</item>
-    </plurals>
+    <string name="titan_need_drop_common">Common drop</string>
+    <string name="titan_need_drop_rare">Rare drop</string>
+    <string name="titan_need_drop_epic">Epic drop</string>
+    <string name="titan_need_drop">Found in a drop</string>
+    <string name="titan_slot_head">Head</string>
+    <string name="titan_slot_eyes">Eyes</string>
+    <string name="titan_slot_neck">Neck</string>
+    <string name="titan_slot_back">Back</string>
+    <string name="titan_slot_hands">Hands</string>
 
     <!-- The rarity bands, shared by the quest log's loot and the titans. Ordered commonest
          first in the domain; the words carry the band. "Unknown" is the band of a drop or a

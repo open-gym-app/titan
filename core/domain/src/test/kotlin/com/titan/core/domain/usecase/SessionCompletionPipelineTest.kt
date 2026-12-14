@@ -724,12 +724,17 @@ class SessionCompletionPipelineTest {
         }
 
     @Test
-    fun `a session that earns nothing unlocks nothing, and that is not a failure`() =
+    fun `the drops step reports what the session's level-ups and achievements dropped, and rolls each once`() =
         runTest {
-            val progression = pipeline(rig.finishSession(), FINISHED_AT)
+            val sessionId = rig.finishSession()
+            val progression = pipeline(sessionId, FINISHED_AT)
 
-            assertTrue(progression.unlocked.isEmpty())
+            assertEquals(rig.unlocks.unlocked.keys, progression.unlocked)
+            assertTrue("the first session reached no event", rig.unlocks.claimed.isNotEmpty())
             assertTrue(progression.isComplete)
+            val claims = rig.unlocks.claimed
+            assertTrue(pipeline(sessionId, FINISHED_AT).unlocked.isEmpty())
+            assertEquals(claims, rig.unlocks.claimed)
         }
 
     /** A store whose pet claim refuses [times] times, leaving every other write working. */
@@ -954,7 +959,7 @@ class SessionCompletionPipelineTest {
                 petRepository = pets,
                 gamificationRepository = observedGamification,
             ),
-            evaluateUnlocks = EvaluateUnlocksUseCase(observedGamification, sessions, { 0 }, unlocks),
+            rollDrops = RollDropsUseCase(observedGamification, unlocks),
             sessionRepository = sessions,
             personalRecordRepository = observedRecords,
             gamificationRepository = observedGamification,

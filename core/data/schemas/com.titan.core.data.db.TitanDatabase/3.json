@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "de14f0989adfb9bdba2f34fefd2875b7",
+    "identityHash": "a9d556a48c72e0ace4d21d5fde295455",
     "entities": [
       {
         "tableName": "exercise",
@@ -1799,6 +1799,43 @@
         ]
       },
       {
+        "tableName": "pet_backdrop",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pet_id` INTEGER NOT NULL, `habitat` TEXT NOT NULL, PRIMARY KEY(`pet_id`), FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "petId",
+            "columnName": "pet_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "habitat",
+            "columnName": "habitat",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "pet_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "pet",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "pet_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
         "tableName": "pet_feed",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`collected_item_id` INTEGER NOT NULL, `pet_id` INTEGER, `fed_at` INTEGER NOT NULL, PRIMARY KEY(`collected_item_id`), FOREIGN KEY(`collected_item_id`) REFERENCES `collected_item`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
@@ -1911,6 +1948,41 @@
         }
       },
       {
+        "tableName": "unlock_drop",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`event` TEXT NOT NULL, `item_key` TEXT, `rolled_at` INTEGER NOT NULL, `seen` INTEGER NOT NULL, PRIMARY KEY(`event`))",
+        "fields": [
+          {
+            "fieldPath": "event",
+            "columnName": "event",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemKey",
+            "columnName": "item_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rolledAt",
+            "columnName": "rolled_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seen",
+            "columnName": "seen",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "event"
+          ]
+        }
+      },
+      {
         "tableName": "session_pet_claim",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` INTEGER NOT NULL, PRIMARY KEY(`session_id`), FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
@@ -1998,7 +2070,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'de14f0989adfb9bdba2f34fefd2875b7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a9d556a48c72e0ace4d21d5fde295455')"
     ]
   }
 }

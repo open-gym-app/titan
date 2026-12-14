@@ -48,9 +48,14 @@
     <string name="titan_tab_gear">Equipamento</string>
     <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Ganha treinando: cada treino concluído rende comida. Toque em um item para alimentar %1$s.</string>
-    <string name="titan_hint_gear">O equipamento muda a aparência de %1$s, nunca a força. Treinar desbloqueia mais.</string>
-    <string name="titan_hint_habitat">Habitats são equipamento: %1$s usa um. Sequências, distância e lutas desbloqueiam mais.</string>
+    <string name="titan_hint_gear">O equipamento muda a aparência de %1$s, nunca a força: uma peça por espaço. Subir de nível e conquistas dão mais.</string>
+    <string name="titan_hint_habitat">Um habitat é o cenário atrás de %1$s. Subir de nível e conquistas dão mais.</string>
     <string name="titan_gear_wear">Usar</string>
+    <string name="titan_habitat_show">Mostrar</string>
+    <string name="titan_show_description">Mostrar %1$s atrás do titã</string>
+    <string name="titan_drop_title">Novo drop!</string>
+    <string name="titan_drop_spoken">Novo drop: %1$s, %2$s</string>
+    <string name="titan_drop_continue">Toque para continuar</string>
     <string name="titan_none_title">Nenhum titã ainda</string>
     <string name="titan_none_body">Um companheiro que cresce com seu treino. Treinos terminados às vezes dão ovos.</string>
     <string name="titan_eggs">Ovos</string>

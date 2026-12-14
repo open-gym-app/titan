@@ -62,9 +62,8 @@ class TitanDockViewModelTest {
                 while (state !is TitanDockUiState.Shown) state = awaitItem()
                 assertEquals("Brick", state.name)
                 assertEquals(lived.activity, state.activity)
-                assertEquals("crown", state.head)
+                assertEquals(listOf("crown"), state.gear)
                 assertEquals(null, state.habitat)
-                assertEquals(null, state.face)
                 assertEquals(10, state.fuel)
                 assertTrue(state.hungry)
                 cancelAndIgnoreRemainingEvents()
@@ -72,10 +71,10 @@ class TitanDockViewModelTest {
         }
 
     @Test
-    fun `the dock draws the habitat the titan wears, whatever it is doing`() =
+    fun `the dock draws the titan's backdrop, whatever it is doing`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(BRICK)
-            loadout.rows.value = mapOf("habitat" to "sauna")
+            loadout.backdrop.value = "sauna"
 
             viewModel().uiState.test {
                 var state = awaitItem()

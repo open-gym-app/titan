@@ -42,6 +42,7 @@ import com.titan.core.data.db.entity.FoodSeenEntity
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
+import com.titan.core.data.db.entity.PetBackdropEntity
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetFeedEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
@@ -56,6 +57,7 @@ import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.entity.TemplateExerciseEntity
 import com.titan.core.data.db.entity.TemplateSetEntity
+import com.titan.core.data.db.entity.UnlockDropEntity
 import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
@@ -88,9 +90,11 @@ import com.titan.core.domain.time.Clock
         PetEntity::class,
         PetStateEntity::class,
         PetLoadoutEntity::class,
+        PetBackdropEntity::class,
         PetFeedEntity::class,
         FoodSeenEntity::class,
         PetUnlockEntity::class,
+        UnlockDropEntity::class,
         SessionPetClaimEntity::class,
         HealthConnectBodyImportEntity::class,
         DeletedHealthConnectSessionEntity::class,
@@ -332,7 +336,8 @@ abstract class TitanDatabase : RoomDatabase() {
         }
 
         /**
-         * Version 3: the titan's life became a simulation, and its home a habitat it wears.
+         * Version 3: the titan's life became a simulation, gear and habitats drop on level-ups and
+         * achievements, gear is worn on the body, and the habitat is a backdrop.
          *
          * - `pet_state` is rebuilt with only `fuel` and `updated_at`, now the checkpoint
          *   `TitanSimulation` starts from. Energy, spirit and the chosen activity are dropped: the
@@ -340,9 +345,16 @@ abstract class TitanDatabase : RoomDatabase() {
          *   pulled into range, and `updated_at` moves on by one millisecond, because a version 2
          *   feed wrote the row and its `pet_feed` meal in the same instant — the row already counts
          *   that meal, and a checkpoint counts only the meals *before* its moment.
-         * - A titan's home, in `pet_loadout`'s `home` slot, is the habitat it wears, in the
-         *   `habitat` slot. The place keys are the habitat gear keys, so `pet_unlock` keeps every
+         * - A titan's home, in `pet_loadout`'s `home` slot, becomes its `pet_backdrop`: the habitat
+         *   drawn behind it. The place keys are the habitat keys, so `pet_unlock` keeps every
          *   unlock as it is.
+         * - The other slots move onto the body: `face` becomes `eyes`, and `chest` becomes `neck`
+         *   unless the pet already wears something on its neck, which keeps its place. `head`,
+         *   `neck`, `back` and `hands` are body slots already.
+         * - `unlock_drop` is created with a claim for every level from the second up to the user's
+         *   and every achievement held, each dropping nothing and seen. Version 2 paid those
+         *   milestones with its own unlocks, which `pet_unlock` keeps; without a claim the next
+         *   drop step would roll them all again.
          *
          * Every pet, drop, meal and unlock is where it was. A new version rather than an edit of
          * [MIGRATION_1_2], because version 2 already sits on development and tester installs.
@@ -369,8 +381,28 @@ abstract class TitanDatabase : RoomDatabase() {
                 "FROM `pet_state`",
             "DROP TABLE `pet_state`",
             "ALTER TABLE `pet_state_v3` RENAME TO `pet_state`",
-            "UPDATE OR REPLACE `pet_loadout` SET `slot` = 'habitat' WHERE `slot` = 'home'",
+            "CREATE TABLE IF NOT EXISTS `pet_backdrop` (`pet_id` INTEGER NOT NULL, `habitat` TEXT NOT NULL, " +
+                "PRIMARY KEY(`pet_id`), FOREIGN KEY(`pet_id`) REFERENCES `pet`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "INSERT INTO `pet_backdrop` (`pet_id`, `habitat`) SELECT `pet_id`, `gear` FROM `pet_loadout` WHERE `slot` = 'home'",
+            "DELETE FROM `pet_loadout` WHERE `slot` = 'home'",
+            "UPDATE OR IGNORE `pet_loadout` SET `slot` = 'eyes' WHERE `slot` = 'face'",
+            "DELETE FROM `pet_loadout` WHERE `slot` = 'face'",
+            "UPDATE OR IGNORE `pet_loadout` SET `slot` = 'neck' WHERE `slot` = 'chest'",
+            "DELETE FROM `pet_loadout` WHERE `slot` = 'chest'",
+            "CREATE TABLE IF NOT EXISTS `unlock_drop` (`event` TEXT NOT NULL, `item_key` TEXT, " +
+                "`rolled_at` INTEGER NOT NULL, `seen` INTEGER NOT NULL, PRIMARY KEY(`event`))",
+            "WITH RECURSIVE `level`(`n`) AS (" +
+                "SELECT 2 WHERE (SELECT MAX(`current_level`) FROM `user_progress`) >= 2 " +
+                "UNION ALL SELECT `n` + 1 FROM `level` WHERE `n` < (SELECT MAX(`current_level`) FROM `user_progress`)) " +
+                "INSERT OR IGNORE INTO `unlock_drop` (`event`, `item_key`, `rolled_at`, `seen`) " +
+                "SELECT 'level:' || `n`, NULL, $NOW_MILLIS, 1 FROM `level`",
+            "INSERT OR IGNORE INTO `unlock_drop` (`event`, `item_key`, `rolled_at`, `seen`) " +
+                "SELECT 'achievement:' || `achievement_id`, NULL, $NOW_MILLIS, 1 FROM `achievement`",
         )
+
+        /** SQLite's clock, in epoch milliseconds: when a migration stamps the claims it seeds. */
+        private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"
 
         /**
          * Every version bump beyond 1 must add its `Migration` here and a matching

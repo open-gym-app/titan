@@ -4,9 +4,11 @@ import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
+import com.titan.core.domain.model.UnseenDrop
 
 /** The three supplies tabs, in the canvas's order. */
 enum class SuppliesTab { FOOD, GEAR, HABITAT }
@@ -26,16 +28,19 @@ sealed interface TitanTabUiState {
 
     /**
      * The active titan, living its life: what it is doing, since when, what it did before, and its
-     * fuel. Nothing here is chosen by the user but what it eats and wears.
+     * fuel. Nothing here is chosen by the user but what it eats, what it wears and what is drawn
+     * behind it.
      *
      * @property name the nickname, or null to show the species' name.
      * @property since when it started what it is doing, epoch millis UTC.
      * @property recent what it did before that, newest first.
      * @property hungry whether its fuel is low, so it only rests, idles and walks.
      * @property lastEffect what the last feed did, shown as a chip while the titan eats it.
-     * @property habitat the key of the habitat it wears, drawn behind it, if any.
-     * @property gear every piece worn on the body, owned first.
-     * @property habitats every habitat, owned first: gear too, worn in its own slot.
+     * @property worn the keys of the gear it wears, one per body slot, drawn on it.
+     * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, if any.
+     * @property gear every piece of gear, owned first, each with the body slot it goes on.
+     * @property habitats every habitat, owned first, the backdrop marked.
+     * @property drops the drops not yet revealed, oldest first: the reveal plays the first.
      * @property eggs the eggs waiting to hatch: each one a chance at a rarer titan.
      * @property choice the two titans to choose between after a hatch, until the user keeps one.
      * @property releasing whether "Release" is waiting to be confirmed.
@@ -51,13 +56,13 @@ sealed interface TitanTabUiState {
         val recent: List<TitanBout>,
         val fuel: Int,
         val hungry: Boolean,
-        val head: String?,
-        val face: String?,
+        val worn: List<String>,
         val habitat: String?,
         val tab: SuppliesTab,
         val pantry: List<PantryEntry>,
         val gear: List<GearEntry>,
-        val habitats: List<GearEntry>,
+        val habitats: List<HabitatEntry>,
+        val drops: List<UnseenDrop> = emptyList(),
         val lastEffect: FeedEffect? = null,
         val rename: RenameState? = null,
         val eggs: List<CollectedItem> = emptyList(),
@@ -70,15 +75,14 @@ sealed interface TitanTabUiState {
      * A titan as the keep-one choice shows it.
      *
      * @property name the nickname, or null to show the species' name.
-     * @property head the gear key worn on the head, if any; a newcomer wears nothing.
+     * @property gear the keys of the gear it wears; a newcomer wears nothing.
      */
     data class TitanCard(
         val petId: Long,
         val speciesId: String,
         val name: String?,
         val level: Int,
-        val head: String? = null,
-        val face: String? = null,
+        val gear: List<String> = emptyList(),
     )
 
     /**
@@ -106,8 +110,14 @@ sealed interface TitanTabEvent {
     data class SelectTab(val tab: SuppliesTab) : TitanTabEvent
     data class Feed(val foodId: String) : TitanTabEvent
 
-    /** Puts a piece of gear on, habitats included, or takes it off when it is worn. */
+    /** Puts a piece of gear on its body slot, or takes it off when it is worn. */
     data class ToggleGear(val gearKey: String) : TitanTabEvent
+
+    /** Shows the habitat behind the titan, or clears the backdrop when it is the one shown. */
+    data class ToggleBackdrop(val habitatKey: String) : TitanTabEvent
+
+    /** The reveal of the drop rolled for [eventKey] has played, or was skipped: it never plays again. */
+    data class DropSeen(val eventKey: String) : TitanTabEvent
     data class Hatch(val collectedItemId: Long) : TitanTabEvent
     data object StartRename : TitanTabEvent
     data class EditRename(val draft: String) : TitanTabEvent

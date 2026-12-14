@@ -103,8 +103,11 @@ enum class BackupTable(val tableName: String) {
     /** Needs `pet`. One row per pet: its vitals and current activity. */
     PET_STATE("pet_state"),
 
-    /** Needs `pet`. What each pet is wearing, one piece per slot. */
+    /** Needs `pet`. What each pet is wearing, one piece per body slot. */
     PET_LOADOUT("pet_loadout"),
+
+    /** Needs `pet`. The habitat drawn behind each pet, at most one. */
+    PET_BACKDROP("pet_backdrop"),
 
     /** Needs `collected_item` and `pet`. One row per food drop eaten. */
     PET_FEED("pet_feed"),
@@ -114,6 +117,12 @@ enum class BackupTable(val tableName: String) {
 
     /** Points at nothing. What the user's training has unlocked for the titan. */
     PET_UNLOCK("pet_unlock"),
+
+    /**
+     * Points at nothing. One claim per level-up or achievement rolled for a drop, and whether its
+     * reveal has played: the fence that stops a restored event dropping twice.
+     */
+    UNLOCK_DROP("unlock_drop"),
     ;
 
     companion object {

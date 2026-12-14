@@ -8,7 +8,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.domain.model.Unlockable
 
 /**
  * The companion's line icons, drawn from the Titan Companion canvas's own paths: a 24-unit
@@ -31,8 +33,19 @@ object TitanIcons {
     /** The icon for a food, by its collectible id, or the fuel bowl for one this build cannot name. */
     fun food(id: String): ImageVector = foods[id] ?: fuel
 
-    /** The icon for [gear], habitats included. */
+    /** The icon for [gear]. */
     fun of(gear: Gear): ImageVector = gearIcons.getValue(gear)
+
+    /** The icon for [habitat]. */
+    fun of(habitat: Habitat): ImageVector = habitatIcons.getValue(habitat)
+
+    /** The icon for a piece of gear or a habitat. */
+    fun of(unlockable: Unlockable): ImageVector =
+        when (unlockable) {
+            is Gear -> of(unlockable)
+            is Habitat -> of(unlockable)
+            else -> titan
+        }
 
     private val activities by lazy {
         val rest = icon("M19.5 14.5A8 8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10z")
@@ -74,17 +87,22 @@ object TitanIcons {
             Gear.CAPE to icon("M7 4h10l3 16H4zM12 4v16"),
             Gear.SCARF to icon("M6 6h12v4H6zM14 10v9l3-2v-7"),
             Gear.MEDAL to icon("M8 3l4 7 4-7M12 18a4 4 0 1 0 0-8a4 4 0 0 0 0 8z"),
-            Gear.TRACK to icon("M4 18L9 6h6l5 12zM12 6v3M12 12v3"),
-            Gear.RACK to icon("M6 3v18M18 3v18M3 9h18M4 21h4M16 21h4"),
-            Gear.POOL to icon(
+        )
+    }
+
+    private val habitatIcons by lazy {
+        mapOf(
+            Habitat.TRACK to icon("M4 18L9 6h6l5 12zM12 6v3M12 12v3"),
+            Habitat.RACK to icon("M6 3v18M18 3v18M3 9h18M4 21h4M16 21h4"),
+            Habitat.POOL to icon(
                 "M3 15c2 0 2-1.5 4.5-1.5S9.5 15 12 15s2-1.5 4.5-1.5S18.5 15 21 15" +
                     "M3 19c2 0 2-1.5 4.5-1.5S9.5 19 12 19s2-1.5 4.5-1.5S18.5 19 21 19M8 12V5a2 2 0 0 1 4 0",
             ),
-            Gear.RING to icon("M4 6h16v12H4zM4 10h16M4 14h16"),
-            Gear.SAUNA to icon("M4 10l8-6 8 6v10H4zM9 14c0 2 2 2 2 4M13 14c0 2 2 2 2 4"),
-            Gear.TRAIL to icon("M4 20l5-9 3 4 3-6 5 11zM15 5a1.5 1.5 0 1 0 0-.01"),
-            Gear.DOJO to icon("M3 9l9-5 9 5M5 9v11h14V9M9 20v-6h6v6"),
-            Gear.SUMMIT to icon("M3 20l7-12 4 6 2-3 5 9zM10 8V3l4 2-4 1"),
+            Habitat.RING to icon("M4 6h16v12H4zM4 10h16M4 14h16"),
+            Habitat.SAUNA to icon("M4 10l8-6 8 6v10H4zM9 14c0 2 2 2 2 4M13 14c0 2 2 2 2 4"),
+            Habitat.TRAIL to icon("M4 20l5-9 3 4 3-6 5 11zM15 5a1.5 1.5 0 1 0 0-.01"),
+            Habitat.DOJO to icon("M3 9l9-5 9 5M5 9v11h14V9M9 20v-6h6v6"),
+            Habitat.SUMMIT to icon("M3 20l7-12 4 6 2-3 5 9zM10 8V3l4 2-4 1"),
         )
     }
 

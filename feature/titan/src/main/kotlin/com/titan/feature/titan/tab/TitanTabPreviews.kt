@@ -6,10 +6,12 @@ import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
+import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.ui.theme.TitanTheme
 import java.time.Instant
 
@@ -31,15 +33,14 @@ internal fun previewTitan(tab: SuppliesTab = SuppliesTab.FOOD) =
         ),
         fuel = 22,
         hungry = true,
-        head = "headband",
-        face = null,
+        worn = Gear.wornIn(PREVIEW_LOADOUT).map { it.key },
         tab = tab,
         pantry = Collectibles.FOOD.mapIndexed { i, food ->
             PantryEntry(food, count = PREVIEW_STOCK[i], isNew = food.id == "steak", newestFrom = null)
         },
-        habitat = Gear.RING.key,
-        gear = Gear.entriesIn(Gear.WORN_ON_BODY, emptySet(), PREVIEW_LOADOUT),
-        habitats = Gear.entriesIn(setOf(GearSlot.HABITAT), emptySet(), PREVIEW_LOADOUT),
+        habitat = Habitat.RING.key,
+        gear = Gear.entriesFor(PREVIEW_UNLOCKED, PREVIEW_LOADOUT),
+        habitats = Habitat.entriesFor(PREVIEW_UNLOCKED, Habitat.RING.key),
     )
 
 @Preview(name = "Titan tab", widthDp = 390, heightDp = 1200)
@@ -66,6 +67,27 @@ fun TitanTabLargeFontPreview() {
     }
 }
 
+/** The reveal of a piece of gear, at rest: what is left on screen once the animation has played. */
+@Preview(name = "Titan tab, a gear drop revealed", widthDp = 390, heightDp = 800)
+@Composable
+fun TitanTabGearDropPreview() {
+    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+        TitanTabScreen(previewTitan().copy(drops = listOf(UnseenDrop("level:15", Gear.SCARF.key, 0))), {}, {})
+    }
+}
+
+@Preview(name = "Titan tab, a habitat drop revealed, dark", widthDp = 390, heightDp = 800)
+@Composable
+fun TitanTabHabitatDropDarkPreview() {
+    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+        TitanTabScreen(
+            previewTitan().copy(drops = listOf(UnseenDrop("achievement:first_workout", Habitat.SUMMIT.key, 0))),
+            {},
+            {},
+        )
+    }
+}
+
 @Preview(name = "Titan tab, no titan, an egg", widthDp = 390, heightDp = 700)
 @Composable
 fun TitanTabNoTitanPreview() {
@@ -82,7 +104,10 @@ fun TitanTabNoTitanPreview() {
 
 private val PREVIEW_EGG = CollectedItem(1, "pet_egg", "session_finished", Instant.parse("2026-11-12T18:00:00Z"))
 
-private val PREVIEW_LOADOUT = mapOf(GearSlot.HEAD.key to Gear.HEADBAND.key, GearSlot.HABITAT.key to Gear.RING.key)
+/** Two drops owned: a piece worn on the back, and a habitat not shown. */
+private val PREVIEW_UNLOCKED = setOf(Gear.CAPE.key, Habitat.SAUNA.key)
+
+private val PREVIEW_LOADOUT = mapOf(GearSlot.HEAD.key to Gear.HEADBAND.key, GearSlot.BACK.key to Gear.CAPE.key)
 
 /** A fixed day, so the times on the stage and in the recent list draw the same every run. */
 private fun at(time: String): Long = Instant.parse("2026-11-12T$time:00Z").toEpochMilli()

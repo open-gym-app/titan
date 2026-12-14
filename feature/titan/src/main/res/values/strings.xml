@@ -54,9 +54,17 @@
     <string name="titan_tab_gear">Gear</string>
     <string name="titan_tab_habitat">Habitat</string>
     <string name="titan_hint_food">Earned by training: finished workouts drop food. Tap an item to feed %1$s.</string>
-    <string name="titan_hint_gear">Gear changes how %1$s looks, never its strength. Training unlocks more.</string>
-    <string name="titan_hint_habitat">Habitats are gear: %1$s wears one. Streaks, distance and sparring unlock more.</string>
+    <string name="titan_hint_gear">Gear changes how %1$s looks, never its strength: one piece per slot. Level-ups and achievements drop more.</string>
+    <string name="titan_hint_habitat">A habitat is the backdrop behind %1$s. Level-ups and achievements drop more.</string>
     <string name="titan_gear_wear">Wear</string>
+    <string name="titan_habitat_show">Show</string>
+    <string name="titan_show_description">Show %1$s behind the titan</string>
+    <string name="titan_drop_title">New drop!</string>
+    <!-- The reveal read aloud: "New drop: Cape, Rare drop · Back". -->
+    <string name="titan_drop_spoken">New drop: %1$s, %2$s</string>
+    <string name="titan_drop_continue">Tap to continue</string>
+    <!-- What a drop is, under its name: its rarity, then its body slot or "Habitat". -->
+    <string name="titan_drop_detail" translatable="false">%1$s · %2$s</string>
     <string name="titan_none_title">No titan yet</string>
     <string name="titan_none_body">A companion that grows as you train. Finished workouts sometimes drop eggs.</string>
     <string name="titan_eggs">Eggs</string>

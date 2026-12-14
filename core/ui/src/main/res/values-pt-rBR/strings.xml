@@ -424,6 +424,7 @@
     <string name="titan_vital_low_description">%1$s, baixo, %2$d de %3$d</string>
     <string name="titan_item_new">Novo</string>
     <string name="titan_item_worn">Em uso</string>
+    <string name="titan_item_shown">Exibido</string>
     <string name="titan_effect">+%1$d %2$s</string>
     <string name="titan_effect_description">mais %2$d %1$s</string>
     <string name="titan_activity_idle">Pausa</string>
@@ -465,20 +466,16 @@
     <string name="titan_species_barbell_drake">Draco de barra</string>
     <string name="titan_species_atlas">Atlas</string>
     <string name="titan_species_unknown">Titã desconhecido</string>
-    <string name="titan_need_level">Nível %1$d</string>
-    <string name="titan_need_km">%1$d km</string>
-    <string name="titan_need_legend">Rank Lenda</string>
     <string name="titan_owned">Seu</string>
-    <plurals name="titan_need_streak">
-        <item quantity="one">Sequência de %1$d semana</item>
-        <item quantity="many">Sequência de %1$d semanas</item>
-        <item quantity="other">Sequência de %1$d semanas</item>
-    </plurals>
-    <plurals name="titan_need_spars">
-        <item quantity="one">%1$d luta vencida</item>
-        <item quantity="many">%1$d lutas vencidas</item>
-        <item quantity="other">%1$d lutas vencidas</item>
-    </plurals>
+    <string name="titan_need_drop_common">Drop comum</string>
+    <string name="titan_need_drop_rare">Drop raro</string>
+    <string name="titan_need_drop_epic">Drop épico</string>
+    <string name="titan_need_drop">Vem de um drop</string>
+    <string name="titan_slot_head">Cabeça</string>
+    <string name="titan_slot_eyes">Olhos</string>
+    <string name="titan_slot_neck">Pescoço</string>
+    <string name="titan_slot_back">Costas</string>
+    <string name="titan_slot_hands">Mãos</string>
 
     <string name="rarity_common">Comum</string>
     <string name="rarity_uncommon">Incomum</string>

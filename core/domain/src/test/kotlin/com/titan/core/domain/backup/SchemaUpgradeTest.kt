@@ -2,9 +2,11 @@ package com.titan.core.domain.backup
 
 import com.titan.core.domain.backup.model.ExerciseRow
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetStateRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
+import com.titan.core.domain.backup.model.UnlockDropRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -31,14 +33,20 @@ class SchemaUpgradeTest {
             petLoadout = emptyList(),
             petFeed = emptyList(),
             foodSeen = emptyList(),
+            petBackdrop = emptyList(),
             petUnlock = emptyList(),
+            unlockDrop = emptyList(),
             deletedHealthConnectSession = emptyList(),
         )
 
         val upgraded = SchemaUpgrade.toCurrent(versionOne)
 
         assertEquals(
-            versionOne.copy(schemaVersion = ExportDocument.SCHEMA_VERSION, sessionPetClaim = upgraded.sessionPetClaim),
+            versionOne.copy(
+                schemaVersion = ExportDocument.SCHEMA_VERSION,
+                sessionPetClaim = upgraded.sessionPetClaim,
+                unlockDrop = claimedMilestonesOf(versionOne),
+            ),
             upgraded,
         )
     }
@@ -157,27 +165,56 @@ class SchemaUpgradeTest {
     }
 
     @Test
-    fun `a version 2 document wears its home as a habitat, and keeps every other loadout row`() {
+    fun `a version 2 home becomes the backdrop, and its other loadout rows move onto the body`() {
         val versionTwo = sampleDocument().copy(
             schemaVersion = 2,
             petLoadout = listOf(
                 PetLoadoutRow(1, "home", "pool"),
                 PetLoadoutRow(1, "head", "headband"),
+                PetLoadoutRow(1, "face", "shades"),
+                PetLoadoutRow(1, "chest", "medal"),
+                PetLoadoutRow(2, "chest", "medal"),
+                PetLoadoutRow(2, "neck", "scarf"),
                 PetLoadoutRow(2, "tail", "a_newer_gear"),
             ),
+            petBackdrop = emptyList(),
         )
 
         val upgraded = SchemaUpgrade.toCurrent(versionTwo)
 
         assertEquals(
             listOf(
-                PetLoadoutRow(1, "habitat", "pool"),
                 PetLoadoutRow(1, "head", "headband"),
+                PetLoadoutRow(2, "neck", "scarf"),
                 PetLoadoutRow(2, "tail", "a_newer_gear"),
+                PetLoadoutRow(1, "eyes", "shades"),
+                PetLoadoutRow(1, "neck", "medal"),
             ),
             upgraded.petLoadout,
         )
+        assertEquals(listOf(PetBackdropRow(1, "pool")), upgraded.petBackdrop)
         assertEquals(versionTwo.petUnlock, upgraded.petUnlock)
+    }
+
+    /** Version 2 paid those milestones with its own unlocks: the restore must not roll them again. */
+    @Test
+    fun `a version 2 document claims every level-up and achievement it reached, dropping nothing`() {
+        val versionTwo = sampleDocument().copy(schemaVersion = 2)
+
+        val upgraded = SchemaUpgrade.toCurrent(versionTwo)
+
+        assertEquals(
+            (2..8).map { "level:$it" } + listOf("achievement:first_workout", "achievement:from_a_newer_version"),
+            upgraded.unlockDrop.map { it.event },
+        )
+        assertTrue(upgraded.unlockDrop.all { it.itemKey == null && it.seen && it.rolledAt == versionTwo.exportedAt })
+    }
+
+    @Test
+    fun `a version 2 document with no progress row and no achievement claims nothing`() {
+        val versionTwo = sampleDocument().copy(schemaVersion = 2, userProgress = emptyList(), achievement = emptyList())
+
+        assertEquals(emptyList<UnlockDropRow>(), SchemaUpgrade.toCurrent(versionTwo).unlockDrop)
     }
 
     /** A version 2 feed wrote the row and its meal in the same instant: the row already counts it. */
