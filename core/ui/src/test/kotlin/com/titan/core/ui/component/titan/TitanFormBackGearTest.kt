@@ -9,8 +9,9 @@ import org.junit.Test
 
 /**
  * The back pieces on every species form, as [TitanGearCatalogueTest] checks them on the dumbbell:
- * worn behind the body, and never across the head. A yoga mat fitted to a form once lay across
- * the kettle ram's head, between its horns.
+ * worn behind the body, never across the head, and never on or through what the titan holds. A
+ * yoga mat fitted to a form once lay across the kettle ram's head, between its horns, and its
+ * backpack's pocket showed through its kettlebell's handle.
  */
 class TitanFormBackGearTest {
 
@@ -60,6 +61,84 @@ class TitanFormBackGearTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    /**
+     * Worn together, a back piece and a piece held in the hands: the back piece is drawn first,
+     * so the held one covers it, but not through its open middle, a kettlebell's handle, where a
+     * backpack's pocket once showed and ran into it. For every form (and the dumbbell), every
+     * pose and every pair, no cell the back piece is drawn on ([TitanSprite] cuts it by
+     * [frontFootprint]) lies on the held piece or inside its outline.
+     */
+    @Test
+    fun `on every form and in every pose, no piece worn on the back shows on or through a held one`() {
+        val back = Gear.entries.filter { it.slot == GearSlot.BACK }
+        val hands = Gear.entries.filter { it.slot == GearSlot.HANDS }
+        val gearParts = Gear.entries.map { it.spritePart() }.toSet()
+        val bodies = TITAN_FORMS.map { Triple(it.key, it.gearBehind, listOf(it.sprite, it.gearFront)) } +
+            Triple("dumbbell", TITAN_GEAR_BEHIND, listOf(TITAN_SPRITE, TITAN_GEAR_FRONT))
+        val failures = mutableListOf<String>()
+        bodies.forEach { (key, behind, over) ->
+            frames().forEach { (activity, frame) ->
+                back.flatMap { worn -> hands.map { worn to it } }.forEach { (worn, held) ->
+                    val hidden = frame.hidden + (gearParts - setOf(worn.spritePart(), held.spritePart()))
+                    val shown = shownThrough(behind, over, frame, hidden, worn, held)
+                    if (shown.isNotEmpty()) failures += "$key $worn over $held $activity at $shown"
+                }
+            }
+        }
+        assertTrue(failures.take(MAX_SHOWN).joinToString("\n"), failures.isEmpty())
+    }
+
+    /** The cells [worn] is drawn on, cut as [TitanSprite] cuts it, that lie on [held] or inside it. */
+    @Suppress("LongParameterList")
+    private fun shownThrough(
+        behind: SpriteNode,
+        over: List<SpriteNode>,
+        frame: PoseFrame,
+        hidden: Set<SpritePart>,
+        worn: Gear,
+        held: Gear,
+    ): List<Pair<Int, Int>> {
+        val cut = frontFootprint(over, frame, hidden)
+        val heldAt = over.flatMap { it.placed(frame) }
+            .filter { it.part == held.spritePart() }
+            .flatMap { it.cells }
+            .toSet()
+            .let(::filledIn)
+        return behind.placed(frame)
+            .filter { it.part == worn.spritePart() }
+            .flatMap { it.cells }
+            .filter { it !in cut && it in heldAt }
+            .distinct()
+    }
+
+    /**
+     * [cells] and every cell inside their outline: each cell of their box the box's edge cannot
+     * reach through empty cells, side by side.
+     */
+    private fun filledIn(cells: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
+        if (cells.isEmpty()) return cells
+        val columns = cells.minOf { it.first } - 1..cells.maxOf { it.first } + 1
+        val rows = cells.minOf { it.second } - 1..cells.maxOf { it.second } + 1
+        val box = columns.flatMap { x -> rows.map { y -> x to y } }
+        val edge = { cell: Pair<Int, Int> ->
+            cell.first == columns.first ||
+                cell.first == columns.last ||
+                cell.second == rows.first ||
+                cell.second == rows.last
+        }
+        var reached = box.filter(edge).toSet()
+        val steps = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+        while (true) {
+            val next = reached + box.filter { cell ->
+                cell !in cells && cell !in reached &&
+                    steps.any { (dx, dy) -> (cell.first + dx to cell.second + dy) in reached }
+            }
+            if (next.size == reached.size) break
+            reached = next
+        }
+        return box.filterTo(mutableSetOf()) { it !in reached }
+    }
+
     /** Every pose, still and over its loop. */
     private fun frames(): List<Pair<TitanActivity, PoseFrame>> =
         TitanActivity.entries.flatMap { activity ->
@@ -96,5 +175,6 @@ class TitanFormBackGearTest {
     private companion object {
         val FACE = setOf(SpritePart.BROW, SpritePart.EYE)
         const val FRAME_STEP = 40L
+        const val MAX_SHOWN = 40
     }
 }

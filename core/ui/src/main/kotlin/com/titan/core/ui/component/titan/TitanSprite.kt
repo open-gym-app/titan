@@ -216,9 +216,13 @@ private fun DrawScope.drawSprite(
             )
             if (frame.showDash) drawDashes(origin, unit, frame.dashShift, colors.faint)
         }
-        drawNode(art?.gearBehind ?: TITAN_GEAR_BEHIND, frame, hidden, origin, unit, 0 to 0, 1f, ink)
-        drawNode(art?.sprite ?: TITAN_SPRITE, frame, hidden, origin, unit, 0 to 0, 1f, ink)
-        drawNode(art?.gearFront ?: TITAN_GEAR_FRONT, frame, hidden, origin, unit, 0 to 0, 1f, ink)
+        val sprite = art?.sprite ?: TITAN_SPRITE
+        val front = art?.gearFront ?: TITAN_GEAR_FRONT
+        // What is worn on the back stays out of what is worn in front, holes and all.
+        val held = frontFootprint(listOf(sprite, front), frame, hidden)
+        drawNode(art?.gearBehind ?: TITAN_GEAR_BEHIND, frame, hidden, origin, unit, 0 to 0, 1f, ink, held)
+        drawNode(sprite, frame, hidden, origin, unit, 0 to 0, 1f, ink)
+        drawNode(front, frame, hidden, origin, unit, 0 to 0, 1f, ink)
         if (frame.showWater && !bare) drawWater(origin, unit, frame.waveShift, colors)
     }
     if (frame.clip) {
@@ -227,6 +231,10 @@ private fun DrawScope.drawSprite(
         draw()
     }
 }
+
+/** The grid cells this pixel covers, moved by [at]. */
+private fun SpritePixel.cells(at: Pair<Int, Int>): List<GridCell> =
+    (x until x + width).flatMap { column -> (y until y + height).map { row -> column + at.first to row + at.second } }
 
 @Suppress("LongParameterList")
 private fun DrawScope.drawNode(
@@ -238,6 +246,7 @@ private fun DrawScope.drawNode(
     shift: Pair<Int, Int>,
     alpha: Float,
     ink: (SpriteInk) -> Color,
+    mask: Set<GridCell> = emptySet(),
 ) {
     if (node.part in hidden) return
     val own = frame.offsets[node.part] ?: (0 to 0)
@@ -260,14 +269,27 @@ private fun DrawScope.drawNode(
 
             else -> Unit
         }
-        drawRect(
-            color = ink(pixel.ink),
-            topLeft = origin + Offset((pixel.x + at.first) * unit, (y + at.second) * unit),
-            size = Size(pixel.width * unit, h * unit),
-            alpha = opacity,
-        )
+        val cells = if (mask.isEmpty()) emptyList() else pixel.cells(at)
+        if (cells.none { it in mask }) {
+            drawRect(
+                color = ink(pixel.ink),
+                topLeft = origin + Offset((pixel.x + at.first) * unit, (y + at.second) * unit),
+                size = Size(pixel.width * unit, h * unit),
+                alpha = opacity,
+            )
+        } else {
+            // Cut cell by cell around [mask].
+            cells.filterNot { it in mask }.forEach { (x, cellY) ->
+                drawRect(
+                    color = ink(pixel.ink),
+                    topLeft = origin + Offset(x * unit, cellY * unit),
+                    size = Size(unit, unit),
+                    alpha = opacity,
+                )
+            }
+        }
     }
-    node.children.forEach { drawNode(it, frame, hidden, origin, unit, at, opacity, ink) }
+    node.children.forEach { drawNode(it, frame, hidden, origin, unit, at, opacity, ink, mask) }
 }
 
 private fun DrawScope.drawDashes(
