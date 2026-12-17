@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCalories
@@ -7,6 +8,7 @@ import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
@@ -27,7 +29,8 @@ class SyncToHealthConnectUseCaseTest {
     private val sessions = FakeHealthConnectSessionRepository()
     private val clock = MutableClock(now = 4_700_000L)
     private val versions = FakeHealthConnectVersions()
-    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock)
+    private val consent = FakeSetsConsent()
+    private val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock)
 
     private fun finished(
         id: Long = 7L,
@@ -58,6 +61,129 @@ class SyncToHealthConnectUseCaseTest {
         ),
         exercises = exercises,
     ).also { sessions.sessions += it }
+
+    private fun squat(reps: Int) =
+        PerformedSet(
+            set = WorkoutSet(
+                id = 1L,
+                sessionExerciseId = 2L,
+                setNumber = 1,
+                reps = reps,
+                completedAt = 2_000_000L,
+                isCompleted = true,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+            exerciseName = "Barbell Squat",
+            discipline = Discipline.STRENGTH,
+            activity = null,
+        )
+
+    @Test
+    fun `sets go with the session only where supported and agreed to`() =
+        runTest {
+            finished()
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+
+            suspend fun written(): Int {
+                sync(7L).getOrThrow()
+                return healthConnect.written.last().session.segments.size
+            }
+
+            healthConnect.setsSupported = true
+            assertEquals(0, written())
+            healthConnect.setsSupported = false
+            consent.given = true
+            assertEquals(0, written())
+            healthConnect.setsSupported = true
+            assertEquals(1, written())
+        }
+
+    @Test
+    fun `a set edited while the write takes its version is what the segments carry`() =
+        runTest {
+            // The segments are read with the rest of the second read, so a write that started
+            // before the edit sends the edit rather than the reps it would have read first.
+            finished()
+            healthConnect.setsSupported = true
+            consent.given = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+            versions.onNext = {
+                versions.onNext = {}
+                sessions.performedSets[7L] = listOf(squat(reps = 8))
+            }
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
+
+            assertEquals(listOf(8), healthConnect.written.single().session.segments.map { it.repetitions })
+        }
+
+    @Test
+    fun `a file import shared by the backfill carries its sets only where agreed to`() =
+        runTest {
+            finished(importedFromFile = true)
+            healthConnect.setsSupported = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+
+            suspend fun written(): Int {
+                sync.writeGranted(7L, setOf(HealthConnectAccess.WRITE_EXERCISE), includeFromFile = true)
+                return healthConnect.written.last().session.segments.size
+            }
+
+            assertEquals(0, written())
+            consent.given = true
+            assertEquals(1, written())
+        }
+
+    @Test
+    fun `a record refused for its sets is written again without them`() =
+        runTest {
+            finished()
+            healthConnect.setsSupported = true
+            consent.given = true
+            sessions.performedSets[7L] = listOf(squat(reps = 5))
+            val refusingSegments = object : HealthConnect by healthConnect {
+                override suspend fun writeSession(
+                    sessionId: Long,
+                    version: Long,
+                    session: HealthConnectSession,
+                ) {
+                    require(session.segments.isEmpty()) { "segment type not allowed in this session" }
+                    healthConnect.writeSession(sessionId, version, session)
+                }
+            }
+
+            val outcome = SyncToHealthConnectUseCase(refusingSegments, sessions, versions, consent, clock)(7L)
+
+            assertEquals(HealthConnectSyncOutcome.WRITTEN, outcome.getOrThrow())
+            assertTrue(healthConnect.written.single().session.segments.isEmpty())
+        }
+
+    @Test
+    fun `a record refused without any sets is not written again`() =
+        runTest {
+            finished()
+            healthConnect.rejected = setOf(7L)
+
+            val outcome = sync(7L)
+
+            assertTrue(outcome.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(healthConnect.written.isEmpty())
+        }
+
+    @Test
+    fun `a support check that throws writes the session without its sets`() =
+        runTest {
+            finished()
+            consent.given = true
+            val failing = object : HealthConnect by healthConnect {
+                override fun supportsSets(): Boolean = throw IllegalStateException("provider went away")
+            }
+
+            SyncToHealthConnectUseCase(failing, sessions, versions, consent, clock)(7L).getOrThrow()
+
+            assertTrue(healthConnect.written.single().session.segments.isEmpty())
+        }
 
     @Test
     fun `a finished session is written with its span, name, notes and activity`() =
@@ -158,7 +284,7 @@ class SyncToHealthConnectUseCaseTest {
         runTest {
             // A retry of this job would find no row and could not name the record it wrote.
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.sessionDeleteFailure = IllegalStateException("provider died")
@@ -173,7 +299,7 @@ class SyncToHealthConnectUseCaseTest {
     fun `a removal cancelled after a session was deleted mid-write is still queued, and the cancellation goes on`() =
         runTest {
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished()
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.sessionDeleteFailure = CancellationException("the job was stopped")
@@ -202,7 +328,7 @@ class SyncToHealthConnectUseCaseTest {
             // The session record landed before the cancellation, and the retry, or the request
             // that replaced this one, would find no row and could not name it.
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.caloriesFailure = CancellationException("the job was stopped")
@@ -218,7 +344,7 @@ class SyncToHealthConnectUseCaseTest {
     fun `a run cancelled mid-write for a session still there queues no removal`() =
         runTest {
             val removals = RecordingHealthConnectSyncScheduler()
-            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, clock, removals)
+            val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             finished(calories = 300)
             healthConnect.caloriesFailure = CancellationException("the job was stopped")
 

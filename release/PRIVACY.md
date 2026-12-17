@@ -74,8 +74,15 @@ Connect's own dialog, and you can disconnect it there, or in Health Connect, at 
 connected:
 
 - When you finish a workout, Titan writes it to Health Connect as an exercise session: its
-  type, when it started and ended, its name and its notes. Your weights and reps are not
-  written.
+  type, when it started and ended, its name and its notes.
+- If you agree to share your sets, and your phone's Health Connect can store them, the session
+  also holds each completed set: the kind of exercise, when you ticked it off, its reps, weight
+  and RPE. A set without a duration is written as the second before you ticked it off. A workout
+  imported from another app's file does not say when its sets were done, so their times are
+  estimated, spaced evenly across the workout. Connecting after reading Titan's explanation
+  agrees to this; if you connected before Titan shared sets, nothing about them is written until
+  you agree on the Health Connect screen, where you can also stop. Stopping applies to what Titan
+  writes from then on.
 - If that workout has a calorie figure, Titan's estimate or one you entered or imported, Titan writes it
   beside the session as total calories burned, over the same time. When you change the figure
   under Effort on the workout's summary, Titan replaces it, and when you clear it, Titan removes

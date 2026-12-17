@@ -3,6 +3,7 @@ package com.titan.core.data.healthconnect
 import android.content.Context
 import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
@@ -101,6 +102,11 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectAvailability.NOT_INSTALLED
             else -> HealthConnectAvailability.UNSUPPORTED
         }
+
+    override fun supportsSets(): Boolean =
+        availability() == HealthConnectAvailability.AVAILABLE &&
+            client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS) ==
+            HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
 
     override suspend fun grantedAccess(): Set<HealthConnectAccess> {
         if (availability() != HealthConnectAvailability.AVAILABLE) return emptySet()

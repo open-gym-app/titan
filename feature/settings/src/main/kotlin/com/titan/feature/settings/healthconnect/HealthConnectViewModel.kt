@@ -10,6 +10,7 @@ import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRunner
 import com.titan.core.domain.healthconnect.HealthConnectError
+import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.availabilityOrUnsupported
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -37,13 +39,20 @@ import javax.inject.Inject
  *
  * "Connect" opens an explanation of what will be read and written, and only its "Continue"
  * launches the system dialog. Health Connect lists permissions by name and nothing else; a user
- * who has not been told that Titan writes the type and the times of a workout and not its sets,
- * its calories as total rather than active, that a watch's calories replace its estimate, that a
+ * who has not been told that Titan writes a workout's sets with their reps and weights, its
+ * calories as total rather than active, that a watch's calories replace its estimate, that a
  * watch's heart rate is read and never written, or a weight and not a waist, is being asked to
  * grant something they cannot judge — and Health Connect stops showing its dialog after the second
  * refusal, so an unexplained first ask is one of only two chances. The body row, the calories rows,
  * the distance, elevation and steps rows and the heart rate row, which ask a user already
  * connected for what they have not granted, go through the same explanation.
+ *
+ * ### Sets need a yes of their own
+ *
+ * Sets travel under the exercise write, which a user may have granted when Titan promised not to
+ * send them, so no permission can stand for agreeing to it ([HealthConnectSetsConsent]).
+ * Connecting through the rationale agrees; anyone already connected is asked on
+ * the sets' row, in a dialog about nothing else, and can stop there.
  *
  * ### Nothing is cached
  *
@@ -67,6 +76,7 @@ class HealthConnectViewModel @Inject constructor(
     private val importBodyFromHealthConnect: ImportBodyFromHealthConnectUseCase,
     private val backfill: BackfillHealthConnectUseCase,
     private val backfillRunner: HealthConnectBackfillRunner,
+    private val setsConsent: HealthConnectSetsConsent,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -83,6 +93,7 @@ class HealthConnectViewModel @Inject constructor(
             setFiguresRefused = screenState.value.setFiguresRefused,
             heartRateRefused = screenState.value.heartRateRefused,
             canDisconnect = healthConnect.canRevokeAccess,
+            setsDialogOpen = screenState.value.setsDialogOpen,
         ),
     )
 
@@ -134,7 +145,24 @@ class HealthConnectViewModel @Inject constructor(
     /** [awaitingBodyAnswer], for a dialog asked while connected without reading the heart rate. */
     private var awaitingHeartRateAnswer = false
 
+    /**
+     * Whether the last grant read came back from the provider, and came back empty. Not the same
+     * as [HealthConnectUiState.granted] being empty: a read that fails, or a provider that is not
+     * there, is drawn as nothing granted too, and neither says the user is not connected.
+     */
+    private var grantReadEmpty = false
+
+    /**
+     * Whether the consent has been written since this screen opened. The first read of it can
+     * land after a write, and must not draw the choice the write replaced.
+     */
+    private var setsConsentWritten = false
+
     init {
+        viewModelScope.launch {
+            val given = setsConsent.isGiven()
+            if (!setsConsentWritten) state.update { it.copy(setsShared = given) }
+        }
         // A dialog that was open when the process died comes back with the choice the user had
         // made, counted again: the counts are not saved, and would be stale if they were.
         screenState.value.backfillDialog?.let { saved ->
@@ -161,8 +189,16 @@ class HealthConnectViewModel @Inject constructor(
             HealthConnectEvent.RationaleDismissed -> setRationaleOpen(false)
 
             HealthConnectEvent.RationaleAccepted -> {
-                setRationaleOpen(false)
-                state.update { it.copy(permissionRequest = true) }
+                // The rationale says the sets are shared, so for someone connecting, the grant that
+                // follows agrees to it. Someone already connected is asked on the sets' own row: they
+                // opened this to grant something else. Only a grant read back as empty says which:
+                // a rationale restored after the process died can be continued before the first
+                // read lands, and a read that failed is drawn as empty, and neither must agree for
+                // someone already connected. The agreement waits for the dialog's answer, because
+                // "Continue" is not connecting: a user who then refuses, or backs out, has agreed
+                // to nothing.
+                screenState.update { it.copy(rationaleOpen = false, connectAgreesToSets = grantReadEmpty) }
+                state.update { it.copy(rationaleOpen = false, permissionRequest = true) }
             }
 
             HealthConnectEvent.PermissionRequestLaunched -> state.update { it.copy(permissionRequest = false) }
@@ -173,6 +209,17 @@ class HealthConnectViewModel @Inject constructor(
             }
 
             is HealthConnectEvent.PermissionResult -> onPermissionResult(event.granted)
+
+            HealthConnectEvent.SetSharingRequested -> setSetsDialogOpen(true)
+
+            HealthConnectEvent.SetSharingAccepted -> {
+                setSetsDialogOpen(false)
+                shareSets(true)
+            }
+
+            HealthConnectEvent.SetSharingDismissed -> setSetsDialogOpen(false)
+
+            HealthConnectEvent.SetSharingStopped -> shareSets(false)
 
             HealthConnectEvent.WorkoutsImportRequested -> import()
 
@@ -220,7 +267,8 @@ class HealthConnectViewModel @Inject constructor(
         if (state.value.lacksSetFigureAccess) awaitingSetFiguresAnswer = true
         if (state.value.lacksHeartRateAccess) awaitingHeartRateAnswer = true
         val refused = granted.isEmpty()
-        screenState.update { it.copy(refused = refused) }
+        if (screenState.value.connectAgreesToSets && !refused) shareSets(true)
+        screenState.update { it.copy(refused = refused, connectAgreesToSets = false) }
         state.update { it.copy(refused = refused) }
         recheck()
     }
@@ -228,7 +276,10 @@ class HealthConnectViewModel @Inject constructor(
     private fun recheck() {
         recheckJob?.cancel()
         val availability = healthConnect.availabilityOrUnsupported()
-        state.update { it.copy(availability = availability) }
+        // Asked again with the rest: an update to Health Connect can bring the support in. A check
+        // that throws reads as no support, as the availability's does.
+        val setsSupported = runCatching { healthConnect.supportsSets() }.getOrDefault(false)
+        state.update { it.copy(availability = availability, setsSupported = setsSupported) }
         if (availability != HealthConnectAvailability.AVAILABLE) {
             // Nothing is granted with no provider, so the answer the dialog gave has nothing left
             // to be judged against — and kept, a resume once Health Connect is back would judge
@@ -237,19 +288,23 @@ class HealthConnectViewModel @Inject constructor(
             awaitingCaloriesAnswer = false
             awaitingSetFiguresAnswer = false
             awaitingHeartRateAnswer = false
+            grantReadEmpty = false
             state.update { it.copy(granted = emptySet()) }
+            closeSetsDialogIfUndrawable()
             return
         }
         recheckJob = viewModelScope.launch {
-            val granted = try {
+            val read = try {
                 healthConnect.grantedAccess()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Throwable) {
-                // A provider that will not answer is drawn as nothing granted: every control
-                // behind a grant would fail the same way, and "Connect" is the one that can fix it.
-                emptySet()
+                null
             }
+            grantReadEmpty = read?.isEmpty() == true
+            // A provider that will not answer is drawn as nothing granted: every control behind a
+            // grant would fail the same way, and "Connect" is the one that can fix it.
+            val granted = read.orEmpty()
             val judgesBodyAnswer = awaitingBodyAnswer
             val judgesCaloriesAnswer = awaitingCaloriesAnswer
             val judgesSetFiguresAnswer = awaitingSetFiguresAnswer
@@ -283,6 +338,19 @@ class HealthConnectViewModel @Inject constructor(
                     heartRateRefused = heartRateRefused,
                 )
             }
+            closeSetsDialogIfUndrawable()
+        }
+    }
+
+    /**
+     * Closes the sets dialog where the screen would not draw it: without the exercise write, or
+     * where Health Connect stores no sets. Left open, it would come back unasked the moment both
+     * returned, long after the user stopped looking at it.
+     */
+    private fun closeSetsDialogIfUndrawable() {
+        val current = state.value
+        if (current.setsDialogOpen && !(current.canWriteExercise && current.setsSupported)) {
+            setSetsDialogOpen(false)
         }
     }
 
@@ -472,6 +540,23 @@ class HealthConnectViewModel @Inject constructor(
         }
     }
 
+    private fun shareSets(share: Boolean) {
+        viewModelScope.launch {
+            try {
+                setsConsent.set(share)
+                setsConsentWritten = true
+                state.update { it.copy(setsShared = share) }
+            } catch (_: IOException) {
+                post(HealthConnectMessage.SetSharingFailed)
+            }
+        }
+    }
+
+    private fun setSetsDialogOpen(open: Boolean) {
+        screenState.update { it.copy(setsDialogOpen = open) }
+        state.update { it.copy(setsDialogOpen = open) }
+    }
+
     private fun setRationaleOpen(open: Boolean) {
         screenState.update { it.copy(rationaleOpen = open) }
         state.update { it.copy(rationaleOpen = open) }
@@ -480,7 +565,9 @@ class HealthConnectViewModel @Inject constructor(
     /**
      * What survives a process death: whether the rationale was up, and whether the last request
      * was refused — the first one, or one asked for the body figures, the calories, a cardio set's
-     * figures or the heart rate — and the sharing dialog's choice, if it was open. Not the one-shot —
+     * figures or the heart rate — whether the sets dialog was up, whether the request in flight
+     * connects someone and so agrees to sharing sets once it is answered with a grant, and the
+     * sharing dialog's choice, if it was open. Not the one-shot —
      * re-launching the system dialog unasked on the way back in is what the notification prompt is
      * careful never to do either — and not the grant, which is read again on the resume that
      * follows a restore.
@@ -493,6 +580,8 @@ class HealthConnectViewModel @Inject constructor(
         val caloriesRefused: Boolean = false,
         val setFiguresRefused: Boolean = false,
         val heartRateRefused: Boolean = false,
+        val setsDialogOpen: Boolean = false,
+        val connectAgreesToSets: Boolean = false,
         val backfillDialog: SavedBackfillDialog? = null,
     )
 

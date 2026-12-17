@@ -1,5 +1,6 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
@@ -36,6 +37,13 @@ interface HealthConnectSessionRepository {
      * and has no use for every set in it.
      */
     suspend fun getCardioSets(sessionId: Long): List<WorkoutSet>
+
+    /**
+     * Every completed set of session [sessionId] with what its exercise says about it, in the
+     * order the sets were added rather than ticked off — what the sync makes segments from, which
+     * orders them itself. Empty for a session with none, or no such session.
+     */
+    suspend fun getPerformedSets(sessionId: Long): List<PerformedSet>
 
     /**
      * Every finished session that **started** in `[startedFrom, startedUntil)`, imported ones
