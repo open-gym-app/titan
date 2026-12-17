@@ -101,7 +101,8 @@ fun InventoryFoodLargeFontPreview() {
 fun InventoryPieceSheetPreview() {
     TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            PieceSheetContent(previewInventory(sheet = Gear.HELMET.key).sheet!!, "Brick") {}
+            val inventory = previewInventory(sheet = Gear.HELMET.key)
+            PieceSheetContent(inventory.sheet!!, "Brick", inventory.look) {}
         }
     }
 }
@@ -111,7 +112,8 @@ fun InventoryPieceSheetPreview() {
 fun InventoryUnknownSheetDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            PieceSheetContent(previewInventory(sheet = Gear.JETPACK.key).sheet!!, "Brick") {}
+            val inventory = previewInventory(sheet = Gear.JETPACK.key)
+            PieceSheetContent(inventory.sheet!!, "Brick", inventory.look) {}
         }
     }
 }

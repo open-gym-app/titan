@@ -168,7 +168,11 @@ class TitanSpriteTest {
             TitanTheme(reducedMotion = true) {
                 TitanSprite(
                     TitanActivity.RUN,
-                    gear = listOf("headband", "shades", "cape", "scarf"),
+                    look = TitanLook(
+                        form = null,
+                        gear = listOf("headband", "shades", "cape", "scarf"),
+                        steadfast = false,
+                    ),
                     contentDescription = "Brick, on a run",
                 )
             }
@@ -185,7 +189,7 @@ class TitanSpriteTest {
             TitanTheme {
                 TitanSprite(
                     TitanActivity.RUN,
-                    gear = listOf("rocket_boots", "tutu"),
+                    look = TitanLook(form = null, gear = listOf("rocket_boots", "tutu"), steadfast = false),
                     contentDescription = "x",
                     modifier = Modifier.size(256.dp, 160.dp),
                 )

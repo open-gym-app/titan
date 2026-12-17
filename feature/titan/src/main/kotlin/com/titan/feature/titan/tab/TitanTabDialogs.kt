@@ -23,6 +23,7 @@ import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.component.TitanDialog
 import com.titan.core.ui.component.label
+import com.titan.core.ui.component.titan.TitanLook
 import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.petSpeciesLabel
@@ -114,10 +115,8 @@ private fun ChoiceCard(
         )
         TitanSprite(
             activity = TitanActivity.IDLE,
-            gear = titan.gear,
+            look = titan.look,
             contentDescription = null,
-            form = titan.form,
-            steadfast = titan.steadfast,
             still = true,
             modifier = Modifier.fillMaxWidth().height(CHOICE_SPRITE_HEIGHT.dp),
         )
@@ -133,18 +132,20 @@ private fun ChoiceCard(
  * titan, the gold trim's reason.
  *
  * @param nickname the titan's nickname, or null to name it by its species.
+ * @param form the form it has taken, drawn in the gear [look] wears.
+ * @param look the titan as it looks now: its gear and its steadfast trim, which the new form wears.
  */
 @Composable
 internal fun EvolutionDialog(
     nickname: String?,
     speciesId: String,
     form: PetForm,
-    steadfast: Boolean,
+    look: TitanLook,
     onSeen: () -> Unit,
 ) {
     val was = nickname ?: petSpeciesLabel(speciesId)
     val now = titanName(nickname = null, speciesId = speciesId, form = form)
-    val trimmed = steadfast && form.stage == PetStage.TITAN
+    val trimmed = look.steadfast && form.stage == PetStage.TITAN
     TitanDialog(
         onDismissRequest = onSeen,
         confirmButton = { TextButton(onClick = onSeen) { Text(stringResource(R.string.titan_evolved_ok)) } },
@@ -153,10 +154,8 @@ internal fun EvolutionDialog(
             Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
                 TitanSprite(
                     activity = TitanActivity.IDLE,
-                    gear = emptyList(),
+                    look = look.copy(form = form, steadfast = trimmed),
                     contentDescription = now,
-                    form = form,
-                    steadfast = trimmed,
                     still = true,
                     modifier = Modifier.fillMaxWidth().height(EVOLUTION_SPRITE_HEIGHT.dp),
                 )

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 /**
  * A version 3 install holding a titan: one grown well past the adult stage, wearing gear on its
  * head and eyes before the summit, and one fresh out of the egg, beside the eggs they hatched from
- * and the drops that paid for the gear.
+ * and the drops that paid for the gear, one of them already opened in the inventory.
  *
  * Every table the version 3 database had must come through whole, compared against a dump taken
  * before the upgrade; the pets gain their evolution columns with nothing decided, which is what
@@ -28,7 +28,11 @@ internal fun versionThreeFixture(): MigrationFixture {
                     "(1, 'kettle_ram', 1, 3000, 90000, 40, 3, 1, 'Brick', 1, NULL), " +
                     "(2, 'iron_cub', 2, 4000, 0, 0, 0, 0, NULL, 0, NULL)",
             )
-            db.execSQL("INSERT INTO pet_unlock (key, unlocked_at) VALUES ('shades', 2500), ('summit', 2600)")
+            // One piece opened in the inventory, one still new: version 3's origin and seen_at.
+            db.execSQL(
+                "INSERT INTO pet_unlock (key, unlocked_at, origin, seen_at) VALUES " +
+                    "('shades', 2500, 'level:2', 2700), ('summit', 2600, 'level:4', NULL)",
+            )
             db.execSQL(
                 "INSERT INTO unlock_drop (event, item_key, rolled_at, seen) VALUES " +
                     "('level:2', 'shades', 2500, 1), ('level:3', NULL, 2550, 1), ('level:4', 'summit', 2600, 0)",
@@ -41,7 +45,7 @@ internal fun versionThreeFixture(): MigrationFixture {
             before = columns.mapValues { (table, names) -> db.dump(table, names) }
         },
         assertPreserved = { db ->
-            listOf("pet", "pet_loadout", "pet_backdrop", "unlock_drop").forEach {
+            listOf("pet", "pet_unlock", "pet_loadout", "pet_backdrop", "unlock_drop").forEach {
                 assertTrue("the fixture seeded no $it", before.getValue(it).isNotEmpty())
             }
             before.forEach { (table, rows) ->

@@ -11,6 +11,7 @@ import com.titan.core.domain.model.PetLean
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
 import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.ui.component.titan.TitanLook
 
 /** The three supplies tabs, in the canvas's order. */
 enum class SuppliesTab { FOOD, GEAR, HABITAT }
@@ -79,7 +80,10 @@ sealed interface TitanTabUiState {
         val steadfast: Boolean = false,
         val lean: PetLean? = null,
         val evolution: PetForm? = null,
-    ) : TitanTabUiState
+    ) : TitanTabUiState {
+        /** How it is drawn, wherever it is: in its form, its gear and its trim. */
+        val look: TitanLook get() = TitanLook(form, worn, steadfast)
+    }
 
     /**
      * A titan as the keep-one choice shows it.
@@ -96,7 +100,10 @@ sealed interface TitanTabUiState {
         val gear: List<String> = emptyList(),
         val form: PetForm? = null,
         val steadfast: Boolean = false,
-    )
+    ) {
+        /** How it is drawn: in its form, its gear and its trim. */
+        val look: TitanLook get() = TitanLook(form, gear, steadfast)
+    }
 
     /**
      * Two titans and one place: the active one and a newcomer just hatched beside it. Read from

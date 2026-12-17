@@ -47,7 +47,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
@@ -70,10 +69,9 @@ import kotlin.math.roundToInt
  * @param status what the titan is doing, in words.
  * @param habitat the key of the habitat chosen as the titan's backdrop, drawn behind it, or null
  *   for none. A key this build cannot draw draws nothing.
- * @param gear the keys of the gear the titan wears, one per body slot.
  * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
- * @param form the form the titan has taken, drawn as [TitanSprite] draws it.
- * @param steadfast whether its titan form wears the steadfast trim.
+ * @param look the titan: its form, its gear and its trim, drawn as [TitanSprite] draws it. The
+ *   strip is one node, so it carries the look as [TitanLookKey] itself.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -84,12 +82,10 @@ fun TitanDock(
     habitat: String?,
     fuel: Int,
     hungry: Boolean,
-    gear: List<String>,
+    look: TitanLook,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    form: PetForm? = null,
-    steadfast: Boolean = false,
 ) {
     val rule = MaterialTheme.colorScheme.outlineVariant
     Box(
@@ -100,6 +96,7 @@ fun TitanDock(
             .clearAndSetSemantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
+                this[TitanLookKey] = look
                 onClick {
                     onClick()
                     true
@@ -108,7 +105,7 @@ fun TitanDock(
             .clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            DockStage(activity, habitat, gear, form, steadfast, Modifier.weight(1f).fillMaxHeight())
+            DockStage(activity, habitat, look, Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = rule)
             Column(
                 modifier = Modifier
@@ -144,9 +141,7 @@ fun TitanDock(
 private fun DockStage(
     activity: TitanActivity,
     habitat: String?,
-    gear: List<String>,
-    form: PetForm?,
-    steadfast: Boolean,
+    look: TitanLook,
     modifier: Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -170,10 +165,8 @@ private fun DockStage(
         }
         TitanSprite(
             activity = activity,
-            gear = gear,
+            look = look,
             contentDescription = null,
-            form = form,
-            steadfast = steadfast,
             bare = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -303,7 +296,11 @@ private fun DockPreviews(theme: ThemePreference) {
                     habitat = PREVIEW_HABITATS[index % PREVIEW_HABITATS.size],
                     fuel = fuel,
                     hungry = fuel < TitanFuel.LOW_BELOW,
-                    gear = listOfNotNull("headband".takeIf { activity == TitanActivity.TRAIN }),
+                    look = TitanLook(
+                        form = null,
+                        gear = listOfNotNull("headband".takeIf { activity == TitanActivity.TRAIN }),
+                        steadfast = false,
+                    ),
                     contentDescription = status,
                     onClick = {},
                 )

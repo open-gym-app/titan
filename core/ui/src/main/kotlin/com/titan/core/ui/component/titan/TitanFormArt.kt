@@ -61,6 +61,9 @@ internal class TitanFormArt(
     /** [TITAN_GEAR_FRONT] on this form. */
     val gearFront: SpriteNode get() = gear.front
 
+    /** Where hats sit on this form ([FormGear.hatBand]). */
+    val hatBand: HatBand get() = gear.hatBand
+
     /** The colour of one of the form's own inks; [steadfast] gilds the branch mark. */
     fun colorOf(
         ink: SpriteInk,

@@ -12,6 +12,7 @@ import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
+import com.titan.core.ui.component.titan.TitanLook
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -58,7 +59,10 @@ sealed interface TitanDockUiState {
         val form: PetForm? = null,
         val steadfast: Boolean = false,
         val evolution: PetForm? = null,
-    ) : TitanDockUiState
+    ) : TitanDockUiState {
+        /** How it is drawn: in its form, its gear and its trim. */
+        val look: TitanLook get() = TitanLook(form, gear, steadfast)
+    }
 }
 
 /**

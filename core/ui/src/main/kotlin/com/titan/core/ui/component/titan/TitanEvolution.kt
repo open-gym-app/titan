@@ -179,8 +179,7 @@ private fun FormCatalogue(species: List<PetSpecies>) {
                     PetEvolution.formsOf(one).forEach { form ->
                         TitanSprite(
                             activity = TitanActivity.IDLE,
-                            gear = emptyList(),
-                            form = form,
+                            look = TitanLook(form = form, gear = emptyList(), steadfast = false),
                             contentDescription = form.key,
                             bare = true,
                             modifier = Modifier.weight(1f).height(FORM_HEIGHT.dp),
@@ -204,9 +203,7 @@ private fun PoseCatalogue(form: PetForm) {
                     pair.forEach { activity ->
                         TitanSprite(
                             activity = activity,
-                            gear = PREVIEW_GEAR.getValue(activity),
-                            form = form,
-                            steadfast = true,
+                            look = TitanLook(form = form, gear = PREVIEW_GEAR.getValue(activity), steadfast = true),
                             contentDescription = activity.key,
                             modifier = Modifier.weight(1f).height(POSE_HEIGHT.dp),
                         )
@@ -215,8 +212,7 @@ private fun PoseCatalogue(form: PetForm) {
             }
             TitanSprite(
                 activity = TitanActivity.IDLE,
-                gear = listOf("crown"),
-                form = form,
+                look = TitanLook(form = form, gear = listOf("crown"), steadfast = false),
                 ghost = true,
                 contentDescription = "ghost",
                 modifier = Modifier.fillMaxWidth().height(POSE_HEIGHT.dp),

@@ -80,6 +80,7 @@ import com.titan.core.domain.model.InventoryItem
 import com.titan.core.domain.model.InventorySort
 import com.titan.core.domain.model.ItemOrigin
 import com.titan.core.domain.model.PantryEntry
+import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
@@ -90,6 +91,8 @@ import com.titan.core.ui.component.label
 import com.titan.core.ui.component.titan.TitanFuelRow
 import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
+import com.titan.core.ui.component.titan.TitanLook
+import com.titan.core.ui.component.titan.TitanLookKey
 import com.titan.core.ui.component.titan.TitanPieceArt
 import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.description
@@ -160,7 +163,7 @@ fun InventoryScreen(
     if (sheet != null) {
         val name = titanName(ready.name, ready.speciesId, ready.form)
         ModalBottomSheet(onDismissRequest = { onEvent(InventoryEvent.CloseSheet) }) {
-            PieceSheetContent(sheet, name, onEvent)
+            PieceSheetContent(sheet, name, ready.look, onEvent)
         }
     }
 }
@@ -198,12 +201,12 @@ private fun Ready(
             InventoryTab.GEAR -> {
                 full("filters") { SlotFilters(state.counts, state.slot, onEvent) }
                 full("sort") { SortRow(state.sort, onEvent) }
-                bag(state.bag, onEvent)
+                bag(state.bag, state.form, onEvent)
             }
 
             InventoryTab.BACKDROPS -> {
                 full("sort") { SortRow(state.sort, onEvent) }
-                bag(state.bag, onEvent)
+                bag(state.bag, state.form, onEvent)
             }
 
             InventoryTab.FOOD -> state.pantry.forEach { entry ->
@@ -220,9 +223,10 @@ private fun LazyGridScope.full(
 
 private fun LazyGridScope.bag(
     items: List<InventoryItem>,
+    form: PetForm?,
     onEvent: (InventoryEvent) -> Unit,
 ) = items(items, key = { it.item.key }) { item ->
-    BagCell(item, onClick = { onEvent(InventoryEvent.Open(item.item.key)) })
+    BagCell(item, form, onClick = { onEvent(InventoryEvent.Open(item.item.key)) })
 }
 
 // ─── The dressed titan ───────────────────────────────────────────────────────────────────────
@@ -248,9 +252,7 @@ private fun DressedTitan(
                     state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                     TitanSprite(
                         activity = TitanActivity.IDLE,
-                        gear = state.worn,
-                        form = state.form,
-                        steadfast = state.steadfast,
+                        look = state.look,
                         contentDescription = name,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -275,6 +277,7 @@ private fun SlotColumn(
             SlotButton(
                 slot = slot,
                 worn = state.wornBySlot[slot],
+                look = state.look,
                 selected = selected,
                 onClick = { onEvent(InventoryEvent.SelectSlot(if (selected) null else slot)) },
             )
@@ -285,11 +288,15 @@ private fun SlotColumn(
 /**
  * One body slot: the piece worn there, or an empty outline. A tap filters the bag to the slot; a
  * second tap shows every slot again. A new piece swaps in with a short pop.
+ *
+ * @param look the titan the slot belongs to: the piece is drawn as its form wears it, and the
+ *   button carries it as [TitanLookKey].
  */
 @Composable
 private fun SlotButton(
     slot: GearSlot,
     worn: Gear?,
+    look: TitanLook,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -310,6 +317,7 @@ private fun SlotButton(
                 contentDescription = spoken
                 role = Role.Button
                 this.selected = selected
+                this[TitanLookKey] = look
                 onClick(label = action) {
                     onClick()
                     true
@@ -342,7 +350,7 @@ private fun SlotButton(
                 label = "slot ${slot.key}",
             ) { piece ->
                 if (piece != null) {
-                    TitanPieceArt(piece, modifier = Modifier.size(SLOT_ART.dp))
+                    TitanPieceArt(piece, look.form, modifier = Modifier.size(SLOT_ART.dp))
                 } else {
                     Icon(
                         TitanIcons.of(SLOT_ICON.getValue(slot)),
@@ -425,6 +433,7 @@ private fun SortRow(
 @Composable
 private fun BagCell(
     entry: InventoryItem,
+    form: PetForm?,
     onClick: () -> Unit,
 ) {
     val slotWord = entry.slot?.label() ?: stringResource(R.string.titan_inventory_backdrop)
@@ -478,7 +487,7 @@ private fun BagCell(
             }
         }
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(ART_RATIO), contentAlignment = Alignment.Center) {
-            PieceArt(entry, Modifier.fillMaxSize())
+            PieceArt(entry, form, Modifier.fillMaxSize())
             if (!entry.owned) {
                 Text(
                     "?",
@@ -517,10 +526,16 @@ private fun border(entry: InventoryItem): Pair<Dp, Color> =
 @Composable
 private fun PieceArt(
     entry: InventoryItem,
+    form: PetForm?,
     modifier: Modifier,
 ) {
     when (val item = entry.item) {
-        is Gear -> TitanPieceArt(item, modifier = modifier.padding(TitanTheme.spacing.sm), silhouette = !entry.owned)
+        is Gear -> TitanPieceArt(
+            item,
+            form,
+            modifier = modifier.padding(TitanTheme.spacing.sm),
+            silhouette = !entry.owned,
+        )
 
         is Habitat -> if (entry.owned) {
             TitanHabitat(habitat = item.key, modifier = modifier)
@@ -535,11 +550,15 @@ private fun PieceArt(
 /**
  * One piece, opened: the titan wearing it (or in front of it) before anything is stored, its
  * name, rarity, slot and where it came from, and Equip or Remove.
+ *
+ * @param look the titan as it looks now, its species form and trim; it is drawn in the sheet's
+ *   preview gear rather than its own.
  */
 @Composable
 internal fun PieceSheetContent(
     sheet: PieceSheet,
     titanName: String,
+    look: TitanLook,
     onEvent: (InventoryEvent) -> Unit,
 ) {
     val entry = sheet.item
@@ -552,7 +571,7 @@ internal fun PieceSheetContent(
     ) {
         if (!entry.owned) {
             Box(Modifier.size(UNKNOWN_ART.dp), contentAlignment = Alignment.Center) {
-                PieceArt(entry, Modifier.fillMaxSize())
+                PieceArt(entry, look.form, Modifier.fillMaxSize())
                 Text(
                     "?",
                     style = MaterialTheme.typography.headlineMedium,
@@ -581,7 +600,7 @@ internal fun PieceSheetContent(
             sheet.previewHabitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
             TitanSprite(
                 activity = TitanActivity.IDLE,
-                gear = sheet.previewWorn,
+                look = look.copy(gear = sheet.previewWorn),
                 contentDescription = stringResource(R.string.titan_inventory_preview, titanName, name),
                 modifier = Modifier.fillMaxSize(),
             )

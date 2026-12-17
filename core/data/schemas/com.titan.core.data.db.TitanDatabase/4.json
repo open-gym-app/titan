@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "51abe6e8d6ba14133658b5fc6457818e",
+    "identityHash": "0bf85950b89c73bf4b7c06957f5d675b",
     "entities": [
       {
         "tableName": "exercise",
@@ -1942,7 +1942,7 @@
       },
       {
         "tableName": "pet_unlock",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, `origin` TEXT, `seen_at` INTEGER, PRIMARY KEY(`key`))",
         "fields": [
           {
             "fieldPath": "key",
@@ -1955,6 +1955,16 @@
             "columnName": "unlocked_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seenAt",
+            "columnName": "seen_at",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -2087,7 +2097,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '51abe6e8d6ba14133658b5fc6457818e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0bf85950b89c73bf4b7c06957f5d675b')"
     ]
   }
 }
