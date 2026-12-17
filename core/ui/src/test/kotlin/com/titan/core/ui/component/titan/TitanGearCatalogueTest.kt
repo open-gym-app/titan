@@ -40,6 +40,33 @@ class TitanGearCatalogueTest {
     }
 
     @Test
+    fun `pieces worn on the back are drawn behind the body, the rest in front of it`() {
+        val behind = TITAN_GEAR_BEHIND.flatten().filter { it.pixels.isNotEmpty() }.map { it.part }.toSet()
+        Gear.entries.forEach { piece ->
+            val isBehind = piece.spritePart() in behind
+            assertEquals("$piece", piece.slot == GearSlot.BACK, isBehind)
+        }
+    }
+
+    /**
+     * Every gear layer hangs under the head (see `onTheHead`), so a pose moves a back piece and a hat
+     * together: checking the grid once covers every pose. Back pieces are drawn behind the body, so the
+     * only place one can show over the head is the band above the face, as wide as any hat, where hats
+     * sit: a yoga mat once lay there across the forehead.
+     */
+    @Test
+    fun `no piece worn on the back reaches the head`() {
+        val hats = Gear.entries.filter { it.slot == GearSlot.HEAD }.flatMap { piecePixels(it) }
+        val left = hats.minOf { it.x }
+        val right = hats.maxOf { it.x + it.width }
+        val aboveTheFace = (left until right).flatMap { x -> (0 until FACE_TOP).map { y -> x to y } }.toSet()
+        Gear.entries.filter { it.slot == GearSlot.BACK }.forEach { piece ->
+            val covered = piecePixels(piece).flatMap { it.cells() }.filter { it in aboveTheFace }
+            assertTrue("$piece covers the head at $covered", covered.isEmpty())
+        }
+    }
+
+    @Test
     fun `each layer knows the slot it is worn in`() {
         Gear.entries.forEach { assertEquals(it.slot, GEAR_SLOT_OF_PART.getValue(it.spritePart())) }
         assertEquals(GearSlot.entries.toSet(), GEAR_SLOT_OF_PART.values.toSet())
@@ -73,11 +100,17 @@ class TitanGearCatalogueTest {
         }
     }
 
+    private fun SpritePixel.cells(): List<Pair<Int, Int>> =
+        (x until x + width).flatMap { column -> (y until y + height).map { row -> column to row } }
+
     private fun SpriteNode.flatten(): List<SpriteNode> = listOf(this) + children.flatMap { it.flatten() }
 
     private companion object {
         val LOCALES = listOf("en", "es", "fr", "pt-rBR")
         const val GRID_WIDTH = 64
         const val GRID_HEIGHT = 40
+
+        /** The first row of the face: hats sit on the rows above it. */
+        const val FACE_TOP = 19
     }
 }

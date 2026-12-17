@@ -351,6 +351,9 @@ abstract class TitanDatabase : RoomDatabase() {
          * - The other slots move onto the body: `face` becomes `eyes`, and `chest` becomes `neck`
          *   unless the pet already wears something on its neck, which keeps its place. `head`,
          *   `neck`, `back` and `hands` are body slots already.
+         * - `pet_unlock` gains the drop that gave each piece (`origin`) and when the user first
+         *   opened it in the inventory (`seen_at`). Every unlock already held was earned before
+         *   drops, so it has no origin, and it was already on show, so it is seen as of its unlock.
          * - `unlock_drop` is created with a claim for every level from the second up to the user's
          *   and every achievement held, each dropping nothing and seen. Version 2 paid those
          *   milestones with its own unlocks, which `pet_unlock` keeps; without a claim the next
@@ -390,6 +393,9 @@ abstract class TitanDatabase : RoomDatabase() {
             "DELETE FROM `pet_loadout` WHERE `slot` = 'face'",
             "UPDATE OR IGNORE `pet_loadout` SET `slot` = 'neck' WHERE `slot` = 'chest'",
             "DELETE FROM `pet_loadout` WHERE `slot` = 'chest'",
+            "ALTER TABLE `pet_unlock` ADD COLUMN `origin` TEXT",
+            "ALTER TABLE `pet_unlock` ADD COLUMN `seen_at` INTEGER",
+            "UPDATE `pet_unlock` SET `seen_at` = `unlocked_at`",
             "CREATE TABLE IF NOT EXISTS `unlock_drop` (`event` TEXT NOT NULL, `item_key` TEXT, " +
                 "`rolled_at` INTEGER NOT NULL, `seen` INTEGER NOT NULL, PRIMARY KEY(`event`))",
             "WITH RECURSIVE `level`(`n`) AS (" +

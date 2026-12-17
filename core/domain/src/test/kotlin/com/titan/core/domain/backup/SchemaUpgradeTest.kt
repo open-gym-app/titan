@@ -5,6 +5,7 @@ import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetStateRow
+import com.titan.core.domain.backup.model.PetUnlockRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.backup.model.UnlockDropRow
 import org.junit.Assert.assertEquals
@@ -193,7 +194,26 @@ class SchemaUpgradeTest {
             upgraded.petLoadout,
         )
         assertEquals(listOf(PetBackdropRow(1, "pool")), upgraded.petBackdrop)
-        assertEquals(versionTwo.petUnlock, upgraded.petUnlock)
+        assertEquals(versionTwo.petUnlock.map { it.key }, upgraded.petUnlock.map { it.key })
+    }
+
+    @Test
+    fun `a version 2 unlock was earned before drops and on show, so no origin and seen as of its unlock`() {
+        val versionTwo = sampleDocument().copy(
+            schemaVersion = 2,
+            petUnlock = listOf(
+                PetUnlockRow("sauna", 2500, origin = "level:9", seenAt = null),
+                PetUnlockRow("chalk", 2600),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                PetUnlockRow("sauna", 2500, origin = null, seenAt = 2500),
+                PetUnlockRow("chalk", 2600, origin = null, seenAt = 2600),
+            ),
+            SchemaUpgrade.toCurrent(versionTwo).petUnlock,
+        )
     }
 
     /** Version 2 paid those milestones with its own unlocks: the restore must not roll them again. */

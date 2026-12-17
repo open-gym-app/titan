@@ -37,11 +37,12 @@ class TitanTabScreenTest {
     val composeTestRule = createComposeRule()
 
     private val events = mutableListOf<TitanTabEvent>()
+    private val opened = mutableListOf<String?>()
 
     private fun show(state: TitanTabUiState) {
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
-                TitanTabScreen(state, events::add, onOpenInventory = {})
+                TitanTabScreen(state, events::add, onOpenInventory = { opened += it })
             }
         }
     }

@@ -459,12 +459,17 @@ data class FoodSeenRow(
 
 /**
  * A row of `pet_unlock`: something unlocked for the titan, kept once earned. [key] is unique, and
- * not validated against this build's unlockables, for `achievement`'s reason.
+ * not validated against this build's unlockables, for `achievement`'s reason. [origin] is the drop
+ * event that gave it, or null for one earned before drops, and is not validated either: an event
+ * this build cannot read is shown as earned. [seenAt] is when the user first opened it in the
+ * inventory, or null while it is new.
  */
 @Serializable
 data class PetUnlockRow(
     @SerialName("key") val key: String,
     @SerialName("unlocked_at") val unlockedAt: Long,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("seen_at") val seenAt: Long? = null,
 ) : BackupRow
 
 /**

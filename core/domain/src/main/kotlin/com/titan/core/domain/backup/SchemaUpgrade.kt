@@ -57,7 +57,9 @@ import com.titan.core.domain.model.GearSlot
  *   same instant, so the row's fuel already counts that meal, and a checkpoint counts only the
  *   meals *before* its moment.
  * - A `home` loadout row becomes the pet's `pet_backdrop`: the place made home is the habitat shown
- *   behind it. The place keys are the habitat keys, so `pet_unlock` needs nothing.
+ *   behind it. The place keys are the habitat keys, so `pet_unlock` keeps every key.
+ * - Every `pet_unlock` row was earned before drops, so it has no `origin`, and it was already on
+ *   show, so it is seen (`seen_at`) as of its unlock, as `MIGRATION_2_3` backfills them.
  * - The other loadout slots move onto the body ([GearSlot]): `face` becomes `eyes`, and `chest`
  *   becomes `neck` unless the pet already wears something there, which keeps its place. `head`,
  *   `neck`, `back` and `hands` stay as they are.
@@ -130,6 +132,7 @@ internal object SchemaUpgrade {
                 .filter { it.slot == VERSION_TWO_HOME_SLOT }
                 .map { PetBackdropRow(petId = it.petId, habitat = it.gear) },
             unlockDrop = claimedMilestones(document),
+            petUnlock = document.petUnlock.map { it.copy(origin = null, seenAt = it.unlockedAt) },
         )
 
     /**

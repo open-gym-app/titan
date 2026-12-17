@@ -45,7 +45,6 @@
     <string name="titan_inventory_none_left">None left</string>
     <string name="titan_feed">Feed</string>
     <string name="titan_feed_description">Feed %1$s</string>
-    <string name="titan_wear_description">Wear %1$s</string>
     <!-- A food row's line: the fuel it restores and how many are left. -->
     <string name="titan_inventory_food_detail" translatable="false">+%1$d · ×%2$d</string>
     <!-- The same line spoken: "Fuel +40, 1 left". -->
@@ -56,9 +55,7 @@
     <string name="titan_hint_food">Earned by training: finished workouts drop food. Tap an item to feed %1$s.</string>
     <string name="titan_hint_gear">Gear changes how %1$s looks, never its strength: one piece per slot. Level-ups and achievements drop more.</string>
     <string name="titan_hint_habitat">A habitat is the backdrop behind %1$s. Level-ups and achievements drop more.</string>
-    <string name="titan_gear_wear">Wear</string>
     <string name="titan_habitat_show">Show</string>
-    <string name="titan_show_description">Show %1$s behind the titan</string>
     <string name="titan_drop_title">New drop!</string>
     <!-- The reveal read aloud: "New drop: Cape, Rare drop · Back". -->
     <string name="titan_drop_spoken">New drop: %1$s, %2$s</string>
@@ -90,4 +87,36 @@
         <item quantity="one">%1$d left</item>
         <item quantity="other">%1$d left</item>
     </plurals>
+    <string name="titan_inventory_tab_gear">Gear</string>
+    <string name="titan_inventory_tab_backdrops">Backdrops</string>
+    <string name="titan_inventory_all">All</string>
+    <string name="titan_inventory_count" translatable="false">%1$s %2$d/%3$d</string>
+    <string name="titan_inventory_count_spoken">%1$s, %2$d of %3$d found</string>
+    <string name="titan_inventory_sort_rarity">Rarity</string>
+    <string name="titan_inventory_sort_recent">Recent</string>
+    <string name="titan_inventory_sort_spoken">Sort by %1$s</string>
+    <string name="titan_inventory_slot_worn">%1$s: %2$s</string>
+    <string name="titan_inventory_slot_empty">%1$s: nothing worn</string>
+    <string name="titan_inventory_slot_action">Show the %1$s pieces</string>
+    <string name="titan_inventory_backdrop">Backdrop</string>
+    <string name="titan_inventory_unknown">Not found yet</string>
+    <string name="titan_inventory_unknown_body">Keep training to find it.</string>
+    <string name="titan_inventory_hatch">Owned since hatching</string>
+    <string name="titan_inventory_level">Dropped at level %1$d</string>
+    <string name="titan_inventory_achievement">Achievement: %1$s</string>
+    <string name="titan_inventory_earned">Earned</string>
+    <string name="titan_inventory_origin_dated" translatable="false">%1$s · %2$s</string>
+    <string name="titan_inventory_equip">Equip</string>
+    <string name="titan_inventory_remove">Remove</string>
+    <string name="titan_inventory_set_backdrop">Show behind</string>
+    <string name="titan_inventory_equip_description">Equip %1$s</string>
+    <string name="titan_inventory_preview">%1$s with %2$s</string>
+    <string name="titan_drop_see_inventory">See in inventory</string>
+    <string name="titan_achievement_first_session">First workout logged</string>
+    <string name="titan_achievement_ten_sessions">Ten workouts in</string>
+    <string name="titan_achievement_hundred_sessions">One hundred workouts</string>
+    <string name="titan_achievement_four_week_streak">A month-long streak</string>
+    <string name="titan_achievement_twelve_week_streak">A three-month streak</string>
+    <string name="titan_achievement_first_record">First personal record</string>
+    <string name="titan_achievement_unknown">an achievement</string>
 </resources>

@@ -19,6 +19,16 @@ interface PetUnlockDao {
     @Query("SELECT `key` FROM pet_unlock")
     suspend fun keys(): List<String>
 
+    @Query("SELECT * FROM pet_unlock")
+    fun observeAll(): Flow<List<PetUnlockEntity>>
+
+    /** Stamps [key] seen at [at], the first time only. */
+    @Query("UPDATE pet_unlock SET seen_at = :at WHERE `key` = :key AND seen_at IS NULL")
+    suspend fun markItemSeen(
+        key: String,
+        at: Long,
+    )
+
     /** One row id per row, or -1 for a key already held. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertOrIgnore(rows: List<PetUnlockEntity>): List<Long>
@@ -55,7 +65,7 @@ interface PetUnlockDao {
         val key = roll(keys().toSet())
         val row = UnlockDropEntity(event = event, itemKey = key, rolledAt = at, seen = key == null)
         insertClaim(row)
-        if (key != null) insertOrIgnore(listOf(PetUnlockEntity(key = key, unlockedAt = at)))
+        if (key != null) insertOrIgnore(listOf(PetUnlockEntity(key = key, unlockedAt = at, origin = event)))
         return row
     }
 }

@@ -3,6 +3,7 @@ package com.titan.core.data.repository
 import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.domain.model.DropEvent
+import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.domain.repository.UnlockRepository.ClaimResult
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,23 @@ class UnlockRepositoryImplTest : RoomTestBase() {
             assertEquals(setOf("sauna"), repository.observeUnlocked().first())
             assertEquals(7L, longAt("SELECT unlocked_at FROM pet_unlock WHERE `key` = 'sauna'"))
             assertEquals(setOf("level:2"), repository.claimedEvents())
+        }
+
+    @Test
+    fun `a dropped piece is owned with the event that dropped it, new until it is first opened`() =
+        runBlocking {
+            repository.claimDrop(DropEvent.AchievementUnlocked("ten_sessions"), at = 7) { "cape" }
+
+            assertEquals(
+                listOf(OwnedItem("cape", 7, "achievement:ten_sessions", null)),
+                repository.observeOwned().first(),
+            )
+
+            repository.markItemSeen("cape", at = 9)
+            repository.markItemSeen("cape", at = 11)
+            repository.markItemSeen("crown", at = 11)
+
+            assertEquals(listOf(OwnedItem("cape", 7, "achievement:ten_sessions", 9)), repository.observeOwned().first())
         }
 
     @Test

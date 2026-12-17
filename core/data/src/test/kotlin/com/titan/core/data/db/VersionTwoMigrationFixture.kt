@@ -47,6 +47,11 @@ internal fun versionTwoFixture(): MigrationFixture {
                 ),
                 db.dump("pet_loadout", listOf("pet_id", "slot", "gear")).sortedBy { it[0] + it[1] },
             )
+            // Every unlock held was earned before drops, and was on show: no origin, seen as of its unlock.
+            assertEquals(
+                listOf(listOf("chalk", "2500", null, "2500"), listOf("sauna", "2500", null, "2500")),
+                db.dump("pet_unlock", listOf("key", "unlocked_at", "origin", "seen_at")).sortedBy { it[0] },
+            )
             assertEquals(
                 listOf(listOf("1", "sauna"), listOf("2", "pool")),
                 db.dump("pet_backdrop", listOf("pet_id", "habitat")),
@@ -76,7 +81,7 @@ internal fun versionTwoFixture(): MigrationFixture {
     )
 }
 
-private val CHANGED_TABLES = setOf("pet_state", "pet_loadout")
+private val CHANGED_TABLES = setOf("pet_state", "pet_loadout", "pet_unlock")
 
 private val SEED_STATEMENTS = listOf(
     "INSERT INTO collected_item (id, collectible_id, source, acquired_at, session_id) " +

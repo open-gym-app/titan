@@ -84,7 +84,7 @@ import com.titan.core.ui.R as UiR
 
 @Composable
 fun TitanTabRoute(
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
     viewModel: TitanTabViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,7 +101,7 @@ fun TitanTabRoute(
 fun TitanTabScreen(
     state: TitanTabUiState,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         when (state) {
@@ -116,7 +116,7 @@ fun TitanTabScreen(
 private fun TitanHome(
     state: TitanTabUiState.Titan,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -151,6 +151,10 @@ private fun TitanHome(
                 worn = state.worn,
                 habitat = state.habitat,
                 onSeen = { onEvent(TitanTabEvent.DropSeen(drop.eventKey)) },
+                onSeeInInventory = {
+                    onEvent(TitanTabEvent.DropSeen(drop.eventKey))
+                    onOpenInventory(drop.itemKey)
+                },
             )
         }
     }
@@ -164,7 +168,7 @@ private fun PinnedStageHome(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     val range = with(LocalDensity.current) { (STAGE_HEIGHT - STAGE_HEIGHT_PINNED).dp.toPx() }
     val collapsed = rememberSaveable { mutableFloatStateOf(0f) }
@@ -201,7 +205,7 @@ private fun ColumnScope.PageSections(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     Fuel(state)
     if (state.recent.isNotEmpty()) Recent(state)
@@ -387,11 +391,11 @@ private fun Supplies(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
         SectionHeading(stringResource(R.string.titan_supplies)) {
-            TextButton(onClick = onOpenInventory, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+            TextButton(onClick = { onOpenInventory(null) }, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                 Text(stringResource(R.string.titan_inventory).uppercase(), style = TitanTheme.typography.eyebrow)
             }
         }
