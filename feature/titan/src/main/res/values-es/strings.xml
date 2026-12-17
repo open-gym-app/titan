@@ -53,6 +53,7 @@
     <string name="titan_drop_title">¡Nuevo botín!</string>
     <string name="titan_drop_spoken">Nuevo botín: %1$s, %2$s</string>
     <string name="titan_drop_continue">Toca para continuar</string>
+    <string name="titan_drop_dismiss">Continuar</string>
     <string name="titan_none_title">Aún no tienes titán</string>
     <string name="titan_none_body">Un compañero que crece con tu entrenamiento. Los entrenamientos terminados a veces dan huevos.</string>
     <string name="titan_eggs">Huevos</string>

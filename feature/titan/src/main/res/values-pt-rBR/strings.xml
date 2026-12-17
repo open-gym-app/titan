@@ -53,6 +53,7 @@
     <string name="titan_drop_title">Novo drop!</string>
     <string name="titan_drop_spoken">Novo drop: %1$s, %2$s</string>
     <string name="titan_drop_continue">Toque para continuar</string>
+    <string name="titan_drop_dismiss">Continuar</string>
     <string name="titan_none_title">Nenhum titã ainda</string>
     <string name="titan_none_body">Um companheiro que cresce com seu treino. Treinos terminados às vezes dão ovos.</string>
     <string name="titan_eggs">Ovos</string>

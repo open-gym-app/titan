@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import kotlin.math.abs
 
 /** Every piece of the catalogue can be drawn, shown and named, in every slot and every language. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,6 +67,16 @@ class TitanGearCatalogueTest {
         }
     }
 
+    /** An icon in two parts reads as broken: a yoga mat cut from the sprite was two loose ends. */
+    @Test
+    fun `every piece's icon is one shape`() {
+        Gear.entries.forEach { piece ->
+            val cells = pieceIconPixels(piece).flatMap { it.cells() }.toSet()
+            assertTrue("$piece has no icon", cells.isNotEmpty())
+            assertEquals("$piece's icon is in pieces", 1, shapes(cells))
+        }
+    }
+
     @Test
     fun `each layer knows the slot it is worn in`() {
         Gear.entries.forEach { assertEquals(it.slot, GEAR_SLOT_OF_PART.getValue(it.spritePart())) }
@@ -102,6 +113,23 @@ class TitanGearCatalogueTest {
 
     private fun SpritePixel.cells(): List<Pair<Int, Int>> =
         (x until x + width).flatMap { column -> (y until y + height).map { row -> column to row } }
+
+    /** How many separate shapes [cells] make, touching by a side or a corner. */
+    private fun shapes(cells: Set<Pair<Int, Int>>): Int {
+        val left = cells.toMutableSet()
+        var count = 0
+        while (left.isNotEmpty()) {
+            count++
+            val queue = ArrayDeque(listOf(left.first().also { left.remove(it) }))
+            while (queue.isNotEmpty()) {
+                val (x, y) = queue.removeFirst()
+                val near = left.filter { (nx, ny) -> abs(nx - x) <= 1 && abs(ny - y) <= 1 }
+                left.removeAll(near.toSet())
+                queue.addAll(near)
+            }
+        }
+        return count
+    }
 
     private fun SpriteNode.flatten(): List<SpriteNode> = listOf(this) + children.flatMap { it.flatten() }
 

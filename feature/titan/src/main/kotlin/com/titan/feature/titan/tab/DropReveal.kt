@@ -5,8 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +22,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -32,12 +34,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
@@ -73,8 +74,8 @@ import kotlin.math.sin
  * At its end, "See in inventory" sees the drop and opens the inventory on the piece's sheet
  * ([onSeeInInventory]).
  *
- * One node to a screen reader: the drop read aloud, a tap to go on, and "See in inventory" as its
- * action.
+ * Two nodes to a screen reader, each its own action: the drop read aloud, whose action ("Continue")
+ * dismisses it, and the "See in inventory" button, there once it shows.
  *
  * @param drop the drop to reveal. One whose item this build cannot name is seen at once, unshown.
  * @param worn the keys of the gear the titan wears now, the new piece is drawn in place of the one
@@ -108,30 +109,18 @@ internal fun DropReveal(
     val name = item.label()
     val detail = detailOf(item)
     val spoken = stringResource(R.string.titan_drop_spoken, name, detail)
-    val taps = remember { MutableInteractionSource() }
-    val seeInInventory = stringResource(R.string.titan_drop_see_inventory)
+    val dismiss = stringResource(R.string.titan_drop_dismiss)
+    val ended by remember(drop.eventKey) { derivedStateOf { clock.value >= REVEAL_MILLIS } }
+    // A tap anywhere skips to the end, then dismisses. Touch only: a screen reader has the two nodes.
+    val tap by rememberUpdatedState {
+        if (clock.value >= REVEAL_MILLIS) onSeen() else scope.launch { clock.snapTo(REVEAL_MILLIS) }
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .clickable(interactionSource = taps, indication = null) {
-                if (clock.value >= REVEAL_MILLIS) onSeen() else scope.launch { clock.snapTo(REVEAL_MILLIS) }
-            }
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                role = Role.Button
-                onClick {
-                    onSeen()
-                    true
-                }
-                customActions = listOf(
-                    CustomAccessibilityAction(seeInInventory) {
-                        onSeeInInventory()
-                        true
-                    },
-                )
-            },
+            .pointerInput(drop.eventKey) { detectTapGestures { tap() } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -139,31 +128,44 @@ internal fun DropReveal(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
         ) {
-            Text(
-                stringResource(R.string.titan_drop_title).uppercase(),
-                style = TitanTheme.typography.eyebrow,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Box(modifier = Modifier.size(CRATE_SIZE.dp), contentAlignment = Alignment.Center) {
-                Crate(
-                    t = { clock.value },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                ItemBadge(item, t = { clock.value })
-            }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer { alpha = phase(clock.value, TEXT_FROM, TEXT_TO) },
+                verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = spoken
+                    role = Role.Button
+                    onClick(label = dismiss) {
+                        onSeen()
+                        true
+                    }
+                },
             ) {
-                Text(name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(
-                    detail.uppercase(),
+                    stringResource(R.string.titan_drop_title).uppercase(),
                     style = TitanTheme.typography.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.primary,
                 )
+                Box(modifier = Modifier.size(CRATE_SIZE.dp), contentAlignment = Alignment.Center) {
+                    Crate(
+                        t = { clock.value },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    ItemBadge(item, t = { clock.value })
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer { alpha = phase(clock.value, TEXT_FROM, TEXT_TO) },
+                ) {
+                    Text(name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                    Text(
+                        detail.uppercase(),
+                        style = TitanTheme.typography.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Stage(item, worn, habitat, t = { clock.value })
             }
-            Stage(item, worn, habitat, t = { clock.value })
             OutlinedButton(
                 onClick = {
                     if (clock.value >= REVEAL_MILLIS) {
@@ -174,13 +176,18 @@ internal fun DropReveal(
                 },
                 modifier = Modifier
                     .heightIn(min = MIN_TOUCH_TARGET)
-                    .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) },
-            ) { Text(seeInInventory) }
+                    .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) }
+                    // Out of a screen reader's way until it shows, so its action always opens the sheet.
+                    .then(if (ended) Modifier else Modifier.clearAndSetSemantics { }),
+            ) { Text(stringResource(R.string.titan_drop_see_inventory)) }
             Text(
                 stringResource(R.string.titan_drop_continue),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) },
+                // The touch hint: a screen reader hears "Continue" on the reveal itself.
+                modifier = Modifier
+                    .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) }
+                    .clearAndSetSemantics { },
             )
         }
     }
