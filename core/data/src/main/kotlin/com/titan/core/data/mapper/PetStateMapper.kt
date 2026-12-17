@@ -37,9 +37,11 @@ fun FoodSeenEntity.toRow(): FoodSeenRow = FoodSeenRow(collectibleId = collectibl
 
 fun FoodSeenRow.toEntity(): FoodSeenEntity = FoodSeenEntity(collectibleId = collectibleId, seenUpTo = seenUpTo)
 
-fun PetUnlockEntity.toRow(): PetUnlockRow = PetUnlockRow(key = key, unlockedAt = unlockedAt)
+fun PetUnlockEntity.toRow(): PetUnlockRow =
+    PetUnlockRow(key = key, unlockedAt = unlockedAt, origin = origin, seenAt = seenAt)
 
-fun PetUnlockRow.toEntity(): PetUnlockEntity = PetUnlockEntity(key = key, unlockedAt = unlockedAt)
+fun PetUnlockRow.toEntity(): PetUnlockEntity =
+    PetUnlockEntity(key = key, unlockedAt = unlockedAt, origin = origin, seenAt = seenAt)
 
 fun PetLoadoutEntity.toRow(): PetLoadoutRow = PetLoadoutRow(petId = petId, slot = slot, gear = gear)
 

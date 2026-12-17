@@ -1,6 +1,7 @@
 package com.titan.core.domain.repository
 
 import com.titan.core.domain.model.DropEvent
+import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.UnseenDrop
 import kotlinx.coroutines.flow.Flow
 
@@ -15,6 +16,15 @@ interface UnlockRepository {
 
     /** Every owned key that is stored: what a drop or a version 2 unlock gave. */
     fun observeUnlocked(): Flow<Set<String>>
+
+    /** Every owned piece that is stored, with when and where it came from and whether it was seen. */
+    fun observeOwned(): Flow<List<OwnedItem>>
+
+    /** Marks the stored piece [key] seen at [at], the first time only. Nothing for a key not stored. */
+    suspend fun markItemSeen(
+        key: String,
+        at: Long,
+    )
 
     /**
      * Rolls [event] once: if it has no claim yet, calls [roll] with every owned key stored and, in

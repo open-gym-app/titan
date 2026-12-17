@@ -17,4 +17,10 @@ data class PetUnlockEntity(
     /** Epoch millis, UTC: when it was first earned. */
     @ColumnInfo(name = "unlocked_at")
     val unlockedAt: Long,
+    /** The drop event (`level:<n>`, `achievement:<id>`) that gave it, or null for one earned before drops. */
+    @ColumnInfo(name = "origin")
+    val origin: String? = null,
+    /** Epoch millis, UTC: when the user first opened it in the inventory, or null while it is new. */
+    @ColumnInfo(name = "seen_at")
+    val seenAt: Long? = null,
 )

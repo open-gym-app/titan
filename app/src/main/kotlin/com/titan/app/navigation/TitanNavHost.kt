@@ -344,8 +344,8 @@ fun TitanNavHost(
                 ),
             )
             titanGraph(
-                onOpenInventory = {
-                    navController.navigate(TitanInventoryDestination) { launchSingleTop = true }
+                onOpenInventory = { item ->
+                    navController.navigate(TitanInventoryDestination(item)) { launchSingleTop = true }
                 },
                 // The spar screen (#299) has no destination yet, so the option does nothing.
                 onBack = { navController.popBackStackIfResumed() },

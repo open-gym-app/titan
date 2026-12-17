@@ -5,6 +5,7 @@ import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.HatchedPet
+import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetGain
@@ -177,7 +178,26 @@ class FakeUnlocks : UnlockRepository {
     /** The drops not yet revealed, oldest first. */
     val unseen = MutableStateFlow<List<UnseenDrop>>(emptyList())
 
-    override fun observeUnlocked(): Flow<Set<String>> = keys
+    /** The stored pieces with their origin and seen date; [keys] alone are owned, new, from no event. */
+    val owned = MutableStateFlow<List<OwnedItem>>(emptyList())
+
+    /** The keys marked seen, in order. */
+    val markedSeen = mutableListOf<String>()
+
+    override fun observeUnlocked(): Flow<Set<String>> =
+        combine(keys, owned) { held, rows -> held + rows.map { it.key } }
+
+    override fun observeOwned(): Flow<List<OwnedItem>> =
+        combine(keys, owned) { held, rows ->
+            rows + (held - rows.map { it.key }.toSet()).map { OwnedItem(it, 0, null, null) }
+        }
+
+    override suspend fun markItemSeen(
+        key: String,
+        at: Long,
+    ) {
+        markedSeen += key
+    }
 
     override suspend fun claimDrop(
         event: DropEvent,

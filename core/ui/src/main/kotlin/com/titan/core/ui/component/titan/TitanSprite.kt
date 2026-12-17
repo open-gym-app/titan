@@ -299,7 +299,7 @@ private fun DrawScope.drawWater(
     }
 }
 
-private fun TitanSpriteColors.of(ink: SpriteInk): Color =
+internal fun TitanSpriteColors.of(ink: SpriteInk): Color =
     when (ink) {
         SpriteInk.K -> this.ink
         SpriteInk.W -> head

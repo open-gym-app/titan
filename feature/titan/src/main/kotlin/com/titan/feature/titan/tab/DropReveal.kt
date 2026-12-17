@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,9 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +54,7 @@ import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
 import com.titan.core.ui.theme.LocalReducedMotion
+import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.titan.R
 import kotlinx.coroutines.launch
@@ -65,7 +70,11 @@ import kotlin.math.sin
  * end dismisses it, and only then is the drop [onSeen], so a reveal cut short by the app closing
  * plays again next time. With reduced motion ([LocalReducedMotion]) it opens at the end, still.
  *
- * One node to a screen reader: the drop read aloud, and a tap to go on.
+ * At its end, "See in inventory" sees the drop and opens the inventory on the piece's sheet
+ * ([onSeeInInventory]).
+ *
+ * One node to a screen reader: the drop read aloud, a tap to go on, and "See in inventory" as its
+ * action.
  *
  * @param drop the drop to reveal. One whose item this build cannot name is seen at once, unshown.
  * @param worn the keys of the gear the titan wears now, the new piece is drawn in place of the one
@@ -78,6 +87,7 @@ internal fun DropReveal(
     worn: List<String>,
     habitat: String?,
     onSeen: () -> Unit,
+    onSeeInInventory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val item = Unlocks.byKey(drop.itemKey)
@@ -99,6 +109,7 @@ internal fun DropReveal(
     val detail = detailOf(item)
     val spoken = stringResource(R.string.titan_drop_spoken, name, detail)
     val taps = remember { MutableInteractionSource() }
+    val seeInInventory = stringResource(R.string.titan_drop_see_inventory)
 
     Box(
         modifier = modifier
@@ -114,6 +125,12 @@ internal fun DropReveal(
                     onSeen()
                     true
                 }
+                customActions = listOf(
+                    CustomAccessibilityAction(seeInInventory) {
+                        onSeeInInventory()
+                        true
+                    },
+                )
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -147,6 +164,18 @@ internal fun DropReveal(
                 )
             }
             Stage(item, worn, habitat, t = { clock.value })
+            OutlinedButton(
+                onClick = {
+                    if (clock.value >= REVEAL_MILLIS) {
+                        onSeeInInventory()
+                    } else {
+                        scope.launch { clock.snapTo(REVEAL_MILLIS) }
+                    }
+                },
+                modifier = Modifier
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) },
+            ) { Text(seeInInventory) }
             Text(
                 stringResource(R.string.titan_drop_continue),
                 style = MaterialTheme.typography.bodySmall,

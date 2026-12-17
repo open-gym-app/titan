@@ -42,7 +42,6 @@
     <string name="titan_inventory_none_left">Acabou</string>
     <string name="titan_feed">Dar</string>
     <string name="titan_feed_description">Dar %1$s</string>
-    <string name="titan_wear_description">Usar %1$s</string>
     <string name="titan_inventory_food_spoken">%1$s +%2$d, %3$s</string>
     <string name="titan_tab_food">Comida</string>
     <string name="titan_tab_gear">Equipamento</string>
@@ -50,9 +49,7 @@
     <string name="titan_hint_food">Ganha treinando: cada treino concluído rende comida. Toque em um item para alimentar %1$s.</string>
     <string name="titan_hint_gear">O equipamento muda a aparência de %1$s, nunca a força: uma peça por espaço. Subir de nível e conquistas dão mais.</string>
     <string name="titan_hint_habitat">Um habitat é o cenário atrás de %1$s. Subir de nível e conquistas dão mais.</string>
-    <string name="titan_gear_wear">Usar</string>
     <string name="titan_habitat_show">Mostrar</string>
-    <string name="titan_show_description">Mostrar %1$s atrás do titã</string>
     <string name="titan_drop_title">Novo drop!</string>
     <string name="titan_drop_spoken">Novo drop: %1$s, %2$s</string>
     <string name="titan_drop_continue">Toque para continuar</string>
@@ -82,4 +79,34 @@
         <item quantity="many">Restam %1$d</item>
         <item quantity="other">Restam %1$d</item>
     </plurals>
+    <string name="titan_inventory_tab_gear">Equipamento</string>
+    <string name="titan_inventory_tab_backdrops">Cenários</string>
+    <string name="titan_inventory_all">Tudo</string>
+    <string name="titan_inventory_count_spoken">%1$s, %2$d de %3$d encontrados</string>
+    <string name="titan_inventory_sort_rarity">Raridade</string>
+    <string name="titan_inventory_sort_recent">Recentes</string>
+    <string name="titan_inventory_sort_spoken">Ordenar por %1$s</string>
+    <string name="titan_inventory_slot_worn">%1$s: %2$s</string>
+    <string name="titan_inventory_slot_empty">%1$s: nada em uso</string>
+    <string name="titan_inventory_slot_action">Ver as peças de %1$s</string>
+    <string name="titan_inventory_backdrop">Cenário</string>
+    <string name="titan_inventory_unknown">Ainda não encontrado</string>
+    <string name="titan_inventory_unknown_body">Continue treinando para encontrá-lo.</string>
+    <string name="titan_inventory_hatch">Seu desde a eclosão</string>
+    <string name="titan_inventory_level">Obtido no nível %1$d</string>
+    <string name="titan_inventory_achievement">Conquista: %1$s</string>
+    <string name="titan_inventory_earned">Conquistado</string>
+    <string name="titan_inventory_equip">Equipar</string>
+    <string name="titan_inventory_remove">Remover</string>
+    <string name="titan_inventory_set_backdrop">Usar de cenário</string>
+    <string name="titan_inventory_equip_description">Equipar %1$s</string>
+    <string name="titan_inventory_preview">%1$s com %2$s</string>
+    <string name="titan_drop_see_inventory">Ver no inventário</string>
+    <string name="titan_achievement_first_session">Primeiro treino registrado</string>
+    <string name="titan_achievement_ten_sessions">Dez treinos feitos</string>
+    <string name="titan_achievement_hundred_sessions">Cem treinos</string>
+    <string name="titan_achievement_four_week_streak">Um mês de sequência</string>
+    <string name="titan_achievement_twelve_week_streak">Três meses de sequência</string>
+    <string name="titan_achievement_first_record">Primeiro recorde pessoal</string>
+    <string name="titan_achievement_unknown">uma conquista</string>
 </resources>
