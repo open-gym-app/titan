@@ -112,6 +112,23 @@ fun TitanTabLeaningPreview() {
     }
 }
 
+/** A piece of gear revealed on a titan of a species, in its gear: the reveal draws its own form. */
+@Preview(name = "Titan tab, a gear drop revealed on a form", widthDp = 390, heightDp = 800)
+@Composable
+fun TitanTabGearDropOnFormPreview() {
+    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+        TitanTabScreen(
+            previewTitan().copy(
+                speciesId = "box_frog",
+                form = PetForm("box_frog", PetStage.ADULT, PetBranch.FLOW),
+                drops = listOf(UnseenDrop("level:30", Gear.JETPACK.key, 0)),
+            ),
+            {},
+            {},
+        )
+    }
+}
+
 /** A steadfast titan just evolved: the evolution moment, over the tab. */
 @Preview(name = "Titan tab, evolved, dark", widthDp = 390, heightDp = 900)
 @Composable

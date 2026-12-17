@@ -34,7 +34,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
-import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.LocalReducedMotion
@@ -62,12 +61,11 @@ import kotlin.math.floor
  * readable mid-pose frame, and the change is a cut.
  *
  * @param activity what the titan is doing; the pose follows.
- * @param gear the gear keys worn, one per body slot: each is drawn on its part of the body, in
- *   every pose, fitted to the [form]'s body. A key this build cannot draw draws nothing.
- * @param form the species form to draw: the same tree and poses in the form's own pixels and
- *   palette ([TitanFormArt]). None, or a form this build has no art for, draws the dumbbell — the
- *   mascot, the egg's reveal and every unknown species.
- * @param steadfast gilds the form's branch mark: the steadfast titan's trim.
+ * @param look the titan to draw ([TitanLook]): its species form, the same tree and poses in the
+ *   form's own pixels and palette ([TitanFormArt]), or the dumbbell for no form (the mascot, the
+ *   egg's reveal, every unknown species); the gear worn, each piece on its part of the body in
+ *   every pose, fitted to the form's body (a key this build cannot draw draws nothing); and the
+ *   steadfast trim on the form's branch mark. It is set on the sprite's node as [TitanLookKey].
  * @param ghost draws the sprite in the faint ink: the past self a spar is fought against.
  * @param bare leaves out the ground and the water, for a host that draws its own across a wider
  *   stage — the dock does.
@@ -77,25 +75,24 @@ import kotlin.math.floor
 @Composable
 fun TitanSprite(
     activity: TitanActivity,
-    gear: Collection<String>,
+    look: TitanLook,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    form: PetForm? = null,
-    steadfast: Boolean = false,
     ghost: Boolean = false,
     bare: Boolean = false,
     still: Boolean = false,
 ) {
-    val art = form?.let { TITAN_FORM_ART[it.key] }
+    val art = look.form?.let { TITAN_FORM_ART[it.key] }
     val reducedMotion = LocalReducedMotion.current || still
     val colors = TitanTheme.sprite
     val semantics = if (contentDescription != null) {
         Modifier.clearAndSetSemantics {
             this.contentDescription = contentDescription
             role = Role.Image
+            this[TitanLookKey] = look
         }
     } else {
-        Modifier.clearAndSetSemantics { }
+        Modifier.clearAndSetSemantics { this[TitanLookKey] = look }
     }
 
     // Crossfade lays its content out from the top start, so a space that is not 64:40 would
@@ -116,7 +113,7 @@ fun TitanSprite(
             }
             Canvas(modifier = Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())) {
                 val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
-                drawSprite(frame, colors, Look(art, steadfast, gear, ghost), bare = bare)
+                drawSprite(frame, colors, Look(art, look.steadfast, look.gear, ghost), bare = bare)
             }
         }
     }
@@ -438,7 +435,7 @@ private fun GearCatalogue() {
                     pieces.forEach { piece ->
                         TitanSprite(
                             activity = TitanActivity.IDLE,
-                            gear = listOf(piece.key),
+                            look = TitanLook(form = null, gear = listOf(piece.key), steadfast = false),
                             contentDescription = piece.key,
                             modifier = Modifier.weight(1f).height(GEAR_PREVIEW_HEIGHT.dp),
                         )
@@ -462,7 +459,7 @@ private fun SpriteCatalogue() {
                     pair.forEach { activity ->
                         TitanSprite(
                             activity = activity,
-                            gear = PREVIEW_GEAR.getValue(activity),
+                            look = TitanLook(form = null, gear = PREVIEW_GEAR.getValue(activity), steadfast = false),
                             contentDescription = activity.key,
                             modifier = Modifier.weight(1f).height(PREVIEW_HEIGHT.dp),
                         )
@@ -471,7 +468,7 @@ private fun SpriteCatalogue() {
             }
             TitanSprite(
                 activity = TitanActivity.IDLE,
-                gear = listOf("crown"),
+                look = TitanLook(form = null, gear = listOf("crown"), steadfast = false),
                 ghost = true,
                 contentDescription = "ghost",
                 modifier = Modifier.fillMaxWidth().height(PREVIEW_HEIGHT.dp),

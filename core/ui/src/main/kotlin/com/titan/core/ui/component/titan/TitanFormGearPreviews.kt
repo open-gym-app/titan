@@ -109,8 +109,7 @@ private fun FormsInGear(speciesId: String) {
                         OUTFITS.forEach { outfit ->
                             TitanSprite(
                                 activity = TitanActivity.IDLE,
-                                gear = outfit,
-                                form = form,
+                                look = TitanLook(form = form, gear = outfit, steadfast = false),
                                 contentDescription = form.key,
                                 bare = true,
                                 modifier = Modifier.weight(1f).height(GEARED_HEIGHT.dp),

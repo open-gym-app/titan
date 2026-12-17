@@ -151,7 +151,7 @@ private fun TitanHome(
         key(drop.eventKey) {
             DropReveal(
                 drop = drop,
-                worn = state.worn,
+                look = state.look,
                 habitat = state.habitat,
                 waiting = state.drops.size,
                 onSeen = { onEvent(TitanTabEvent.DropSeen(drop.eventKey)) },
@@ -167,12 +167,7 @@ private fun TitanHome(
     state.choice?.let { KeepDialog(it, onEvent) }
     if (state.releasing) ReleaseDialog(name, onEvent)
     state.evolution?.let { form ->
-        EvolutionDialog(
-            state.name,
-            state.speciesId,
-            form,
-            state.steadfast,
-        ) { onEvent(TitanTabEvent.SeeEvolution(form)) }
+        EvolutionDialog(state.name, state.speciesId, form, state.look) { onEvent(TitanTabEvent.SeeEvolution(form)) }
     }
 }
 
@@ -320,9 +315,7 @@ private fun StageCard(
                 state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
-                    gear = state.worn,
-                    form = state.form,
-                    steadfast = state.steadfast,
+                    look = state.look,
                     contentDescription = stringResource(R.string.titan_stage_description, name, status),
                     modifier = Modifier.fillMaxSize(),
                 )

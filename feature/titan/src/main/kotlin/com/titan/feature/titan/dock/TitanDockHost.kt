@@ -41,7 +41,7 @@ fun TitanDockHost(
     // A dialog, so it shows over whichever tab the dock is on; the Titan tab announces its own.
     (state as? TitanDockUiState.Shown)?.let { shown ->
         shown.evolution?.let { form ->
-            EvolutionDialog(shown.name, shown.speciesId, form, shown.steadfast) { viewModel.onEvolutionSeen(form) }
+            EvolutionDialog(shown.name, shown.speciesId, form, shown.look) { viewModel.onEvolutionSeen(form) }
         }
     }
 }
@@ -100,11 +100,9 @@ fun TitanDockContent(
         habitat = state.habitat,
         fuel = state.fuel,
         hungry = state.hungry,
-        gear = state.gear,
+        look = state.look,
         contentDescription = spoken,
         onClick = onOpen,
         modifier = modifier,
-        form = state.form,
-        steadfast = state.steadfast,
     )
 }

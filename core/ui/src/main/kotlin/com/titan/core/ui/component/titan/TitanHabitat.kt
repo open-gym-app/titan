@@ -210,7 +210,7 @@ private fun HabitatsPreview(theme: ThemePreference) {
                         TitanHabitat(habitat.key, Modifier.matchParentSize())
                         TitanSprite(
                             TitanActivity.IDLE,
-                            gear = emptyList(),
+                            look = TitanLook(form = null, gear = emptyList(), steadfast = false),
                             contentDescription = null,
                             still = true,
                         )

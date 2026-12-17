@@ -17,7 +17,8 @@ import kotlin.math.abs
  * - **Neck**: under the mouth, across the body there, what hangs at the middle kept whole; the
  *   scarf's tail kept at its right end.
  * - **Back**: behind the torso, from under the skull to the feet; what reaches past the body (a
- *   wing, a tank, a mat's end) as far past it.
+ *   wing, a tank, a mat's end) as far past it, but never into the band above the skull, across
+ *   the head ([hatBand]), where hats sit.
  * - **Hands**: onto the body's two sides, halfway down. Chalk and wraps go row by row, onto each
  *   row's own sides; what is held (gloves, a shaker, a kettlebell) is kept whole.
  *
@@ -34,6 +35,12 @@ internal class FormGear(art: TitanFormArt) {
         eyes = art.pixels(SpritePart.EYE),
         smile = art.pixels(SpritePart.SMILE),
     )
+
+    /**
+     * Where hats sit: the rows above the skull's top, across the head's columns on that row. Ears
+     * and horns stand in it; a back piece, drawn behind the body, must show nothing there.
+     */
+    val hatBand: HatBand get() = HatBand(columns = body.row(body.skull), rows = 0 until body.skull)
 
     /** What is worn on the back, fitted: drawn under the form. */
     val behind: SpriteNode by lazy { TITAN_GEAR_BEHIND.fitted() }
@@ -56,9 +63,38 @@ internal class FormGear(art: TitanFormArt) {
         } else {
             warps(part)?.let { (columns, rows) ->
                 val fitted = pixels.mapNotNull { it.warped(columns, rows) }
-                if (part in OVER_THE_EYES) fitted.mapNotNull(::onTheBrow) else fitted
+                when {
+                    part in OVER_THE_EYES -> fitted.mapNotNull(::onTheBrow)
+                    GEAR_SLOT_OF_PART[part] == GearSlot.BACK -> fitted.flatMap(::offTheHead)
+                    else -> fitted
+                }
             }
         }
+
+    /**
+     * [pixel] of a back piece, cut out of the [hatBand]: carried onto a body narrower than its
+     * head, a wing's tip would rise over the skull beside the horns. What is beside the band, or
+     * under it, is kept.
+     */
+    private fun offTheHead(pixel: SpritePixel): List<SpritePixel> {
+        val band = hatBand
+        val bottom = pixel.y + pixel.height
+        val right = pixel.x + pixel.width
+        if (pixel.y > band.rows.last || right <= band.columns.first || pixel.x > band.columns.last) {
+            return listOf(pixel)
+        }
+        val above = minOf(bottom, band.rows.last + 1)
+        val beside = listOf(
+            pixel.x until minOf(right, band.columns.first),
+            maxOf(pixel.x, band.columns.last + 1) until right,
+        )
+            .filterNot { it.isEmpty() }
+            .map { px(it.first, pixel.y, it.last - it.first + 1, above - pixel.y, pixel.ink) }
+        val under = listOfNotNull(
+            px(pixel.x, above, pixel.width, bottom - above, pixel.ink).takeIf { bottom > above },
+        )
+        return beside + under
+    }
 
     /** [pixel], cut to its row of the head when it is over the eyes: a strap across a narrow brow. */
     private fun onTheBrow(pixel: SpritePixel): SpritePixel? {
@@ -279,6 +315,12 @@ private class FormBody(
         val MIDDLE_COLUMNS = 30..33
     }
 }
+
+/** A form's band above its skull, in the grid's columns and rows, before any pose moves it. */
+internal data class HatBand(
+    val columns: IntRange,
+    val rows: IntRange,
+)
 
 /**
  * A piecewise-linear map of columns (or rows): each point, the dumbbell's coordinate to the

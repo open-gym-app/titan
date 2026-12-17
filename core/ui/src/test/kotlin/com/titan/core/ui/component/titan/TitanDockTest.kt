@@ -40,7 +40,7 @@ class TitanDockTest {
                     habitat = Habitat.POOL.key,
                     fuel = 22,
                     hungry = true,
-                    gear = emptyList(),
+                    look = TitanLook(form = null, gear = emptyList(), steadfast = false),
                     contentDescription = SPOKEN,
                     onClick = { opened++ },
                 )

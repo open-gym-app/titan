@@ -8,6 +8,7 @@ import com.titan.core.domain.model.InventorySort
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.TitanActivity
+import com.titan.core.ui.component.titan.TitanLook
 
 /** The inventory's tabs: the gear bag, the backdrops, and the food the titan eats. */
 enum class InventoryTab { GEAR, BACKDROPS, FOOD }
@@ -53,7 +54,10 @@ sealed interface InventoryUiState {
         val sheet: PieceSheet?,
         val form: PetForm? = null,
         val steadfast: Boolean = false,
-    ) : InventoryUiState
+    ) : InventoryUiState {
+        /** How it is drawn, on the stage, in the slots and in a piece's sheet. */
+        val look: TitanLook get() = TitanLook(form, worn, steadfast)
+    }
 }
 
 /**
