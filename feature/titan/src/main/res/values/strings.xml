@@ -60,6 +60,8 @@
     <!-- The reveal read aloud: "New drop: Cape, Rare drop · Back". -->
     <string name="titan_drop_spoken">New drop: %1$s, %2$s</string>
     <string name="titan_drop_continue">Tap to continue</string>
+    <!-- A screen reader's action on the reveal, which dismisses it. -->
+    <string name="titan_drop_dismiss">Continue</string>
     <!-- What a drop is, under its name: its rarity, then its body slot or "Habitat". -->
     <string name="titan_drop_detail" translatable="false">%1$s · %2$s</string>
     <string name="titan_none_title">No titan yet</string>

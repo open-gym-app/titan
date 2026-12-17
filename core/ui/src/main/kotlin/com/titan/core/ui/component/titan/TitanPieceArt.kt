@@ -13,8 +13,9 @@ import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.floor
 
 /**
- * A piece of gear on its own: the pixels of its layer of the sprite, cropped to them and fitted to
- * the box, as the inventory's bag and slot buttons draw it.
+ * A piece of gear on its own, whole, cropped to its pixels and fitted to the box, as the inventory's
+ * slot buttons, bag and sheets draw it: its layer of the sprite, or its own drawing when the layer
+ * does not show it whole (see [pieceIconPixels]).
  *
  * With [silhouette], every pixel takes one flat grey: the shape of a piece not found yet, which
  * says what kind of thing it is and nothing of its colours. Decorative: the cell around it speaks.
@@ -25,7 +26,7 @@ fun TitanPieceArt(
     modifier: Modifier = Modifier,
     silhouette: Boolean = false,
 ) {
-    val pixels = remember(gear) { piecePixels(gear) }
+    val pixels = remember(gear) { pieceIconPixels(gear) }
     val colors = TitanTheme.sprite
     val shadow = MaterialTheme.colorScheme.outline
     Canvas(modifier = modifier.clearAndSetSemantics { }) {

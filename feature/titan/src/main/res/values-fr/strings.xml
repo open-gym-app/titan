@@ -53,6 +53,7 @@
     <string name="titan_drop_title">Nouveau butin !</string>
     <string name="titan_drop_spoken">Nouveau butin : %1$s, %2$s</string>
     <string name="titan_drop_continue">Touchez pour continuer</string>
+    <string name="titan_drop_dismiss">Continuer</string>
     <string name="titan_none_title">Pas encore de titan</string>
     <string name="titan_none_body">Un compagnon qui grandit avec votre entraînement. Les séances terminées donnent parfois des œufs.</string>
     <string name="titan_eggs">Œufs</string>

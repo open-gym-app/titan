@@ -1,8 +1,13 @@
 package com.titan.feature.titan.tab
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -146,6 +151,21 @@ class TitanTabScreenTest {
     }
 
     @Test
+    fun `to a screen reader the reveal and See in inventory are two labelled actions, the second opening the piece`() {
+        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "cape", 0))))
+
+        val reveal = hasContentDescription("New drop: Cape, Rare drop · Back") and hasClickLabel("Continue")
+        composeTestRule.onNode(reveal and hasClickAction()).assertExists()
+        // Its own node: not merged into the reveal, whose text it does not carry.
+        val seeInInventory = composeTestRule.onNode(hasText("See in inventory") and hasClickAction())
+        seeInInventory.assert(hasContentDescription("New drop", substring = true).not())
+        seeInInventory.performClick()
+
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropSeen("level:15")), events)
+        assertEquals(listOf<String?>("cape"), opened)
+    }
+
+    @Test
     fun `a tap while the reveal plays skips to its end, and only a tap at rest sees it`() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -155,6 +175,8 @@ class TitanTabScreenTest {
         }
         composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 6)
         val reveal = composeTestRule.onNodeWithContentDescription("New drop", substring = true)
+        // Not shown yet, so not offered to a screen reader either.
+        composeTestRule.onNode(hasText("See in inventory") and hasClickAction()).assertDoesNotExist()
 
         reveal.performClick()
         composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 2)
@@ -269,3 +291,7 @@ class TitanTabScreenTest {
         const val FRAME_MILLIS = 16L
     }
 }
+
+/** A node whose click action a screen reader announces as [label]. */
+private fun hasClickLabel(label: String) =
+    SemanticsMatcher("click labelled $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
