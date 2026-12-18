@@ -184,8 +184,8 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
 
             assertEquals(TitanPause.paused(TitanCheckpoint(TitanFuel.START, HATCHED_AT)), read)
             assertEquals(TitanFuel.START, read.fuel)
-            // An update reads it paused too, and leaves its checkpoint where it stood.
-            repository.update(waiting) { _, _ -> }
+            // A paused titan takes no update, so nothing fed to it is spent.
+            assertNull(repository.update(waiting) { _, _ -> error("not called") })
             assertEquals(HATCHED_AT, db.petStateDao().get(waiting)!!.updatedAt)
         }
 

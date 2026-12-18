@@ -15,8 +15,8 @@ import com.titan.core.domain.repository.TitanLifeRepository
  * moment it was eaten, so there is no fuel figure to write beside it. The **oldest** copy is eaten,
  * so a newer drop keeps its "new" mark. The stock read, the fuel read and the consume are one
  * transaction, so two feeds of the last item give one [FeedResult.Fed] and one
- * [FeedResult.OutOfStock]. A pet that is not there is [FeedResult.NotFound] whatever the stock,
- * and an empty shelf is out of stock even for a full titan.
+ * [FeedResult.OutOfStock]. A pet that is not there, or is paused because another is active, is
+ * [FeedResult.NotFound] whatever the stock, and an empty shelf is out of stock even for a full titan.
  */
 class FeedUseCase(
     private val pantryRepository: PantryRepository,

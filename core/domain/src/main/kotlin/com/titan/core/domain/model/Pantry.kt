@@ -52,6 +52,6 @@ sealed interface FeedResult {
     /** That id is not a food. */
     data object NotFood : FeedResult
 
-    /** There is no such pet. */
+    /** There is no such pet, or it is paused because another is active. Nothing is eaten. */
     data object NotFound : FeedResult
 }

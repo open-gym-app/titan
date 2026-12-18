@@ -68,14 +68,11 @@ class TitanLifeRepositoryImpl @Inject constructor(
         block: suspend (life: TitanLife, now: Long) -> R,
     ): R? =
         database.withTransaction {
+            if (petDao.activeId() != petId) return@withTransaction null
             val pet = petDao.find(petId) ?: return@withTransaction null
             val checkpoint = stateDao.get(petId)?.toDomain() ?: hatchDay(pet)
             val now = clock.nowMillis()
-            val life = if (petDao.activeId() == petId) {
-                live(pet, checkpoint, stateDao.meals(petId, checkpoint.at), now)
-            } else {
-                TitanPause.paused(checkpoint)
-            }
+            val life = live(pet, checkpoint, stateDao.meals(petId, checkpoint.at), now)
             val result = block(life, now)
             if (life.checkpoint != checkpoint) stateDao.upsert(life.checkpoint.toEntity(petId))
             result

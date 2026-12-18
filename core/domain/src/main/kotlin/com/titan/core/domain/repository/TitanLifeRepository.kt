@@ -36,7 +36,8 @@ interface TitanLifeRepository {
      * checkpoint up to [TitanLife.checkpoint] — which changes nothing [observe] reads, and keeps
      * the meals a read replays to the last half day's.
      *
-     * @return [block]'s result, or null without calling it for a pet that is not there.
+     * @return [block]'s result, or null without calling it for a pet that is not there or is not
+     *   the active one: a paused titan's life does not move, so a meal written to it would be lost.
      */
     suspend fun <R> update(
         petId: Long,

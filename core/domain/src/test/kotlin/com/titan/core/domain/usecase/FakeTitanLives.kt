@@ -30,6 +30,7 @@ class FakeTitanLives(
         petId: Long,
         block: suspend (life: TitanLife, now: Long) -> R,
     ): R? {
+        if (pets.observeActive().first()?.id != petId) return null
         val life = observe(petId).first() ?: return null
         return block(life, now).also { checkpoints[petId] = life.checkpoint }
     }
