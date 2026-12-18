@@ -195,6 +195,7 @@ private fun RosterRow(
                     look = titan.look,
                     contentDescription = null,
                     still = true,
+                    fit = true,
                     modifier = Modifier.size(ROSTER_SPRITE_SIZE.dp),
                 )
                 Column(

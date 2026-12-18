@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -70,6 +71,10 @@ import kotlin.math.floor
  * @param bare leaves out the ground and the water, for a host that draws its own across a wider
  *   stage — the dock does.
  * @param still holds the pose's still frame whatever the motion setting.
+ * @param fit draws a portrait rather than a stage: cropped to the pixels the titan and its gear
+ *   cover in the pose, scaled up to fill the space at the largest whole scale that fits, centred
+ *   both ways, with no ground and no water. For a cell — a roster row — where the 64 x 40 stage
+ *   would leave a small figure standing at the bottom.
  * @param contentDescription what the portrait says to a screen reader; the sprite is one node.
  */
 @Composable
@@ -81,6 +86,7 @@ fun TitanSprite(
     ghost: Boolean = false,
     bare: Boolean = false,
     still: Boolean = false,
+    fit: Boolean = false,
 ) {
     val art = look.form?.let { TITAN_FORM_ART[it.key] }
     val reducedMotion = LocalReducedMotion.current || still
@@ -97,7 +103,10 @@ fun TitanSprite(
 
     // Crossfade lays its content out from the top start, so a space that is not 64:40 would
     // leave the canvas in its corner; the box is what puts it centred on the bottom.
-    Box(modifier = modifier.then(semantics), contentAlignment = Alignment.BottomCenter) {
+    Box(
+        modifier = modifier.then(semantics),
+        contentAlignment = if (fit) Alignment.Center else Alignment.BottomCenter,
+    ) {
         Crossfade(
             targetState = activity,
             animationSpec = if (reducedMotion) snap() else tween(POSE_CHANGE_MILLIS),
@@ -111,9 +120,15 @@ fun TitanSprite(
                     while (true) withInfiniteAnimationFrameMillis { clock.longValue = it - start }
                 }
             }
-            Canvas(modifier = Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())) {
+            val canvas = if (fit) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.aspectRatio(SPRITE_WIDTH / SPRITE_HEIGHT.toFloat())
+            }
+            Canvas(modifier = canvas) {
                 val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
-                drawSprite(frame, colors, Look(art, look.steadfast, look.gear, ghost), bare = bare)
+                val drawn = Look(art, look.steadfast, look.gear, ghost)
+                drawSprite(frame, colors, drawn, bare = bare || fit, fit = fit)
             }
         }
     }
@@ -188,17 +203,24 @@ private fun DrawScope.drawSprite(
     colors: TitanSpriteColors,
     look: Look,
     bare: Boolean,
+    fit: Boolean,
 ) {
     val art = look.art
     // In the pool a form rises by its own lift, so its eyes stay above the water.
     val frame = if (art != null && pose.showWater) pose.lifted(art.swimLift) else pose
-    val unit = pixelScale(size.width, size.height).toFloat()
-    val origin = Offset(
-        x = ((size.width - SPRITE_WIDTH * unit) / 2f).toInt().toFloat(),
-        y = (size.height - SPRITE_HEIGHT * unit).toInt().toFloat(),
-    )
     val worn = look.gear.mapNotNullTo(mutableSetOf(), GEAR_LAYERS::get)
     val hidden = frame.hidden + (GEAR_PARTS - worn)
+    val sprite = art?.sprite ?: TITAN_SPRITE
+    val front = art?.gearFront ?: TITAN_GEAR_FRONT
+    val behind = art?.gearBehind ?: TITAN_GEAR_BEHIND
+    val crop = if (fit) {
+        listOf(behind, sprite, front)
+            .mapNotNull { visibleBounds(it, frame, hidden) }
+            .reduceOrNull(SpriteBounds::union)
+    } else {
+        null
+    }
+    val (unit, origin) = placement(size, crop, SPRITE_WIDTH, SPRITE_HEIGHT)
     val ink = { color: SpriteInk ->
         when {
             look.ghost -> ghostInk(color, colors)
@@ -216,11 +238,9 @@ private fun DrawScope.drawSprite(
             )
             if (frame.showDash) drawDashes(origin, unit, frame.dashShift, colors.faint)
         }
-        val sprite = art?.sprite ?: TITAN_SPRITE
-        val front = art?.gearFront ?: TITAN_GEAR_FRONT
         // What is worn on the back stays out of what is worn in front, holes and all.
         val held = frontFootprint(listOf(sprite, front), frame, hidden)
-        drawNode(art?.gearBehind ?: TITAN_GEAR_BEHIND, frame, hidden, origin, unit, 0 to 0, 1f, ink, held)
+        drawNode(behind, frame, hidden, origin, unit, 0 to 0, 1f, ink, held)
         drawNode(sprite, frame, hidden, origin, unit, 0 to 0, 1f, ink)
         drawNode(front, frame, hidden, origin, unit, 0 to 0, 1f, ink)
         if (frame.showWater && !bare) drawWater(origin, unit, frame.waveShift, colors)
