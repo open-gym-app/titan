@@ -407,6 +407,11 @@ data class CollectedItemRow(
  * [hatchedFromItemId] must resolve to a `collected_item` in the same document, and no two pets
  * may name the same one — an egg hatches once. A released pet ([releasedAt] set) is kept for that
  * reason; a document from before release existed has no such field and reads every pet as kept.
+ * [branch] and [steadfast] are what the pet's evolution decided; a document from before they
+ * existed has neither, and its grown pets are settled from the restored history after the
+ * restore (`SettlePetEvolutionUseCase`). [branch] is not validated, for [speciesId]'s reason: a
+ * key this build does not know reads as no branch and is kept as written. [formSeen] is the
+ * last evolution the user was shown, kept as written for the same reason.
  */
 @Serializable
 data class PetRow(
@@ -421,6 +426,9 @@ data class PetRow(
     @SerialName("nickname") val nickname: String?,
     @SerialName("is_active") val isActive: Boolean,
     @SerialName("released_at") val releasedAt: Long? = null,
+    @SerialName("branch") val branch: String? = null,
+    @SerialName("steadfast") val steadfast: Boolean = false,
+    @SerialName("form_seen") val formSeen: String? = null,
 ) : BackupRow
 
 /**

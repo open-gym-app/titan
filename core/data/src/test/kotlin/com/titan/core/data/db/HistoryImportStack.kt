@@ -33,7 +33,6 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
-import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.ImportHistoryUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
@@ -123,7 +122,8 @@ class HistoryImportStack(
                 petRepository = PetRepositoryImpl(db.petDao()),
                 sessionRepository = sessions,
             ),
-            growPet = GrowPetUseCase(
+            growPet = growPetUseCase(
+                db = db,
                 sessionRepository = sessions,
                 exerciseRepository = exercises,
                 petRepository = PetRepositoryImpl(db.petDao()),

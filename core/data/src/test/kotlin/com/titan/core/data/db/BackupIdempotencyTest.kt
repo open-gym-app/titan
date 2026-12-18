@@ -30,7 +30,6 @@ import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
 import com.titan.core.domain.usecase.ExportUseCase
-import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.ImportUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
@@ -166,7 +165,8 @@ class BackupIdempotencyTest : RoomTestBase() {
                 petRepository = pets,
                 sessionRepository = sessions,
             ),
-            growPet = GrowPetUseCase(
+            growPet = growPetUseCase(
+                db = db,
                 sessionRepository = sessions,
                 exerciseRepository = ExerciseRepositoryImpl(
                     exerciseDao = db.exerciseDao(),

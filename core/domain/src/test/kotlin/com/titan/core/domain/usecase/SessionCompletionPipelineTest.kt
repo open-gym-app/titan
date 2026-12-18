@@ -953,7 +953,7 @@ class SessionCompletionPipelineTest {
             triggerAchievements = AchievementTriggerUseCase(observedGamification, awardXp),
             completeQuests = completeQuests,
             rollLoot = rollLoot,
-            growPet = GrowPetUseCase(
+            growPet = growPetUseCase(
                 sessionRepository = sessions,
                 exerciseRepository = FakeExerciseRepository(),
                 petRepository = pets,

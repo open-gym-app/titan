@@ -64,6 +64,8 @@ import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
 import com.titan.core.domain.backup.VersionOneSeedActivities
 import com.titan.core.domain.gamification.Drops
+import com.titan.core.domain.gamification.XpCalculator
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.time.Clock
 
 @Database(
@@ -100,7 +102,7 @@ import com.titan.core.domain.time.Clock
         HealthConnectBodyImportEntity::class,
         DeletedHealthConnectSessionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 // One abstract getter per DAO is what a Room database is, so the count grows with the schema.
@@ -413,11 +415,41 @@ abstract class TitanDatabase : RoomDatabase() {
         private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"
 
         /**
+         * Version 4: a pet's evolution — `pet.branch`, the way it grew at the adult stage,
+         * `pet.steadfast`, its mark for training three weeks in four up to the titan stage, and
+         * `pet.form_seen`, the last form the user was shown it evolve into.
+         *
+         * Additive only: `branch` is nullable and `steadfast` defaults to 0, so every pet a version 3
+         * install holds reads back with neither decided. The decision cannot be made here: it reads
+         * the pet's training history through the domain's rules (`PetBranchRules`), which raw SQL
+         * on a half-open database cannot run. `SettlePetEvolutionUseCase` makes it the next time
+         * the app opens, for every pet already past the adult stage, and the tab draws the new form
+         * from then on. A grown pet reads as its juvenile form until then.
+         *
+         * Self-contained and touching only `pet`, which [MIGRATION_2_3] leaves alone, so it was
+         * written as a version 3 of its own and renumbered on top of the life simulation's.
+         */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `pet` ADD COLUMN `branch` TEXT")
+                db.execSQL("ALTER TABLE `pet` ADD COLUMN `steadfast` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `pet` ADD COLUMN `form_seen` TEXT")
+                // What every pet past its hatchling stage was last shown as, as far as evolution
+                // goes: its juvenile form. A grown pet's settled form then differs from it, and
+                // the tab shows that evolution once instead of the pet changing in silence.
+                db.execSQL(
+                    "UPDATE `pet` SET `form_seen` = `species_id` || '.juvenile' WHERE `xp` >= ?",
+                    arrayOf<Any>(XpCalculator.xpRequiredForLevel(PetStage.JUVENILE.fromLevel)),
+                )
+            }
+        }
+
+        /**
          * Every version bump beyond 1 must add its `Migration` here and a matching
          * test in the migration test suite. The database is deliberately *not*
          * built with a destructive fallback: a version bump without a migration
          * here throws at startup instead of silently wiping user history.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

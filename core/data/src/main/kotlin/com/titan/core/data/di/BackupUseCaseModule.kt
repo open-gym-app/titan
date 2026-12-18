@@ -17,6 +17,7 @@ import com.titan.core.domain.usecase.ImportUseCase
 import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.SetAutoBackupEnabledUseCase
+import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -77,6 +78,7 @@ object BackupUseCaseModule {
         idleSessionMonitor: IdleSessionMonitor,
         reminderScheduler: ReminderScheduler,
         rollDrops: RollDropsUseCase,
+        settleEvolution: SettlePetEvolutionUseCase,
     ): ImportUseCase =
         ImportUseCase(
             backupRepository = backupRepository,
@@ -90,6 +92,7 @@ object BackupUseCaseModule {
             backupLock = BackupLock.SHARED,
             sessionLock = SessionLifecycleLock.SHARED,
             rollDrops = rollDrops,
+            settleEvolution = settleEvolution,
         )
 
     /**

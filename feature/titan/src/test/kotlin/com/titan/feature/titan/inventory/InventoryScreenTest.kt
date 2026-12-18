@@ -107,7 +107,8 @@ class InventoryScreenTest {
     fun `the sheet previews the piece, says where it came from, and equips it`() {
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
-                PieceSheetContent(previewInventory(sheet = Gear.MONOCLE.key).sheet!!, "Brick", events::add)
+                val inventory = previewInventory(sheet = Gear.MONOCLE.key)
+                PieceSheetContent(inventory.sheet!!, "Brick", inventory.look, events::add)
             }
         }
 
@@ -123,7 +124,8 @@ class InventoryScreenTest {
     fun `a piece not worn is equipped from its sheet, its level said`() {
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
-                PieceSheetContent(previewInventory(sheet = Gear.HELMET.key).sheet!!, "Brick", events::add)
+                val inventory = previewInventory(sheet = Gear.HELMET.key)
+                PieceSheetContent(inventory.sheet!!, "Brick", inventory.look, events::add)
             }
         }
 
@@ -137,7 +139,8 @@ class InventoryScreenTest {
     fun `a piece not found yet keeps its name and its way in to itself`() {
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
-                PieceSheetContent(previewInventory(sheet = Gear.JETPACK.key).sheet!!, "Brick", events::add)
+                val inventory = previewInventory(sheet = Gear.JETPACK.key)
+                PieceSheetContent(inventory.sheet!!, "Brick", inventory.look, events::add)
             }
         }
 

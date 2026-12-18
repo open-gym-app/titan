@@ -116,7 +116,7 @@ class ImportHistoryUseCaseTest {
                 petRepository = pets,
                 sessionRepository = sessions,
             ),
-            growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
+            growPet = growPetUseCase(sessions, exercises, pets, gamification),
             rollDrops = RollDropsUseCase(gamification, unlocks, MutableClock(now = NOW)),
             sessionRepository = sessions,
             personalRecordRepository = records,

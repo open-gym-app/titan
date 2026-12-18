@@ -69,8 +69,9 @@ import kotlin.math.roundToInt
  * @param status what the titan is doing, in words.
  * @param habitat the key of the habitat chosen as the titan's backdrop, drawn behind it, or null
  *   for none. A key this build cannot draw draws nothing.
- * @param gear the keys of the gear the titan wears, one per body slot.
  * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
+ * @param look the titan: its form, its gear and its trim, drawn as [TitanSprite] draws it. The
+ *   strip is one node, so it carries the look as [TitanLookKey] itself.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -81,7 +82,7 @@ fun TitanDock(
     habitat: String?,
     fuel: Int,
     hungry: Boolean,
-    gear: List<String>,
+    look: TitanLook,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -95,6 +96,7 @@ fun TitanDock(
             .clearAndSetSemantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
+                this[TitanLookKey] = look
                 onClick {
                     onClick()
                     true
@@ -103,7 +105,7 @@ fun TitanDock(
             .clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            DockStage(activity, habitat, gear, Modifier.weight(1f).fillMaxHeight())
+            DockStage(activity, habitat, look, Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = rule)
             Column(
                 modifier = Modifier
@@ -139,7 +141,7 @@ fun TitanDock(
 private fun DockStage(
     activity: TitanActivity,
     habitat: String?,
-    gear: List<String>,
+    look: TitanLook,
     modifier: Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -163,7 +165,7 @@ private fun DockStage(
         }
         TitanSprite(
             activity = activity,
-            gear = gear,
+            look = look,
             contentDescription = null,
             bare = true,
             modifier = Modifier
@@ -294,7 +296,11 @@ private fun DockPreviews(theme: ThemePreference) {
                     habitat = PREVIEW_HABITATS[index % PREVIEW_HABITATS.size],
                     fuel = fuel,
                     hungry = fuel < TitanFuel.LOW_BELOW,
-                    gear = listOfNotNull("headband".takeIf { activity == TitanActivity.TRAIN }),
+                    look = TitanLook(
+                        form = null,
+                        gear = listOfNotNull("headband".takeIf { activity == TitanActivity.TRAIN }),
+                        steadfast = false,
+                    ),
                     contentDescription = status,
                     onClick = {},
                 )

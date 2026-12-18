@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.repository.UserPreferencesRepository
+import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,15 +44,24 @@ import javax.inject.Inject
  * after a revocation, so this is where the alarms come back, inexact now. `sync` is idempotent,
  * so on every other launch it rewrites the same seven alarms. Failures are swallowed for the
  * reason `BootReceiver` gives: the app's first frame is no place for a scheduling error.
+ *
+ * ### A titan grown before evolution existed evolves at launch
+ *
+ * A pet that reached its branch stage before a branch was stored gets one here, from its own
+ * training history ([SettlePetEvolutionUseCase]); the Titan tab then shows the evolution, so
+ * nobody finds a pet that changed silently. It is idempotent — a settled pet is never decided
+ * again — and its failures are swallowed for the same reason as the alarms'.
  */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     userPreferencesRepository: UserPreferencesRepository,
     reminderScheduler: ReminderScheduler,
+    settlePetEvolution: SettlePetEvolutionUseCase,
 ) : ViewModel() {
 
     init {
         viewModelScope.launch { runCatching { reminderScheduler.sync() } }
+        viewModelScope.launch { runCatching { settlePetEvolution() } }
     }
 
     val uiState: StateFlow<MainUiState> = userPreferencesRepository.observe()

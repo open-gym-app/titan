@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.gamification.InventoryBag
+import com.titan.core.domain.gamification.PetEvolution
 import com.titan.core.domain.gamification.Unlocks
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
@@ -191,6 +192,8 @@ class InventoryViewModel @Inject constructor(
                 },
                 pantry = pantry.sortedByDescending { it.count > 0 },
                 sheet = selection.sheet?.let { key -> sheetOf(key, gear + habitats, loadout, backdrop) },
+                form = PetEvolution.formOf(pet),
+                steadfast = pet.steadfast,
             )
         }
     }

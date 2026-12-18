@@ -54,6 +54,7 @@ import com.titan.core.domain.model.Unlockable
 import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
+import com.titan.core.ui.component.titan.TitanLook
 import com.titan.core.ui.component.titan.TitanSprite
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
@@ -84,15 +85,15 @@ import kotlin.math.sin
  * dismisses it, the "See in inventory" button, there once it shows, and "Skip all".
  *
  * @param drop the drop to reveal. One whose item this build cannot name is seen at once, unshown.
- * @param worn the keys of the gear the titan wears now, the new piece is drawn in place of the one
- *   in its slot.
+ * @param look the titan as it looks now, its species form and its gear; the new piece is drawn
+ *   in place of the one in its slot.
  * @param waiting how many drops are not yet revealed, this one included.
  * @param habitat the backdrop shown now, drawn behind the titan when the drop is gear.
  */
 @Composable
 internal fun DropReveal(
     drop: UnseenDrop,
-    worn: List<String>,
+    look: TitanLook,
     habitat: String?,
     waiting: Int,
     onSeen: () -> Unit,
@@ -177,7 +178,7 @@ internal fun DropReveal(
                         textAlign = TextAlign.Center,
                     )
                 }
-                Stage(item, worn, habitat, t = { clock.value })
+                Stage(item, look, habitat, t = { clock.value })
             }
             OutlinedButton(
                 onClick = {
@@ -315,11 +316,12 @@ private fun ItemBadge(
 @Composable
 private fun Stage(
     item: Unlockable,
-    worn: List<String>,
+    look: TitanLook,
     habitat: String?,
     t: () -> Float,
 ) {
     val gear = item as? Gear
+    val worn = look.gear
     val wearing = if (gear == null) worn else worn.filter { Gear.byKey(it)?.slot != gear.slot } + gear.key
     Box(
         modifier = Modifier
@@ -338,7 +340,7 @@ private fun Stage(
         }
         TitanSprite(
             activity = TitanActivity.IDLE,
-            gear = wearing,
+            look = look.copy(gear = wearing),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
         )

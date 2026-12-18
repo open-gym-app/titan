@@ -2,8 +2,10 @@ package com.titan.core.domain.repository
 
 import com.titan.core.domain.model.HatchedPet
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
+import com.titan.core.domain.model.PetStage
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
@@ -106,7 +108,33 @@ interface PetRepository {
      * XP stops at the curve's ceiling and each stat at its bound; the growth returned reports
      * what was actually added.
      *
+     * When the growth carries the pet into [PetStage.ADULT] with no branch, [evolution]'s branch
+     * is stored with it; into [PetStage.TITAN], its steadfast mark — in the same transaction, so a
+     * pet is never at a stage without what that stage decided. A pet already past [PetStage.ADULT]
+     * with no branch stores both that its stage decides. Neither is changed once stored.
+     *
      * @return what the write did, or null — having written nothing — when there is no active pet.
      */
-    suspend fun grow(gain: PetGain): PetGrowth?
+    suspend fun grow(
+        gain: PetGain,
+        evolution: PetEvolutionChoice?,
+    ): PetGrowth?
+
+    /**
+     * Stores [evolution] on pet [petId] where nothing is stored yet: the branch if it has none,
+     * and the steadfast mark with it when [PetEvolutionChoice.steadfast] is true and the pet is a
+     * titan. For a pet that reached those stages before they decided anything.
+     *
+     * @return whether anything was written.
+     */
+    suspend fun settleEvolution(
+        petId: Long,
+        evolution: PetEvolutionChoice,
+    ): Boolean
+
+    /** Records that the user has been shown pet [petId] as the form keyed [formKey]. */
+    suspend fun markFormSeen(
+        petId: Long,
+        formKey: String,
+    )
 }
