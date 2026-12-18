@@ -88,7 +88,7 @@ class RollDropsUseCaseTest {
 
             val unseen = unlocks.observeUnseenDrops().first()
             assertEquals(dropped, unseen.map(UnseenDrop::itemKey))
-            unseen.forEach { unlocks.markSeen(it.eventKey) }
+            unlocks.markSeen(unseen.map { it.eventKey })
             assertEquals(emptyList<UnseenDrop>(), unlocks.observeUnseenDrops().first())
         }
 

@@ -240,6 +240,21 @@ class TitanTabViewModelTest {
         }
 
     @Test
+    fun `skipping every waiting drop sees them all at once`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(brick())
+            unlocks.unseen.value = listOf(UnseenDrop("level:2", "cape", 1), UnseenDrop("level:3", "dojo", 2))
+            val vm = viewModel()
+
+            vm.uiState.test {
+                awaitUntil<TitanTabUiState.Titan> { it.drops.size == 2 }
+                vm.onEvent(TitanTabEvent.DropsSkipped(listOf("level:2", "level:3")))
+                awaitUntil<TitanTabUiState.Titan> { it.drops.isEmpty() }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `an egg hatched beside a titan asks which to keep, and keeping the newcomer releases the other`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())

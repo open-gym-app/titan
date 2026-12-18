@@ -119,7 +119,9 @@ private fun TitanHome(
     onOpenInventory: (item: String?) -> Unit,
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // Under the opaque reveal the page is out of sight, so a screen reader must not reach it either.
+    val covered = if (state.drops.isEmpty()) Modifier else Modifier.clearAndSetSemantics { }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().then(covered)) {
         if (maxHeight < PINNED_STAGE_MIN_WINDOW.dp) {
             // A window this short (split screen) would leave the supplies a sliver to scroll in
             // under a pinned stage, or none at all, so the stage scrolls away with the page.
@@ -150,11 +152,13 @@ private fun TitanHome(
                 drop = drop,
                 worn = state.worn,
                 habitat = state.habitat,
+                waiting = state.drops.size,
                 onSeen = { onEvent(TitanTabEvent.DropSeen(drop.eventKey)) },
                 onSeeInInventory = {
                     onEvent(TitanTabEvent.DropSeen(drop.eventKey))
                     onOpenInventory(drop.itemKey)
                 },
+                onSkipAll = { onEvent(TitanTabEvent.DropsSkipped(state.drops.map { it.eventKey })) },
             )
         }
     }

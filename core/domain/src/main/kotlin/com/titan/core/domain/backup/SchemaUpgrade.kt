@@ -3,8 +3,11 @@ package com.titan.core.domain.backup
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
+import com.titan.core.domain.backup.model.PetUnlockRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.backup.model.UnlockDropRow
+import com.titan.core.domain.gamification.Drops
+import com.titan.core.domain.gamification.VersionTwoMilestones
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.DropEvent
@@ -25,13 +28,17 @@ import com.titan.core.domain.model.GearSlot
  * version's name. The rows are dropped only once the document has decoded: one of those keys
  * holding something that is not this version's rows is malformed JSON, as for any other key.
  *
- * The one table it fills rather than empties is `session_pet_claim`: a claim for every finished
+ * It fills `session_pet_claim` rather than emptying it: a claim for every finished
  * session in the file, the backfill `MIGRATION_1_2` writes on an upgraded install. Those sessions
  * were finished before any pet existed, so their pet growth is spent the way a session finished
  * with no active pet spends it; restored without a claim, a later re-entry of their cascade would
  * bill the first pet hatched for all of them. A session imported from Health Connect is left
  * unclaimed, as a version 2 install leaves it: no cascade ever runs for one, so it has no growth
  * to spend. A version 1 writer never wrote one, so only a file put together by hand holds it.
+ *
+ * `pet_unlock` is filled too, as `MIGRATION_1_2` fills it: with what version 2's milestones
+ * ([VersionTwoMilestones]) give the file's level, best streak and distance, stamped with its
+ * `exported_at`. The 2 → 3 step claims those milestones as paid, so nothing would give them later.
  *
  * It fills two columns. The calories' source of a finished session without a figure is marked
  * `USER` as `MIGRATION_1_2` marks it: version 1 cleared a figure without a trace, so an empty one
@@ -117,7 +124,7 @@ internal object SchemaUpgrade {
             petLoadout = emptyList(),
             petFeed = emptyList(),
             foodSeen = emptyList(),
-            petUnlock = emptyList(),
+            petUnlock = milestonesEarned(document),
             petBackdrop = emptyList(),
             unlockDrop = emptyList(),
             deletedHealthConnectSession = emptyList(),
@@ -151,8 +158,8 @@ internal object SchemaUpgrade {
 
     /** A claim, dropping nothing and seen, for every level-up and achievement [document] holds. */
     private fun claimedMilestones(document: ExportDocument): List<UnlockDropRow> {
-        val level = document.userProgress.maxOfOrNull { it.currentLevel } ?: XpCalculator.FIRST_LEVEL
-        val events = (XpCalculator.FIRST_LEVEL + 1..level).map { DropEvent.LevelReached(it).key } +
+        val lastLevel = minOf(levelOf(document), Drops.LAST_DROP_LEVEL)
+        val events = (XpCalculator.FIRST_LEVEL + 1..lastLevel).map { DropEvent.LevelReached(it).key } +
             document.achievement.map { DropEvent.AchievementUnlocked(it.achievementId).key }
         return events.distinct().map {
             UnlockDropRow(
@@ -163,6 +170,28 @@ internal object SchemaUpgrade {
             )
         }
     }
+
+    /** What version 2 would have unlocked for a version 1 [document]'s training, as of its export. */
+    private fun milestonesEarned(document: ExportDocument): List<PetUnlockRow> {
+        val finished = document.workoutSession.filter { !it.isInProgress }.mapTo(mutableSetOf()) { it.id }
+        val exercises = document.sessionExercise.filter { it.sessionId in finished }.mapTo(mutableSetOf()) { it.id }
+        // Summed in floating point, as the migration's `TOTAL` is, so it saturates rather than overflows.
+        val distance = document.workoutSet
+            .filter { it.isCompleted && it.sessionExerciseId in exercises }
+            .sumOf { (it.distance ?: 0L).toDouble() }
+        return VersionTwoMilestones.earned(
+            level = levelOf(document),
+            bestStreakWeeks = document.userProgress.maxOfOrNull { maxOf(it.currentStreak, it.longestStreak) } ?: 0,
+            distanceCentimetres = distance.toLong(),
+        ).map { PetUnlockRow(key = it, unlockedAt = document.exportedAt) }
+    }
+
+    /** The level [document] restores at: the stored one, or, outside the curve, the one its total buys. */
+    private fun levelOf(document: ExportDocument): Int =
+        document.userProgress.maxOfOrNull { row ->
+            row.currentLevel.takeIf { it in XpCalculator.FIRST_LEVEL..XpCalculator.MAX_LEVEL }
+                ?: XpCalculator.levelForTotalXp(row.totalXp.coerceIn(0, XpCalculator.MAX_TOTAL_XP))
+        } ?: XpCalculator.FIRST_LEVEL
 
     private fun Long.saturatingIncrement(): Long = if (this == Long.MAX_VALUE) this else this + 1
 }

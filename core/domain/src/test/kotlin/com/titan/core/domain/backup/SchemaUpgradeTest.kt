@@ -8,6 +8,8 @@ import com.titan.core.domain.backup.model.PetStateRow
 import com.titan.core.domain.backup.model.PetUnlockRow
 import com.titan.core.domain.backup.model.SessionPetClaimRow
 import com.titan.core.domain.backup.model.UnlockDropRow
+import com.titan.core.domain.gamification.Drops
+import com.titan.core.domain.gamification.XpCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -46,6 +48,7 @@ class SchemaUpgradeTest {
             versionOne.copy(
                 schemaVersion = ExportDocument.SCHEMA_VERSION,
                 sessionPetClaim = upgraded.sessionPetClaim,
+                petUnlock = upgraded.petUnlock,
                 unlockDrop = claimedMilestonesOf(versionOne),
             ),
             upgraded,
@@ -161,7 +164,7 @@ class SchemaUpgradeTest {
         assertTrue(upgraded.petLoadout.isEmpty())
         assertTrue(upgraded.petFeed.isEmpty())
         assertTrue(upgraded.foodSeen.isEmpty())
-        assertTrue(upgraded.petUnlock.isEmpty())
+        assertEquals(versionTwoUnlocksOf(sampleDocument()), upgraded.petUnlock)
         assertTrue(upgraded.deletedHealthConnectSession.isEmpty())
     }
 
@@ -214,6 +217,67 @@ class SchemaUpgradeTest {
             ),
             SchemaUpgrade.toCurrent(versionTwo).petUnlock,
         )
+    }
+
+    /** As `MIGRATION_1_2` leaves an upgraded install: the claims below mean nothing else would give them. */
+    @Test
+    fun `a version 1 document owns what version 2's milestones give its training`() {
+        fun unlocksAt(level: Int) =
+            SchemaUpgrade.toCurrent(
+                sampleDocument().let { document ->
+                    document.copy(
+                        schemaVersion = 1,
+                        userProgress = document.userProgress.map { it.copy(currentLevel = level) },
+                    )
+                },
+            ).petUnlock
+
+        // The sample's best streak is eleven weeks, and it covers far less than 100 km.
+        assertEquals(
+            versionTwoUnlocksOf(sampleDocument()),
+            unlocksAt(level = 8),
+        )
+        assertEquals(listOf("sauna", "chalk", "cape"), unlocksAt(level = 40).map { it.key })
+    }
+
+    @Test
+    fun `a version 1 document's distance counts the completed sets of its finished sessions`() {
+        fun unlocksWith(completed: Boolean) =
+            SchemaUpgrade.toCurrent(
+                sampleDocument().let { document ->
+                    document.copy(
+                        schemaVersion = 1,
+                        userProgress = emptyList(),
+                        workoutSession = document.workoutSession.map { it.copy(isInProgress = false) },
+                        workoutSet = document.workoutSet.take(1).map {
+                            it.copy(distance = 10_000_000, isCompleted = completed)
+                        },
+                    )
+                },
+            ).petUnlock.map { it.key }
+
+        assertEquals(listOf("trail", "cap"), unlocksWith(completed = true))
+        assertEquals(emptyList<String>(), unlocksWith(completed = false))
+    }
+
+    /** A level no training reaches would otherwise claim an event per level, up to two billion of them. */
+    @Test
+    fun `a level off the curve claims the levels its total buys, and no level claims past the last drop`() {
+        fun claimsAt(level: Int) =
+            SchemaUpgrade.toCurrent(
+                sampleDocument().let { document ->
+                    document.copy(
+                        schemaVersion = 2,
+                        achievement = emptyList(),
+                        userProgress = document.userProgress.map { it.copy(currentLevel = level) },
+                    )
+                },
+            ).unlockDrop.size
+
+        val bought = XpCalculator.levelForTotalXp(sampleDocument().userProgress.single().totalXp)
+        assertEquals(bought - 1, claimsAt(Int.MAX_VALUE))
+        assertEquals(bought - 1, claimsAt(0))
+        assertEquals(Drops.LAST_DROP_LEVEL - 1, claimsAt(XpCalculator.MAX_LEVEL))
     }
 
     /** Version 2 paid those milestones with its own unlocks: the restore must not roll them again. */

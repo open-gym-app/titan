@@ -103,6 +103,8 @@
     <string name="titan_inventory_equip_description">Equipar %1$s</string>
     <string name="titan_inventory_preview">%1$s com %2$s</string>
     <string name="titan_drop_see_inventory">Ver no inventário</string>
+    <!-- Dismisses every waiting reveal at once; the number is how many wait. -->
+    <string name="titan_drop_skip_all">Pular todos (%1$d)</string>
     <string name="titan_achievement_first_session">Primeiro treino registrado</string>
     <string name="titan_achievement_ten_sessions">Dez treinos feitos</string>
     <string name="titan_achievement_hundred_sessions">Cem treinos</string>

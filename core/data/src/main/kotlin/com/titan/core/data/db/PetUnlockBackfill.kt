@@ -1,6 +1,8 @@
 package com.titan.core.data.db
 
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.titan.core.domain.gamification.VersionTwoMilestones
+import com.titan.core.domain.gamification.XpCalculator
 
 /**
  * Stores what a version 1 install's training had already unlocked for the titan, as
@@ -8,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *
  * Version 2 unlocked the titan's places and gear by milestones, and ran its check when a session
  * finished, so without this a user who upgraded eleven weeks into a streak would have found the
- * sauna locked until their next workout. The milestones are version 2's, frozen here ([EARNED_BY]):
+ * sauna locked until their next workout. The milestones are version 2's ([VersionTwoMilestones]):
  * version 3 drops gear and habitats at random instead, but a version 1 install upgrading passes
  * through version 2 and keeps what version 2 would have given it. They are judged against the
  * level and the best streak from `user_progress`, and the distance of every session finished by
@@ -25,8 +27,7 @@ internal object PetUnlockBackfill {
         db: SupportSQLiteDatabase,
         now: Long,
     ) {
-        val progress = progress(db, now)
-        EARNED_BY.filterValues { it(progress) }.keys.forEach { key ->
+        earned(db, now).forEach { key ->
             db.execSQL(
                 "INSERT OR IGNORE INTO `pet_unlock` (`key`, `unlocked_at`) VALUES (?, ?)",
                 arrayOf<Any>(key, now),
@@ -34,44 +35,19 @@ internal object PetUnlockBackfill {
         }
     }
 
-    /** The figures version 2's milestones read. */
-    private data class Progress(
-        val bestStreakWeeks: Int,
-        val distanceCentimetres: Long,
-        val level: Int,
-    )
-
-    private const val CENTIMETRES_PER_KILOMETRE = 100_000L
-    private const val HUNDRED_KM = 100 * CENTIMETRES_PER_KILOMETRE
-    private const val SAUNA_STREAK_WEEKS = 8
-    private const val CHALK_LEVEL = 20
-    private const val CAPE_LEVEL = 40
-    private const val LEGEND_LEVEL = 100
-
-    /** Version 2's milestones, by the key each unlocked, in its catalogue order. */
-    private val EARNED_BY: Map<String, (Progress) -> Boolean> = linkedMapOf(
-        "sauna" to { it.bestStreakWeeks >= SAUNA_STREAK_WEEKS },
-        "trail" to { it.distanceCentimetres >= HUNDRED_KM },
-        "summit" to { it.level >= LEGEND_LEVEL },
-        "chalk" to { it.level >= CHALK_LEVEL },
-        "cap" to { it.distanceCentimetres >= HUNDRED_KM },
-        "cape" to { it.level >= CAPE_LEVEL },
-        "medal" to { it.level >= LEGEND_LEVEL },
-    )
-
-    private fun progress(
+    private fun earned(
         db: SupportSQLiteDatabase,
         now: Long,
-    ): Progress {
+    ): List<String> {
         val distance = db.query(DISTANCE_SQL, arrayOf<Any>(now)).use { cursor ->
             if (cursor.moveToFirst()) cursor.getLong(0).coerceAtLeast(0) else 0
         }
         return db.query(PROGRESS_SQL).use { cursor ->
             val found = cursor.moveToFirst()
-            Progress(
+            VersionTwoMilestones.earned(
+                level = if (found) cursor.getInt(0) else XpCalculator.FIRST_LEVEL,
                 bestStreakWeeks = if (found) maxOf(cursor.getInt(1), cursor.getInt(2)) else 0,
                 distanceCentimetres = distance,
-                level = if (found) cursor.getInt(0) else 1,
             )
         }
     }

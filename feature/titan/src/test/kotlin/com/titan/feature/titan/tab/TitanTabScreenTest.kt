@@ -1,5 +1,9 @@
 package com.titan.feature.titan.tab
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -166,6 +170,33 @@ class TitanTabScreenTest {
     }
 
     @Test
+    fun `the page under the reveal is out of a screen reader's reach`() {
+        show(previewTitan().copy(drops = listOf(UnseenDrop("level:15", "cape", 0))))
+
+        composeTestRule.onNodeWithContentDescription("Steak, 1 left, New").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Rename Brick").assertDoesNotExist()
+    }
+
+    @Test
+    fun `in a window too short for the reveal, See in inventory is scrolled to`() {
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                Box(Modifier.height(SHORT_WINDOW.dp)) {
+                    TitanTabScreen(
+                        previewTitan().copy(drops = listOf(UnseenDrop("level:15", "cape", 0))),
+                        events::add,
+                        opened::add,
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("See in inventory").performScrollTo().assertIsDisplayed().performClick()
+
+        assertEquals(listOf<String?>("cape"), opened)
+    }
+
+    @Test
     fun `a tap while the reveal plays skips to its end, and only a tap at rest sees it`() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -185,6 +216,21 @@ class TitanTabScreenTest {
         reveal.performClick()
         composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 2)
         assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropSeen("level:15")), events)
+    }
+
+    @Test
+    fun `several waiting drops can be skipped at once, a single one cannot`() {
+        val drops = listOf(UnseenDrop("level:15", "cape", 0), UnseenDrop("level:16", "dojo", 1))
+        val state = mutableStateOf(previewTitan().copy(drops = drops))
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) { TitanTabScreen(state.value, events::add, opened::add) }
+        }
+
+        composeTestRule.onNodeWithText("Skip all (2)").performScrollTo().performClick()
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.DropsSkipped(listOf("level:15", "level:16"))), events)
+
+        state.value = previewTitan().copy(drops = drops.take(1))
+        composeTestRule.onNodeWithText("Skip all", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -289,6 +335,7 @@ class TitanTabScreenTest {
 
     private companion object {
         const val FRAME_MILLIS = 16L
+        const val SHORT_WINDOW = 260
     }
 }
 
