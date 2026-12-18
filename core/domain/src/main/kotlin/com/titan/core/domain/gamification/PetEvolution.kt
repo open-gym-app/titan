@@ -56,6 +56,15 @@ object PetEvolution {
     fun revealOf(pet: Pet): PetForm? =
         formOf(pet)?.takeIf { it.key != (pet.formSeen ?: PetForm(pet.speciesId, PetStage.HATCHLING, null).key) }
 
+    /**
+     * The last form the user was shown [pet] as, which [revealOf] evolved from: the hatchling when
+     * none is recorded, or null for a species or a form this build does not know.
+     */
+    fun lastSeenOf(pet: Pet): PetForm? {
+        val forms = PetSpeciesCatalogue.byId(pet.speciesId)?.let(::formsOf).orEmpty()
+        return if (pet.formSeen == null) forms.firstOrNull() else forms.firstOrNull { it.key == pet.formSeen }
+    }
+
     /** Whether [pet] is past the branch stage with no branch stored: one `SettlePetEvolutionUseCase` decides. */
     fun isUnsettled(pet: Pet): Boolean = pet.stage >= BRANCH_STAGE && pet.branch == null
 

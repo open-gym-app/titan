@@ -26,7 +26,10 @@ import kotlin.math.max
  * - **split by its paid sets** when that says nothing — an [WorkoutActivity.OTHER] session — or
  *   when its paid sets span more than one kind of exercise: each [PetStat] takes the share of the
  *   minutes its sets are of the session's. A session with neither (imported, with no sets) adds
- *   nothing, because nothing says what it was.
+ *   nothing, because nothing says what it was;
+ * - **never split when it was one kind of cardio**: a long run is a single set, so the stretches
+ *   and plyometrics Titan suggests around it would outnumber it, and [WorkoutActivity.of] already
+ *   reads them as its warm-up.
  *
  * [PetBranch.FLOW]'s minutes count [FLOW_WEIGHT] times: a stretching session is shorter than a run
  * or a lifting session for the same commitment, and unweighted it would almost never win.
@@ -175,7 +178,7 @@ object PetBranchRules {
         val kinds = PetStat.entries.count { sets[it] > 0 }
         val whole = branchOf(session.activity)
         val raw = when {
-            whole != null && kinds <= 1 -> BranchScores.ZERO.plus(whole, minutes)
+            whole == PetBranch.ENGINE || (whole != null && kinds <= 1) -> BranchScores.ZERO.plus(whole, minutes)
 
             kinds == 0 -> BranchScores.ZERO
 

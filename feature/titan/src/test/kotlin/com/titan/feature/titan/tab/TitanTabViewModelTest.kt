@@ -458,7 +458,9 @@ class TitanTabViewModelTest {
 
             vm.uiState.test {
                 val juvenile = PetForm("iron_cub", PetStage.JUVENILE, null)
-                assertEquals(juvenile, awaitUntil<TitanTabUiState.Titan>().evolution)
+                val evolved = awaitUntil<TitanTabUiState.Titan>()
+                assertEquals(juvenile, evolved.evolution)
+                assertEquals(PetForm("iron_cub", PetStage.HATCHLING, null), evolved.evolvedFrom)
 
                 vm.onEvent(TitanTabEvent.SeeEvolution(juvenile))
                 awaitUntil<TitanTabUiState.Titan> { it.evolution == null }

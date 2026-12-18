@@ -298,6 +298,7 @@ class TitanTabViewModel @Inject constructor(
             form = PetEvolution.formOf(pet),
             steadfast = pet.steadfast,
             evolution = PetEvolution.revealOf(pet),
+            evolvedFrom = PetEvolution.lastSeenOf(pet),
         )
 
     private fun ticker(): Flow<Unit> =
