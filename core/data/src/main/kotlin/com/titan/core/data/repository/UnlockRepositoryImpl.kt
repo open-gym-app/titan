@@ -37,5 +37,5 @@ class UnlockRepositoryImpl @Inject constructor(private val dao: PetUnlockDao) : 
             rows.mapNotNull { row -> row.itemKey?.let { UnseenDrop(row.event, it, row.rolledAt) } }
         }
 
-    override suspend fun markSeen(eventKey: String) = dao.markSeen(eventKey)
+    override suspend fun markSeen(eventKeys: List<String>) = dao.markSeen(eventKeys)
 }

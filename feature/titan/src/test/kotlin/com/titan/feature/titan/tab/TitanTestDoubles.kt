@@ -209,8 +209,8 @@ class FakeUnlocks : UnlockRepository {
 
     override fun observeUnseenDrops(): Flow<List<UnseenDrop>> = unseen
 
-    override suspend fun markSeen(eventKey: String) {
-        unseen.value = unseen.value.filterNot { it.eventKey == eventKey }
+    override suspend fun markSeen(eventKeys: List<String>) {
+        unseen.value = unseen.value.filterNot { it.eventKey in eventKeys }
     }
 }
 

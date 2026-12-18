@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
@@ -267,11 +268,13 @@ private fun SlotColumn(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm)) {
         slots.forEach { slot ->
+            // The filter outlives a switch to another tab, where no slot reads as selected.
+            val selected = state.tab == InventoryTab.GEAR && state.slot == slot
             SlotButton(
                 slot = slot,
                 worn = state.wornBySlot[slot],
-                selected = state.tab == InventoryTab.GEAR && state.slot == slot,
-                onClick = { onEvent(InventoryEvent.SelectSlot(if (state.slot == slot) null else slot)) },
+                selected = selected,
+                onClick = { onEvent(InventoryEvent.SelectSlot(if (selected) null else slot)) },
             )
         }
     }
@@ -539,7 +542,7 @@ internal fun PieceSheetContent(
 ) {
     val entry = sheet.item
     Column(
-        modifier = Modifier.fillMaxWidth().padding(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(
             horizontal = TitanTheme.spacing.screen,
         ).padding(bottom = TitanTheme.spacing.section),
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),

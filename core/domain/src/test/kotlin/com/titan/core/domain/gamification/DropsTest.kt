@@ -65,7 +65,9 @@ class DropsTest {
     @Test
     fun `every piece of gear in every slot can be found by levelling up`() {
         val owned = mutableSetOf<String>()
-        levels.forEach { event -> Drops.roll(event, owned)?.let { owned += it.key } }
+        Drops.eventsReached(level = Int.MAX_VALUE, achievements = emptyList())
+            .also { assertEquals(Drops.LAST_DROP_LEVEL - 1, it.size) }
+            .forEach { event -> Drops.roll(event, owned)?.let { owned += it.key } }
 
         assertEquals(Drops.DROPPABLE.map { it.key }.toSet(), owned)
         GearSlot.entries.forEach { slot ->

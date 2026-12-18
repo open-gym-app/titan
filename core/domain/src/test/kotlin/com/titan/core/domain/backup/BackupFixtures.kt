@@ -138,6 +138,13 @@ private fun sampleUnlockDrops() =
     )
 
 /**
+ * What version 2's milestones give the sample's training, as a version 1 [document] restores it:
+ * the sauna, for a best streak of eleven weeks, and nothing for its level or its distance.
+ */
+fun versionTwoUnlocksOf(document: ExportDocument): List<PetUnlockRow> =
+    listOf(PetUnlockRow("sauna", document.exportedAt, origin = null, seenAt = document.exportedAt))
+
+/**
  * The claims a version 2 [document] gains on its way up: one per level from the second to its
  * own and per achievement, dropping nothing, seen, stamped with the file's moment.
  */

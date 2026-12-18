@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -74,12 +77,16 @@ import kotlin.math.sin
  * At its end, "See in inventory" sees the drop and opens the inventory on the piece's sheet
  * ([onSeeInInventory]).
  *
- * Two nodes to a screen reader, each its own action: the drop read aloud, whose action ("Continue")
- * dismisses it, and the "See in inventory" button, there once it shows.
+ * With more than one drop [waiting], as after a history import, "Skip all" sees every one of them
+ * at once ([onSkipAll]); the pieces stay marked new in the inventory.
+ *
+ * Each action is its own node to a screen reader: the drop read aloud, whose action ("Continue")
+ * dismisses it, the "See in inventory" button, there once it shows, and "Skip all".
  *
  * @param drop the drop to reveal. One whose item this build cannot name is seen at once, unshown.
  * @param worn the keys of the gear the titan wears now, the new piece is drawn in place of the one
  *   in its slot.
+ * @param waiting how many drops are not yet revealed, this one included.
  * @param habitat the backdrop shown now, drawn behind the titan when the drop is gear.
  */
 @Composable
@@ -87,8 +94,10 @@ internal fun DropReveal(
     drop: UnseenDrop,
     worn: List<String>,
     habitat: String?,
+    waiting: Int,
     onSeen: () -> Unit,
     onSeeInInventory: () -> Unit,
+    onSkipAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val item = Unlocks.byKey(drop.itemKey)
@@ -124,7 +133,11 @@ internal fun DropReveal(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(TitanTheme.spacing.screen),
+            // Scrolls in a window too short for it (split screen, large text), so the button stays in reach.
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(TitanTheme.spacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
         ) {
@@ -189,6 +202,11 @@ internal fun DropReveal(
                     .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) }
                     .clearAndSetSemantics { },
             )
+            if (waiting > 1) {
+                TextButton(onClick = onSkipAll, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+                    Text(stringResource(R.string.titan_drop_skip_all, waiting))
+                }
+            }
         }
     }
 }

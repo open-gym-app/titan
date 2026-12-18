@@ -30,6 +30,12 @@ object Drops {
     const val DROP_ONE_IN = 2
 
     /**
+     * The last level that is a drop event. Everything is owned hundreds of levels before it, so no
+     * drop is lost; it bounds the events of a restored level no training reaches.
+     */
+    const val LAST_DROP_LEVEL = 1_000
+
+    /**
      * How often a droppable of each band is picked, against the others still to find. A band not
      * listed is never picked; no titan drop uses one.
      */
@@ -58,14 +64,15 @@ object Drops {
 
     /**
      * Every event the user has reached at [level] holding [achievements], in the order they are
-     * rolled: the levels upwards from the second, then the achievements oldest first. The order
-     * only matters for events not yet claimed, which a catch-up rolls one after another.
+     * rolled: the levels upwards from the second to [LAST_DROP_LEVEL] at most, then the achievements
+     * oldest first. The order only matters for events not yet claimed, which a catch-up rolls one
+     * after another.
      */
     fun eventsReached(
         level: Int,
         achievements: List<UnlockedAchievement>,
     ): List<DropEvent> =
-        (XpCalculator.FIRST_LEVEL + 1..level).map { DropEvent.LevelReached(it) } +
+        (XpCalculator.FIRST_LEVEL + 1..minOf(level, LAST_DROP_LEVEL)).map { DropEvent.LevelReached(it) } +
             achievements
                 .sortedWith(compareBy({ it.unlockedAt }, { it.achievementId }))
                 .map { DropEvent.AchievementUnlocked(it.achievementId) }

@@ -118,6 +118,9 @@ sealed interface TitanTabEvent {
 
     /** The reveal of the drop rolled for [eventKey] has played, or was skipped: it never plays again. */
     data class DropSeen(val eventKey: String) : TitanTabEvent
+
+    /** Every waiting reveal was skipped at once: none of [eventKeys] plays again. */
+    data class DropsSkipped(val eventKeys: List<String>) : TitanTabEvent
     data class Hatch(val collectedItemId: Long) : TitanTabEvent
     data object StartRename : TitanTabEvent
     data class EditRename(val draft: String) : TitanTabEvent

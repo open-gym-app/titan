@@ -95,13 +95,19 @@ class UnlockRepositoryImplTest : RoomTestBase() {
                     listOf(UnseenDrop("level:2", "pool", 4), UnseenDrop("level:3", "cape", 5)),
                     awaitItem(),
                 )
-                repository.markSeen("level:2")
+                repository.markSeen(listOf("level:2"))
                 assertEquals(listOf(UnseenDrop("level:3", "cape", 5)), awaitItem())
-                repository.markSeen("level:3")
+                repository.markSeen(listOf("level:3"))
+                assertEquals(emptyList<UnseenDrop>(), awaitItem())
+                repository.claimDrop(DropEvent.LevelReached(4), at = 6) { "cap" }
+                assertEquals(1, awaitItem().size)
+                repository.claimDrop(DropEvent.LevelReached(5), at = 7) { "scarf" }
+                assertEquals(2, awaitItem().size)
+                repository.markSeen(listOf("level:4", "level:5"))
                 assertEquals(emptyList<UnseenDrop>(), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
-            repository.markSeen("level:99")
+            repository.markSeen(listOf("level:99"))
         }
 
     private fun longAt(sql: String): Long =

@@ -287,9 +287,10 @@ class BackupRoundTripTest : RoomTestBase() {
 
     /**
      * A file written before the Titans milestone: version 1, and none of the keys version 2 added.
-     * Everything it held comes back, every other version 2 table is empty, and every finished
-     * session has its pet growth spent — the fixture's one finished session is the one its pet
-     * claim names, so that table comes back as it was too.
+     * Everything it held comes back, it owns what version 2's milestones give its training, every
+     * other version 2 table is empty, and every finished session has its pet growth spent — the
+     * fixture's one finished session is the one its pet claim names, so that table comes back as
+     * it was too.
      */
     @Test
     fun `a version 1 export restores on this build`() =
@@ -310,9 +311,10 @@ class BackupRoundTripTest : RoomTestBase() {
                 progress.last() is ImportProgress.Complete,
             )
             // The pet claims are derived from the sessions, so they are the one version 2 table
-            // that comes back holding rows; the drop claims, derived from the level and the
-            // achievements, are checked below.
-            val (absent, held) = BackupTable.entries.filter { it != BackupTable.UNLOCK_DROP }.partition {
+            // that comes back as it was; the unlocks and the drop claims, derived from the training
+            // the file holds, are checked below.
+            val derived = setOf(BackupTable.UNLOCK_DROP, BackupTable.PET_UNLOCK)
+            val (absent, held) = BackupTable.entries.filter { it !in derived }.partition {
                 it.tableName in VERSION_TWO_TABLES + VERSION_THREE_TABLES && it != BackupTable.SESSION_PET_CLAIM
             }
             held.forEach { table ->
@@ -323,6 +325,8 @@ class BackupRoundTripTest : RoomTestBase() {
                 "the fixture stopped claiming its session",
                 db.dumpTable(BackupTable.SESSION_PET_CLAIM).isNotEmpty(),
             )
+            // The fixture's best streak is eleven weeks: version 2's sauna, and nothing else.
+            assertEquals(listOf("sauna"), db.petUnlockDao().keys())
             val claims = db.query("SELECT item_key, seen FROM unlock_drop", emptyArray()).use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.isNull(0) to cursor.getInt(1)) }
             }

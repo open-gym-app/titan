@@ -113,7 +113,9 @@ class TitanTabViewModel @Inject constructor(
                 if (shown) chooseBackdrop.clear(petId) else chooseBackdrop(petId, event.habitatKey)
             }
 
-            is TitanTabEvent.DropSeen -> viewModelScope.launch { unlockRepository.markSeen(event.eventKey) }
+            is TitanTabEvent.DropSeen -> viewModelScope.launch { unlockRepository.markSeen(listOf(event.eventKey)) }
+
+            is TitanTabEvent.DropsSkipped -> viewModelScope.launch { unlockRepository.markSeen(event.eventKeys) }
 
             is TitanTabEvent.Hatch -> viewModelScope.launch {
                 hatching.value = true

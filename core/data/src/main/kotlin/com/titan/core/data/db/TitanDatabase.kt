@@ -63,6 +63,7 @@ import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
 import com.titan.core.domain.backup.VersionOneSeedActivities
+import com.titan.core.domain.gamification.Drops
 import com.titan.core.domain.time.Clock
 
 @Database(
@@ -400,7 +401,8 @@ abstract class TitanDatabase : RoomDatabase() {
                 "`rolled_at` INTEGER NOT NULL, `seen` INTEGER NOT NULL, PRIMARY KEY(`event`))",
             "WITH RECURSIVE `level`(`n`) AS (" +
                 "SELECT 2 WHERE (SELECT MAX(`current_level`) FROM `user_progress`) >= 2 " +
-                "UNION ALL SELECT `n` + 1 FROM `level` WHERE `n` < (SELECT MAX(`current_level`) FROM `user_progress`)) " +
+                "UNION ALL SELECT `n` + 1 FROM `level` WHERE `n` < ${Drops.LAST_DROP_LEVEL} " +
+                "AND `n` < (SELECT MAX(`current_level`) FROM `user_progress`)) " +
                 "INSERT OR IGNORE INTO `unlock_drop` (`event`, `item_key`, `rolled_at`, `seen`) " +
                 "SELECT 'level:' || `n`, NULL, $NOW_MILLIS, 1 FROM `level`",
             "INSERT OR IGNORE INTO `unlock_drop` (`event`, `item_key`, `rolled_at`, `seen`) " +

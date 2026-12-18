@@ -45,8 +45,8 @@ interface UnlockRepository {
     /** The drops not yet shown to the user, oldest first: what the reveal plays. */
     fun observeUnseenDrops(): Flow<List<UnseenDrop>>
 
-    /** Marks the drop of [eventKey] seen, so no reveal plays it again. Nothing for an unknown key. */
-    suspend fun markSeen(eventKey: String)
+    /** Marks the drops of [eventKeys] seen, so no reveal plays them again. Nothing for an unknown key. */
+    suspend fun markSeen(eventKeys: List<String>)
 
     /** What one [claimDrop] call did. */
     sealed interface ClaimResult {

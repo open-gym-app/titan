@@ -47,8 +47,8 @@ interface PetUnlockDao {
     @Query("SELECT * FROM unlock_drop WHERE item_key IS NOT NULL AND seen = 0 ORDER BY rolled_at, rowid")
     fun observeUnseen(): Flow<List<UnlockDropEntity>>
 
-    @Query("UPDATE unlock_drop SET seen = 1 WHERE event = :event")
-    suspend fun markSeen(event: String)
+    @Query("UPDATE unlock_drop SET seen = 1 WHERE event IN (:events)")
+    suspend fun markSeen(events: List<String>)
 
     /**
      * Claims [event] and stores what [roll] drops, given every key owned, in one transaction: two

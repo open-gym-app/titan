@@ -66,6 +66,15 @@ class InventoryScreenTest {
     }
 
     @Test
+    fun `from another tab a slot button filters to its slot, even the one last filtered to`() {
+        show(previewInventory(InventoryTab.BACKDROPS, slot = GearSlot.HEAD))
+
+        composeTestRule.onNodeWithContentDescription("Head: Beanie").assertIsNotSelected().performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.SelectSlot(GearSlot.HEAD)), events)
+    }
+
+    @Test
     fun `the chips count the collection per slot and filter it`() {
         show(previewInventory())
 

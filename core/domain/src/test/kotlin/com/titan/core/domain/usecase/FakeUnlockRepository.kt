@@ -80,8 +80,9 @@ class FakeUnlockRepository : UnlockRepository {
                 .sortedBy { it.droppedAt }
         }
 
-    override suspend fun markSeen(eventKey: String) {
-        val claim = claims.value[eventKey] ?: return
-        claims.value += eventKey to claim.copy(seen = true)
+    override suspend fun markSeen(eventKeys: List<String>) {
+        claims.value = claims.value.mapValues { (key, claim) ->
+            if (key in eventKeys) claim.copy(seen = true) else claim
+        }
     }
 }

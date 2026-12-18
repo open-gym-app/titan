@@ -288,7 +288,9 @@ object ExportFormat {
         written: Int,
     ): Decoded =
         if (document.schemaVersion == written) {
-            Decoded.Success(WeeklyStreakUpgrade.apply(SchemaUpgrade.toCurrent(document)))
+            // The streak first: the schema upgrade claims every level up to the file's, and a file
+            // from before the weekly streak holds a level several times the one it restores at.
+            Decoded.Success(SchemaUpgrade.toCurrent(WeeklyStreakUpgrade.apply(document)))
         } else {
             unsupported(document.schemaVersion)
         }
