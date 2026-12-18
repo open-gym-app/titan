@@ -1,20 +1,22 @@
 package com.titan.core.data.db
 
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.titan.core.domain.gamification.Unlocks
+import com.titan.core.domain.gamification.VersionTwoMilestones
 import com.titan.core.domain.gamification.XpCalculator
-import com.titan.core.domain.model.UnlockProgress
 
 /**
- * Stores what a version 1 install's training has already unlocked for the titan, as
+ * Stores what a version 1 install's training had already unlocked for the titan, as
  * [TitanDatabase.MIGRATION_1_2]'s last step.
  *
- * `EvaluateUnlocksUseCase` runs when a session finishes, so without this a user who upgraded
- * eleven weeks into a streak would find the sauna locked until their next workout. The rules are
- * the domain's own ([Unlocks.earned]) applied to the same figures the use case reads: the level
- * and the best streak from `user_progress`, and the distance of every session finished by [now].
- * No spar can have been won before version 2, so none is counted. Each unlock is stamped with
- * [now], the moment of the upgrade: version 1 kept no record of when a figure was reached.
+ * Version 2 unlocked the titan's places and gear by milestones, and ran its check when a session
+ * finished, so without this a user who upgraded eleven weeks into a streak would have found the
+ * sauna locked until their next workout. The milestones are version 2's ([VersionTwoMilestones]):
+ * version 3 drops gear and habitats at random instead, but a version 1 install upgrading passes
+ * through version 2 and keeps what version 2 would have given it. They are judged against the
+ * level and the best streak from `user_progress`, and the distance of every session finished by
+ * [now]. No spar can have been won before version 2, so the dojo and the scarf are never given.
+ * Each unlock is stamped with [now], the moment of the upgrade: version 1 kept no record of when
+ * a figure was reached.
  *
  * Raw SQL rather than the DAOs, because a migration runs on the bare database before Room has
  * finished opening it.
@@ -25,29 +27,27 @@ internal object PetUnlockBackfill {
         db: SupportSQLiteDatabase,
         now: Long,
     ) {
-        val earned = Unlocks.earned(progress(db, now))
-        earned.forEach { unlockable ->
+        earned(db, now).forEach { key ->
             db.execSQL(
                 "INSERT OR IGNORE INTO `pet_unlock` (`key`, `unlocked_at`) VALUES (?, ?)",
-                arrayOf<Any>(unlockable.key, now),
+                arrayOf<Any>(key, now),
             )
         }
     }
 
-    private fun progress(
+    private fun earned(
         db: SupportSQLiteDatabase,
         now: Long,
-    ): UnlockProgress {
+    ): List<String> {
         val distance = db.query(DISTANCE_SQL, arrayOf<Any>(now)).use { cursor ->
             if (cursor.moveToFirst()) cursor.getLong(0).coerceAtLeast(0) else 0
         }
         return db.query(PROGRESS_SQL).use { cursor ->
             val found = cursor.moveToFirst()
-            UnlockProgress(
+            VersionTwoMilestones.earned(
+                level = if (found) cursor.getInt(0) else XpCalculator.FIRST_LEVEL,
                 bestStreakWeeks = if (found) maxOf(cursor.getInt(1), cursor.getInt(2)) else 0,
                 distanceCentimetres = distance,
-                level = if (found) cursor.getInt(0) else XpCalculator.FIRST_LEVEL,
-                sparsWon = 0,
             )
         }
     }

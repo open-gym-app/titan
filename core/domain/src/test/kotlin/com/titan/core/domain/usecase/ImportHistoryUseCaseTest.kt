@@ -4,6 +4,7 @@ import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
+import com.titan.core.domain.gamification.Drops
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncScheduler
 import com.titan.core.domain.importer.HistoryImportError
@@ -116,7 +117,7 @@ class ImportHistoryUseCaseTest {
                 sessionRepository = sessions,
             ),
             growPet = GrowPetUseCase(sessions, exercises, pets, gamification),
-            evaluateUnlocks = EvaluateUnlocksUseCase(gamification, sessions, { 0 }, unlocks, MutableClock(now = NOW)),
+            rollDrops = RollDropsUseCase(gamification, unlocks, MutableClock(now = NOW)),
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,
@@ -349,38 +350,17 @@ class ImportHistoryUseCaseTest {
         }
 
     @Test
-    fun `a distance unlock is stamped when the replay's running total crossed it, not before`() =
+    fun `every level-up and achievement the replay reaches rolls once, stamped when its workout finished`() =
         runBlocking {
-            // 60 km on the device on day 10; 50 km imported from day 1. Only together do they make
-            // the trail's 100 km, so it was earned on day 10, not on day 1.
-            val existing = sessions.seedFinished(finished(day = 10))
-            val slot = sessions.addExercise(sessionId = existing, exerciseId = benchPress.id)
-            sessions.insertSet(
-                WorkoutSet(
-                    sessionExerciseId = slot,
-                    setNumber = 1,
-                    distance = 6_000_000,
-                    isCompleted = true,
-                    completedAt = 10 * DAY,
-                    createdAt = 10 * DAY,
-                    updatedAt = 10 * DAY,
-                ),
-            )
-            val run = ImportedWorkout(
-                startedAt = DAY,
-                durationSeconds = 1_800,
-                name = "Run",
-                exercises = listOf(
-                    ImportedWorkoutExercise(
-                        ImportedExercise(name = "run"),
-                        listOf(ImportedSet(duration = 1_800, distance = 5_000_000)),
-                    ),
-                ),
-            )
+            import(ImportedHistory(workouts = listOf(workout(day = 5), workout(day = 20))))
 
-            import(ImportedHistory(workouts = listOf(run)))
-
-            assertEquals(mapOf("trail" to 10 * DAY + 60_000, "cap" to 10 * DAY + 60_000), unlocks.unlocked)
+            val reached = Drops.eventsReached(
+                gamification.currentLevel,
+                gamification.observeUnlockedAchievements().first(),
+            )
+            assertEquals(reached.map { it.key }.toSet(), unlocks.claimed.keys)
+            val finishes = sessions.getAll().first().mapNotNull { it.completedAt }.toSet()
+            assertTrue(unlocks.claimed.values.all { it.rolledAt in finishes })
         }
 
     @Test

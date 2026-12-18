@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +44,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,66 +54,60 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.GearEntry
+import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
+import com.titan.core.domain.model.TitanBout
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.component.TitanTabRow
-import com.titan.core.ui.component.titan.TitanActivityOption
 import com.titan.core.ui.component.titan.TitanEffectChip
+import com.titan.core.ui.component.titan.TitanFuelRow
 import com.titan.core.ui.component.titan.TitanHabitat
 import com.titan.core.ui.component.titan.TitanIcons
 import com.titan.core.ui.component.titan.TitanItemState
 import com.titan.core.ui.component.titan.TitanItemTile
-import com.titan.core.ui.component.titan.TitanOptionState
 import com.titan.core.ui.component.titan.TitanSprite
-import com.titan.core.ui.component.titan.TitanVitalRow
 import com.titan.core.ui.component.titan.foodLabel
 import com.titan.core.ui.component.titan.label
 import com.titan.core.ui.component.titan.needLabel
 import com.titan.core.ui.component.titan.petSpeciesLabel
 import com.titan.core.ui.format.formatSessionDate
+import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
-import com.titan.core.ui.theme.vital
+import com.titan.core.ui.theme.fuel
 import com.titan.feature.titan.R
 import kotlin.math.roundToInt
 import com.titan.core.ui.R as UiR
 
 @Composable
 fun TitanTabRoute(
-    onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
     viewModel: TitanTabViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TitanTabScreen(
-        state = state,
-        onEvent = viewModel::onEvent,
-        onOpenInventory = onOpenInventory,
-        onOpenSpar = onOpenSpar,
-    )
+    TitanTabScreen(state = state, onEvent = viewModel::onEvent, onOpenInventory = onOpenInventory)
 }
 
 /**
- * The Titan tab (canvas *Titan tab*): stage card, "What next", vitals, supplies. With no
- * titan yet, what a titan is and the eggs waiting to hatch.
+ * The Titan tab (canvas *Titan tab*): the stage, with what the titan is doing and since when; its
+ * fuel; what it did before; its supplies. The titan lives on its own — the user feeds it and
+ * dresses it, and never picks what it does. With no titan yet, what a titan is and the eggs
+ * waiting to hatch.
  */
 @Composable
 fun TitanTabScreen(
     state: TitanTabUiState,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         when (state) {
             TitanTabUiState.Loading -> Box(Modifier.fillMaxSize())
             is TitanTabUiState.NoTitan -> NoTitan(state, onEvent)
-            is TitanTabUiState.Titan -> TitanHome(state, onEvent, onOpenInventory, onOpenSpar)
+            is TitanTabUiState.Titan -> TitanHome(state, onEvent, onOpenInventory)
         }
     }
 }
@@ -120,11 +116,12 @@ fun TitanTabScreen(
 private fun TitanHome(
     state: TitanTabUiState.Titan,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     val name = state.name ?: petSpeciesLabel(state.speciesId)
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // Under the opaque reveal the page is out of sight, so a screen reader must not reach it either.
+    val covered = if (state.drops.isEmpty()) Modifier else Modifier.clearAndSetSemantics { }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().then(covered)) {
         if (maxHeight < PINNED_STAGE_MIN_WINDOW.dp) {
             // A window this short (split screen) would leave the supplies a sliver to scroll in
             // under a pinned stage, or none at all, so the stage scrolls away with the page.
@@ -142,10 +139,27 @@ private fun TitanHome(
                     onRename = { onEvent(TitanTabEvent.StartRename) },
                     spriteModifier = Modifier.height(STAGE_HEIGHT.dp),
                 )
-                PageSections(state, name, onEvent, onOpenInventory, onOpenSpar)
+                PageSections(state, name, onEvent, onOpenInventory)
             }
         } else {
-            PinnedStageHome(state, name, onEvent, onOpenInventory, onOpenSpar)
+            PinnedStageHome(state, name, onEvent, onOpenInventory)
+        }
+    }
+    // Over everything on the tab, the oldest drop not yet revealed; the next plays once it is seen.
+    state.drops.firstOrNull()?.let { drop ->
+        key(drop.eventKey) {
+            DropReveal(
+                drop = drop,
+                worn = state.worn,
+                habitat = state.habitat,
+                waiting = state.drops.size,
+                onSeen = { onEvent(TitanTabEvent.DropSeen(drop.eventKey)) },
+                onSeeInInventory = {
+                    onEvent(TitanTabEvent.DropSeen(drop.eventKey))
+                    onOpenInventory(drop.itemKey)
+                },
+                onSkipAll = { onEvent(TitanTabEvent.DropsSkipped(state.drops.map { it.eventKey })) },
+            )
         }
     }
     state.rename?.let { RenameDialog(it, name, onEvent) }
@@ -158,8 +172,7 @@ private fun PinnedStageHome(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     val range = with(LocalDensity.current) { (STAGE_HEIGHT - STAGE_HEIGHT_PINNED).dp.toPx() }
     val collapsed = rememberSaveable { mutableFloatStateOf(0f) }
@@ -185,7 +198,7 @@ private fun PinnedStageHome(
                 .padding(top = TitanTheme.spacing.md, bottom = TitanTheme.spacing.section),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
         ) {
-            PageSections(state, name, onEvent, onOpenInventory, onOpenSpar)
+            PageSections(state, name, onEvent, onOpenInventory)
         }
     }
 }
@@ -196,11 +209,10 @@ private fun ColumnScope.PageSections(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
-    onOpenSpar: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
-    WhatNext(state, onEvent, onOpenSpar)
-    Vitals(state)
+    Fuel(state)
+    if (state.recent.isNotEmpty()) Recent(state)
     Supplies(state, name, onEvent, onOpenInventory)
     if (state.eggs.isNotEmpty()) Eggs(state, onEvent)
     // Last on the page and quiet: letting a titan go is rare, and never a tap away by accident.
@@ -249,14 +261,11 @@ private fun StageCard(
     modifier: Modifier = Modifier,
 ) {
     val status = stringResource(state.activity.status())
-    val note = stringResource(state.activity.note())
-    val noteLine = state.minutesLeft?.let {
-        stringResource(
-            UiR.string.badge_with_qualifier,
-            note,
-            pluralStringResource(UiR.plurals.titan_minutes_left, it, it),
-        )
-    } ?: note
+    val noteLine = stringResource(
+        UiR.string.badge_with_qualifier,
+        stringResource(state.activity.note(state.fuel)),
+        stringResource(R.string.titan_since, formatTimeOfDay(state.since)),
+    )
     TitanCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(TitanTheme.spacing.card),
@@ -296,11 +305,10 @@ private fun StageCard(
                     .background(MaterialTheme.colorScheme.background),
             ) {
                 // Behind the titan, sized to the same box so its floor meets the sprite's feet.
-                state.place?.let { TitanHabitat(place = it, modifier = Modifier.fillMaxSize()) }
+                state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
-                    head = state.head,
-                    face = state.face,
+                    gear = state.worn,
                     contentDescription = stringResource(R.string.titan_stage_description, name, status),
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -317,62 +325,68 @@ private fun StageCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                state.lastEffect?.let { effect ->
-                    effect.moved.firstOrNull { it == TitanVital.FUEL }?.let { TitanEffectChip(it, effect.change(it)) }
-                }
+                state.lastEffect?.takeIf { it.change > 0 }?.let { TitanEffectChip(it.change) }
             }
         }
     }
 }
 
 @Composable
-private fun WhatNext(
-    state: TitanTabUiState.Titan,
-    onEvent: (TitanTabEvent) -> Unit,
-    onOpenSpar: () -> Unit,
-) {
+private fun Fuel(state: TitanTabUiState.Titan) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
-        SectionHeading(stringResource(R.string.titan_what_next))
-        WHAT_NEXT.chunked(COLUMNS_WHAT_NEXT).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                row.forEach { activity ->
-                    val optionState = when {
-                        activity == state.activity -> TitanOptionState.Now
-                        activity.energyCost > state.vitals.energy -> TitanOptionState.Unaffordable(activity.energyCost)
-                        else -> TitanOptionState.Available(activity.energyCost)
-                    }
-                    TitanActivityOption(
-                        activity = activity,
-                        state = optionState,
-                        onClick = {
-                            if (activity == TitanActivity.SPAR) {
-                                onOpenSpar()
-                            } else {
-                                onEvent(
-                                    TitanTabEvent.Choose(activity),
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+        SectionHeading(stringResource(UiR.string.titan_vital_fuel))
+        TitanCard {
+            TitanFuelRow(
+                state.fuel,
+                low = state.hungry,
+                modifier = Modifier.padding(horizontal = TitanTheme.spacing.card),
+            )
         }
     }
 }
 
+/** What the titan did before what it is doing now, newest first: the life it lived unwatched. */
 @Composable
-private fun Vitals(state: TitanTabUiState.Titan) {
+private fun Recent(state: TitanTabUiState.Titan) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
-        SectionHeading(stringResource(R.string.titan_vitals))
+        SectionHeading(stringResource(R.string.titan_recent))
         TitanCard {
             Column(modifier = Modifier.padding(horizontal = TitanTheme.spacing.card)) {
-                TitanVital.entries.forEachIndexed { index, vital ->
+                state.recent.forEachIndexed { index, bout ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    TitanVitalRow(vital, state.vitals[vital], alert = state.alert == vital)
+                    BoutRow(bout)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BoutRow(bout: TitanBout) {
+    val name = bout.activity.label()
+    val from = formatTimeOfDay(bout.startedAt)
+    val to = formatTimeOfDay(bout.endedAt)
+    val spoken = stringResource(R.string.titan_bout_description, name, from, to)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clearAndSetSemantics { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
+    ) {
+        Icon(
+            TitanIcons.of(bout.activity),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.titan_bout_span, from, to),
+            style = TitanTheme.typography.numericSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -381,11 +395,11 @@ private fun Supplies(
     state: TitanTabUiState.Titan,
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
-    onOpenInventory: () -> Unit,
+    onOpenInventory: (item: String?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
         SectionHeading(stringResource(R.string.titan_supplies)) {
-            TextButton(onClick = onOpenInventory, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+            TextButton(onClick = { onOpenInventory(null) }, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                 Text(stringResource(R.string.titan_inventory).uppercase(), style = TitanTheme.typography.eyebrow)
             }
         }
@@ -398,20 +412,23 @@ private fun Supplies(
             selectedIndex = state.tab.ordinal,
             onSelect = { onEvent(TitanTabEvent.SelectTab(SuppliesTab.entries[it])) },
         )
-        val tiles: List<@Composable (Modifier) -> Unit> = when (state.tab) {
-            SuppliesTab.FOOD -> state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } }
+        when (state.tab) {
+            SuppliesTab.FOOD -> Tiles(state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } })
 
-            SuppliesTab.GEAR -> state.gear.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } }
+            // One piece worn per slot: the pieces are grouped under the slot they share.
+            SuppliesTab.GEAR -> state.gear.groupBy { it.gear.slot }.forEach { (slot, pieces) ->
+                Text(
+                    slot.label().uppercase(),
+                    style = TitanTheme.typography.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Tiles(pieces.map { entry -> { modifier -> GearTile(entry, onEvent, modifier) } })
+            }
 
-            SuppliesTab.HABITAT -> state.places.map { (place, owned) ->
-                { modifier -> PlaceTile(place, owned, home = place == state.home, onEvent, modifier) }
-            }
-        }
-        tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                row.forEach { tile -> tile(Modifier.weight(1f)) }
-                repeat(COLUMNS_SUPPLIES - row.size) { Box(Modifier.weight(1f)) }
-            }
+            SuppliesTab.HABITAT -> Tiles(
+                state.habitats.map { entry -> { modifier -> HabitatTile(entry, onEvent, modifier) } },
+            )
         }
         Text(
             when (state.tab) {
@@ -425,13 +442,24 @@ private fun Supplies(
     }
 }
 
+/** [tiles] in rows of [COLUMNS_SUPPLIES], the last row padded so every tile keeps its width. */
+@Composable
+private fun Tiles(tiles: List<@Composable (Modifier) -> Unit>) {
+    tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
+            row.forEach { tile -> tile(Modifier.weight(1f)) }
+            repeat(COLUMNS_SUPPLIES - row.size) { Box(Modifier.weight(1f)) }
+        }
+    }
+}
+
 @Composable
 private fun FoodTile(
     entry: PantryEntry,
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
-    val fuel = TitanTheme.vital(TitanVital.FUEL)
+    val fuel = TitanTheme.fuel
     TitanItemTile(
         icon = TitanIcons.food(entry.food.id),
         name = foodLabel(entry.food.id),
@@ -455,11 +483,9 @@ private fun GearTile(
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
-    val detail = when {
-        entry.worn -> stringResource(UiR.string.titan_item_worn)
-        entry.owned -> stringResource(R.string.titan_gear_wear)
-        else -> entry.gear.condition.needLabel()
-    }
+    // Owned or worn, a piece says where it goes; the tile adds a WORN badge and speaks it after
+    // the slot ("Crown, Head, Worn"), so being worn never hides the slot. Not owned, how it is found.
+    val detail = if (entry.owned || entry.worn) entry.gear.slot.label() else entry.gear.condition.needLabel()
     TitanItemTile(
         icon = TitanIcons.of(entry.gear),
         name = entry.gear.label(),
@@ -472,39 +498,37 @@ private fun GearTile(
         },
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
         content = MaterialTheme.colorScheme.onSurface,
-        onClick = { if (entry.owned) onEvent(TitanTabEvent.ToggleGear(entry.gear.key)) },
+        // Worn but not owned — left on by a restore — it can still come off.
+        onClick = { if (entry.owned || entry.worn) onEvent(TitanTabEvent.ToggleGear(entry.gear.key)) },
         modifier = modifier,
     )
 }
 
 @Composable
-private fun PlaceTile(
-    place: TitanPlace,
-    owned: Boolean,
-    home: Boolean,
+private fun HabitatTile(
+    entry: HabitatEntry,
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
-    val energy = TitanTheme.vital(TitanVital.ENERGY)
     val detail = when {
-        home -> stringResource(R.string.titan_place_home)
-        owned -> stringResource(R.string.titan_place_move_in)
-        else -> place.condition.needLabel()
+        entry.shown -> stringResource(UiR.string.titan_item_shown)
+        entry.owned -> stringResource(R.string.titan_habitat_show)
+        else -> entry.habitat.condition.needLabel()
     }
     TitanItemTile(
-        icon = TitanIcons.of(place),
-        name = place.label(),
+        icon = TitanIcons.of(entry.habitat),
+        name = entry.habitat.label(),
         detail = detail,
         spokenDetail = detail,
         state = when {
-            home -> TitanItemState.CHOSEN
-            owned -> TitanItemState.STOCKED
+            entry.shown -> TitanItemState.SHOWN
+            entry.owned -> TitanItemState.STOCKED
             else -> TitanItemState.EMPTY
         },
-        container = energy.container,
-        content = energy.content,
-        // The home is always tappable, so a restored home the user does not own can still be left.
-        onClick = { if (owned || home) onEvent(TitanTabEvent.ToggleHome(place.key)) },
+        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+        content = MaterialTheme.colorScheme.onSurface,
+        // Shown but not owned — restored — it can still be cleared.
+        onClick = { if (entry.owned || entry.shown) onEvent(TitanTabEvent.ToggleBackdrop(entry.habitat.key)) },
         modifier = modifier,
     )
 }
@@ -598,25 +622,24 @@ private fun EggRow(
 
 internal fun TitanActivity.status(): Int =
     when (this) {
+        TitanActivity.REST -> R.string.titan_status_rest
         TitanActivity.IDLE -> R.string.titan_status_idle
         TitanActivity.WALK -> R.string.titan_status_walk
-        TitanActivity.RUN -> R.string.titan_status_run
         TitanActivity.SWIM -> R.string.titan_status_swim
         TitanActivity.TRAIN -> R.string.titan_status_train
-        TitanActivity.SPAR -> R.string.titan_status_spar
-        TitanActivity.REST -> R.string.titan_status_rest
+        TitanActivity.RUN -> R.string.titan_status_run
         TitanActivity.EAT -> R.string.titan_status_eat
     }
 
-private fun TitanActivity.note(): Int =
+/** The line under the status. An empty titan's rest says why it rests, and what ends it. */
+private fun TitanActivity.note(fuel: Int): Int =
     when (this) {
+        TitanActivity.REST -> if (fuel == 0) R.string.titan_note_rest_empty else R.string.titan_note_rest
         TitanActivity.IDLE -> R.string.titan_note_idle
         TitanActivity.WALK -> R.string.titan_note_walk
-        TitanActivity.RUN -> R.string.titan_note_run
         TitanActivity.SWIM -> R.string.titan_note_swim
         TitanActivity.TRAIN -> R.string.titan_note_train
-        TitanActivity.SPAR -> R.string.titan_note_spar
-        TitanActivity.REST -> R.string.titan_note_rest
+        TitanActivity.RUN -> R.string.titan_note_run
         TitanActivity.EAT -> R.string.titan_note_eat
     }
 
@@ -641,5 +664,4 @@ private const val STAGE_HEIGHT_PINNED = 96
 
 /** The shortest tab that pins the stage: below it the supplies would have too little room to scroll. */
 private const val PINNED_STAGE_MIN_WINDOW = 400
-private const val COLUMNS_WHAT_NEXT = 3
 private const val COLUMNS_SUPPLIES = 4

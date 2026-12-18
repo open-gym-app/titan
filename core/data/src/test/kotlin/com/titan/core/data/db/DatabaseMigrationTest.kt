@@ -34,7 +34,7 @@ internal class MigrationFixture(
  * `every migration preserves the data seeded at its start version`, so no
  * version bump can reach main without a data-loss test behind it.
  */
-internal val MIGRATION_FIXTURES: Map<Int, MigrationFixture> = mapOf(1 to versionOneFixture())
+internal val MIGRATION_FIXTURES: Map<Int, MigrationFixture> = mapOf(1 to versionOneFixture(), 2 to versionTwoFixture())
 
 /**
  * Guards the migration contract for [TitanDatabase] without naming any

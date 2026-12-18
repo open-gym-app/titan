@@ -8,10 +8,10 @@ import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetUnlockEntity
 import com.titan.core.data.mapper.toEntity
 import com.titan.core.data.mapper.toRow
-import com.titan.core.domain.gamification.TitanRules
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetStats
+import com.titan.core.domain.model.TitanCheckpoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -294,10 +294,10 @@ class PetRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `a released pet's gear goes back to the user and its vitals go with it`() =
+    fun `a released pet's gear goes back to the user and its checkpoint goes with it`() =
         runBlocking {
             val id = dao.insert(pet(egg(), isActive = true))
-            dao.insertState(TitanRules.starting(2_000).toEntity(id))
+            dao.insertState(TitanCheckpoint(fuel = 80, at = 2_000).toEntity(id))
             LoadoutRepositoryImpl(db.loadoutDao()).wear(id, "head", "crown")
             db.petUnlockDao().insertOrIgnore(listOf(PetUnlockEntity("cape", unlockedAt = 1_000)))
 

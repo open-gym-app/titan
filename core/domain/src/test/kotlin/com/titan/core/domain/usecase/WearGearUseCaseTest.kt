@@ -1,10 +1,13 @@
 package com.titan.core.domain.usecase
 
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.WearResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -41,7 +44,7 @@ class WearGearUseCaseTest {
             gear.wear(pet, "headband")
             gear.wear(pet, "shades")
 
-            assertEquals(mapOf("head" to "headband", "face" to "shades"), loadout.of(pet))
+            assertEquals(mapOf("head" to "headband", "eyes" to "shades"), loadout.of(pet))
         }
 
     @Test
@@ -49,10 +52,10 @@ class WearGearUseCaseTest {
         runTest {
             val pet = hatch()
 
-            assertEquals(WearResult.Locked(UnlockCondition.Level(40)), gear.wear(pet, "cape"))
+            assertEquals(WearResult.Locked(UnlockCondition.Drop(Rarity.RARE)), gear.wear(pet, "cape"))
             assertEquals(emptyMap<String, String>(), loadout.of(pet))
 
-            unlocks.unlock(setOf("cape"), at = 1)
+            unlocks.own("cape")
             assertEquals(WearResult.Worn(replaced = null), gear.wear(pet, "cape"))
         }
 
@@ -61,7 +64,7 @@ class WearGearUseCaseTest {
         runTest {
             val pet = hatch()
 
-            assertEquals(WearResult.NotGear, gear.wear(pet, "jetpack"))
+            assertEquals(WearResult.NotGear, gear.wear(pet, "rocket_boots"))
             assertEquals(WearResult.NotFound, gear.wear(pet + 1, "headband"))
         }
 
@@ -88,6 +91,77 @@ class WearGearUseCaseTest {
             gear.takeOff(pet, "headband")
 
             assertEquals(emptyMap<String, String>(), loadout.of(pet))
+        }
+
+    @Test
+    fun `a scarf and a medal share the neck`() =
+        runTest {
+            val pet = hatch()
+            unlocks.own("scarf")
+            unlocks.own("medal")
+            gear.wear(pet, "scarf")
+
+            assertEquals(WearResult.Worn(replaced = Gear.SCARF), gear.wear(pet, "medal"))
+            assertEquals(mapOf("neck" to "medal"), loadout.of(pet))
+        }
+
+    @Test
+    fun `a second head piece replaces the first and leaves the other slots as they were`() =
+        runTest {
+            val pet = hatch()
+            listOf("cap", "helmet", "goggles", "chain", "jetpack", "gloves").forEach { unlocks.own(it) }
+            listOf("cap", "goggles", "chain", "jetpack", "gloves").forEach { gear.wear(pet, it) }
+
+            assertEquals(WearResult.Worn(replaced = Gear.CAP), gear.wear(pet, "helmet"))
+
+            assertEquals(
+                mapOf(
+                    "head" to "helmet",
+                    "eyes" to "goggles",
+                    "neck" to "chain",
+                    "back" to "jetpack",
+                    "hands" to "gloves",
+                ),
+                loadout.of(pet),
+            )
+        }
+
+    @Test
+    fun `every slot holds at most one piece, whatever is put on`() =
+        runTest {
+            val pet = hatch()
+            Gear.entries.forEach { unlocks.own(it.key) }
+
+            Gear.entries.forEach { piece ->
+                gear.wear(pet, piece.key)
+                assertEquals(piece.key, loadout.of(pet)[piece.slot.key])
+                assertTrue(loadout.of(pet).keys.all { slot -> GearSlot.entries.any { it.key == slot } })
+            }
+
+            assertEquals(GearSlot.entries.map { it.key }.toSet(), loadout.of(pet).keys)
+            assertEquals(
+                GearSlot.entries.associate { slot -> slot.key to Gear.entries.last { it.slot == slot }.key },
+                loadout.of(pet),
+            )
+        }
+
+    @Test
+    fun `taking a piece off leaves its slot empty and the others worn`() =
+        runTest {
+            val pet = hatch()
+            unlocks.own("monocle")
+            gear.wear(pet, "crown")
+            gear.wear(pet, "monocle")
+
+            gear.takeOff(pet, "monocle")
+
+            assertEquals(mapOf("head" to "crown"), loadout.of(pet))
+        }
+
+    @Test
+    fun `a habitat is not gear`() =
+        runTest {
+            assertEquals(WearResult.NotGear, gear.wear(hatch(), "pool"))
         }
 
     @Test

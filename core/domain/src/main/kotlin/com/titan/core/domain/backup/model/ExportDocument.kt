@@ -76,9 +76,11 @@ data class ExportDocument(
     @SerialName("pet") val pet: List<PetRow> = emptyList(),
     @SerialName("pet_state") val petState: List<PetStateRow> = emptyList(),
     @SerialName("pet_loadout") val petLoadout: List<PetLoadoutRow> = emptyList(),
+    @SerialName("pet_backdrop") val petBackdrop: List<PetBackdropRow> = emptyList(),
     @SerialName("pet_feed") val petFeed: List<PetFeedRow> = emptyList(),
     @SerialName("food_seen") val foodSeen: List<FoodSeenRow> = emptyList(),
     @SerialName("pet_unlock") val petUnlock: List<PetUnlockRow> = emptyList(),
+    @SerialName("unlock_drop") val unlockDrop: List<UnlockDropRow> = emptyList(),
 ) {
 
     /**
@@ -115,9 +117,11 @@ data class ExportDocument(
             BackupTable.PET -> pet
             BackupTable.PET_STATE -> petState
             BackupTable.PET_LOADOUT -> petLoadout
+            BackupTable.PET_BACKDROP -> petBackdrop
             BackupTable.PET_FEED -> petFeed
             BackupTable.FOOD_SEEN -> foodSeen
             BackupTable.PET_UNLOCK -> petUnlock
+            BackupTable.UNLOCK_DROP -> unlockDrop
         }
 
     /** How many rows the whole document holds, across every table. What a progress bar divides by. */
@@ -139,7 +143,13 @@ data class ExportDocument(
          * Version 2 added the Titans milestone's tables: `pet`, `pet_state`, `pet_loadout`, `pet_feed`,
          * `food_seen`, `pet_unlock`, `session_pet_claim` and `deleted_health_connect_session`. A
          * version 1 file still restores, through [com.titan.core.domain.backup.SchemaUpgrade].
+         *
+         * Version 3 made the titan's life a simulation: `pet_state` keeps only `fuel` and
+         * `updated_at`. Gear and habitats drop on level-ups and achievements, claimed once per
+         * event in `unlock_drop`; `pet_loadout`'s slots are body parts; and a titan's home became
+         * the habitat drawn behind it, in `pet_backdrop`. Version 1 and 2 files still restore,
+         * through the same converter.
          */
-        const val SCHEMA_VERSION: Int = 2
+        const val SCHEMA_VERSION: Int = 3
     }
 }

@@ -5,10 +5,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** Loadouts in memory, by pet: what the stored rows hold, unknown slots included. */
+/** Loadouts and backdrops in memory, by pet: what the stored rows hold, unknown slots included. */
 class FakeLoadoutRepository : LoadoutRepository {
 
     private val rows = MutableStateFlow<Map<Long, Map<String, String>>>(emptyMap())
+    private val backdrops = MutableStateFlow<Map<Long, String>>(emptyMap())
+
+    fun backdropOf(petId: Long): String? = backdrops.value[petId]
+
+    override fun observeBackdrop(petId: Long): Flow<String?> = backdrops.map { it[petId] }
+
+    override suspend fun setBackdrop(
+        petId: Long,
+        habitatKey: String?,
+    ) {
+        backdrops.value = if (habitatKey == null) backdrops.value - petId else backdrops.value + (petId to habitatKey)
+    }
 
     fun of(petId: Long): Map<String, String> = rows.value[petId].orEmpty()
 

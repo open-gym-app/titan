@@ -1,15 +1,13 @@
 package com.titan.core.domain.repository
 
-import com.titan.core.domain.model.TitanPlace
 import kotlinx.coroutines.flow.Flow
 
 /**
- * What each pet is wearing: one gear key per slot — and, in the [TitanPlace.HOME_SLOT] slot, the
- * place it calls home.
+ * How each pet looks: the gear it wears, one key per body slot, and the habitat drawn behind it.
  *
- * Keys are stored as written. A row naming a slot or a gear this build does not know — a newer
- * build's, restored — is kept; readers skip what they cannot name, and nothing deletes a row for
- * being unrecognised.
+ * Keys are stored as written. A row naming a slot, a gear or a habitat this build does not know —
+ * a newer build's, restored — is kept; readers skip what they cannot name, and nothing deletes a
+ * row for being unrecognised.
  */
 interface LoadoutRepository {
 
@@ -33,5 +31,17 @@ interface LoadoutRepository {
     suspend fun takeOff(
         petId: Long,
         slotKey: String,
+    )
+
+    /** The habitat key drawn behind [petId], as stored, or null for none. */
+    fun observeBackdrop(petId: Long): Flow<String?>
+
+    /**
+     * Shows [habitatKey] behind [petId], or nothing for null. The caller checks the habitat is
+     * owned; this stores what it is given.
+     */
+    suspend fun setBackdrop(
+        petId: Long,
+        habitatKey: String?,
     )
 }

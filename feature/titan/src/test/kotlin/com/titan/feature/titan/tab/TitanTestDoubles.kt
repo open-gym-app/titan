@@ -1,24 +1,30 @@
 package com.titan.feature.titan.tab
 
 import com.titan.core.domain.gamification.Collectibles
-import com.titan.core.domain.gamification.TitanRules
+import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
+import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.HatchedPet
+import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetGrowth
 import com.titan.core.domain.model.PetStats
-import com.titan.core.domain.model.TitanChange
-import com.titan.core.domain.model.TitanState
+import com.titan.core.domain.model.TitanCheckpoint
+import com.titan.core.domain.model.TitanFuel
+import com.titan.core.domain.model.TitanLife
+import com.titan.core.domain.model.TitanMeal
+import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
-import com.titan.core.domain.repository.TitanStateRepository
+import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 
@@ -83,23 +89,54 @@ class FakePets : PetRepository {
     override suspend fun grow(gain: PetGain): PetGrowth? = null
 }
 
-class FakeTitans(private val now: Long) : TitanStateRepository {
+/**
+ * Titans living the real simulation at a fixed [now], from a checkpoint per pet (the hatch-day tank
+ * at [now] when none is set) and the meals [FakePantry] records.
+ */
+class FakeTitans(private val now: Long) : TitanLifeRepository {
 
-    val states = MutableStateFlow<Map<Long, TitanState>>(emptyMap())
+    val checkpoints = MutableStateFlow<Map<Long, TitanCheckpoint>>(emptyMap())
+    val meals = MutableStateFlow<Map<Long, List<TitanMeal>>>(emptyMap())
 
-    override fun observe(petId: Long): Flow<TitanState?> = states.map { it[petId] ?: TitanRules.starting(now) }
-
-    override suspend fun <R> modify(
+    /** Sets [petId]'s fuel as of [now], so the titan is read with exactly that much. */
+    fun fuel(
         petId: Long,
-        change: (state: TitanState, now: Long) -> TitanChange<R>,
-    ): R? {
-        val decided = change(states.value[petId] ?: TitanRules.starting(now), now)
-        decided.state?.let { states.value += petId to it }
-        return decided.result
+        fuel: Int,
+    ) {
+        checkpoints.value += petId to TitanCheckpoint(fuel, now)
     }
+
+    override fun observe(petId: Long): Flow<TitanLife?> = combine(checkpoints, meals) { _, _ -> life(petId) }
+
+    override suspend fun <R> update(
+        petId: Long,
+        block: suspend (life: TitanLife, now: Long) -> R,
+    ): R? {
+        val life = life(petId)
+        val result = block(life, now)
+        checkpoints.value += petId to life.checkpoint
+        return result
+    }
+
+    /** Records a meal of [fuel] at [now]: what a feed's consume writes. */
+    fun eat(
+        petId: Long,
+        fuel: Int,
+    ) {
+        meals.value += petId to (meals.value[petId].orEmpty() + TitanMeal(now, fuel))
+    }
+
+    private fun life(petId: Long): TitanLife =
+        TitanSimulation.live(
+            seed = petId,
+            from = checkpoints.value[petId] ?: TitanCheckpoint(TitanFuel.START, now),
+            meals = meals.value[petId].orEmpty(),
+            now = now,
+        )
 }
 
-class FakePantry : PantryRepository {
+/** A pantry whose feeds reach [titans], when given, the way a feed's row reaches the simulation. */
+class FakePantry(private val titans: FakeTitans? = null) : PantryRepository {
 
     val stock = MutableStateFlow(mapOf("steak" to 1))
     val eaten = mutableListOf<String>()
@@ -126,6 +163,7 @@ class FakePantry : PantryRepository {
         val id = stock.value.entries.first { it.value > 0 }.key
         eaten += id
         stock.value += id to (stock.value.getValue(id) - 1)
+        titans?.eat(petId, Collectibles.FOOD.first { it.id == id }.fuel ?: 0)
     }
 
     override suspend fun markSeen(foodId: String) = Unit
@@ -137,17 +175,58 @@ class FakeUnlocks : UnlockRepository {
 
     val keys = MutableStateFlow<Set<String>>(emptySet())
 
-    override fun observeUnlocked(): Flow<Set<String>> = keys
+    /** The drops not yet revealed, oldest first. */
+    val unseen = MutableStateFlow<List<UnseenDrop>>(emptyList())
 
-    override suspend fun unlock(
-        keys: Set<String>,
+    /** The stored pieces with their origin and seen date; [keys] alone are owned, new, from no event. */
+    val owned = MutableStateFlow<List<OwnedItem>>(emptyList())
+
+    /** The keys marked seen, in order. */
+    val markedSeen = mutableListOf<String>()
+
+    override fun observeUnlocked(): Flow<Set<String>> =
+        combine(keys, owned) { held, rows -> held + rows.map { it.key } }
+
+    override fun observeOwned(): Flow<List<OwnedItem>> =
+        combine(keys, owned) { held, rows ->
+            rows + (held - rows.map { it.key }.toSet()).map { OwnedItem(it, 0, null, null) }
+        }
+
+    override suspend fun markItemSeen(
+        key: String,
         at: Long,
-    ): Set<String> = emptySet()
+    ) {
+        markedSeen += key
+    }
+
+    override suspend fun claimDrop(
+        event: DropEvent,
+        at: Long,
+        roll: (owned: Set<String>) -> String?,
+    ): UnlockRepository.ClaimResult = UnlockRepository.ClaimResult.AlreadyClaimed
+
+    override suspend fun claimedEvents(): Set<String> = emptySet()
+
+    override fun observeUnseenDrops(): Flow<List<UnseenDrop>> = unseen
+
+    override suspend fun markSeen(eventKeys: List<String>) {
+        unseen.value = unseen.value.filterNot { it.eventKey in eventKeys }
+    }
 }
 
 class FakeLoadout : LoadoutRepository {
 
     val rows = MutableStateFlow<Map<String, String>>(emptyMap())
+    val backdrop = MutableStateFlow<String?>(null)
+
+    override fun observeBackdrop(petId: Long): Flow<String?> = backdrop
+
+    override suspend fun setBackdrop(
+        petId: Long,
+        habitatKey: String?,
+    ) {
+        backdrop.value = habitatKey
+    }
 
     override fun observeLoadout(petId: Long): Flow<Map<String, String>> = rows
 

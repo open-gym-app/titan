@@ -2,14 +2,14 @@ package com.titan.core.ui.component.titan
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.titan.core.domain.gamification.LevelTitles
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.Habitat
+import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
 import com.titan.core.domain.model.UnlockCondition
+import com.titan.core.domain.model.Unlockable
 import com.titan.core.ui.R
 
 /*
@@ -17,17 +17,6 @@ import com.titan.core.ui.R
  * inventory and the spar screen all draw it — the rule DomainLabels.kt states. Each id this
  * build cannot name has an "unknown" answer rather than a throw.
  */
-
-@Composable
-@ReadOnlyComposable
-fun TitanVital.label(): String =
-    stringResource(
-        when (this) {
-            TitanVital.FUEL -> R.string.titan_vital_fuel
-            TitanVital.ENERGY -> R.string.titan_vital_energy
-            TitanVital.SPIRIT -> R.string.titan_vital_spirit
-        },
-    )
 
 @Composable
 @ReadOnlyComposable
@@ -39,7 +28,6 @@ fun TitanActivity.label(): String =
             TitanActivity.RUN -> R.string.titan_activity_run
             TitanActivity.SWIM -> R.string.titan_activity_swim
             TitanActivity.TRAIN -> R.string.titan_activity_train
-            TitanActivity.SPAR -> R.string.titan_activity_spar
             TitanActivity.REST -> R.string.titan_activity_rest
             TitanActivity.EAT -> R.string.titan_activity_eat
         },
@@ -47,33 +35,118 @@ fun TitanActivity.label(): String =
 
 @Composable
 @ReadOnlyComposable
+@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
 fun Gear.label(): String =
     stringResource(
         when (this) {
             Gear.HEADBAND -> R.string.titan_gear_headband
-            Gear.SHADES -> R.string.titan_gear_shades
             Gear.CROWN -> R.string.titan_gear_crown
-            Gear.CHALK -> R.string.titan_gear_chalk
             Gear.CAP -> R.string.titan_gear_cap
-            Gear.CAPE -> R.string.titan_gear_cape
+            Gear.BEANIE -> R.string.titan_gear_beanie
+            Gear.HELMET -> R.string.titan_gear_helmet
+            Gear.LAUREL -> R.string.titan_gear_laurel
+            Gear.SHADES -> R.string.titan_gear_shades
+            Gear.GOGGLES -> R.string.titan_gear_goggles
+            Gear.GLASSES -> R.string.titan_gear_glasses
+            Gear.EYE_PATCH -> R.string.titan_gear_eye_patch
+            Gear.MONOCLE -> R.string.titan_gear_monocle
+            Gear.STAR_SHADES -> R.string.titan_gear_star_shades
             Gear.SCARF -> R.string.titan_gear_scarf
+            Gear.BANDANA -> R.string.titan_gear_bandana
+            Gear.WHISTLE -> R.string.titan_gear_whistle
+            Gear.TOWEL -> R.string.titan_gear_towel
+            Gear.CHAIN -> R.string.titan_gear_chain
             Gear.MEDAL -> R.string.titan_gear_medal
+            Gear.BACKPACK -> R.string.titan_gear_backpack
+            Gear.YOGA_MAT -> R.string.titan_gear_yoga_mat
+            Gear.CAPE -> R.string.titan_gear_cape
+            Gear.WINGS -> R.string.titan_gear_wings
+            Gear.JETPACK -> R.string.titan_gear_jetpack
+            Gear.CHALK -> R.string.titan_gear_chalk
+            Gear.GLOVES -> R.string.titan_gear_gloves
+            Gear.WRAPS -> R.string.titan_gear_wraps
+            Gear.SHAKER -> R.string.titan_gear_shaker
+            Gear.KETTLEBELL -> R.string.titan_gear_kettlebell
+            Gear.BOXING_GLOVES -> R.string.titan_gear_boxing_gloves
+        },
+    )
+
+/** What [this] piece is, in a line, for the gear list. */
+@Composable
+@ReadOnlyComposable
+@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
+fun Gear.description(): String =
+    stringResource(
+        when (this) {
+            Gear.HEADBAND -> R.string.titan_gear_headband_description
+            Gear.CROWN -> R.string.titan_gear_crown_description
+            Gear.CAP -> R.string.titan_gear_cap_description
+            Gear.BEANIE -> R.string.titan_gear_beanie_description
+            Gear.HELMET -> R.string.titan_gear_helmet_description
+            Gear.LAUREL -> R.string.titan_gear_laurel_description
+            Gear.SHADES -> R.string.titan_gear_shades_description
+            Gear.GOGGLES -> R.string.titan_gear_goggles_description
+            Gear.GLASSES -> R.string.titan_gear_glasses_description
+            Gear.EYE_PATCH -> R.string.titan_gear_eye_patch_description
+            Gear.MONOCLE -> R.string.titan_gear_monocle_description
+            Gear.STAR_SHADES -> R.string.titan_gear_star_shades_description
+            Gear.SCARF -> R.string.titan_gear_scarf_description
+            Gear.BANDANA -> R.string.titan_gear_bandana_description
+            Gear.WHISTLE -> R.string.titan_gear_whistle_description
+            Gear.TOWEL -> R.string.titan_gear_towel_description
+            Gear.CHAIN -> R.string.titan_gear_chain_description
+            Gear.MEDAL -> R.string.titan_gear_medal_description
+            Gear.BACKPACK -> R.string.titan_gear_backpack_description
+            Gear.YOGA_MAT -> R.string.titan_gear_yoga_mat_description
+            Gear.CAPE -> R.string.titan_gear_cape_description
+            Gear.WINGS -> R.string.titan_gear_wings_description
+            Gear.JETPACK -> R.string.titan_gear_jetpack_description
+            Gear.CHALK -> R.string.titan_gear_chalk_description
+            Gear.GLOVES -> R.string.titan_gear_gloves_description
+            Gear.WRAPS -> R.string.titan_gear_wraps_description
+            Gear.SHAKER -> R.string.titan_gear_shaker_description
+            Gear.KETTLEBELL -> R.string.titan_gear_kettlebell_description
+            Gear.BOXING_GLOVES -> R.string.titan_gear_boxing_gloves_description
         },
     )
 
 @Composable
 @ReadOnlyComposable
-fun TitanPlace.label(): String =
+fun Habitat.label(): String =
     stringResource(
         when (this) {
-            TitanPlace.TRACK -> R.string.titan_place_track
-            TitanPlace.RACK -> R.string.titan_place_rack
-            TitanPlace.POOL -> R.string.titan_place_pool
-            TitanPlace.RING -> R.string.titan_place_ring
-            TitanPlace.SAUNA -> R.string.titan_place_sauna
-            TitanPlace.TRAIL -> R.string.titan_place_trail
-            TitanPlace.DOJO -> R.string.titan_place_dojo
-            TitanPlace.SUMMIT -> R.string.titan_place_summit
+            Habitat.TRACK -> R.string.titan_habitat_track
+            Habitat.RACK -> R.string.titan_habitat_rack
+            Habitat.POOL -> R.string.titan_habitat_pool
+            Habitat.RING -> R.string.titan_habitat_ring
+            Habitat.SAUNA -> R.string.titan_habitat_sauna
+            Habitat.TRAIL -> R.string.titan_habitat_trail
+            Habitat.DOJO -> R.string.titan_habitat_dojo
+            Habitat.SUMMIT -> R.string.titan_habitat_summit
+        },
+    )
+
+/** A piece of gear's or a habitat's name. */
+@Composable
+@ReadOnlyComposable
+fun Unlockable.label(): String =
+    when (this) {
+        is Gear -> label()
+        is Habitat -> label()
+        else -> stringResource(R.string.titan_need_drop)
+    }
+
+/** The part of the body a slot is worn on: "Head", "Eyes", "Neck", "Back", "Hands". */
+@Composable
+@ReadOnlyComposable
+fun GearSlot.label(): String =
+    stringResource(
+        when (this) {
+            GearSlot.HEAD -> R.string.titan_slot_head
+            GearSlot.EYES -> R.string.titan_slot_eyes
+            GearSlot.NECK -> R.string.titan_slot_neck
+            GearSlot.BACK -> R.string.titan_slot_back
+            GearSlot.HANDS -> R.string.titan_slot_hands
         },
     )
 
@@ -111,22 +184,19 @@ fun petSpeciesLabel(id: String): String =
         },
     )
 
-/** What a locked place or piece of gear needs: "Level 20", "100 km", "8-week streak", "Legend rank". */
+/** How something not owned yet is found: "Common drop", "Rare drop", "Epic drop". */
 @Composable
+@ReadOnlyComposable
 fun UnlockCondition.needLabel(): String =
-    when (this) {
-        UnlockCondition.FromHatch -> stringResource(R.string.titan_owned)
+    stringResource(
+        when (this) {
+            UnlockCondition.FromHatch -> R.string.titan_owned
 
-        is UnlockCondition.Level ->
-            if (level == LevelTitles.LEGEND.fromLevel) {
-                stringResource(R.string.titan_need_legend)
-            } else {
-                stringResource(R.string.titan_need_level, level)
+            is UnlockCondition.Drop -> when (rarity) {
+                Rarity.COMMON -> R.string.titan_need_drop_common
+                Rarity.RARE -> R.string.titan_need_drop_rare
+                Rarity.EPIC -> R.string.titan_need_drop_epic
+                else -> R.string.titan_need_drop
             }
-
-        is UnlockCondition.DistanceKm -> stringResource(R.string.titan_need_km, kilometres)
-
-        is UnlockCondition.StreakWeeks -> pluralStringResource(R.plurals.titan_need_streak, weeks, weeks)
-
-        is UnlockCondition.SparsWon -> pluralStringResource(R.plurals.titan_need_spars, count, count)
-    }
+        },
+    )

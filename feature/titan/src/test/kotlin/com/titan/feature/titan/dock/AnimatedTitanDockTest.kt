@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanVitals
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,11 +105,10 @@ class AnimatedTitanDockTest {
             name = "Brick",
             level = 14,
             activity = TitanActivity.IDLE,
-            place = null,
-            vitals = TitanVitals(fuel = 80, energy = 80, spirit = 60),
-            alert = null,
-            head = null,
-            face = null,
+            habitat = null,
+            fuel = 80,
+            hungry = false,
+            gear = emptyList(),
         )
     }
 }

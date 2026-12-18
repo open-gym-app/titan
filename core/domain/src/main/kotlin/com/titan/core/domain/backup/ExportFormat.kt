@@ -14,6 +14,7 @@ import com.titan.core.domain.backup.model.FoodSeenRow
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.MuscleGroupRow
 import com.titan.core.domain.backup.model.PersonalRecordRow
+import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetFeedRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetRow
@@ -28,6 +29,7 @@ import com.titan.core.domain.backup.model.SessionXpClaimRow
 import com.titan.core.domain.backup.model.TagRow
 import com.titan.core.domain.backup.model.TemplateExerciseRow
 import com.titan.core.domain.backup.model.TemplateSetRow
+import com.titan.core.domain.backup.model.UnlockDropRow
 import com.titan.core.domain.backup.model.UserProgressRow
 import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
@@ -174,6 +176,10 @@ object ExportFormat {
             is FoodSeenRow -> json.encodeToString(FoodSeenRow.serializer(), row)
 
             is PetUnlockRow -> json.encodeToString(PetUnlockRow.serializer(), row)
+
+            is PetBackdropRow -> json.encodeToString(PetBackdropRow.serializer(), row)
+
+            is UnlockDropRow -> json.encodeToString(UnlockDropRow.serializer(), row)
         }
 
     /**
@@ -282,7 +288,9 @@ object ExportFormat {
         written: Int,
     ): Decoded =
         if (document.schemaVersion == written) {
-            Decoded.Success(WeeklyStreakUpgrade.apply(SchemaUpgrade.toCurrent(document)))
+            // The streak first: the schema upgrade claims every level up to the file's, and a file
+            // from before the weekly streak holds a level several times the one it restores at.
+            Decoded.Success(SchemaUpgrade.toCurrent(WeeklyStreakUpgrade.apply(document)))
         } else {
             unsupported(document.schemaVersion)
         }

@@ -5,11 +5,15 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.GearSlot
+import com.titan.core.domain.model.InventorySort
 import com.titan.core.ui.theme.TitanTheme
-import com.titan.feature.titan.tab.SuppliesTab
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,8 +29,8 @@ class InventoryScreenTest {
     private val events = mutableListOf<InventoryEvent>()
     private var backs = 0
 
-    /** Brings [description]'s row into the list's composition: rows off screen are not there yet. */
-    private fun row(description: String) =
+    /** Brings [description]'s cell into the grid's composition: cells off screen are not there yet. */
+    private fun cell(description: String) =
         composeTestRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(description)).let {
             composeTestRule.onNodeWithContentDescription(description)
         }
@@ -40,67 +44,119 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun `a stocked food feeds, an empty one says so and offers nothing`() {
+    fun `each slot button says what it wears, or that it is empty, and filters the bag`() {
         show(previewInventory())
 
-        composeTestRule.onNodeWithContentDescription("Steak, Fuel +40, 1 left").assertExists()
-        composeTestRule.onNodeWithContentDescription("Feed Steak").performClick()
-        row("Rice, None left").assertExists()
+        composeTestRule.onNodeWithContentDescription("Head: Beanie").assertIsNotSelected().performClick()
+        composeTestRule.onNodeWithContentDescription("Neck: nothing worn").performClick()
+
+        assertEquals(
+            listOf<InventoryEvent>(InventoryEvent.SelectSlot(GearSlot.HEAD), InventoryEvent.SelectSlot(GearSlot.NECK)),
+            events,
+        )
+    }
+
+    @Test
+    fun `the selected slot reads as selected, and a second tap shows every slot again`() {
+        show(previewInventory(slot = GearSlot.HEAD))
+
+        composeTestRule.onNodeWithContentDescription("Head: Beanie").assertIsSelected().performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.SelectSlot(null)), events)
+    }
+
+    @Test
+    fun `from another tab a slot button filters to its slot, even the one last filtered to`() {
+        show(previewInventory(InventoryTab.BACKDROPS, slot = GearSlot.HEAD))
+
+        composeTestRule.onNodeWithContentDescription("Head: Beanie").assertIsNotSelected().performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.SelectSlot(GearSlot.HEAD)), events)
+    }
+
+    @Test
+    fun `the chips count the collection per slot and filter it`() {
+        show(previewInventory())
+
+        cell("All, 7 of 29 found").assertIsSelected()
+        cell("Head, 4 of 6 found").performClick()
+        cell("Sort by Recent").performClick()
+
+        assertEquals(
+            listOf(InventoryEvent.SelectSlot(GearSlot.HEAD), InventoryEvent.SelectSort(InventorySort.RECENT)),
+            events,
+        )
+    }
+
+    @Test
+    fun `a cell says its slot, rarity, worn and new, and a piece not found says only its slot`() {
+        show(previewInventory())
+
+        cell("Beanie, Head, Common, Worn").assertIsSelected()
+        cell("Horned helmet, Head, Rare, New").assertIsNotSelected().performClick()
+        // The cape is found: the backpack, the yoga mat, the wings and the jetpack are not, all alike.
+        composeTestRule.onNode(
+            hasScrollToIndexAction(),
+        ).performScrollToNode(hasContentDescription("Back, Not found yet"))
+        composeTestRule.onAllNodesWithContentDescription("Back, Not found yet")[0].assertExists()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.Open("helmet")), events)
+    }
+
+    @Test
+    fun `the sheet previews the piece, says where it came from, and equips it`() {
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                PieceSheetContent(previewInventory(sheet = Gear.MONOCLE.key).sheet!!, "Brick", events::add)
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Brick with Monocle").assertExists()
+        composeTestRule.onNodeWithText("RARE · EYES").assertExists()
+        composeTestRule.onNodeWithText("Achievement: Ten workouts in", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Remove").performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.Remove("monocle")), events)
+    }
+
+    @Test
+    fun `a piece not worn is equipped from its sheet, its level said`() {
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                PieceSheetContent(previewInventory(sheet = Gear.HELMET.key).sheet!!, "Brick", events::add)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Dropped at level 12", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("Equip Horned helmet").performClick()
+
+        assertEquals(listOf<InventoryEvent>(InventoryEvent.Equip("helmet")), events)
+    }
+
+    @Test
+    fun `a piece not found yet keeps its name and its way in to itself`() {
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                PieceSheetContent(previewInventory(sheet = Gear.JETPACK.key).sheet!!, "Brick", events::add)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Not found yet").assertExists()
+        composeTestRule.onNodeWithText("Jetpack").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Epic", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Equip").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a stocked food feeds, an empty one says so and offers nothing`() {
+        show(previewInventory(InventoryTab.FOOD))
+
+        cell("Steak, Fuel +40, 1 left").assertExists()
+        cell("Feed Steak").performClick()
+        cell("Rice, None left").assertExists()
         composeTestRule.onNodeWithContentDescription("Feed Rice").assertDoesNotExist()
 
         assertEquals(listOf<InventoryEvent>(InventoryEvent.Feed("steak")), events)
-    }
-
-    @Test
-    fun `a food near full fuel offers only what it would add`() {
-        show(previewInventory().copy(fuel = 80, fuelLow = false))
-
-        composeTestRule.onNodeWithContentDescription("Steak, Fuel +20, 1 left").assertExists()
-    }
-
-    @Test
-    fun `at full fuel there is nothing to feed`() {
-        show(previewInventory().copy(fuel = 100, fuelLow = false))
-
-        composeTestRule.onNodeWithContentDescription("Feed Steak").assertDoesNotExist()
-    }
-
-    @Test
-    fun `worn gear reads as selected, wearing sends the toggle, and locked gear reads its need`() {
-        show(previewInventory(SuppliesTab.GEAR))
-
-        // Worn, it reads the word drawn on it: a tap takes it off, so "Wear" would be the wrong action.
-        composeTestRule.onNodeWithContentDescription("Headband, Worn").assertIsSelected()
-        row("Wear Crown").assertIsNotSelected().performClick()
-        row("Chalk, Level 20").assertExists()
-        composeTestRule.onNodeWithContentDescription("Wear Chalk").assertDoesNotExist()
-
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleGear("crown")), events)
-    }
-
-    @Test
-    fun `an owned place reads what it enables and can be made home`() {
-        show(previewInventory(SuppliesTab.HABITAT))
-
-        composeTestRule.onNodeWithContentDescription("Track, Walk · Run").assertExists()
-        row("Ring, Home").assertIsSelected()
-        row("Move in to Pool").performClick()
-
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("pool")), events)
-    }
-
-    @Test
-    fun `a home the titan does not own can still be left`() {
-        val state = previewInventory(SuppliesTab.HABITAT)
-        show(
-            state.copy(
-                places = state.places.map { it.copy(owned = it.place.key == "ring", home = it.place.key == "sauna") },
-            ),
-        )
-
-        row("Sauna, Home").assertIsSelected().performClick()
-
-        assertEquals(listOf<InventoryEvent>(InventoryEvent.ToggleHome("sauna")), events)
     }
 
     @Test

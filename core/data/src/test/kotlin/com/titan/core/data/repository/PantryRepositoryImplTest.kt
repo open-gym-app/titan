@@ -6,7 +6,7 @@ import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.FeedResult
 import com.titan.core.domain.model.PantrySource
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.usecase.FeedUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -27,7 +27,7 @@ class PantryRepositoryImplTest : RoomTestBase() {
     private var now = HATCHED_AT
     private val inventory by lazy { CollectedItemRepositoryImpl(db.collectedItemDao()) }
     private val pantry by lazy { PantryRepositoryImpl(db) }
-    private val titans by lazy { TitanStateRepositoryImpl(db) { now } }
+    private val titans by lazy { TitanLifeRepositoryImpl(db) { now } }
     private val feed by lazy { FeedUseCase(pantry, titans) }
 
     @Test
@@ -93,7 +93,7 @@ class PantryRepositoryImplTest : RoomTestBase() {
             assertEquals(1, steak().count)
             assertEquals(
                 (result as FeedResult.Fed).effect.after,
-                titans.observe(petId).first()!!.vitals,
+                titans.observe(petId).first()!!.fuel,
             )
         }
 
@@ -158,7 +158,7 @@ class PantryRepositoryImplTest : RoomTestBase() {
 
             // A titan starts at 80 fuel: one steak (+40) tops it out rather than going past.
             assertTrue(feed(petId, "steak") is FeedResult.Fed)
-            assertEquals(TitanVitals.MAX, titans.observe(petId).first()!!.vitals.fuel)
+            assertEquals(TitanFuel.MAX, titans.observe(petId).first()!!.fuel)
 
             assertEquals(FeedResult.Full, feed(petId, "steak"))
             assertEquals("a full titan ate nothing", 2, steak().count)

@@ -57,6 +57,14 @@ class WeeklyStreakUpgradeTest {
         assertEquals(XpCalculator.levelForTotalXp(progress.totalXp), progress.currentLevel)
     }
 
+    /** Claimed up to the old curve's level, every level-up between the two would never drop anything. */
+    @Test
+    fun `a file from before the weekly streak claims the drops of the level it restores at, not the old one`() {
+        val document = decode(legacyDocument(currentLevel = OLD_CURVE_LEVEL, schemaVersion = 1))
+
+        assertEquals(claimedMilestonesOf(document), document.unlockDrop)
+    }
+
     @Test
     fun `the retired streak milestones are dropped and every other unlock is kept`() {
         val ids = decode(legacyDocument()).achievement.map { it.achievementId }
@@ -84,9 +92,11 @@ class WeeklyStreakUpgradeTest {
     private fun legacyDocument(
         currentLevel: Int? = null,
         totalXp: Long? = null,
+        schemaVersion: Int = ExportDocument.SCHEMA_VERSION,
     ): String {
         val withRetired = sampleDocument().let { document ->
             document.copy(
+                schemaVersion = schemaVersion,
                 userProgress = document.userProgress.map { row ->
                     row.copy(
                         currentLevel = currentLevel ?: row.currentLevel,
