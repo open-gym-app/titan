@@ -71,20 +71,39 @@
     <string name="titan_egg_found">Found %1$s</string>
     <string name="titan_hatch">Hatch</string>
     <string name="titan_hatch_description">Hatch the egg found %1$s</string>
-    <string name="titan_eggs_hint">Hatch another for a chance at a rarer titan. You keep one of the two.</string>
-    <string name="titan_choice_title">Which titan do you keep?</string>
-    <string name="titan_choice_body">The other is released for good. Gear stays yours, ready for the one you keep.</string>
-    <string name="titan_choice_keep">Keep %1$s</string>
-    <string name="titan_choice_keep_current">Keep the current one</string>
-    <string name="titan_choice_keep_new">Keep the new one</string>
-    <string name="titan_choice_current">Current</string>
-    <string name="titan_choice_new">New</string>
-    <string name="titan_choice_detail">%1$s · Lvl %2$d</string>
+    <string name="titan_eggs_hint">Hatch another for a chance at a rarer titan. Every titan you hatch is yours to keep.</string>
     <string name="titan_release">Release %1$s</string>
     <string name="titan_release_title">Release %1$s?</string>
     <string name="titan_release_body">%1$s leaves for good and cannot be brought back. Its gear stays yours.</string>
     <string name="titan_release_confirm">Release</string>
     <string name="titan_release_cancel">Cancel</string>
+    <!-- The roster: every titan kept, the active one marked; tapping another makes it active. -->
+    <string name="titan_roster">Your titans</string>
+    <string name="titan_roster_back">Back</string>
+    <!-- The stage's button to the roster, as a screen reader names it, with how many titans there are. -->
+    <plurals name="titan_roster_open_description">
+        <item quantity="one">Your titans, %1$d titan</item>
+        <item quantity="other">Your titans, %1$d titans</item>
+    </plurals>
+    <string name="titan_roster_active">Active</string>
+    <!-- What tapping a titan in the roster does, read by a screen reader. -->
+    <string name="titan_roster_make_active">Make active</string>
+    <!-- "Lvl 14 · Juvenile", or "Lvl 31 · Adult · Flow": the level, then the stage and branch. -->
+    <string name="titan_roster_detail">Lvl %1$d · %2$s</string>
+    <!-- A titan's row read aloud: name, level, stage and branch, fuel and the tank's size. -->
+    <string name="titan_roster_titan_description">%1$s, level %2$d, %3$s, fuel %4$d of %5$d</string>
+    <string name="titan_roster_active_description">%1$s, active titan, level %2$d, %3$s, fuel %4$d of %5$d</string>
+    <string name="titan_roster_hint">Only the active titan lives, eats and grows from your workouts. The others wait, paused, until you pick them.</string>
+    <string name="titan_roster_one">Hatch another egg to keep a second titan. Only the active one lives and grows from your workouts.</string>
+    <string name="titan_roster_empty_title">No titans yet</string>
+    <string name="titan_roster_empty_body">Hatch an egg on the Titan tab and it joins your titans here.</string>
+    <!-- Asked once after an egg hatches beside the active titan. The newcomer is kept either way. -->
+    <string name="titan_offer_title">Make %1$s your active titan?</string>
+    <string name="titan_offer_body">%1$s joins your titans either way. Only the active titan lives and grows from your workouts; the others wait, paused.</string>
+    <!-- The newcomer's drawing, read aloud: its name, then its rarity. -->
+    <string name="titan_offer_sprite_description">%1$s, %2$s</string>
+    <string name="titan_offer_yes">Make active</string>
+    <string name="titan_offer_later">Later</string>
     <plurals name="titan_food_left">
         <item quantity="one">%1$d left</item>
         <item quantity="other">%1$d left</item>

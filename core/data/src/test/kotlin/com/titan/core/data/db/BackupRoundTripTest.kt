@@ -270,6 +270,28 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(2, db.dumpTable(BackupTable.COLLECTED_ITEM).count { it["collectible_id"] == "steel_shaker" })
         }
 
+    /**
+     * The roster: several titans, one active, each with the fuel it was paused on and the gear it
+     * wears. A restore brings every one back as it was, the active flag on the same titan.
+     */
+    @Test
+    fun `several titans come back, the same one active, each with its own fuel and gear`() =
+        runBlocking {
+            db.seedEveryTable()
+            val tables = listOf(BackupTable.PET, BackupTable.PET_STATE, BackupTable.PET_LOADOUT)
+            val before = tables.associateWith { db.dumpTable(it) }
+            val document = exportToText()
+
+            wipeEverything()
+            import(source(document)).toList()
+
+            tables.forEach { assertEquals("${it.tableName} did not restore", before.getValue(it), db.dumpTable(it)) }
+            val pets = db.dumpTable(BackupTable.PET)
+            assertTrue("the fixture holds one titan only", pets.size >= 2)
+            assertEquals(1, pets.count { it["is_active"] == "1" })
+            assertEquals(2, db.dumpTable(BackupTable.PET_STATE).size)
+        }
+
     /** A species from a newer build is a pet the user owns; a restore must not lose or rename it. */
     @Test
     fun `a pet of a species this build does not recognise survives`() =

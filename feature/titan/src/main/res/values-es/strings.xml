@@ -61,20 +61,40 @@
     <string name="titan_egg_found">Encontrado el %1$s</string>
     <string name="titan_hatch">Eclosionar</string>
     <string name="titan_hatch_description">Eclosionar el huevo encontrado el %1$s</string>
-    <string name="titan_eggs_hint">Eclosiona otro huevo para probar suerte con un titán más raro. Te quedas con uno de los dos.</string>
-    <string name="titan_choice_title">¿Con qué titán te quedas?</string>
-    <string name="titan_choice_body">El otro se libera para siempre. El equipo sigue siendo tuyo, listo para el que te quedes.</string>
-    <string name="titan_choice_keep">Quedarme con %1$s</string>
-    <string name="titan_choice_keep_current">Quedarme con el actual</string>
-    <string name="titan_choice_keep_new">Quedarme con el nuevo</string>
-    <string name="titan_choice_current">Actual</string>
-    <string name="titan_choice_new">Nuevo</string>
-    <string name="titan_choice_detail">%1$s · Niv. %2$d</string>
+    <string name="titan_eggs_hint">Eclosiona otro huevo para probar suerte con un titán más raro. Cada titán que eclosionas es tuyo.</string>
     <string name="titan_release">Liberar a %1$s</string>
     <string name="titan_release_title">¿Liberar a %1$s?</string>
     <string name="titan_release_body">%1$s se va para siempre y no puede volver. Su equipo sigue siendo tuyo.</string>
     <string name="titan_release_confirm">Liberar</string>
     <string name="titan_release_cancel">Cancelar</string>
+    <!-- The roster: every titan kept, the active one marked; tapping another makes it active. -->
+    <string name="titan_roster">Tus titanes</string>
+    <string name="titan_roster_back">Atrás</string>
+    <!-- The stage's button to the roster, as a screen reader names it, with how many titans there are. -->
+    <plurals name="titan_roster_open_description">
+        <item quantity="one">Tus titanes, %1$d titán</item>
+        <item quantity="many">Tus titanes, %1$d de titanes</item>
+        <item quantity="other">Tus titanes, %1$d titanes</item>
+    </plurals>
+    <string name="titan_roster_active">Activo</string>
+    <!-- What tapping a titan in the roster does, read by a screen reader. -->
+    <string name="titan_roster_make_active">Hacer activo</string>
+    <!-- "Lvl 14 · Juvenile", or "Lvl 31 · Adult · Flow": the level, then the stage and branch. -->
+    <string name="titan_roster_detail">Niv. %1$d · %2$s</string>
+    <!-- A titan's row read aloud: name, level, stage and branch, fuel and the tank's size. -->
+    <string name="titan_roster_titan_description">%1$s, nivel %2$d, %3$s, combustible %4$d de %5$d</string>
+    <string name="titan_roster_active_description">%1$s, titán activo, nivel %2$d, %3$s, combustible %4$d de %5$d</string>
+    <string name="titan_roster_hint">Solo el titán activo vive, come y crece con tus entrenamientos. Los demás esperan, en pausa, hasta que los elijas.</string>
+    <string name="titan_roster_one">Eclosiona otro huevo para tener un segundo titán. Solo el activo vive y crece con tus entrenamientos.</string>
+    <string name="titan_roster_empty_title">Aún no tienes titanes</string>
+    <string name="titan_roster_empty_body">Eclosiona un huevo en la pestaña Titán y se unirá a tus titanes aquí.</string>
+    <!-- Asked once after an egg hatches beside the active titan. The newcomer is kept either way. -->
+    <string name="titan_offer_title">¿Hacer de %1$s tu titán activo?</string>
+    <string name="titan_offer_body">%1$s se une a tus titanes de todos modos. Solo el titán activo vive y crece con tus entrenamientos; los demás esperan, en pausa.</string>
+    <!-- The newcomer's drawing, read aloud: its name, then its rarity. -->
+    <string name="titan_offer_sprite_description">%1$s, %2$s</string>
+    <string name="titan_offer_yes">Hacer activo</string>
+    <string name="titan_offer_later">Más tarde</string>
     <plurals name="titan_food_left">
         <item quantity="one">Queda %1$d</item>
         <item quantity="many">Quedan %1$d</item>

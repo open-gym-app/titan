@@ -802,6 +802,11 @@
     <string name="titan_branch_power">Power</string>
     <string name="titan_branch_engine">Engine</string>
     <string name="titan_branch_flow">Flow</string>
+    <!-- A titan's stage, as the roster names it: grown by level, before and after its branch. -->
+    <string name="titan_stage_hatchling">Hatchling</string>
+    <string name="titan_stage_juvenile">Juvenile</string>
+    <string name="titan_stage_adult">Adult</string>
+    <string name="titan_stage_titan">Titan</string>
     <!-- From level 20 until the branch at 25: which way the titan's training leans. "Leaning Engine". -->
     <string name="titan_lean_heading">Leaning %1$s</string>
     <string name="titan_lean_note">At level 25 it takes the way your last six weeks of training lean.</string>

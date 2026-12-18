@@ -64,6 +64,7 @@ import com.titan.feature.settings.navigation.OpenSourceLicencesDestination
 import com.titan.feature.settings.navigation.ReminderDestination
 import com.titan.feature.settings.navigation.settingsGraph
 import com.titan.feature.titan.navigation.TitanInventoryDestination
+import com.titan.feature.titan.navigation.TitanRosterDestination
 import com.titan.feature.titan.navigation.titanGraph
 
 /**
@@ -347,6 +348,7 @@ fun TitanNavHost(
                 onOpenInventory = { item ->
                     navController.navigate(TitanInventoryDestination(item)) { launchSingleTop = true }
                 },
+                onOpenRoster = { navController.navigate(TitanRosterDestination) { launchSingleTop = true } },
                 // The spar screen (#299) has no destination yet, so the option does nothing.
                 onBack = { navController.popBackStackIfResumed() },
             )

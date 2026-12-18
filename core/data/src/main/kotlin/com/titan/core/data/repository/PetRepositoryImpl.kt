@@ -40,8 +40,6 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
 
     override suspend fun count(): Int = petDao.count()
 
-    override suspend fun setActive(id: Long): Boolean = petDao.makeActive(id)
-
     override suspend fun release(
         id: Long,
         at: Instant,
