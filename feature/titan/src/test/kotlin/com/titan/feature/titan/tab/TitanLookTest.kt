@@ -2,7 +2,10 @@ package com.titan.feature.titan.tab
 
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.PetBranch
@@ -24,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Every titan a screen draws is that titan: its species form and the gear it wears. Each sprite,
@@ -64,6 +68,38 @@ class TitanLookTest {
         }
         // The reveal wears the new piece with the rest.
         assertTrue("$looks", looks.any { Gear.JETPACK.key in it.gear })
+    }
+
+    @Test
+    fun `an evolved titan with no nickname is named by the form it was and the form it is`() {
+        val juvenile = PetForm("plate_tortoise", PetStage.JUVENILE, null)
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                EvolutionDialog(
+                    nickname = null,
+                    speciesId = "plate_tortoise",
+                    from = PetForm("plate_tortoise", PetStage.HATCHLING, null),
+                    form = juvenile,
+                    look = TitanLook(juvenile, emptyList(), steadfast = false),
+                    onSeen = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Plate hatchling is now Plate tortoise.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h360dp")
+    fun `the evolution dialog keeps its button in a short window`() {
+        val titan = PetForm(SPECIES, PetStage.TITAN, PetBranch.POWER)
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                EvolutionDialog("Brick", SPECIES, ADULT, titan, TitanLook(titan, emptyList(), steadfast = true)) {}
+            }
+        }
+
+        composeTestRule.onNodeWithText("Great").assertHeightIsAtLeast(BUTTON_HEIGHT.dp)
     }
 
     @Test
@@ -174,6 +210,9 @@ class TitanLookTest {
     private fun SemanticsNode.look(): TitanLook = config[TitanLookKey]
 
     private companion object {
+        /** A text button's least height. */
+        const val BUTTON_HEIGHT = 40
+
         const val SPECIES = "box_frog"
         val ADULT = PetForm(SPECIES, PetStage.ADULT, PetBranch.FLOW)
         val WORN = listOf(Gear.CROWN.key, Gear.SHADES.key, Gear.SCARF.key)

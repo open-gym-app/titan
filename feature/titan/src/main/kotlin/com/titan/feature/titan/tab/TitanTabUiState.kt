@@ -39,6 +39,7 @@ sealed interface TitanTabUiState {
      * @property steadfast whether its titan form wears the steadfast trim.
      * @property lean which way its training leans, from level 20 until it branches; else null.
      * @property evolution a form it has taken that the user has not been shown yet.
+     * @property evolvedFrom the form the user last saw it as, which [evolution] grew from.
      * @property since when it started what it is doing, epoch millis UTC.
      * @property recent what it did before that, newest first.
      * @property hungry whether its fuel is low, so it only rests, idles and walks.
@@ -80,6 +81,7 @@ sealed interface TitanTabUiState {
         val steadfast: Boolean = false,
         val lean: PetLean? = null,
         val evolution: PetForm? = null,
+        val evolvedFrom: PetForm? = null,
     ) : TitanTabUiState {
         /** How it is drawn, wherever it is: in its form, its gear and its trim. */
         val look: TitanLook get() = TitanLook(form, worn, steadfast)

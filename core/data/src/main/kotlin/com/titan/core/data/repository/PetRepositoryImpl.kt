@@ -133,7 +133,8 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
 
     /**
      * This grown row with what [evolution] decides for the stages it entered since [from]: the
-     * branch on entering the adult stage without one, the steadfast mark on entering the titan's.
+     * branch on entering the adult stage without one, the steadfast mark on entering the titan's —
+     * or with the branch, for a titan that had none: nothing settles it once it has a branch.
      */
     private fun PetEntity.evolved(
         from: PetEntity,
@@ -142,15 +143,10 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         evolution ?: return this
         val stageAfter = PetStages.stageForLevel(XpCalculator.levelForTotalXp(xp))
         val stageBefore = PetStages.stageForLevel(XpCalculator.levelForTotalXp(from.xp))
+        val marks = stageAfter == PetStage.TITAN && (stageBefore < PetStage.TITAN || from.branch == null)
         return copy(
             branch = branch ?: evolution.branch.key.takeIf { stageAfter >= PetEvolution.BRANCH_STAGE },
-            steadfast = if (stageAfter == PetStage.TITAN &&
-                stageBefore < PetStage.TITAN
-            ) {
-                evolution.steadfast
-            } else {
-                steadfast
-            },
+            steadfast = if (marks) evolution.steadfast else steadfast,
         )
     }
 }

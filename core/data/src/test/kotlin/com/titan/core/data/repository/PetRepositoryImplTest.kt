@@ -324,6 +324,22 @@ class PetRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `a growth on a titan with no branch stores the steadfast mark with it`() =
+        runBlocking {
+            val titanAt = XpCalculator.xpRequiredForLevel(PetStage.TITAN.fromLevel)
+            dao.insert(pet(egg(), xp = titanAt + 10, isActive = true))
+
+            repository.grow(
+                PetGain(xp = 5, stats = PetStats.ZERO),
+                PetEvolutionChoice(PetBranch.FLOW, steadfast = true),
+            )
+
+            val titan = repository.observeActive().first()!!
+            assertEquals(PetBranch.FLOW, titan.branch)
+            assertTrue(titan.steadfast)
+        }
+
+    @Test
     fun `settling stores a branch only where there is none`() =
         runBlocking {
             val unsettled = dao.insert(pet(egg(), xp = 90_000, isActive = true))

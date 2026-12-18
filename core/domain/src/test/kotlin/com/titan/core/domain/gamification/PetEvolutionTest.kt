@@ -83,6 +83,15 @@ class PetEvolutionTest {
     }
 
     @Test
+    fun `an evolution is from the form the user last saw, the hatchling when none is recorded`() {
+        val titan = pet(PetStage.TITAN, PetBranch.POWER)
+        assertEquals("atlas.hatchling", PetEvolution.lastSeenOf(titan)?.key)
+        assertEquals("atlas.juvenile", PetEvolution.lastSeenOf(titan.copy(formSeen = "atlas.juvenile"))?.key)
+        assertNull(PetEvolution.lastSeenOf(titan.copy(formSeen = "atlas.elder")))
+        assertNull(PetEvolution.lastSeenOf(titan.copy(speciesId = "from_the_future")))
+    }
+
+    @Test
     fun `a species this build does not know has no form`() {
         assertNull(PetEvolution.formOf(pet(PetStage.ADULT, PetBranch.POWER).copy(speciesId = "from_the_future")))
     }

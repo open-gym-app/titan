@@ -116,13 +116,10 @@ class FakePetRepository : PetRepository {
                 mobility = (before.stats.mobility + gain.stats.mobility).coerceAtMost(PetStats.MAX),
             ),
         )
+        val marks = grown.stage == PetStage.TITAN && (before.stage < PetStage.TITAN || before.branch == null)
         val after = grown.copy(
             branch = grown.branch ?: evolution?.branch?.takeIf { grown.stage >= PetStage.ADULT },
-            steadfast = if (evolution != null && grown.stage == PetStage.TITAN && before.stage < PetStage.TITAN) {
-                evolution.steadfast
-            } else {
-                grown.steadfast
-            },
+            steadfast = if (evolution != null && marks) evolution.steadfast else grown.steadfast,
         )
         pets.value = pets.value.map { if (it.id == after.id) after else it }
         return PetGrowth(

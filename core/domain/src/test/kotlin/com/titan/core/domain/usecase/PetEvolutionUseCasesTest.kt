@@ -114,6 +114,21 @@ class PetEvolutionUseCasesTest {
         }
 
     @Test
+    fun `a titan not settled yet takes its branch and its steadfast mark from the next growth`() =
+        runTest {
+            pets.put(pet(xp = XpCalculator.xpRequiredForLevel(PetStage.TITAN.fromLevel) + 10, hatchedDay = 0))
+            (0L until 4L).forEach { week -> log(day = week * 7 + 1, minutes = 30, WorkoutActivity.YOGA, PLANK to 3) }
+            val next = log(day = 4 * 7 + 1, minutes = 30, WorkoutActivity.YOGA, PLANK to 3)
+
+            grow(next)
+
+            assertEquals(PetBranch.FLOW, pets.held.single().branch)
+            assertTrue(pets.held.single().steadfast)
+            now = days(30)
+            assertEquals(0, settle())
+        }
+
+    @Test
     fun `a growth inside a stage decides nothing`() =
         runTest {
             pets.put(pet(xp = 0, hatchedDay = 0))

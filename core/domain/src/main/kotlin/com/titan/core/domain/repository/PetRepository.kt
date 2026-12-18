@@ -110,7 +110,8 @@ interface PetRepository {
      *
      * When the growth carries the pet into [PetStage.ADULT] with no branch, [evolution]'s branch
      * is stored with it; into [PetStage.TITAN], its steadfast mark — in the same transaction, so a
-     * pet is never at a stage without what that stage decided. Neither is changed once stored.
+     * pet is never at a stage without what that stage decided. A pet already past [PetStage.ADULT]
+     * with no branch stores both that its stage decides. Neither is changed once stored.
      *
      * @return what the write did, or null — having written nothing — when there is no active pet.
      */

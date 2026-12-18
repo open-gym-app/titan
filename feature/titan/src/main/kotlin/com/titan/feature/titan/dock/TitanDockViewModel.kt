@@ -41,6 +41,7 @@ sealed interface TitanDockUiState {
      * @property form the form the titan has taken, or null for a species this build cannot draw.
      * @property steadfast whether its titan form wears the steadfast trim.
      * @property evolution a form it has taken that the user has not been shown yet.
+     * @property evolvedFrom the form the user last saw it as, which [evolution] grew from.
      * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, or null for
      *   the plain strip.
      * @property gear the keys of the gear it wears, one per body slot.
@@ -59,6 +60,7 @@ sealed interface TitanDockUiState {
         val form: PetForm? = null,
         val steadfast: Boolean = false,
         val evolution: PetForm? = null,
+        val evolvedFrom: PetForm? = null,
     ) : TitanDockUiState {
         /** How it is drawn: in its form, its gear and its trim. */
         val look: TitanLook get() = TitanLook(form, gear, steadfast)
@@ -117,6 +119,7 @@ class TitanDockViewModel @Inject constructor(
                 form = PetEvolution.formOf(pet),
                 steadfast = pet.steadfast,
                 evolution = PetEvolution.revealOf(pet),
+                evolvedFrom = PetEvolution.lastSeenOf(pet),
             )
         }
     }

@@ -167,7 +167,9 @@ private fun TitanHome(
     state.choice?.let { KeepDialog(it, onEvent) }
     if (state.releasing) ReleaseDialog(name, onEvent)
     state.evolution?.let { form ->
-        EvolutionDialog(state.name, state.speciesId, form, state.look) { onEvent(TitanTabEvent.SeeEvolution(form)) }
+        EvolutionDialog(state.name, state.speciesId, state.evolvedFrom, form, state.look) {
+            onEvent(TitanTabEvent.SeeEvolution(form))
+        }
     }
 }
 

@@ -73,6 +73,14 @@ class PetBranchRulesTest {
     }
 
     @Test
+    fun `a run with its warm-up and cool-down is all engine`() {
+        val run = session(WorkoutActivity.RUNNING, minutes = 40, strength = 2, endurance = 1, mobility = 2)
+
+        assertEquals(BranchScores(0.0, 40.0, 0.0), PetBranchRules.scores(listOf(run)))
+        assertEquals(PetBranch.ENGINE, PetBranchRules.pick(listOf(run), PetStats.ZERO))
+    }
+
+    @Test
     fun `an other session with no sets says nothing, and a negative length counts none`() {
         assertEquals(
             0.0,
