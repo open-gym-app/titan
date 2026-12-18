@@ -19,8 +19,10 @@ import java.time.Instant
  *
  * ### One active pet at most, and the read does not trust that
  *
- * The store cannot express "at most one row flagged active" as a constraint, so [setActive] holds
- * it by clearing and setting inside one transaction. A restored file or a bug could still leave
+ * The store cannot express "at most one row flagged active" as a constraint, so
+ * [TitanLifeRepository.activate] holds it by clearing and setting inside one transaction — there,
+ * because handing the flag over also pauses one titan's life and resumes another's. A restored
+ * file or a bug could still leave
  * two rows flagged; every read here degrades rather than trusts — **the lowest id is the active
  * one**, and the others read back as inactive.
  *
@@ -42,13 +44,6 @@ interface PetRepository {
     suspend fun count(): Int
 
     /**
-     * Makes [id] the active pet and every other pet inactive, in one transaction.
-     *
-     * @return false, having changed nothing, if no pet has that id.
-     */
-    suspend fun setActive(id: Long): Boolean
-
-    /**
      * Sets what pet [id] is called.
      *
      * @param nickname a name already through
@@ -65,7 +60,8 @@ interface PetRepository {
 
     /**
      * Lets pet [id] go, for good: it leaves every read, its loadout is emptied and, if it was the
-     * active pet, the oldest pet still kept becomes active. The gear it wore stays the user's to
+     * active pet, the oldest pet still kept becomes active, resumed from the fuel it was paused on
+     * ([com.titan.core.domain.gamification.TitanPause]). The gear it wore stays the user's to
      * put on another pet; the egg it hatched from stays spent.
      *
      * @return false, having changed nothing, if no kept pet has that id.

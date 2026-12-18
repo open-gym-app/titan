@@ -143,6 +143,28 @@ fun TitanTabEvolvedPreview() {
     }
 }
 
+/** An egg hatched beside Brick: the newcomer joins the roster, and is offered the active spot. */
+@Preview(name = "Titan tab, a hatched titan offered", widthDp = 390, heightDp = 800)
+@Composable
+fun TitanTabOfferPreview() {
+    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+        TitanTabScreen(
+            previewTitan().copy(
+                titans = 2,
+                offer = TitanTabUiState.TitanCard(
+                    petId = 2,
+                    speciesId = "kettle_ram",
+                    name = null,
+                    level = 1,
+                    form = PetForm("kettle_ram", PetStage.HATCHLING, null),
+                ),
+            ),
+            {},
+            {},
+        )
+    }
+}
+
 @Preview(name = "Titan tab, no titan, an egg", widthDp = 390, heightDp = 700)
 @Composable
 fun TitanTabNoTitanPreview() {

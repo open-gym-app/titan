@@ -564,6 +564,11 @@
     <string name="titan_branch_power">Force</string>
     <string name="titan_branch_engine">Moteur</string>
     <string name="titan_branch_flow">Souplesse</string>
+    <!-- A titan's stage, as the roster names it: grown by level, before and after its branch. -->
+    <string name="titan_stage_hatchling">Nouveau-né</string>
+    <string name="titan_stage_juvenile">Juvénile</string>
+    <string name="titan_stage_adult">Adulte</string>
+    <string name="titan_stage_titan">Titan</string>
     <string name="titan_lean_heading">Penche vers %1$s</string>
     <string name="titan_lean_note">Au niveau 25, il prend la voie vers laquelle penchent vos six dernières semaines d’entraînement.</string>
     <string name="titan_lean_share">%1$d %%</string>

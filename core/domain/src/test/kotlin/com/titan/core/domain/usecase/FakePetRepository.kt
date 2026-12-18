@@ -47,7 +47,8 @@ class FakePetRepository : PetRepository {
 
     override suspend fun count(): Int = pets.value.size
 
-    override suspend fun setActive(id: Long): Boolean {
+    /** Moves the flag and nothing else, as `PetDao.makeActive` does; see [FakeTitanLives.activate]. */
+    fun setActive(id: Long): Boolean {
         if (pets.value.none { it.id == id }) return false
         pets.value = pets.value.map { it.copy(isActive = it.id == id) }
         return true

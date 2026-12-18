@@ -8,6 +8,7 @@ import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.PetBranch
 import com.titan.core.domain.model.PetForm
+import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.UnlockCondition
@@ -213,6 +214,19 @@ fun PetBranch.label(): String =
             PetBranch.POWER -> R.string.titan_branch_power
             PetBranch.ENGINE -> R.string.titan_branch_engine
             PetBranch.FLOW -> R.string.titan_branch_flow
+        },
+    )
+
+/** How grown a titan is, as the roster names it: "Hatchling", "Juvenile", "Adult", "Titan". */
+@Composable
+@ReadOnlyComposable
+fun PetStage.label(): String =
+    stringResource(
+        when (this) {
+            PetStage.HATCHLING -> R.string.titan_stage_hatchling
+            PetStage.JUVENILE -> R.string.titan_stage_juvenile
+            PetStage.ADULT -> R.string.titan_stage_adult
+            PetStage.TITAN -> R.string.titan_stage_titan
         },
     )
 
