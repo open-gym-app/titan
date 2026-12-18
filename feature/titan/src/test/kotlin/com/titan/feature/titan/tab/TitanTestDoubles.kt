@@ -114,12 +114,12 @@ class FakePets : PetRepository {
 }
 
 /**
- * Titans living the real simulation at a fixed [now], from a checkpoint per pet (the hatch-day tank
+ * Titans living the real simulation at [now], from a checkpoint per pet (the hatch-day tank
  * at [now] when none is set) and the meals [FakePantry] records. Given [pets], a titan that is not
  * the active one reads paused, and [activate] moves the flag there.
  */
 class FakeTitans(
-    private val now: Long,
+    var now: Long,
     private val pets: FakePets? = null,
 ) : TitanLifeRepository {
 
@@ -159,6 +159,7 @@ class FakeTitans(
         petId: Long,
         block: suspend (life: TitanLife, now: Long) -> R,
     ): R? {
+        if (pets != null && pets.pets.value.none { it.id == petId && it.isActive }) return null
         val life = life(petId)
         val result = block(life, now)
         checkpoints.value += petId to life.checkpoint

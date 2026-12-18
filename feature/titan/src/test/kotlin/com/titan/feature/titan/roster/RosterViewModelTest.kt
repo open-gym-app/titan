@@ -28,6 +28,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RosterViewModelTest {
@@ -52,7 +54,8 @@ class RosterViewModelTest {
             switchActive = SwitchActiveTitanUseCase(pets, titans),
             releasePet = ReleasePetUseCase(pets, clock = { NOW }),
             savedStateHandle = handle,
-        )
+            // No timed refresh unless a test asks: the store's writes drive every other emission.
+        ).also { it.refresh = Duration.INFINITE }
 
     @Test
     fun `with no titan the roster is empty`() =
@@ -104,6 +107,24 @@ class RosterViewModelTest {
                 val after = awaitUntil { state -> state.titans.single { it.active }.petId == 3L }
                 assertEquals(listOf(1L, 2L, 3L), after.titans.map { it.petId })
                 assertEquals(listOf(3L), titans.activated)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `the active titan's fuel moves while the roster is open, with nothing written`() =
+        runTest(dispatcher) {
+            pets.pets.value = listOf(pet(1, active = true), pet(2))
+            titans.fuel(1, TitanFuel.START)
+            titans.fuel(2, TitanFuel.START)
+            val vm = viewModel().also { it.refresh = 30.seconds }
+
+            vm.uiState.test {
+                assertEquals(TitanFuel.START, awaitUntil { it.titans.size == 2 }.titans.first().fuel)
+                titans.now = NOW + DAY
+                val later = awaitUntil { it.titans.first().fuel < TitanFuel.START }
+                // The paused one waits where it was.
+                assertEquals(TitanFuel.START, later.titans.last().fuel)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -175,5 +196,6 @@ class RosterViewModelTest {
 
     private companion object {
         const val NOW = 1_788_603_600_000L
+        const val DAY = 24 * 60 * 60 * 1000L
     }
 }

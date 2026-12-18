@@ -6,6 +6,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -73,6 +76,17 @@ class RosterScreenTest {
             listOf(RosterEvent.StartRelease(1), RosterEvent.CancelRelease, RosterEvent.ConfirmRelease),
             events,
         )
+    }
+
+    @Test
+    fun `the release question tells two titans of one name apart by level`() {
+        val old = PREVIEW_ROSTER.first().copy(name = null, worn = emptyList())
+        val young = old.copy(petId = 9, level = 12, active = false)
+        show(RosterUiState.Ready(listOf(old, young), releasing = young))
+
+        composeTestRule
+            .onNode(hasText("Lvl 12 · Juvenile") and hasAnyAncestor(isDialog()))
+            .assertExists()
     }
 
     @Test

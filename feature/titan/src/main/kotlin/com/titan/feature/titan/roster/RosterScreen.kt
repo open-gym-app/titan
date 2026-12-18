@@ -102,7 +102,7 @@ fun RosterScreen(
         }
     }
     (state as? RosterUiState.Ready)?.releasing?.let { titan ->
-        RosterReleaseDialog(titanName(titan.name, titan.speciesId, titan.form), onEvent)
+        RosterReleaseDialog(titan, onEvent)
     }
 }
 
@@ -148,9 +148,7 @@ private fun RosterRow(
     onRelease: () -> Unit,
 ) {
     val name = titanName(titan.name, titan.speciesId, titan.form)
-    val stage = titan.branch?.let {
-        stringResource(UiR.string.badge_with_qualifier, titan.stage.label(), it.label())
-    } ?: titan.stage.label()
+    val stage = titan.stageLabel()
     val detail = stringResource(R.string.titan_roster_detail, titan.level, stage)
     val figure = stringResource(UiR.string.titan_vital_value, titan.fuel, TitanFuel.MAX)
     val fuel = stringResource(
@@ -240,11 +238,21 @@ private fun RosterRow(
     }
 }
 
+/** The stage, with the branch after it once the titan has one: "Juvenile", "Adult · Flow". */
+@Composable
+private fun RosterTitan.stageLabel(): String =
+    branch?.let { stringResource(UiR.string.badge_with_qualifier, stage.label(), it.label()) } ?: stage.label()
+
+/**
+ * Asks before [titan] goes for good. Its level and stage stand under its name, because two unnamed
+ * titans of one species share that name.
+ */
 @Composable
 private fun RosterReleaseDialog(
-    name: String,
+    titan: RosterTitan,
     onEvent: (RosterEvent) -> Unit,
 ) {
+    val name = titanName(titan.name, titan.speciesId, titan.form)
     TitanDialog(
         onDismissRequest = { onEvent(RosterEvent.CancelRelease) },
         confirmButton = {
@@ -259,7 +267,15 @@ private fun RosterReleaseDialog(
             }
         },
         title = { Text(stringResource(R.string.titan_release_title, name)) },
-        text = { Text(stringResource(R.string.titan_release_body, name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm)) {
+                Text(
+                    stringResource(R.string.titan_roster_detail, titan.level, titan.stageLabel()),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(stringResource(R.string.titan_release_body, name))
+            }
+        },
     )
 }
 
