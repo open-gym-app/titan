@@ -26,7 +26,7 @@ import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.DecidePetEvolutionUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
-import com.titan.core.domain.usecase.ReleasePetUseCase
+import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +48,7 @@ class TitanTabViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val pets = FakePets()
-    private val titans = FakeTitans(NOW)
+    private val titans = FakeTitans(NOW, pets)
     private val pantry = FakePantry(titans)
     private val unlocks = FakeUnlocks()
     private val loadout = FakeLoadout()
@@ -72,7 +72,7 @@ class TitanTabViewModelTest {
             collectedItemRepository = eggs,
             feed = FeedUseCase(pantry, titans),
             hatchEgg = HatchEggUseCase(eggs, pets, random = { 0 }, clock = { NOW }),
-            releasePet = ReleasePetUseCase(pets, clock = { NOW }),
+            switchActive = SwitchActiveTitanUseCase(pets, titans),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
             chooseBackdrop = ChooseBackdropUseCase(pets, unlocks, loadout),
             decideEvolution = DecidePetEvolutionUseCase(history),
@@ -267,89 +267,79 @@ class TitanTabViewModelTest {
         }
 
     @Test
-    fun `an egg hatched beside a titan asks which to keep, and keeping the newcomer releases the other`() =
+    fun `an egg hatched beside a titan joins the roster, is offered, and yes makes it active`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
             eggs.eggs.value = listOf(CollectedItem(7, "pet_egg", "session_finished", Instant.ofEpochMilli(NOW)))
-            loadout.rows.value = mapOf("head" to "crown")
             val vm = viewModel()
 
             vm.uiState.test {
                 assertEquals(listOf(7L), awaitUntil<TitanTabUiState.Titan>().eggs.map { it.id })
                 vm.onEvent(TitanTabEvent.Hatch(7))
-                val choice = checkNotNull(awaitUntil<TitanTabUiState.Titan> { it.choice != null }.choice)
+                val offered = awaitUntil<TitanTabUiState.Titan> { it.offer != null }
                 assertEquals(
                     TitanTabUiState.TitanCard(
-                        1,
+                        7,
                         "iron_cub",
-                        "Brick",
+                        name = null,
                         level = 1,
-                        gear = listOf("crown"),
                         form = PetForm("iron_cub", PetStage.HATCHLING, null),
                     ),
-                    choice.current,
+                    offered.offer,
                 )
-                assertEquals(7L, choice.newcomer.petId)
+                // Both kept: the hatch gave nothing up, and Brick is still the one on the stage.
+                assertEquals(1L, offered.petId)
+                assertEquals(2, offered.titans)
 
-                vm.onEvent(TitanTabEvent.Keep(keep = 7, release = 1))
-                val kept = awaitUntil<TitanTabUiState.Titan> { it.petId == 7L }
-                assertNull(kept.choice)
-                assertEquals(listOf(1L), pets.released)
+                vm.onEvent(TitanTabEvent.MakeActive(7))
+                val switched = awaitUntil<TitanTabUiState.Titan> { it.petId == 7L }
+                assertNull(switched.offer)
+                assertEquals(listOf(7L), titans.activated)
+                assertEquals(listOf(1L, 7L), pets.pets.value.map { it.id })
+                assertTrue(pets.released.isEmpty())
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `keeping the current titan releases the newcomer and closes the choice`() =
-        runTest(dispatcher) {
-            pets.pets.value = listOf(brick(), brick().copy(id = 2, nickname = null, isActive = false))
-            val vm = viewModel()
-
-            vm.uiState.test {
-                awaitUntil<TitanTabUiState.Titan> { it.choice?.newcomer?.petId == 2L }
-                vm.onEvent(TitanTabEvent.Keep(keep = 1, release = 2))
-                val kept = awaitUntil<TitanTabUiState.Titan> { it.choice == null }
-                assertEquals(1L, kept.petId)
-                assertEquals(listOf(2L), pets.released)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `releasing asks first, survives process death, and leaves the eggs to hatch`() =
+    fun `later leaves the newcomer waiting in the roster, and an open offer survives process death`() =
         runTest(dispatcher) {
             pets.pets.value = listOf(brick())
+            eggs.eggs.value = listOf(CollectedItem(7, "pet_egg", "session_finished", Instant.ofEpochMilli(NOW)))
             val first = viewModel()
             first.uiState.test {
                 awaitUntil<TitanTabUiState.Titan>()
-                first.onEvent(TitanTabEvent.StartRelease)
-                awaitUntil<TitanTabUiState.Titan> { it.releasing }
+                first.onEvent(TitanTabEvent.Hatch(7))
+                awaitUntil<TitanTabUiState.Titan> { it.offer?.petId == 7L }
                 cancelAndIgnoreRemainingEvents()
             }
 
             val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
             restored.uiState.test {
-                awaitUntil<TitanTabUiState.Titan> { it.releasing }
-                restored.onEvent(TitanTabEvent.ConfirmRelease)
-                awaitUntil<TitanTabUiState.NoTitan>()
-                assertEquals(listOf(1L), pets.released)
+                awaitUntil<TitanTabUiState.Titan> { it.offer?.petId == 7L }
+                restored.onEvent(TitanTabEvent.DismissOffer)
+                val later = awaitUntil<TitanTabUiState.Titan> { it.offer == null }
+                assertEquals(1L, later.petId)
+                assertEquals(2, later.titans)
+                assertTrue(titans.activated.isEmpty())
+                assertTrue(pets.released.isEmpty())
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `cancelling a release keeps the titan`() =
+    fun `the first titan hatched is made active with nothing to ask`() =
         runTest(dispatcher) {
-            pets.pets.value = listOf(brick())
+            eggs.eggs.value = listOf(CollectedItem(7, "pet_egg", "session_finished", Instant.ofEpochMilli(NOW)))
             val vm = viewModel()
 
             vm.uiState.test {
-                awaitUntil<TitanTabUiState.Titan>()
-                vm.onEvent(TitanTabEvent.StartRelease)
-                awaitUntil<TitanTabUiState.Titan> { it.releasing }
-                vm.onEvent(TitanTabEvent.CancelRelease)
-                awaitUntil<TitanTabUiState.Titan> { !it.releasing }
-                assertTrue(pets.released.isEmpty())
+                awaitUntil<TitanTabUiState.NoTitan>()
+                vm.onEvent(TitanTabEvent.Hatch(7))
+                val titan = awaitUntil<TitanTabUiState.Titan>()
+                assertEquals(7L, titan.petId)
+                assertNull(titan.offer)
+                assertTrue(titans.activated.isEmpty())
                 cancelAndIgnoreRemainingEvents()
             }
         }

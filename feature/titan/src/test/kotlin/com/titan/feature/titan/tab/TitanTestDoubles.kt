@@ -1,6 +1,7 @@
 package com.titan.feature.titan.tab
 
 import com.titan.core.domain.gamification.Collectibles
+import com.titan.core.domain.gamification.TitanPause
 import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.DropEvent
@@ -47,7 +48,12 @@ class FakePets : PetRepository {
 
     override suspend fun count(): Int = pets.value.size
 
-    override suspend fun setActive(id: Long): Boolean = true
+    /** Moves the flag, as the store's switch does; [FakeTitans.activate] calls it. */
+    fun setActive(id: Long): Boolean {
+        if (pets.value.none { it.id == id }) return false
+        pets.value = pets.value.map { it.copy(isActive = it.id == id) }
+        return true
+    }
 
     override suspend fun release(
         id: Long,
@@ -109,9 +115,16 @@ class FakePets : PetRepository {
 
 /**
  * Titans living the real simulation at a fixed [now], from a checkpoint per pet (the hatch-day tank
- * at [now] when none is set) and the meals [FakePantry] records.
+ * at [now] when none is set) and the meals [FakePantry] records. Given [pets], a titan that is not
+ * the active one reads paused, and [activate] moves the flag there.
  */
-class FakeTitans(private val now: Long) : TitanLifeRepository {
+class FakeTitans(
+    private val now: Long,
+    private val pets: FakePets? = null,
+) : TitanLifeRepository {
+
+    /** The titans [activate] was asked for, in order. */
+    val activated = mutableListOf<Long>()
 
     val checkpoints = MutableStateFlow<Map<Long, TitanCheckpoint>>(emptyMap())
     val meals = MutableStateFlow<Map<Long, List<TitanMeal>>>(emptyMap())
@@ -124,7 +137,23 @@ class FakeTitans(private val now: Long) : TitanLifeRepository {
         checkpoints.value += petId to TitanCheckpoint(fuel, now)
     }
 
-    override fun observe(petId: Long): Flow<TitanLife?> = combine(checkpoints, meals) { _, _ -> life(petId) }
+    override fun observe(petId: Long): Flow<TitanLife?> =
+        if (pets == null) {
+            combine(checkpoints, meals) { _, _ -> life(petId) }
+        } else {
+            combine(checkpoints, meals, pets.pets) { _, _, all ->
+                when (all.firstOrNull { it.id == petId }?.isActive) {
+                    null -> null
+                    true -> life(petId)
+                    false -> TitanPause.paused(checkpoints.value[petId] ?: TitanCheckpoint(TitanFuel.START, now))
+                }
+            }
+        }
+
+    override suspend fun activate(petId: Long): Boolean {
+        activated += petId
+        return pets?.setActive(petId) ?: true
+    }
 
     override suspend fun <R> update(
         petId: Long,

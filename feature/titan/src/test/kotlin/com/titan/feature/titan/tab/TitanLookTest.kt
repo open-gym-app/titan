@@ -21,6 +21,9 @@ import com.titan.feature.titan.dock.TitanDockUiState
 import com.titan.feature.titan.inventory.InventoryScreen
 import com.titan.feature.titan.inventory.PieceSheetContent
 import com.titan.feature.titan.inventory.previewInventory
+import com.titan.feature.titan.roster.RosterScreen
+import com.titan.feature.titan.roster.RosterTitan
+import com.titan.feature.titan.roster.RosterUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -103,7 +106,31 @@ class TitanLookTest {
     }
 
     @Test
-    fun `the keep-one choice draws each titan's own form in its own gear`() {
+    fun `the roster draws every titan in its own form and its own gear`() {
+        val other = PetForm("atlas", PetStage.HATCHLING, null)
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                RosterScreen(
+                    RosterUiState.Ready(
+                        listOf(
+                            RosterTitan(1, SPECIES, "Brick", 30, PetStage.ADULT, PetBranch.POWER, 60, true, WORN, ADULT),
+                            RosterTitan(2, "atlas", null, 1, PetStage.HATCHLING, null, 80, false, emptyList(), other),
+                        ),
+                    ),
+                    onEvent = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        assertEquals(
+            setOf(TitanLook(ADULT, WORN, steadfast = false), TitanLook(other, emptyList(), steadfast = false)),
+            looks().toSet(),
+        )
+    }
+
+    @Test
+    fun `the offer after a hatch draws the newcomer in its own form`() {
         val other = PetForm("atlas", PetStage.HATCHLING, null)
         composeTestRule.setContent {
             TitanTheme(reducedMotion = true) {
@@ -112,26 +139,7 @@ class TitanLookTest {
                         speciesId = SPECIES,
                         form = ADULT,
                         worn = WORN,
-                        choice = TitanTabUiState.KeepChoice(
-                            current = TitanTabUiState.TitanCard(
-                                1,
-                                SPECIES,
-                                "Brick",
-                                30,
-                                WORN,
-                                ADULT,
-                                steadfast = false,
-                            ),
-                            newcomer = TitanTabUiState.TitanCard(
-                                2,
-                                "atlas",
-                                null,
-                                1,
-                                emptyList(),
-                                other,
-                                steadfast = false,
-                            ),
-                        ),
+                        offer = TitanTabUiState.TitanCard(2, "atlas", null, 1, emptyList(), other),
                     ),
                     onEvent = {},
                     onOpenInventory = {},
@@ -140,9 +148,8 @@ class TitanLookTest {
         }
 
         val looks = looks()
-        assertTrue("$looks", looks.any { it.form == other })
+        assertTrue("$looks", looks.any { it.form == other && it.gear.isEmpty() })
         assertTrue("$looks", looks.filter { it.form == ADULT }.all { it.gear.containsAll(WORN) })
-        assertTrue("$looks", looks.all { it.form != null })
     }
 
     @Test

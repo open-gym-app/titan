@@ -26,53 +26,43 @@ class ReleasePetUseCaseTest {
         }
 
     @Test
-    fun `keeping the newcomer releases the titan before it and makes it active`() =
+    fun `releasing one titan of several keeps the others, and the active one stays`() =
         runTest {
-            val old = hatch(egg = 1)
-            val newcomer = hatch(egg = 2)
+            val first = hatch(egg = 1)
+            val second = hatch(egg = 2)
+            val third = hatch(egg = 3)
 
-            assertTrue(release.keep(keep = newcomer, release = old))
+            assertTrue(release(second))
 
-            assertEquals(listOf(newcomer), pets.observeAll().first().map { it.id })
-            assertEquals(newcomer, pets.observeActive().first()?.id)
-        }
-
-    @Test
-    fun `keeping the current titan releases the newcomer and changes nothing else`() =
-        runTest {
-            val current = hatch(egg = 1)
-            val newcomer = hatch(egg = 2)
-
-            assertTrue(release.keep(keep = current, release = newcomer))
-
-            assertEquals(current, pets.observeActive().first()?.id)
+            assertEquals(listOf(first, third), pets.observeAll().first().map { it.id })
+            assertEquals(first, pets.observeActive().first()?.id)
             // The egg answers for the pet it hatched, released or not: it does not hatch twice.
-            assertEquals(newcomer, pets.findByEgg(2)?.id)
+            assertEquals(second, pets.findByEgg(2)?.id)
         }
 
     @Test
-    fun `a choice between a titan and itself, or one already gone, changes nothing`() =
+    fun `releasing the active titan makes the oldest one left active`() =
         runTest {
-            val current = hatch(egg = 1)
-            val newcomer = hatch(egg = 2)
-            release(newcomer)
+            val first = hatch(egg = 1)
+            val second = hatch(egg = 2)
+            val third = hatch(egg = 3)
 
-            assertFalse(release.keep(keep = current, release = current))
-            assertFalse(release.keep(keep = current, release = newcomer))
-            assertEquals(current, pets.observeActive().first()?.id)
+            assertTrue(release(first))
+
+            assertEquals(second, pets.observeActive().first()?.id)
+            assertEquals(listOf(second, third), pets.observeAll().first().map { it.id })
         }
 
     @Test
-    fun `a second answer to a choice already made releases nothing`() =
+    fun `a titan released, or never there, is not released again`() =
         runTest {
-            val old = hatch(egg = 1)
-            val newcomer = hatch(egg = 2)
-            release.keep(keep = newcomer, release = old)
+            val first = hatch(egg = 1)
+            val second = hatch(egg = 2)
+            release(second)
 
-            assertFalse(release.keep(keep = old, release = newcomer))
-
-            assertEquals(listOf(newcomer), pets.observeAll().first().map { it.id })
-            assertEquals(newcomer, pets.observeActive().first()?.id)
+            assertFalse(release(second))
+            assertFalse(release(404))
+            assertEquals(listOf(first), pets.observeAll().first().map { it.id })
         }
 
     private suspend fun hatch(egg: Long): Long =

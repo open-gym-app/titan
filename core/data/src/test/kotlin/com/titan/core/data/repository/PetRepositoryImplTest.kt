@@ -119,12 +119,12 @@ class PetRepositoryImplTest : RoomTestBase() {
     // ─── One active pet ─────────────────────────────────────────────────────────────────
 
     @Test
-    fun `setActive leaves exactly one active pet`() =
+    fun `makeActive leaves exactly one active pet`() =
         runBlocking {
             val first = dao.insert(pet(egg(), isActive = true))
             val second = dao.insert(pet(egg()))
 
-            assertTrue(repository.setActive(second))
+            assertTrue(dao.makeActive(second))
 
             assertEquals(second, repository.observeActive().first()?.id)
             assertEquals(listOf(second), repository.observeAll().first().filter { it.isActive }.map { it.id })
@@ -133,11 +133,11 @@ class PetRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `setActive for a pet that is not there changes nothing`() =
+    fun `makeActive for a pet that is not there changes nothing`() =
         runBlocking {
             val active = dao.insert(pet(egg(), isActive = true))
 
-            assertFalse(repository.setActive(active + 100))
+            assertFalse(dao.makeActive(active + 100))
 
             assertEquals(active, repository.observeActive().first()?.id)
         }
@@ -163,7 +163,7 @@ class PetRepositoryImplTest : RoomTestBase() {
 
             repository.observeActive().test {
                 assertEquals(first, awaitItem()?.id)
-                repository.setActive(second)
+                dao.makeActive(second)
                 assertEquals(second, awaitItem()?.id)
                 cancelAndIgnoreRemainingEvents()
             }
@@ -420,7 +420,7 @@ class PetRepositoryImplTest : RoomTestBase() {
 
             assertFalse(repository.release(id, Instant.ofEpochMilli(6_000)))
             assertFalse(repository.release(404, Instant.ofEpochMilli(6_000)))
-            assertFalse(repository.setActive(id))
+            assertFalse(dao.makeActive(id))
             assertNull(repository.grow(PetGain(xp = 10, stats = PetStats.ZERO), evolution = null))
             assertFalse(repository.rename(id, "Ghost"))
             assertNull(dao.find(id))

@@ -5,15 +5,19 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetStateEntity
+import com.titan.core.data.mapper.toDomain
 import com.titan.core.data.mapper.toEntity
+import com.titan.core.domain.gamification.TitanPause
 import com.titan.core.domain.model.TitanCheckpoint
 import com.titan.core.domain.model.TitanFuel
 import kotlinx.coroutines.flow.Flow
 
 // One function per statement, and a transaction can only call its own DAO's: the release has to
-// empty `pet_loadout`, `pet_backdrop` and `pet_state` from here, so the count grows with what one write touches.
+// empty `pet_loadout`, `pet_backdrop` and `pet_state` and resume the titan it hands the flag to
+// from here, so the count grows with what one write touches.
 @Suppress("TooManyFunctions")
 @Dao
 interface PetDao {
@@ -112,7 +116,8 @@ interface PetDao {
      * Makes [id] the one active pet, or changes nothing if there is no such pet.
      *
      * One transaction, so no reader sees zero active pets between the clear and the set, and a
-     * missing id does not deactivate the pet that was active.
+     * missing id does not deactivate the pet that was active. Moves the flag and nothing else:
+     * `TitanLifeRepositoryImpl.activate` pauses and resumes the two lives around it.
      */
     @Transaction
     suspend fun makeActive(id: Long): Boolean {
@@ -171,7 +176,8 @@ interface PetDao {
 
     /**
      * Lets pet [id] go: marks it released, empties its loadout and backdrop and drops its vitals, and — if it
-     * was the active pet — makes the oldest pet still kept active, all in one transaction.
+     * was the active pet — makes the oldest pet still kept active and [resume]s it, all in one
+     * transaction.
      *
      * Its gear and habitat are not lost: what the user owns is the unlock table's, which no pet
      * holds, so a piece taken off here can be worn by the next one.
@@ -188,7 +194,32 @@ interface PetDao {
         deleteLoadout(id)
         deleteBackdrop(id)
         deleteState(id)
-        if (wasActive) oldestKeptId()?.let { flagOnly(it) }
+        if (wasActive) {
+            oldestKeptId()?.let {
+                flagOnly(it)
+                resume(it, at)
+            }
+        }
         return true
+    }
+
+    @Query("SELECT * FROM pet_state WHERE pet_id = :id")
+    suspend fun stateOf(id: Long): PetStateEntity?
+
+    @Upsert
+    suspend fun upsertState(state: PetStateEntity)
+
+    /**
+     * Starts pet [id]'s paused life again at [at], from the fuel it was paused on
+     * ([TitanPause.resume]): the titan made active by a release lives from then on, with no backlog
+     * of the time it sat out. A pet with no checkpoint row starts from its hatch-day tank.
+     */
+    suspend fun resume(
+        id: Long,
+        at: Long,
+    ) {
+        val pet = find(id) ?: return
+        val paused = stateOf(id)?.toDomain() ?: TitanCheckpoint(fuel = TitanFuel.START, at = pet.hatchedAt)
+        upsertState(TitanPause.resume(paused, at).toEntity(id))
     }
 }

@@ -104,6 +104,18 @@ class HatchEggUseCaseTest {
             assertFalse(second.isActive)
         }
 
+    @Test
+    fun `hatching keeps every titan, and the active one stays active`() =
+        runTest {
+            val eggs = List(3) { drop("pet_egg") }
+
+            val hatched = eggs.map { (hatcher(0, 0)(it) as HatchResult.Hatched).pet }
+
+            assertEquals(hatched.map { it.id }, pets.observeAll().first().map { it.id })
+            assertEquals(3, pets.count())
+            assertEquals(hatched.first().id, pets.observeActive().first()?.id)
+        }
+
     // ─── The roll ───────────────────────────────────────────────────────────────────────
 
     @Test
