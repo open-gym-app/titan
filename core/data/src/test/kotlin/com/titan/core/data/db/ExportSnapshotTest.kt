@@ -5,6 +5,7 @@ import com.titan.core.data.repository.BackupRepositoryImpl
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ExportSink
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.usecase.ExportUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,7 +29,7 @@ class ExportSnapshotTest : RoomTestBase() {
             db.seedEveryTable()
             val export = ExportUseCase(
                 backupRepository = BackupRepositoryImpl(db, Dispatchers.IO),
-                userPreferencesRepository = InMemoryUserPreferencesRepository(),
+                userPreferencesRepository = FakeUserPreferencesRepository(),
                 clock = { EXPORTED_AT },
                 pageSize = 1,
                 lock = BackupLock(),

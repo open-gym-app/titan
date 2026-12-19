@@ -1,5 +1,7 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutSession

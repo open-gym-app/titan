@@ -1,6 +1,7 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.MechanicType
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.plate.PlateInventory

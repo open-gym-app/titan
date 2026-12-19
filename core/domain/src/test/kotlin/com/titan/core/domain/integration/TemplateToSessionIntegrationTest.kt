@@ -1,5 +1,11 @@
 package com.titan.core.domain.integration
 
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.draft
+import com.titan.core.domain.fake.plannedSets
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SessionState
@@ -11,16 +17,10 @@ import com.titan.core.domain.model.toSessionPlan
 import com.titan.core.domain.superset.Supersets
 import com.titan.core.domain.usecase.ApplyTemplateUseCase
 import com.titan.core.domain.usecase.CreateTemplateUseCase
-import com.titan.core.domain.usecase.FakeSessionRepository
-import com.titan.core.domain.usecase.FakeSessionStateRepository
-import com.titan.core.domain.usecase.FakeTemplateRepository
-import com.titan.core.domain.usecase.MutableClock
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.StartPlannedSessionUseCase
 import com.titan.core.domain.usecase.StartSessionUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
-import com.titan.core.domain.usecase.draft
-import com.titan.core.domain.usecase.plannedSets
 import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 import kotlinx.coroutines.flow.first

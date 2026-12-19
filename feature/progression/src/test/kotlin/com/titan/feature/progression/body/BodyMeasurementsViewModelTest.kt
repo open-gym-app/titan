@@ -1,10 +1,13 @@
 package com.titan.feature.progression.body
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeBodyMeasurementRepository
+import com.titan.core.domain.fake.FakeHealthConnect
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.RecordingBodySyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.feature.progression.afterProcessDeath
-import com.titan.feature.progression.stats.FixedClock
 import com.titan.feature.progression.stats.ProgressionTimeframe
 import com.titan.feature.progression.stats.StatsTimeframe
 import kotlinx.coroutines.CompletableDeferred
@@ -30,10 +33,10 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class BodyMeasurementsViewModelTest {
 
-    private val store = FakeBodyMeasurementStore()
+    private val store = FakeBodyMeasurementRepository()
     private val timeframe = ProgressionTimeframe()
-    private val clock = FixedClock(middayMillis(TODAY))
-    private val healthConnect = AvailabilityOnlyHealthConnect()
+    private val clock = MutableClock(middayMillis(TODAY))
+    private val healthConnect = FakeHealthConnect()
     private val healthConnectSync = RecordingBodySyncScheduler()
     private lateinit var viewModel: BodyMeasurementsViewModel
 

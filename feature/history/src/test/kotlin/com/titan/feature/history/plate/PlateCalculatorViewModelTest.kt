@@ -1,6 +1,7 @@
 package com.titan.feature.history.plate
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.plate.PlateInventory

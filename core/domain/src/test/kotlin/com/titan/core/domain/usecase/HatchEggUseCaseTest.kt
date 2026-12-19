@@ -1,5 +1,7 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeCollectedItemRepository
+import com.titan.core.domain.fake.FakePetRepository
 import com.titan.core.domain.gamification.PetSpeciesCatalogue
 import com.titan.core.domain.model.HatchResult
 import com.titan.core.domain.model.PetSpecies

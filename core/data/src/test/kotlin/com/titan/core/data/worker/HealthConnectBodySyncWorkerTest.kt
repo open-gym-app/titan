@@ -7,24 +7,14 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
-import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
-import com.titan.core.domain.healthconnect.HealthConnectCalories
-import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
-import com.titan.core.domain.healthconnect.HealthConnectHeartRate
-import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
-import com.titan.core.domain.healthconnect.HealthConnectRecord
-import com.titan.core.domain.healthconnect.HealthConnectSession
-import com.titan.core.domain.healthconnect.HealthConnectSetFigure
-import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.repository.BodyMeasurementRepository
-import com.titan.core.domain.repository.MeasurementsToShare
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -141,7 +131,7 @@ class HealthConnectBodySyncWorkerTest {
     }
 
     /** Health Connect as the measurement ids written to it, and how often it was asked to remove. */
-    private class BodyWritingHealthConnect : HealthConnect {
+    private class BodyWritingHealthConnect : HealthConnect by unused() {
 
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
         var failure: Throwable? = null
@@ -156,27 +146,6 @@ class HealthConnectBodySyncWorkerTest {
 
         override suspend fun grantedAccess(): Set<HealthConnectAccess> = granted
 
-        override suspend fun writeSession(
-            sessionId: Long,
-            version: Long,
-            session: HealthConnectSession,
-        ) = error("the body sync never writes a session")
-
-        override suspend fun readSessions(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): List<HealthConnectRecord> = error("the sync never reads")
-
-        override suspend fun readCalories(
-            from: Long,
-            until: Long,
-        ): List<HealthConnectCaloriesRecord> = error("the sync never reads")
-
-        override suspend fun readHeartRate(
-            from: Long,
-            until: Long,
-        ): HealthConnectHeartRate? = error("the sync never reads")
-
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
             failure?.let { throw it }
             writes.forEach { if (it.measurementId !in written) written += it.measurementId }
@@ -187,56 +156,13 @@ class HealthConnectBodySyncWorkerTest {
             removalCalls++
         }
 
-        override suspend fun writeCalories(
-            sessionId: Long,
-            version: Long,
-            calories: HealthConnectCalories,
-        ) = error("the body sync never writes calories")
-
-        override suspend fun deleteCalories(
-            sessionId: Long,
-            startedAt: Long,
-        ) = error("the body sync never deletes calories")
-
-        override suspend fun deleteSession(
-            sessionId: Long,
-            startedAt: Long,
-        ) = error("the body sync never deletes a session")
-
-        override suspend fun writeSetFigures(
-            sessionId: Long,
-            sessionStartedAt: Long,
-            version: Long,
-            figures: List<HealthConnectSetFigure>,
-        ) = error("the body sync never writes set figures")
-
-        override suspend fun readSetFigureIds(
-            metric: HealthConnectSetMetric,
-            sessionId: Long,
-            sessionStartedAt: Long,
-            sessionEndedAt: Long,
-        ): Set<Long> = error("the body sync never reads set figures")
-
-        override suspend fun deleteSetFigures(
-            metric: HealthConnectSetMetric,
-            sessionId: Long,
-            sessionStartedAt: Long,
-            setIds: Set<Long>,
-        ) = error("the body sync never deletes set figures")
-
-        override suspend fun readBodyReadings(
-            metric: HealthConnectBodyMetric,
-            measuredFrom: Long,
-            measuredUntil: Long,
-        ): List<HealthConnectBodyRecord> = error("the sync never reads")
-
         override val canRevokeAccess: Boolean = true
 
         override suspend fun revokeAccess() = Unit
     }
 
     /** The one entry [MEASUREMENT_ID], a weight and a body fat. */
-    private class OneMeasurement : BodyMeasurementRepository {
+    private class OneMeasurement : BodyMeasurementRepository by unused() {
 
         private val entry = BodyMeasurement(
             id = MEASUREMENT_ID,
@@ -251,39 +177,6 @@ class HealthConnectBodySyncWorkerTest {
         override fun getAll(): Flow<List<BodyMeasurement>> = flowOf(listOf(entry))
 
         override fun getLatest(): Flow<BodyMeasurement?> = flowOf(entry)
-
-        override suspend fun getMeasuredBetween(
-            measuredFrom: Long,
-            measuredUntil: Long,
-        ): List<BodyMeasurement> = error("the sync never imports")
-
-        override suspend fun insert(measurement: BodyMeasurement): Long = error("the sync never writes the history")
-
-        override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
-            error("the sync never imports")
-
-        override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
-            error("the sync never shares the past")
-
-        override suspend fun getToShare(
-            measuredFrom: Long,
-            withWeight: Boolean,
-            withBodyFat: Boolean,
-            beforeMeasuredAt: Long,
-            beforeId: Long,
-            limit: Int,
-        ): List<BodyMeasurement> = error("the sync never shares the past")
-
-        override suspend fun saveHealthConnectImport(
-            added: List<BodyMeasurement>,
-            completed: List<BodyMeasurement>,
-            records: List<HealthConnectBodyRecord>,
-            forgetBefore: Long,
-        ) = error("the sync never imports")
-
-        override suspend fun update(measurement: BodyMeasurement) = error("the sync never writes the history")
-
-        override suspend fun delete(id: Long) = error("the sync never writes the history")
     }
 
     private companion object {

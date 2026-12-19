@@ -17,6 +17,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             dependencies {
                 add("implementation", project(":core:domain"))
                 add("implementation", project(":core:ui"))
+                add("testImplementation", testFixtures(project(":core:domain")))
 
                 add("implementation", library("androidx-navigation-compose"))
 

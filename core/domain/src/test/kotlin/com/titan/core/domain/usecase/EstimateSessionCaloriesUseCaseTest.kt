@@ -1,12 +1,14 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeBodyMeasurementRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.repository.FakeBodyMeasurementRepository
 import com.titan.core.domain.stats.CalorieEstimate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import kotlinx.coroutines.flow.first

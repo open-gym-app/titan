@@ -2,127 +2,21 @@
 
 package com.titan.core.domain.integration
 
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.ExerciseType
-import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.Tag
 import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.timer.advanceTimeTo
-import com.titan.core.domain.usecase.FakeSessionRepository
-import com.titan.core.domain.usecase.MutableClock
 import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlin.time.Duration
-
-/** In-memory [ExerciseRepository] over a fixed catalogue. */
-class FakeExerciseRepository(
-    exercises: List<Exercise> = emptyList(),
-    /** The mobility half of the catalogue, for the warm-up suggestion. */
-    private val mobility: List<MobilityExercise> = emptyList(),
-) : ExerciseRepository {
-
-    private val catalogue = MutableStateFlow(exercises.associateBy(Exercise::id))
-    private val links = MutableStateFlow<Map<Long, List<ExerciseMuscleGroupLink>>>(emptyMap())
-    private var nextId = (exercises.maxOfOrNull(Exercise::id) ?: 0L) + 1L
-
-    override fun getAll(): Flow<List<Exercise>> = catalogue.map { it.values.toList() }
-
-    override fun getById(id: Long): Flow<Exercise?> = catalogue.map { it[id] }
-
-    override suspend fun getByIds(ids: Collection<Long>): List<Exercise> = ids.mapNotNull(catalogue.value::get)
-
-    override fun getByType(type: ExerciseType): Flow<List<Exercise>> =
-        catalogue.map { stored -> stored.values.filter { it.type == type } }
-
-    override fun getByEquipmentType(equipmentType: EquipmentType): Flow<List<Exercise>> =
-        catalogue.map { stored -> stored.values.filter { it.equipmentType == equipmentType } }
-
-    override fun searchByPartialName(query: String): Flow<List<Exercise>> =
-        catalogue.map { stored -> stored.values.filter { it.name.contains(query, ignoreCase = true) } }
-
-    /** Ordered primary first then by name, as the contract promises. */
-    override fun getMuscleGroupLinks(exerciseId: Long): Flow<List<ExerciseMuscleGroupLink>> =
-        links.map { stored ->
-            stored[exerciseId].orEmpty().sortedWith(primaryFirst)
-        }
-
-    /** The same links, keyed by exercise. */
-    override fun getAllMuscleGroupLinks(): Flow<Map<Long, List<ExerciseMuscleGroupLink>>> =
-        links.map { stored -> stored.mapValues { (_, value) -> value.sortedWith(primaryFirst) } }
-
-    /** Derived from the links, since this fake has no taxonomy table of its own. */
-    override fun getMuscleGroups(): Flow<List<MuscleGroup>> =
-        links.map { stored ->
-            stored.values.flatten().map { it.muscleGroup }.distinct().sortedBy { it.name }
-        }
-
-    override fun getTags(exerciseId: Long): Flow<List<Tag>> = flowOf(emptyList())
-
-    override fun getMobilityExercises(): Flow<List<MobilityExercise>> = flowOf(mobility)
-
-    override suspend fun insert(exercise: Exercise): Long {
-        val id = nextId++
-        catalogue.value += id to exercise.copy(id = id)
-        return id
-    }
-
-    override suspend fun insert(
-        exercise: Exercise,
-        muscleGroups: List<ExerciseMuscleGroupLink>,
-    ): Long {
-        val id = insert(exercise)
-        if (muscleGroups.isNotEmpty()) links.value += id to muscleGroups
-        return id
-    }
-
-    override suspend fun update(exercise: Exercise) {
-        catalogue.value += exercise.id to exercise
-    }
-
-    override suspend fun update(
-        exercise: Exercise,
-        muscleGroups: List<ExerciseMuscleGroupLink>,
-    ) {
-        update(exercise)
-        links.value = if (muscleGroups.isEmpty()) {
-            links.value - exercise.id
-        } else {
-            links.value + (exercise.id to muscleGroups)
-        }
-    }
-
-    override suspend fun delete(id: Long) {
-        catalogue.value -= id
-        links.value -= id
-    }
-
-    /** Records which muscle groups [exerciseId] trains, and how hard. */
-    fun linkMuscles(
-        exerciseId: Long,
-        vararg muscleLinks: ExerciseMuscleGroupLink,
-    ) {
-        links.value += exerciseId to muscleLinks.toList()
-    }
-
-    /** The exercise [exerciseId] names, or a failure the caller can read as a fixture bug. */
-    suspend fun exercise(exerciseId: Long): Exercise =
-        getById(exerciseId).first() ?: throw AssertionError("exercise $exerciseId is not in the catalogue")
-}
-
-/** The order [ExerciseRepository.getMuscleGroupLinks] promises: primary movers, then by name. */
-private val primaryFirst = compareByDescending<ExerciseMuscleGroupLink> { it.isPrimary }
-    .thenBy { it.muscleGroup.name }
 
 /** Virtual time and the wall clock, advanced together. */
 class Timeline(

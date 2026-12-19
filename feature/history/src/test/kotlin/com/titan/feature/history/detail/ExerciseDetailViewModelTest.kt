@@ -1,6 +1,10 @@
 package com.titan.feature.history.detail
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
@@ -8,12 +12,9 @@ import com.titan.core.domain.usecase.NextLoadUseCase
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.exercise.ExerciseDraft
 import com.titan.feature.history.library.CHEST
-import com.titan.feature.history.library.FakeExerciseRepository
-import com.titan.feature.history.library.FakePersonalRecordRepository
 import com.titan.feature.history.library.LATS
 import com.titan.feature.history.library.TAXONOMY
 import com.titan.feature.history.library.TRICEPS
-import com.titan.feature.history.plate.FakeUserPreferencesRepository
 import com.titan.feature.history.sessions.FakeSessionStore
 import com.titan.feature.history.sessions.loggedSession
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ class ExerciseDetailViewModelTest {
     private val personalRecords = FakePersonalRecordRepository()
 
     /** No history seeded, and no workout running: the next-target card is absent by default. */
-    private val history = FakeProgressionStore()
+    private val history = FakeProgressionRepository()
     private val sessions = FakeSessionStore()
     private val preferences = FakeUserPreferencesRepository()
 
@@ -389,7 +390,7 @@ class ExerciseDetailViewModelTest {
             val target = viewModel(DETAIL_BENCH.id).uiState.value.nextTarget
 
             assertEquals(benchTarget(), target)
-            assertEquals(listOf(DETAIL_BENCH.id to null), history.reads)
+            assertEquals(listOf(null), history.requestedExclusions)
         }
 
     @Test
@@ -400,7 +401,7 @@ class ExerciseDetailViewModelTest {
 
             viewModel(DETAIL_BENCH.id).uiState.value
 
-            assertEquals(listOf(DETAIL_BENCH.id to 7L), history.reads)
+            assertEquals(listOf(7L), history.requestedExclusions)
         }
 
     @Test
@@ -413,10 +414,10 @@ class ExerciseDetailViewModelTest {
     fun `one record per kind reaches the screen, the newest of each`() =
         runTest {
             val records = FakePersonalRecordRepository(
-                mapOf(
-                    1L to benchRecord(id = 1, type = PrType.MAX_WEIGHT, weight = 80_000_000, at = 1_000),
-                    2L to benchRecord(id = 2, type = PrType.MAX_WEIGHT, weight = 92_000_000, at = 3_000),
-                    3L to benchRecord(id = 3, type = PrType.MAX_REPS, reps = 12, at = 2_000),
+                listOf(
+                    benchRecord(id = 1, type = PrType.MAX_WEIGHT, weight = 80_000_000, at = 1_000),
+                    benchRecord(id = 2, type = PrType.MAX_WEIGHT, weight = 92_000_000, at = 3_000),
+                    benchRecord(id = 3, type = PrType.MAX_REPS, reps = 12, at = 2_000),
                 ),
             )
 
@@ -430,8 +431,8 @@ class ExerciseDetailViewModelTest {
     fun `another exercise's records stay on that exercise`() =
         runTest {
             val records = FakePersonalRecordRepository(
-                mapOf(
-                    1L to benchRecord(id = 1, type = PrType.MAX_WEIGHT, weight = 92_000_000, at = 1_000)
+                listOf(
+                    benchRecord(id = 1, type = PrType.MAX_WEIGHT, weight = 92_000_000, at = 1_000)
                         .copy(exerciseId = DETAIL_CUSTOM.id),
                 ),
             )

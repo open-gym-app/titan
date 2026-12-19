@@ -16,6 +16,7 @@ import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.UnlockRepositoryImpl
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
@@ -23,19 +24,10 @@ import com.titan.core.domain.gamification.Quests
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.DropSource
-import com.titan.core.domain.model.FitnessLevel
-import com.titan.core.domain.model.OneRepMaxFormula
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.Rarity
-import com.titan.core.domain.model.RepRange
-import com.titan.core.domain.model.ThemePreference
-import com.titan.core.domain.model.TrainingGoal
-import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.notification.NotificationKind
-import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.random.RandomSource
-import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
 import com.titan.core.domain.usecase.LootRollUseCase
@@ -44,19 +36,14 @@ import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
 import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
-import kotlin.time.Duration
 
 /** The whole post-session cascade, over the database it actually writes to. */
 class SessionCompletionCascadeTest : RoomTestBase() {
@@ -127,7 +114,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
                 muscleGroupLinkMapper = MuscleGroupLinkMapper(),
             ),
             personalRecordRepository = records,
-            userPreferencesRepository = CascadePreferences,
+            userPreferencesRepository = FakeUserPreferencesRepository(UserPreferences(weeklyWorkoutGoal = 1)),
         )
     }
 
@@ -172,7 +159,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             sessionRepository = sessions,
             personalRecordRepository = records,
             gamificationRepository = gamification,
-            userPreferencesRepository = CascadePreferences,
+            userPreferencesRepository = FakeUserPreferencesRepository(UserPreferences(weeklyWorkoutGoal = 1)),
         )
 
     /** The same roll, over a table that always pays out — and always the same thing. */
@@ -502,61 +489,4 @@ class SessionCompletionCascadeTest : RoomTestBase() {
                 Quests.WEEKLY_RECORD.xpReward +
                 Quests.MONTHLY_RECORDS.xpReward
     }
-}
-
-/** The shipped defaults with a weekly goal of one, read-only. */
-private object CascadePreferences : UserPreferencesRepository {
-
-    override fun observe(): Flow<UserPreferences> = flowOf(UserPreferences(weeklyWorkoutGoal = 1))
-
-    override suspend fun setUnitSystem(unitSystem: UnitSystem) = readOnly()
-
-    override suspend fun setTheme(theme: ThemePreference) = readOnly()
-
-    override suspend fun setDefaultRestDuration(duration: Duration) = readOnly()
-
-    override suspend fun setBarWeight(barWeight: Long) = readOnly()
-
-    override suspend fun setPlateInventory(inventory: PlateInventory?) = readOnly()
-
-    override suspend fun setPlatePairs(
-        weight: Long,
-        pairs: Int,
-    ) = readOnly()
-
-    override suspend fun setTrainingGoal(trainingGoal: TrainingGoal) = readOnly()
-
-    override suspend fun setFitnessLevel(fitnessLevel: FitnessLevel) = readOnly()
-
-    override suspend fun setCustomRepRange(range: RepRange) = readOnly()
-
-    override suspend fun setCustomIncrement(milligrams: Long?) = readOnly()
-
-    override suspend fun setOneRepMaxFormula(formula: OneRepMaxFormula) = readOnly()
-
-    override suspend fun setWarmupSuggestions(enabled: Boolean) = readOnly()
-
-    override suspend fun setAutoOpenRestTimer(enabled: Boolean) = readOnly()
-
-    override suspend fun setWeeklyWorkoutGoal(goal: Int) = readOnly()
-
-    override suspend fun clear() = readOnly()
-
-    override suspend fun setOnboardingCompleted(completed: Boolean) = readOnly()
-
-    override suspend fun setNotificationEnabled(
-        kind: NotificationKind,
-        enabled: Boolean,
-    ) = readOnly()
-
-    override suspend fun setNotificationPermissionRequested() = readOnly()
-
-    override suspend fun setReminderDay(
-        day: DayOfWeek,
-        enabled: Boolean,
-    ) = readOnly()
-
-    override suspend fun setReminderTime(time: LocalTime) = readOnly()
-
-    private fun readOnly(): Nothing = throw UnsupportedOperationException("the cascade writes no preferences")
 }

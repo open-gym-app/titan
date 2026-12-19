@@ -1,6 +1,6 @@
 package com.titan.core.domain.healthconnect
 
-import com.titan.core.domain.usecase.FakeHealthConnect
+import com.titan.core.domain.fake.FakeHealthConnect
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

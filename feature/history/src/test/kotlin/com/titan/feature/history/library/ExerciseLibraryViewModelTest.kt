@@ -1,6 +1,8 @@
 package com.titan.feature.history.library
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.model.EquipmentType
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.exercise.ExerciseDraft
@@ -96,7 +98,7 @@ class ExerciseLibraryViewModelTest {
     fun `a record reaches the row it belongs to and no other`() =
         runTest {
             val viewModel = viewModel(
-                personalRecordRepository = FakePersonalRecordRepository(mapOf(BENCH.id to BENCH_RECORD)),
+                personalRecordRepository = FakePersonalRecordRepository(listOf(BENCH_RECORD)),
             )
 
             val rows = viewModel.uiState.value.sections.flatMap { it.exercises }

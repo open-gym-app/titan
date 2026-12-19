@@ -1,13 +1,17 @@
 package com.titan.feature.progression.exercise
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.TrainedExercise
 import com.titan.core.domain.usecase.ExerciseProgressionUseCase
 import com.titan.feature.progression.afterProcessDeath
 import com.titan.feature.progression.navigation.NO_EXERCISE
-import com.titan.feature.progression.stats.FixedClock
 import com.titan.feature.progression.stats.ProgressionTimeframe
 import com.titan.feature.progression.stats.StatsTimeframe
 import com.titan.feature.progression.stats.middayOn
@@ -36,12 +40,12 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 class ExerciseProgressionViewModelTest {
 
-    private val progression = FakeExerciseProgressionStore()
-    private val records = FakeExerciseRecordStore()
-    private val catalogue = FakeExerciseCatalogue(listOf(BENCH, SQUAT))
-    private val preferences = FakeSettings()
+    private val progression = FakeProgressionRepository()
+    private val records = FakePersonalRecordRepository()
+    private val catalogue = FakeExerciseRepository(listOf(BENCH, SQUAT))
+    private val preferences = FakeUserPreferencesRepository()
     private val timeframe = ProgressionTimeframe()
-    private val clock = FixedClock(middayOn(TODAY))
+    private val clock = MutableClock(middayOn(TODAY))
 
     @Before
     fun setUpMainDispatcher() {
@@ -54,7 +58,7 @@ class ExerciseProgressionViewModelTest {
     @Test
     fun `opened without a lift it draws the chooser rather than guessing at one`() =
         runTest {
-            progression.setTrained(trained(BENCH_ID, "Bench Press"), trained(SQUAT_ID, "Back Squat"))
+            progression.setTrainedExercises(trained(BENCH_ID, "Bench Press"), trained(SQUAT_ID, "Back Squat"))
             val state = collect(NO_EXERCISE)
 
             assertFalse(state().isLoading)
@@ -78,7 +82,7 @@ class ExerciseProgressionViewModelTest {
     fun `picking a lift out of the chooser swaps what is read, without navigating`() =
         runTest {
             seedBench()
-            progression.setTrained(trained(BENCH_ID, "Bench Press"))
+            progression.setTrainedExercises(trained(BENCH_ID, "Bench Press"))
             val state = collect(NO_EXERCISE)
 
             state.viewModel.onEvent(ExerciseProgressionEvent.ExerciseSelected(BENCH_ID))
@@ -91,7 +95,7 @@ class ExerciseProgressionViewModelTest {
     fun `the switcher puts the chooser back up and stops reading the lift`() =
         runTest {
             seedBench()
-            progression.setTrained(trained(BENCH_ID, "Bench Press"))
+            progression.setTrainedExercises(trained(BENCH_ID, "Bench Press"))
             val state = collect(BENCH_ID)
 
             state.viewModel.onEvent(ExerciseProgressionEvent.ExerciseCleared)
@@ -104,7 +108,7 @@ class ExerciseProgressionViewModelTest {
     @Test
     fun `an id that no longer resolves draws the chooser rather than an empty lift`() =
         runTest {
-            progression.setTrained(trained(BENCH_ID, "Bench Press"))
+            progression.setTrainedExercises(trained(BENCH_ID, "Bench Press"))
             val state = collect(exerciseId = 404L)
 
             assertFalse(state().isLoading)
@@ -215,9 +219,8 @@ class ExerciseProgressionViewModelTest {
                 attemptOn(TODAY.minusWeeks(4), sessionId = 1),
                 attemptOn(TODAY.minusWeeks(3), sessionId = 2),
             )
-            progression.setSetCount(BENCH_ID, 142)
-            records.setRecords(
-                BENCH_ID,
+            progression.setExerciseSetCount(BENCH_ID, 142)
+            records.seed(
                 recordOf(PrType.MAX_WEIGHT, achievedAt = middayOn(FIRST_TRAINING_DAY), weight = kg(85)),
             )
             val state = collect(BENCH_ID)
@@ -243,7 +246,7 @@ class ExerciseProgressionViewModelTest {
     fun `one session in the window is not a trend`() =
         runTest {
             progression.setAttempts(BENCH_ID, attemptOn(TODAY, sessionId = 1))
-            progression.setSetCount(BENCH_ID, 4)
+            progression.setExerciseSetCount(BENCH_ID, 4)
             val state = collect(BENCH_ID)
 
             assertEquals(ExerciseEmptiness.SINGLE_SESSION, state().emptiness)
@@ -267,7 +270,7 @@ class ExerciseProgressionViewModelTest {
             attemptOn(TODAY.minusWeeks(2), sessionId = 1, weight = kg(80), reps = 5),
             attemptOn(TODAY, sessionId = 2, weight = kg(85), reps = 5),
         )
-        progression.setSetCount(BENCH_ID, 8)
+        progression.setExerciseSetCount(BENCH_ID, 8)
     }
 
     private fun trained(

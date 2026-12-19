@@ -1,6 +1,9 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.OneRepMaxFormula

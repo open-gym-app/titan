@@ -1,11 +1,11 @@
 package com.titan.feature.onboarding
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.FitnessLevel
 import com.titan.core.domain.model.TrainingGoal
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
-import com.titan.feature.onboarding.afterProcessDeath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch

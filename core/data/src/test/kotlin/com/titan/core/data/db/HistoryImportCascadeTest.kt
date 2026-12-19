@@ -1,6 +1,7 @@
 package com.titan.core.data.db
 
 import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.importer.HistoryImportError
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportReport
@@ -32,7 +33,7 @@ import java.time.ZoneOffset
 /** The import engine over the database it writes to, with the completion pipeline it shares with a finished workout. */
 class HistoryImportCascadeTest : RoomTestBase() {
 
-    private val preferences = InMemoryUserPreferencesRepository()
+    private val preferences = FakeUserPreferencesRepository()
 
     private val stack by lazy { HistoryImportStack(db, preferences, Clock { NOW }) }
 

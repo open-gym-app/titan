@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.AttemptSet
 import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.ExerciseEstimate

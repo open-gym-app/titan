@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.gamification.Drops
 import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.UnseenDrop

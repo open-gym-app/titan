@@ -1,12 +1,19 @@
 package com.titan.feature.session.newsession
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
+import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.TemplateExerciseDraft
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
@@ -18,7 +25,6 @@ import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.StartPlannedSessionUseCase
 import com.titan.core.domain.usecase.StartSessionUseCase
-import com.titan.feature.session.active.FakeDraftStore
 import com.titan.feature.session.afterProcessDeath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,11 +48,11 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewSessionViewModelTest {
 
-    private val templates = FakeTemplateStore()
-    private val sessions = FakeSessionStore()
-    private val sessionState = FakeSessionStateStore()
-    private val settings = FakeSettings()
-    private val drafts = FakeDraftStore()
+    private val templates = FakeTemplateRepository()
+    private val sessions = FakeSessionRepository()
+    private val sessionState = FakeSessionStateRepository()
+    private val settings = FakeUserPreferencesRepository()
+    private val drafts = FakeInProgressSessionRepository()
 
     @Before
     fun setUpMainDispatcher() {
@@ -196,12 +202,12 @@ class NewSessionViewModelTest {
             viewModel.onEvent(NewSessionEvent.SessionStartRequested)
 
             val sessionId = viewModel.uiState.value.openSessionId!!
-            val byExercise = sessions.plannedSets.groupBy(WorkoutSet::sessionExerciseId)
+            val byExercise = sessions.allStoredSets().groupBy(WorkoutSet::sessionExerciseId)
             assertEquals(
                 listOf(4, 3, 3),
                 sessions.storedExercises(sessionId).map { byExercise[it.id].orEmpty().size },
             )
-            assertTrue(sessions.plannedSets.none(WorkoutSet::isCompleted))
+            assertTrue(sessions.allStoredSets().none(WorkoutSet::isCompleted))
             assertEquals(listOf(1, 2, 3, 4), byExercise.values.first().map(WorkoutSet::setNumber))
         }
 
@@ -228,10 +234,13 @@ class NewSessionViewModelTest {
 
             assertEquals(
                 listOf(SetType.WARMUP, SetType.NORMAL, SetType.DROP_SET),
-                sessions.plannedSets.map(WorkoutSet::setType),
+                sessions.allStoredSets().map(WorkoutSet::setType),
             )
-            assertEquals(listOf(40_000_000L, 80_000_000L, 50_000_000L), sessions.plannedSets.map(WorkoutSet::weight))
-            assertEquals(listOf(12, 5, 10), sessions.plannedSets.map(WorkoutSet::reps))
+            assertEquals(
+                listOf(40_000_000L, 80_000_000L, 50_000_000L),
+                sessions.allStoredSets().map(WorkoutSet::weight),
+            )
+            assertEquals(listOf(12, 5, 10), sessions.allStoredSets().map(WorkoutSet::reps))
         }
 
     @Test
@@ -242,7 +251,7 @@ class NewSessionViewModelTest {
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))
             viewModel.onEvent(NewSessionEvent.SessionStartRequested)
 
-            assertTrue(sessions.plannedSets.isEmpty())
+            assertTrue(sessions.allStoredSets().isEmpty())
         }
 
     @Test
@@ -255,7 +264,7 @@ class NewSessionViewModelTest {
             viewModel.onEvent(NewSessionEvent.SessionStartRequested)
 
             assertEquals(
-                templates.exerciseRowIds(templateId),
+                templates.storedExercises(templateId).map(TemplateExercise::id),
                 sessions.allStoredExercises().map(SessionExercise::templateExerciseId),
             )
         }
@@ -372,7 +381,7 @@ class NewSessionViewModelTest {
     fun `an exercise deleted from the catalogue is cut from the plan, not just from the list`() =
         runTest {
             val templateId = seedPushDay()
-            val viewModel = viewModel(catalogue = FakeExerciseCatalogue(CATALOGUE - INCLINE_ROW))
+            val viewModel = viewModel(catalogue = FakeExerciseRepository(CATALOGUE - INCLINE_ROW))
 
             viewModel.onEvent(NewSessionEvent.TemplateSelected(templateId))
 
@@ -385,7 +394,7 @@ class NewSessionViewModelTest {
     fun `removing from a plan with a deleted exercise removes the one that was tapped`() =
         runTest {
             val templateId = seedPushDay()
-            val viewModel = viewModel(catalogue = FakeExerciseCatalogue(CATALOGUE - INCLINE_ROW))
+            val viewModel = viewModel(catalogue = FakeExerciseRepository(CATALOGUE - INCLINE_ROW))
             viewModel.onEvent(NewSessionEvent.TemplateSelected(templateId))
 
             viewModel.onEvent(NewSessionEvent.ExerciseRemoved(1))
@@ -397,7 +406,7 @@ class NewSessionViewModelTest {
     fun `a plan with a deleted exercise starts without it rather than failing`() =
         runTest {
             val templateId = seedPushDay()
-            val viewModel = viewModel(catalogue = FakeExerciseCatalogue(CATALOGUE - INCLINE_ROW))
+            val viewModel = viewModel(catalogue = FakeExerciseRepository(CATALOGUE - INCLINE_ROW))
             viewModel.onEvent(NewSessionEvent.TemplateSelected(templateId))
 
             viewModel.onEvent(NewSessionEvent.SessionStartRequested)
@@ -410,7 +419,7 @@ class NewSessionViewModelTest {
     fun `a plan whose exercises have all been deleted says so and stays on the list`() =
         runTest {
             val templateId = seedPushDay()
-            val viewModel = viewModel(catalogue = FakeExerciseCatalogue(emptyList()))
+            val viewModel = viewModel(catalogue = FakeExerciseRepository(emptyList()))
 
             viewModel.onEvent(NewSessionEvent.TemplateSelected(templateId))
 
@@ -573,7 +582,7 @@ class NewSessionViewModelTest {
     @Test
     fun `a start that fails part way leaves no session behind`() =
         runTest {
-            sessions.layoutFailure = IOException("disk full")
+            sessions.exerciseInsertFailure = IOException("disk full")
             val viewModel = viewModel()
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))
 
@@ -633,7 +642,7 @@ class NewSessionViewModelTest {
             before.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH, INCLINE)))
 
             val restored = viewModel(
-                catalogue = FakeExerciseCatalogue(CATALOGUE.filter { it.id != INCLINE }),
+                catalogue = FakeExerciseRepository(CATALOGUE.filter { it.id != INCLINE }),
                 savedState = handle.afterProcessDeath(),
             )
 
@@ -643,7 +652,7 @@ class NewSessionViewModelTest {
 
     /** A ViewModel with its state being collected. */
     private fun TestScope.viewModel(
-        catalogue: ExerciseRepository = FakeExerciseCatalogue(CATALOGUE),
+        catalogue: ExerciseRepository = FakeExerciseRepository(CATALOGUE),
         savedState: SavedStateHandle = SavedStateHandle(),
     ): NewSessionViewModel {
         val viewModel = NewSessionViewModel(

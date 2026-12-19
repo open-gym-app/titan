@@ -11,6 +11,9 @@ import com.titan.core.domain.backup.model.ExportProgress
 import com.titan.core.domain.backup.sampleDocument
 import com.titan.core.domain.backup.samplePreferences
 import com.titan.core.domain.backup.toPayload
+import com.titan.core.domain.fake.FakeBackupRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import kotlinx.coroutines.CompletableDeferred

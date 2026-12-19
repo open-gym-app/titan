@@ -1,19 +1,19 @@
 package com.titan.core.domain.integration
 
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import com.titan.core.domain.stats.MuscleVolumeCalculator
 import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.stats.VolumeCalculator
 import com.titan.core.domain.timer.RestTimerState
 import com.titan.core.domain.timer.record
 import com.titan.core.domain.timer.restTimer
-import com.titan.core.domain.usecase.FakeSessionRepository
-import com.titan.core.domain.usecase.FakeSessionStateRepository
 import com.titan.core.domain.usecase.FinishSessionUseCase
-import com.titan.core.domain.usecase.MutableClock
 import com.titan.core.domain.usecase.PauseSessionUseCase
 import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock

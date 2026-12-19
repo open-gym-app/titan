@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeBodyMeasurementRepository
+import com.titan.core.domain.fake.FakeHealthConnect
+import com.titan.core.domain.fake.FakeHealthConnectVersions
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
@@ -7,7 +10,6 @@ import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectError
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.repository.FakeBodyMeasurementRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

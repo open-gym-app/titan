@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.repository.LoadoutRepository
 import kotlinx.coroutines.flow.Flow

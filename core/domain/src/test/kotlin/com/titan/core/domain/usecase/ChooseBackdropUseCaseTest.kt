@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeLoadoutRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
 import com.titan.core.domain.model.BackdropResult
 import com.titan.core.domain.model.Rarity
 import com.titan.core.domain.model.UnlockCondition

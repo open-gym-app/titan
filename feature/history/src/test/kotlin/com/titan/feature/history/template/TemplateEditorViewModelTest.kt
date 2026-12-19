@@ -1,6 +1,11 @@
 package com.titan.feature.history.template
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.draft
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PlannedSet
@@ -12,10 +17,7 @@ import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
 import com.titan.feature.history.afterProcessDeath
-import com.titan.feature.history.library.FakeExerciseRepository
 import com.titan.feature.history.navigation.NEW_TEMPLATE
-import com.titan.feature.history.plate.FakeUserPreferencesRepository
-import com.titan.feature.history.sessions.FakeTemplateStore
 import com.titan.feature.history.sessions.namedTemplate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -125,13 +127,13 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
 
             assertTrue(viewModel.uiState.value.isSaved)
-            val written = templates.templates().single { it.name == "Pull Day · Back" }
+            val written = templates.all.single { it.name == "Pull Day · Back" }
             assertEquals(TemplateCategory.HYPERTROPHY, written.category)
             assertEquals(
                 listOf(FLY.id, PUSHDOWN.id),
-                templates.exercisesOf(written.id).map(TemplateExercise::exerciseId),
+                templates.storedExercises(written.id).map(TemplateExercise::exerciseId),
             )
-            assertEquals(3, templates.exercisesOf(1).size)
+            assertEquals(3, templates.storedExercises(1).size)
         }
 
     @Test
@@ -161,7 +163,7 @@ class TemplateEditorViewModelTest {
 
             assertEquals(true, viewModel.uiState.value.naming?.nameTaken)
             assertFalse(viewModel.uiState.value.isSaved)
-            assertEquals(2, templates.templates().size)
+            assertEquals(2, templates.all.size)
         }
 
     @Test
@@ -537,7 +539,7 @@ class TemplateEditorViewModelTest {
             assertEquals(TemplateCategory.HYPERTROPHY, state.category)
             assertNull(state.naming)
             assertTrue(state.isDirty)
-            assertEquals("Push Day", templates.templates().single { it.id == 1L }.name)
+            assertEquals("Push Day", templates.all.single { it.id == 1L }.name)
         }
 
     @Test
@@ -569,7 +571,7 @@ class TemplateEditorViewModelTest {
             assertNull(viewModel.uiState.value.naming)
 
             gate.complete(Unit)
-            assertEquals("Push Day", templates.templates().single { it.id == 1L }.name)
+            assertEquals("Push Day", templates.all.single { it.id == 1L }.name)
             assertTrue(viewModel.uiState.value.isSaved)
         }
 
@@ -583,7 +585,7 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.ExerciseRemoved(KEY_PUSHDOWN))
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
 
-            val stored = templates.exercisesOf(1)
+            val stored = templates.storedExercises(1)
             assertEquals(listOf(BENCH.id, FLY.id), stored.map(TemplateExercise::exerciseId))
             assertEquals(listOf(0, 1), stored.map(TemplateExercise::position))
             assertEquals(5, stored.first().sets.size)
@@ -609,7 +611,7 @@ class TemplateEditorViewModelTest {
 
             assertEquals(
                 listOf(80_000_000L, 80_000_000L, 82_500_000L, 80_000_000L),
-                templates.exercisesOf(1).first().sets.map(PlannedSet::weight),
+                templates.storedExercises(1).first().sets.map(PlannedSet::weight),
             )
         }
 
@@ -639,7 +641,7 @@ class TemplateEditorViewModelTest {
                     PlannedSet(reps = 8, weight = 80_000_000),
                     PlannedSet(reps = 8, weight = 80_000_000),
                 ),
-                templates.exercisesOf(1).first().sets,
+                templates.storedExercises(1).first().sets,
             )
         }
 
@@ -658,7 +660,7 @@ class TemplateEditorViewModelTest {
             assertEquals("Pull Day", naming?.name)
             assertEquals(true, naming?.nameTaken)
             assertFalse(viewModel.uiState.value.isSaved)
-            assertEquals("Push Day", templates.templates().single { it.id == 1L }.name)
+            assertEquals("Push Day", templates.all.single { it.id == 1L }.name)
         }
 
     @Test
@@ -727,7 +729,7 @@ class TemplateEditorViewModelTest {
 
             viewModel.onEvent(TemplateEditorEvent.DiscardConfirmed)
             assertTrue(viewModel.uiState.value.isSaved)
-            assertEquals(4, templates.exercisesOf(1).first().sets.size)
+            assertEquals(4, templates.storedExercises(1).first().sets.size)
         }
 
     @Test
@@ -761,7 +763,7 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
 
             assertTrue(viewModel.uiState.value.isSaved)
-            val saved = templates.exercisesOf(1)
+            val saved = templates.storedExercises(1)
             assertEquals(listOf(60L, 45L, 45L), saved.first().sets.map(PlannedSet::duration))
             assertEquals(PlannedSet(distance = 500_000, duration = 1_800), saved.last().sets.single())
         }
@@ -802,7 +804,7 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
             assertEquals(
                 PlannedSet(distance = 500_000, duration = 1_800),
-                templates.exercisesOf(1).last().sets.single(),
+                templates.storedExercises(1).last().sets.single(),
             )
         }
 
@@ -841,7 +843,7 @@ class TemplateEditorViewModelTest {
 
     /** A push day whose last two exercises are one superset, next to an unrelated template. */
     private fun templateStore(exercises: List<TemplateExercise> = pushDayBody()) =
-        FakeTemplateStore(
+        FakeTemplateRepository(
             templates = listOf(
                 namedTemplate(1, "Push Day", TemplateCategory.STRENGTH),
                 namedTemplate(2, "Pull Day"),
@@ -1022,11 +1024,11 @@ class TemplateEditorViewModelTest {
             val viewModel = viewModel(templateId = NEW_TEMPLATE)
             viewModel.name("Leg day")
             viewModel.pick(listOf(BENCH.id))
-            assertNotNull("the draft should have been written as it was built", drafts.saved)
+            assertNotNull("the draft should have been written as it was built", drafts.draft)
 
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
 
-            assertNull(drafts.saved)
+            assertNull(drafts.draft)
         }
 
     @Test
@@ -1039,7 +1041,7 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.BackRequested)
             viewModel.onEvent(TemplateEditorEvent.DiscardConfirmed)
 
-            assertNull(drafts.saved)
+            assertNull(drafts.draft)
         }
 
     @Test
@@ -1066,7 +1068,7 @@ class TemplateEditorViewModelTest {
             restored.setReps(exercise = 0, set = 0, text = "8")
 
             assertFalse(restored.uiState.value.isDirty)
-            assertNull(drafts.saved)
+            assertNull(drafts.draft)
         }
 
     @Test
@@ -1077,13 +1079,13 @@ class TemplateEditorViewModelTest {
 
             viewModel(savedState = SavedStateHandle(mapOf("templateId" to 1L)))
 
-            assertEquals("Leg day", drafts.saved?.name)
+            assertEquals("Leg day", drafts.draft?.name)
         }
 
     @Test
     fun `a draft store that cannot be written does not take the editor down`() =
         runTest {
-            drafts.savesFail = true
+            drafts.saveFailure = IllegalStateException("the draft store is not writable")
             val viewModel = viewModel(templateId = NEW_TEMPLATE)
 
             viewModel.name("Leg day")
@@ -1096,7 +1098,7 @@ class TemplateEditorViewModelTest {
     /** The ViewModel for one template, with its state already flowing. */
     private fun TestScope.viewModel(
         templateId: Long = 1,
-        templates: FakeTemplateStore = templateStore(),
+        templates: FakeTemplateRepository = templateStore(),
         exercises: List<TemplateExercise>? = null,
         savedState: SavedStateHandle = SavedStateHandle(mapOf("templateId" to templateId)),
         drafts: FakeTemplateDraftRepository = this@TemplateEditorViewModelTest.drafts,

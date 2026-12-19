@@ -1,16 +1,16 @@
 package com.titan.feature.settings.reminder
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationPermissionState
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.ReminderPreferences
-import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.RequestNotificationPermissionUseCase
-import com.titan.feature.settings.FakeNotificationPermission
-import com.titan.feature.settings.FakeUserPreferencesRepository
 import com.titan.feature.settings.afterProcessDeath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,8 +40,8 @@ import java.time.ZoneId
 class ReminderViewModelTest {
 
     private var preferences = FakeUserPreferencesRepository()
-    private val notificationPermission = FakeNotificationPermission()
-    private val scheduler = RecordingScheduler()
+    private val notificationPermission = FakeNotificationPermission(allowed = false)
+    private val scheduler = RecordingReminderScheduler()
 
     @Before
     fun setUpMainDispatcher() {
@@ -315,17 +315,6 @@ class ReminderViewModelTest {
     /** Starts the `WhileSubscribed` flow. */
     private fun TestScope.collect(viewModel: ReminderViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
-    }
-
-    /** Counts syncs and reports whatever exactness a test asks for. */
-    private class RecordingScheduler(var exact: Boolean = true) : ReminderScheduler {
-        var syncs = 0
-
-        override suspend fun sync() {
-            syncs++
-        }
-
-        override fun isExact(): Boolean = exact
     }
 
     private companion object {

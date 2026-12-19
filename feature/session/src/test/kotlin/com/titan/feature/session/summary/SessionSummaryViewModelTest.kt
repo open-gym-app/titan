@@ -1,6 +1,9 @@
 package com.titan.feature.session.summary
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
@@ -35,7 +38,6 @@ import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
-import com.titan.feature.session.newsession.FakeSettings
 import com.titan.feature.session.summary.component.CaloriesLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -61,11 +63,11 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SessionSummaryViewModelTest {
 
-    private val catalogue = FakeSummaryCatalogue(
+    private val catalogue = FakeExerciseRepository(
         exercises = listOf(BENCH, PUSHDOWN),
         links = CATALOGUE_LINKS,
     )
-    private val templates = FakeTemplateWriteStore()
+    private val templates = FakeTemplateRepository()
 
     /** What a finish left for the recap. */
     private val progressionHandoff = SessionProgressionHandoff()
@@ -215,7 +217,7 @@ class SessionSummaryViewModelTest {
     fun `an exercise deleted from the catalogue keeps its row and loses only its name`() =
         runTest {
             val state = viewModel(
-                catalogue = FakeSummaryCatalogue(exercises = listOf(PUSHDOWN), links = CATALOGUE_LINKS),
+                catalogue = FakeExerciseRepository(exercises = listOf(PUSHDOWN), links = CATALOGUE_LINKS),
                 sets = pushDaySets(),
             ).uiState.value
 
@@ -737,7 +739,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            val saved = templates.stored().single()
+            val saved = templates.all.single()
             assertEquals("Push Day · Upper", saved.name)
             assertEquals(
                 listOf(
@@ -757,7 +759,7 @@ class SessionSummaryViewModelTest {
                         ),
                     ),
                 ),
-                templates.storedExercises(saved.id),
+                templates.storedExercises(saved.id).map { TemplateExerciseDraft(it.exerciseId, it.sets) },
             )
         }
 
@@ -775,7 +777,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            val saved = templates.stored().single()
+            val saved = templates.all.single()
             assertEquals(
                 listOf(SetType.WARMUP, SetType.NORMAL),
                 templates.storedExercises(saved.id).first().sets.map(PlannedSet::setType),
@@ -823,7 +825,7 @@ class SessionSummaryViewModelTest {
             assertTrue(state.templateNameTaken)
             assertNull(state.message)
             assertEquals("Push Day · Upper", state.templateName)
-            assertEquals(1, templates.stored().size)
+            assertEquals(1, templates.all.size)
         }
 
     @Test
@@ -835,7 +837,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.TemplateCategoryChanged(TemplateCategory.HYPERTROPHY))
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            assertEquals(TemplateCategory.HYPERTROPHY, templates.stored().single().category)
+            assertEquals(TemplateCategory.HYPERTROPHY, templates.all.single().category)
         }
 
     @Test
@@ -846,7 +848,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            assertNull(templates.stored().single().category)
+            assertNull(templates.all.single().category)
         }
 
     @Test
@@ -879,7 +881,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
             gate.complete(Unit)
 
-            assertEquals(1, templates.stored().size)
+            assertEquals(1, templates.all.size)
             assertEquals(SessionSummaryMessage.TEMPLATE_SAVED, viewModel.uiState.value.message)
         }
 
@@ -892,7 +894,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
             assertFalse(viewModel.uiState.value.canSaveAsTemplate)
-            assertTrue(templates.stored().isEmpty())
+            assertTrue(templates.all.isEmpty())
         }
 
     @Test
@@ -912,7 +914,7 @@ class SessionSummaryViewModelTest {
     fun `the recap waits for the catalogue instead of drawing a session of deleted exercises`() =
         runTest {
             val state = viewModel(
-                catalogue = FakeSummaryCatalogue(unread = true),
+                catalogue = FakeExerciseRepository().also { it.withholdCatalogue() },
                 sets = pushDaySets(),
             ).uiState.value
 
@@ -1303,7 +1305,7 @@ class SessionSummaryViewModelTest {
         sets: List<WorkoutSet> = pushDaySets(),
         store: FakeSummarySessionStore =
             FakeSummarySessionStore(session = session, exercises = exercises, sets = sets),
-        catalogue: FakeSummaryCatalogue = this@SessionSummaryViewModelTest.catalogue,
+        catalogue: FakeExerciseRepository = this@SessionSummaryViewModelTest.catalogue,
         records: List<PersonalRecord> = emptyList(),
         historical: Boolean = false,
         savedState: SavedStateHandle =
@@ -1325,7 +1327,12 @@ class SessionSummaryViewModelTest {
             deleteSession = DeleteSessionUseCase(
                 sessionRepository = store,
                 deletions = deletions,
-                detectPersonalRecords = PrDetectionUseCase(store, catalogue, recordStore, FakeSettings()),
+                detectPersonalRecords = PrDetectionUseCase(
+                    store,
+                    catalogue,
+                    recordStore,
+                    FakeUserPreferencesRepository(),
+                ),
                 healthConnectSync = healthConnectQueue,
             ),
             readFromHealthConnect = ReadSessionFromHealthConnectUseCase(
