@@ -12,7 +12,7 @@ import com.titan.core.domain.model.TitanLife
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
-import com.titan.core.domain.usecase.ReleasePetUseCase
+import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -38,7 +39,7 @@ class RosterViewModel @Inject constructor(
     private val titanLifeRepository: TitanLifeRepository,
     private val loadoutRepository: LoadoutRepository,
     private val switchActive: SwitchActiveTitanUseCase,
-    private val releasePet: ReleasePetUseCase,
+    private val clock: Clock,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -68,7 +69,7 @@ class RosterViewModel @Inject constructor(
             RosterEvent.ConfirmRelease -> {
                 val petId = releasing.value ?: return
                 savedStateHandle[RELEASE_KEY] = null
-                viewModelScope.launch { releasePet(petId) }
+                viewModelScope.launch { petRepository.release(petId, Instant.ofEpochMilli(clock.nowMillis())) }
             }
         }
     }
