@@ -103,9 +103,6 @@
     <string name="active_no_exercises_title">Aucun exercice pour l’instant</string>
     <string name="active_no_exercises_body">Cette séance a démarré vide. Ajoutez le premier exercice ci-dessous et commencez à enregistrer.</string>
 
-    <string name="active_rpe_title">C’était dur ?</string>
-    <string name="active_rpe_body">Effort perçu, pour la série que vous enregistrez. Touchez à nouveau la valeur pour l’effacer.</string>
-
     <string name="active_missing_title">Cette séance n’existe plus</string>
     <string name="active_missing_body">Elle a été supprimée ou terminée ailleurs. Plus rien ne peut y être enregistré.</string>
     <string name="active_missing_leave">Retour</string>

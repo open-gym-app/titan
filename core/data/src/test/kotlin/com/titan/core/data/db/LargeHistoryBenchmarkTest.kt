@@ -1,13 +1,10 @@
 package com.titan.core.data.db
 
-import androidx.paging.PagingConfig
-import androidx.paging.testing.TestPager
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
 import com.titan.core.data.mapper.PersonalRecordMapper
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.ExerciseRepositoryImpl
 import com.titan.core.data.repository.PersonalRecordRepositoryImpl
@@ -108,9 +105,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             assertSeeded(TARGET_SCALE)
             warmUp()
 
-            assertUnder("getAllPaginated first page", TARGET_BUDGET_MS) {
-                TestPager(PagingConfig(pageSize = PAGE_SIZE), db.workoutSessionDao().getAllPaginated())
-                    .refresh()
+            assertUnder("getAll", TARGET_BUDGET_MS) {
+                db.workoutSessionDao().getAll().first()
             }
 
             assertUnder("getVolumeByWeek over the whole history", TARGET_BUDGET_MS) {
@@ -118,9 +114,6 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             }
             assertUnder("getTrainingByWeek over the whole history", TARGET_BUDGET_MS) {
                 db.workoutSessionDao().getTrainingByWeek(0, wholeHistoryEndDay(TARGET_SCALE)).first()
-            }
-            assertUnder("getDistanceFinishedBy over the whole history", TARGET_BUDGET_MS) {
-                db.workoutSetDao().getDistanceFinishedBy(Long.MAX_VALUE)
             }
             assertUnder("getVolumeByMuscleGroup over the whole history", FULL_HISTORY_AGGREGATE_BUDGET_MS) {
                 db.workoutSetDao()
@@ -131,14 +124,6 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 db.workoutSetDao()
                     .getVolumeByMuscleGroup(0, WorkoutHistoryFixture.sessionEpochDay(30))
                     .first()
-            }
-
-            val targetExerciseId = history.exerciseIds.first()
-            assertUnder("getHistoryByExercisePaginated first page", TARGET_BUDGET_MS) {
-                TestPager(
-                    PagingConfig(pageSize = PAGE_SIZE),
-                    db.workoutSetDao().getHistoryByExercisePaginated(targetExerciseId),
-                ).refresh()
             }
         }
 
@@ -153,21 +138,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 db.workoutSessionDao().getActive().first()
             }
 
-            val targetExerciseId = history.exerciseIds.first()
-            assertUnder("getHistoryByExercise", STRESS_BUDGET_MS) {
-                db.workoutSetDao().getHistoryByExercise(targetExerciseId).first()
-            }
-
-            assertUnder("getHistoryByExercisePaginated first page", STRESS_BUDGET_MS) {
-                TestPager(
-                    PagingConfig(pageSize = PAGE_SIZE),
-                    db.workoutSetDao().getHistoryByExercisePaginated(targetExerciseId),
-                ).refresh()
-            }
-
-            assertUnder("getAllPaginated first page", STRESS_BUDGET_MS) {
-                TestPager(PagingConfig(pageSize = PAGE_SIZE), db.workoutSessionDao().getAllPaginated())
-                    .refresh()
+            assertUnder("getAll", STRESS_BUDGET_MS) {
+                db.workoutSessionDao().getAll().first()
             }
 
             assertUnder("getVolumeByWeek over the whole history", STRESS_BUDGET_MS) {
@@ -182,10 +154,6 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 db.workoutSetDao()
                     .getVolumeByMuscleGroup(0, WorkoutHistoryFixture.sessionEpochDay(30))
                     .first()
-            }
-
-            assertUnder("getRecentRecords", STRESS_BUDGET_MS) {
-                db.personalRecordDao().getRecentRecords(limit = 10).first()
             }
 
             assertUnder("getRecordsPage first page", STRESS_BUDGET_MS) {
@@ -294,7 +262,6 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                     exerciseDao = db.exerciseDao(),
                     muscleGroupDao = db.muscleGroupDao(),
                     exerciseMapper = ExerciseMapper(),
-                    tagMapper = TagMapper(),
                     muscleGroupLinkMapper = MuscleGroupLinkMapper(),
                 ),
                 personalRecordRepository = PersonalRecordRepositoryImpl(
@@ -422,10 +389,10 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
         assertEquals(count, countRows("body_measurement"))
     }
 
-    /** One untimed query and one untimed page first. */
+    /** Two untimed queries first. */
     private suspend fun warmUp() {
         db.workoutSessionDao().getActive().first()
-        TestPager(PagingConfig(pageSize = PAGE_SIZE), db.workoutSessionDao().getAllPaginated()).refresh()
+        db.workoutSessionDao().getAll().first()
     }
 
     /**

@@ -27,7 +27,6 @@
     <string name="settings_auto_open_rest_timer_detail">Si está desactivado, la cuenta atrás espera abajo hasta que la toques</string>
     <string name="settings_bar_weight">Barra de la calculadora de discos</string>
     <string name="settings_bar_weight_detail">La barra vacía, antes de los discos</string>
-    <string name="settings_bar_weight_custom">Personalizada</string>
     <string name="settings_training_goal">Objetivo de entrenamiento</string>
     <string name="settings_fitness_level">Nivel de entrenamiento</string>
     <string name="settings_one_rep_max_formula">Fórmula de 1RM</string>
@@ -101,9 +100,6 @@
     <string name="settings_licences_detail">Cada biblioteca con la que está hecha la app, y su licencia</string>
     <string name="settings_donate">Donar</string>
     <string name="settings_footer">Sin cuenta. Sin nube. Todo se queda en este teléfono.</string>
-
-    <!-- Row affordances -->
-    <string name="settings_soon_detail">En una versión posterior</string>
 
     <!-- Pickers -->
     <string name="settings_dialog_cancel">Cancelar</string>

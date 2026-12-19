@@ -117,28 +117,6 @@ class WeightFormatTest {
     fun `plate increments are per-system and are not conversions of each other`() {
         assertEquals(2.5, UnitSystem.METRIC.plateIncrement, 0.0)
         assertEquals(5.0, UnitSystem.IMPERIAL.plateIncrement, 0.0)
-        assertEquals(0.5, UnitSystem.METRIC.smallestPlateIncrement, 0.0)
-        assertEquals(1.25, UnitSystem.IMPERIAL.smallestPlateIncrement, 0.0)
-    }
-
-    @Test
-    fun `rounding to a plate increment lands on a weight the rack can make`() =
-        withLocale(Locale.UK) {
-            assertEquals("82.5", snappedTo(81_500_000, UnitSystem.METRIC))
-            assertEquals("80", snappedTo(80_400_000, UnitSystem.METRIC))
-            assertEquals("185", snappedTo(83_500_000, UnitSystem.IMPERIAL))
-        }
-
-    /** [milligrams] snapped onto [units]' plate grid, then rendered in [units]. */
-    private fun snappedTo(
-        milligrams: Long,
-        units: UnitSystem,
-    ): String = formatWeightValue(roundToPlateIncrement(milligrams, units), units)
-
-    @Test
-    fun `rounding to an increment leaves a weight already on the grid alone`() {
-        val onGrid = weightToMilligrams(82.5, UnitSystem.METRIC)
-        assertEquals(onGrid, roundToPlateIncrement(onGrid, UnitSystem.METRIC))
     }
 
     @Test

@@ -42,7 +42,7 @@ internal object PetUnlockBackfill {
     private const val PROGRESS_SQL =
         "SELECT `current_level`, `current_streak`, `longest_streak` FROM `user_progress` WHERE `id` = 1"
 
-    /** The same sum as `WorkoutSetDao.getDistanceFinishedBy`. */
+    /** The distance of the completed sets of every session finished by a time. */
     private const val DISTANCE_SQL =
         "SELECT CAST(TOTAL(COALESCE(ws.distance, 0)) AS INTEGER) FROM workout_set ws " +
             "INNER JOIN session_exercise se ON ws.session_exercise_id = se.id " +

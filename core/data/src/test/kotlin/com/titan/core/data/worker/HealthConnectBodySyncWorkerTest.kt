@@ -175,8 +175,6 @@ class HealthConnectBodySyncWorkerTest {
         override suspend fun get(id: Long): BodyMeasurement? = entry.takeIf { id == MEASUREMENT_ID }
 
         override fun getAll(): Flow<List<BodyMeasurement>> = flowOf(listOf(entry))
-
-        override fun getLatest(): Flow<BodyMeasurement?> = flowOf(entry)
     }
 
     private companion object {

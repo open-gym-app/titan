@@ -32,28 +32,6 @@ val UnitSystem.plateIncrement: Double
         UnitSystem.IMPERIAL -> 5.0
     }
 
-/**
- * The finest step a well-stocked gym can make, from its smallest micro-plates: 0.25 kg plates in pairs, or 0.625 lb
- * ones.
- */
-val UnitSystem.smallestPlateIncrement: Double
-    get() = when (this) {
-        UnitSystem.METRIC -> 0.5
-        UnitSystem.IMPERIAL -> 1.25
-    }
-
-/** [milligrams] rounded to the nearest weight this system's plates can make. */
-fun roundToPlateIncrement(
-    milligrams: Long,
-    unitSystem: UnitSystem,
-    increment: Double = unitSystem.plateIncrement,
-): Long {
-    require(increment > 0) { "the increment must be positive, was $increment" }
-    val perUnit = unitSystem.milligramsPerUnit
-    val steps = (milligrams / perUnit / increment).roundToLong()
-    return (steps * increment * perUnit).roundToLong()
-}
-
 /** [milligrams] in [unitSystem], as a number with no unit. */
 fun formatWeightValue(
     milligrams: Long,

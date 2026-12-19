@@ -11,9 +11,6 @@ interface BodyMeasurementRepository {
     /** Every entry, newest first, re-emitted as the history changes. */
     fun getAll(): Flow<List<BodyMeasurement>>
 
-    /** The most recent entry, or null when nothing has been logged. */
-    fun getLatest(): Flow<BodyMeasurement?>
-
     /** The entry with [id], or null when there is none. */
     suspend fun get(id: Long): BodyMeasurement?
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -146,11 +147,11 @@ class GrowPetUseCaseTest {
             val after = grow(session(SQUAT to 1))!!
 
             assertTrue(crossing.leveledUp)
-            assertTrue(crossing.stageChanged)
+            assertNotEquals(crossing.stageBefore, crossing.stageAfter)
             assertEquals(PetStage.HATCHLING, crossing.stageBefore)
             assertEquals(PetStage.JUVENILE, crossing.stageAfter)
             assertFalse(after.leveledUp)
-            assertFalse(after.stageChanged)
+            assertEquals(after.stageBefore, after.stageAfter)
         }
 
     private suspend fun hatch() {

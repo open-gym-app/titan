@@ -48,23 +48,6 @@ class ActiveSessionTest {
     }
 
     @Test
-    fun `a running draft restores as an active session`() {
-        val session = minimalSession()
-
-        assertEquals(SessionState.Active(sessionId = 1, startedAt = STARTED_AT), session.toSessionState())
-        assertFalse(session.isPaused)
-    }
-
-    @Test
-    fun `a paused draft restores as a paused session`() {
-        val pausedAt = STARTED_AT + 60_000
-        val session = minimalSession().copy(pausedAt = pausedAt)
-
-        assertEquals(SessionState.Paused(sessionId = 1, pausedAt = pausedAt), session.toSessionState())
-        assertTrue(session.isPaused)
-    }
-
-    @Test
     fun `the current exercise is the one the index points at`() {
         val session = maximalSession()
 
@@ -195,6 +178,12 @@ class ActiveSessionTest {
         val typed = ActiveSet(reps = 5, completedAt = STARTED_AT)
 
         assertFalse(typed.isCompleted)
+    }
+
+    @Test
+    fun `a draft is paused once it holds a pause time`() {
+        assertFalse(minimalSession().isPaused)
+        assertTrue(minimalSession().copy(pausedAt = STARTED_AT + 60_000).isPaused)
     }
 
     @Test

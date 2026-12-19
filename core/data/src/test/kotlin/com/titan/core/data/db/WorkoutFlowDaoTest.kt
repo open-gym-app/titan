@@ -1,8 +1,5 @@
 package com.titan.core.data.db
 
-import androidx.paging.PagingConfig
-import androidx.paging.PagingSource
-import androidx.paging.testing.TestPager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -68,22 +65,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
     fun `countFinishedBy is zero on a fresh install`() =
         runBlocking {
             assertEquals(0, db.workoutSessionDao().countFinishedBy(Long.MAX_VALUE))
-        }
-
-    @Test
-    fun `session pagination pages through newest-first`() =
-        runBlocking {
-            val dao = db.workoutSessionDao()
-            (1..5).forEach { dao.insert(session(createdAt = it.toLong())) }
-            val pager = TestPager(
-                PagingConfig(pageSize = 2, initialLoadSize = 2),
-                dao.getAllPaginated(),
-            )
-
-            val first = pager.refresh() as PagingSource.LoadResult.Page
-            assertEquals(listOf(5L, 4L), first.data.map { it.createdAt })
-            val second = pager.append() as PagingSource.LoadResult.Page
-            assertEquals(listOf(3L, 2L), second.data.map { it.createdAt })
         }
 
     @Test
@@ -178,48 +159,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             val sessionId = db.workoutSessionDao().insert(session(templateId = templateId))
             db.workoutTemplateDao().delete(templateId)
             assertNull(requireNotNull(db.workoutSessionDao().getById(sessionId).first()).templateId)
-        }
-
-    @Test
-    fun `history join returns only completed sets for the exercise newest-first`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val dao = db.workoutSetDao()
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 1, isCompleted = true, completedAt = 100))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 2, isCompleted = false, completedAt = 200))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 3, isCompleted = true, completedAt = 300))
-
-            val history = dao.getHistoryByExercise(exerciseId).first()
-            assertEquals(listOf(300L, 100L), history.map { it.completedAt })
-        }
-
-    @Test
-    fun `history pagination filters and orders like the flow variant`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val dao = db.workoutSetDao()
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 1, isCompleted = true, completedAt = 10))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 2, isCompleted = false, completedAt = 20))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 3, isCompleted = true, completedAt = 30))
-
-            val pager = TestPager(PagingConfig(pageSize = 10), dao.getHistoryByExercisePaginated(exerciseId))
-            val page = pager.refresh() as PagingSource.LoadResult.Page
-            assertEquals(listOf(30L, 10L), page.data.map { it.completedAt })
-        }
-
-    @Test
-    fun `record pagination filters and orders like the flow variant`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val setId = db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            val dao = db.personalRecordDao()
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 100))
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 300))
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 200))
-
-            val pager = TestPager(PagingConfig(pageSize = 10), dao.getByExercisePaginated(exerciseId))
-            val page = pager.refresh() as PagingSource.LoadResult.Page
-            assertEquals(listOf(300L, 200L, 100L), page.data.map { it.achievedAt })
         }
 
     @Test

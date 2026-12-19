@@ -1,12 +1,9 @@
 package com.titan.core.domain.repository
 
-import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
-import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.Tag
 import kotlinx.coroutines.flow.Flow
 
 interface ExerciseRepository {
@@ -15,8 +12,6 @@ interface ExerciseRepository {
 
     /** Every exercise in [ids] that the catalogue still holds, in one read. */
     suspend fun getByIds(ids: Collection<Long>): List<Exercise>
-    fun getByType(type: ExerciseType): Flow<List<Exercise>>
-    fun getByEquipmentType(equipmentType: EquipmentType): Flow<List<Exercise>>
     fun searchByPartialName(query: String): Flow<List<Exercise>>
 
     /** The muscle groups [exerciseId] trains, each carrying its `is_primary` flag. */
@@ -32,7 +27,6 @@ interface ExerciseRepository {
      */
     fun getMobilityExercises(): Flow<List<MobilityExercise>>
 
-    fun getTags(exerciseId: Long): Flow<List<Tag>>
     suspend fun insert(exercise: Exercise): Long
 
     /**

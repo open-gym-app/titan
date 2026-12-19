@@ -2,12 +2,10 @@ package com.titan.core.data.db
 
 import android.database.sqlite.SQLiteConstraintException
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
-import com.titan.core.data.db.entity.ExerciseTagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExerciseDaoTest : RoomTestBase() {
@@ -61,25 +59,5 @@ class ExerciseDaoTest : RoomTestBase() {
             val link = dao.getMuscleGroupLinks(exerciseId).first().single()
             assertEquals(chest, link.muscleGroupId)
             assertEquals("ic_chest", link.muscleGroupIcon)
-        }
-
-    @Test
-    fun `removeMuscleGroup detaches the join row`() =
-        runBlocking {
-            val exerciseId = dao.insert(exercise())
-            val chest = db.muscleGroupDao().insertAll(listOf(muscleGroup("CHEST"))).first()
-            dao.addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, chest, isPrimary = true))
-            dao.removeMuscleGroup(exerciseId, chest)
-            assertTrue(dao.getMuscleGroupLinks(exerciseId).first().isEmpty())
-        }
-
-    @Test
-    fun `removeTag detaches the join row`() =
-        runBlocking {
-            val exerciseId = dao.insert(exercise())
-            val push = db.tagDao().insert(tag("PUSH"))
-            dao.addTag(ExerciseTagEntity(exerciseId, push))
-            dao.removeTag(exerciseId, push)
-            assertTrue(dao.getTags(exerciseId).first().isEmpty())
         }
 }
