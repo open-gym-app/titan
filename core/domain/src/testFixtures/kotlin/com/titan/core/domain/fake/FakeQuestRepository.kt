@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.repository.QuestRepository
 import kotlinx.coroutines.flow.Flow
@@ -63,4 +63,12 @@ class FakeQuestRepository : QuestRepository {
         val questId: String,
         val periodStart: LocalDate,
     )
+}
+
+/** What has been banked this period, as a flow a test writes to. */
+class FakeQuestCompletions : QuestRepository by unused() {
+
+    val completed = MutableStateFlow(emptySet<String>())
+
+    override fun observeCompletedIds(periodStart: LocalDate): Flow<Set<String>> = completed
 }

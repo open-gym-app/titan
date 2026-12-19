@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeHealthConnectSessionRepository
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.HealthConnectSessionRepository

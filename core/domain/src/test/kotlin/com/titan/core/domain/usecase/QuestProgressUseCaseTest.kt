@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestRepository
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.Quest

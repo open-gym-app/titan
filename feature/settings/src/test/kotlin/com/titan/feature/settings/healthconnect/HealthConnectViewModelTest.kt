@@ -1,6 +1,9 @@
 package com.titan.feature.settings.healthconnect
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeHealthConnect
+import com.titan.core.domain.fake.FakeSetsConsent
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
@@ -16,10 +19,8 @@ import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
-import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
@@ -33,7 +34,6 @@ import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
-import com.titan.feature.settings.FakeHealthConnect
 import com.titan.feature.settings.afterProcessDeath
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +58,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HealthConnectViewModelTest {
 
-    private val healthConnect = FakeHealthConnect()
+    private val healthConnect = FakeHealthConnect(granted = emptySet())
     private val sessions = RecordingSessions()
     private val measurements = RecordingMeasurements()
     private val clock = 400L * 86_400_000L
@@ -109,7 +109,7 @@ class HealthConnectViewModelTest {
 
         assertEquals(emptySet<HealthConnectAccess>(), state.granted)
         assertFalse(state.isConnected)
-        assertEquals(setOf(FakeHealthConnect.READ, FakeHealthConnect.WRITE), state.permissions)
+        assertEquals(setOf(FakeHealthConnect.READ_PERMISSION, FakeHealthConnect.WRITE_PERMISSION), state.permissions)
     }
 
     @Test
@@ -195,7 +195,7 @@ class HealthConnectViewModelTest {
         val viewModel = viewModel()
 
         healthConnect.granted = HealthConnectAccess.entries.toSet()
-        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.READ)))
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.READ_PERMISSION)))
 
         assertEquals(HealthConnectAccess.entries.toSet(), viewModel.uiState.value.granted)
         assertFalse(viewModel.uiState.value.refused)
@@ -792,7 +792,7 @@ class HealthConnectViewModelTest {
         val viewModel = viewModel()
 
         healthConnect.granted = HealthConnectAccess.entries.toSet()
-        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE)))
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE_PERMISSION)))
 
         assertTrue(viewModel.uiState.value.isConnected)
         assertTrue(runner.started.isEmpty())
@@ -993,7 +993,7 @@ class HealthConnectViewModelTest {
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
         assertFalse(setsConsent.given)
         healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
-        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE)))
+        viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE_PERMISSION)))
 
         assertTrue(setsConsent.given)
         assertTrue(viewModel.uiState.value.setsShared)
@@ -1134,7 +1134,7 @@ class HealthConnectViewModelTest {
     )
 
     /** The body history, keeping what the import handed it; [gate] holds a save open when set. */
-    private class RecordingMeasurements : BodyMeasurementRepository {
+    private class RecordingMeasurements : BodyMeasurementRepository by unused() {
         val inserted = mutableListOf<BodyMeasurement>()
         var batches = 0
         var gate: CompletableDeferred<Unit>? = null
@@ -1150,8 +1150,6 @@ class HealthConnectViewModelTest {
             measuredUntil: Long,
         ): List<BodyMeasurement> = inserted.toList()
 
-        override suspend fun insert(measurement: BodyMeasurement): Long = error("the import inserts in one batch")
-
         override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> = emptyList()
 
         /** How many entries [countToShare] answers, each with both figures, by the start it is asked from. */
@@ -1159,15 +1157,6 @@ class HealthConnectViewModelTest {
 
         override suspend fun countToShare(measuredFrom: Long): MeasurementsToShare =
             toShare(measuredFrom).let { MeasurementsToShare(withWeight = it, withBodyFat = it, withEither = it) }
-
-        override suspend fun getToShare(
-            measuredFrom: Long,
-            withWeight: Boolean,
-            withBodyFat: Boolean,
-            beforeMeasuredAt: Long,
-            beforeId: Long,
-            limit: Int,
-        ): List<BodyMeasurement> = error("the screen never shares the past itself")
 
         override suspend fun saveHealthConnectImport(
             added: List<BodyMeasurement>,
@@ -1179,14 +1168,10 @@ class HealthConnectViewModelTest {
             gate?.await()
             inserted += added
         }
-
-        override suspend fun update(measurement: BodyMeasurement) = error("the import never edits")
-
-        override suspend fun delete(id: Long) = error("the import never deletes")
     }
 
     /** The local side, keeping what it was handed; [gate] holds an insert open when set. */
-    private class RecordingSessions : HealthConnectSessionRepository {
+    private class RecordingSessions : HealthConnectSessionRepository by unused() {
         val inserted = mutableListOf<WorkoutSession>()
         var batches = 0
         var gate: CompletableDeferred<Unit>? = null
@@ -1218,30 +1203,12 @@ class HealthConnectViewModelTest {
             return toShare(startedFrom)
         }
 
-        override suspend fun getToShare(
-            startedFrom: Long,
-            includeFromFiles: Boolean,
-            beforeStartedAt: Long,
-            beforeId: Long,
-            limit: Int,
-        ): List<WorkoutSession> = error("the screen never shares the past itself")
-
         override suspend fun insertImported(sessions: List<WorkoutSession>): Int {
             batches++
             gate?.await()
             inserted += sessions
             return sessions.size
         }
-
-        override suspend fun storeMeasuredCalories(
-            sessionId: Long,
-            kilocalories: Int,
-        ): Boolean = error("the screen's import stores calories with the sessions it inserts")
-
-        override suspend fun storeHeartRate(
-            sessionId: Long,
-            heartRate: SessionHeartRate,
-        ): Boolean = error("the screen's import stores the heart rate with the sessions it inserts")
     }
 }
 
@@ -1250,12 +1217,3 @@ private val CALORIES = setOf(
     HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
     HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
 )
-
-private class FakeSetsConsent(var given: Boolean = false) : HealthConnectSetsConsent {
-
-    override suspend fun isGiven(): Boolean = given
-
-    override suspend fun set(given: Boolean) {
-        this.given = given
-    }
-}

@@ -1,5 +1,11 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeHealthConnect
+import com.titan.core.domain.fake.FakeHealthConnectSessionRepository
+import com.titan.core.domain.fake.FakeHealthConnectVersions
+import com.titan.core.domain.fake.FakeSetsConsent
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability

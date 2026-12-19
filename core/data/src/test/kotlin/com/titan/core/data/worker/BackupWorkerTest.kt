@@ -9,13 +9,6 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.titan.core.data.backup.AppBackupDirectory
 import com.titan.core.data.backup.AutoBackupFiles
-import com.titan.core.data.db.CountingInProgressSessionRepository
-import com.titan.core.data.db.CountingTemplateDraftRepository
-import com.titan.core.data.db.InMemoryAutoBackupRepository
-import com.titan.core.data.db.InMemoryUserPreferencesRepository
-import com.titan.core.data.db.RecordingBackgroundRestTimer
-import com.titan.core.data.db.RecordingIdleSessionMonitor
-import com.titan.core.data.db.RecordingReminderScheduler
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.dumpEverything
 import com.titan.core.data.db.dumpTable
@@ -27,6 +20,13 @@ import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.backup.toPayload
+import com.titan.core.domain.fake.FakeAutoBackupRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.ImportUseCase
@@ -51,8 +51,8 @@ class BackupWorkerTest : RoomTestBase() {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
-    private val preferences = InMemoryUserPreferencesRepository()
-    private val autoBackup = InMemoryAutoBackupRepository()
+    private val preferences = FakeUserPreferencesRepository()
+    private val autoBackup = FakeAutoBackupRepository(enabled = true)
     private val files = AutoBackupFiles(AppBackupDirectory(context))
 
     /** Moved between runs. */
@@ -66,8 +66,8 @@ class BackupWorkerTest : RoomTestBase() {
         ImportUseCase(
             backupRepository = backup,
             userPreferencesRepository = preferences,
-            inProgressSessionRepository = CountingInProgressSessionRepository(),
-            templateDraftRepository = CountingTemplateDraftRepository(),
+            inProgressSessionRepository = FakeInProgressSessionRepository(),
+            templateDraftRepository = FakeTemplateDraftRepository(),
             sessionStateRepository = SessionStateRepositoryImpl(),
             backgroundRestTimer = RecordingBackgroundRestTimer(),
             idleSessionMonitor = RecordingIdleSessionMonitor(),

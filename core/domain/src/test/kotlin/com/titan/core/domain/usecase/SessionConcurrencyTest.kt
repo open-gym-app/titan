@@ -1,6 +1,9 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.MutableClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first

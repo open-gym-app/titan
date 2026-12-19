@@ -1,6 +1,8 @@
 package com.titan.core.domain.usecase
 
 import app.cash.turbine.test
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.draft
 import com.titan.core.domain.model.WorkoutTemplate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

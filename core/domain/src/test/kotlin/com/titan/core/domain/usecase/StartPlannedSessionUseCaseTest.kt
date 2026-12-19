@@ -1,5 +1,10 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.draft
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionExercise

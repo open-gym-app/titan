@@ -1,25 +1,17 @@
 package com.titan.app
 
-import com.titan.core.domain.model.FitnessLevel
-import com.titan.core.domain.model.OneRepMaxFormula
-import com.titan.core.domain.model.RepRange
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.ThemePreference
-import com.titan.core.domain.model.TrainingGoal
-import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.ReminderScheduler
-import com.titan.core.domain.plate.PlateInventory
-import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,9 +24,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalTime
-import kotlin.time.Duration
 
 /** The root state: the preferences the whole app renders against, and the one field that must not follow them. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,7 +42,11 @@ class MainViewModelTest {
     @Test
     fun `a device that has not been through onboarding starts there`() =
         runTest {
-            val viewModel = MainViewModel(FakePreferences(UserPreferences()), NoReminders, noEvolution)
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                RecordingReminderScheduler(),
+                noEvolution,
+            )
             collectState(viewModel)
 
             assertTrue(ready(viewModel).startsOnOnboarding)
@@ -63,8 +56,8 @@ class MainViewModelTest {
     fun `a device that has starts on the tabs`() =
         runTest {
             val viewModel = MainViewModel(
-                FakePreferences(UserPreferences(onboardingCompleted = true)),
-                NoReminders,
+                FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
+                RecordingReminderScheduler(),
                 noEvolution,
             )
             collectState(viewModel)
@@ -75,8 +68,8 @@ class MainViewModelTest {
     @Test
     fun `completing onboarding does not change where this launch started`() =
         runTest {
-            val store = FakePreferences(UserPreferences())
-            val viewModel = MainViewModel(store, NoReminders, noEvolution)
+            val store = FakeUserPreferencesRepository(UserPreferences())
+            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution)
             collectState(viewModel)
 
             store.setOnboardingCompleted(true)
@@ -88,8 +81,8 @@ class MainViewModelTest {
     @Test
     fun `a preference change is published`() =
         runTest {
-            val store = FakePreferences(UserPreferences())
-            val viewModel = MainViewModel(store, NoReminders, noEvolution)
+            val store = FakeUserPreferencesRepository(UserPreferences())
+            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution)
             collectState(viewModel)
 
             store.setTheme(ThemePreference.DARK)
@@ -100,8 +93,12 @@ class MainViewModelTest {
     @Test
     fun `the reminders are re-armed at launch`() =
         runTest {
-            val scheduler = RecordingScheduler()
-            MainViewModel(FakePreferences(UserPreferences(onboardingCompleted = true)), scheduler, noEvolution)
+            val scheduler = RecordingReminderScheduler()
+            MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
+                scheduler,
+                noEvolution,
+            )
 
             assertEquals(1, scheduler.syncs)
         }
@@ -109,12 +106,11 @@ class MainViewModelTest {
     @Test
     fun `a scheduler that fails does not take the launch down`() =
         runTest {
-            val failing = object : ReminderScheduler {
-                override suspend fun sync(): Unit = error("store unreadable")
+            val failing = object : ReminderScheduler by unused() {
 
                 override fun isExact(): Boolean = false
             }
-            val viewModel = MainViewModel(FakePreferences(UserPreferences()), failing, noEvolution)
+            val viewModel = MainViewModel(FakeUserPreferencesRepository(UserPreferences()), failing, noEvolution)
             collectState(viewModel)
 
             assertTrue(ready(viewModel).startsOnOnboarding)
@@ -125,7 +121,11 @@ class MainViewModelTest {
         runTest {
             val settle = mockk<SettlePetEvolutionUseCase>()
             coEvery { settle() } throws IllegalStateException("history unreadable")
-            val viewModel = MainViewModel(FakePreferences(UserPreferences()), NoReminders, settle)
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                RecordingReminderScheduler(),
+                settle,
+            )
             collectState(viewModel)
 
             coVerify(exactly = 1) { settle() }
@@ -135,131 +135,12 @@ class MainViewModelTest {
     /** For the tests that do not look at titans: nothing to settle. */
     private val noEvolution: SettlePetEvolutionUseCase = mockk { coEvery { this@mockk() } returns 0 }
 
-    /** Counts [sync] calls; the scheduling itself is `AndroidReminderSchedulerTest`'s. */
-    private class RecordingScheduler : ReminderScheduler {
-        var syncs = 0
-            private set
-
-        override suspend fun sync() {
-            syncs++
-        }
-
-        override fun isExact(): Boolean = true
-    }
-
-    /** For the tests about preferences, which do not look at the alarms. */
-    private object NoReminders : ReminderScheduler {
-        override suspend fun sync() = Unit
-
-        override fun isExact(): Boolean = true
-    }
-
     private fun ready(viewModel: MainViewModel): MainUiState.Ready = viewModel.uiState.value as MainUiState.Ready
 
     /** `Eagerly` still needs the flow to have run; collecting is what pumps the fold. */
     private fun TestScope.collectState(viewModel: MainViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
-        }
-    }
-
-    /** The store as a `MutableStateFlow`: every setter writes, and the flow re-emits. */
-    private class FakePreferences(initial: UserPreferences) : UserPreferencesRepository {
-
-        private val preferences = MutableStateFlow(initial)
-
-        override fun observe(): Flow<UserPreferences> = preferences
-
-        override suspend fun setTheme(theme: ThemePreference) {
-            preferences.update { it.copy(theme = theme) }
-        }
-
-        override suspend fun setOnboardingCompleted(completed: Boolean) {
-            preferences.update { it.copy(onboardingCompleted = completed) }
-        }
-
-        override suspend fun setUnitSystem(unitSystem: UnitSystem) {
-            preferences.update { it.copy(unitSystem = unitSystem) }
-        }
-
-        override suspend fun setTrainingGoal(trainingGoal: TrainingGoal) {
-            preferences.update { it.copy(trainingGoal = trainingGoal) }
-        }
-
-        override suspend fun setFitnessLevel(fitnessLevel: FitnessLevel) {
-            preferences.update { it.copy(fitnessLevel = fitnessLevel) }
-        }
-
-        override suspend fun setCustomRepRange(range: RepRange) {
-            preferences.update { it.copy(customRepRange = range) }
-        }
-
-        override suspend fun setCustomIncrement(milligrams: Long?) {
-            preferences.update { it.copy(customIncrement = milligrams) }
-        }
-
-        override suspend fun setOneRepMaxFormula(formula: OneRepMaxFormula) {
-            preferences.update { it.copy(oneRepMaxFormula = formula) }
-        }
-
-        override suspend fun setWarmupSuggestions(enabled: Boolean) {
-            preferences.update { it.copy(warmupSuggestions = enabled) }
-        }
-
-        override suspend fun setAutoOpenRestTimer(enabled: Boolean) {
-            preferences.update { it.copy(autoOpenRestTimer = enabled) }
-        }
-
-        override suspend fun setWeeklyWorkoutGoal(goal: Int) {
-            preferences.update { it.copy(weeklyWorkoutGoal = goal) }
-        }
-
-        override suspend fun setDefaultRestDuration(duration: Duration) {
-            preferences.update { it.copy(defaultRestDuration = duration) }
-        }
-
-        override suspend fun setBarWeight(barWeight: Long) {
-            preferences.update { it.copy(barWeight = barWeight) }
-        }
-
-        override suspend fun setPlateInventory(inventory: PlateInventory?) {
-            preferences.update { it.copy(plateInventory = inventory) }
-        }
-
-        override suspend fun setPlatePairs(
-            weight: Long,
-            pairs: Int,
-        ) {
-            preferences.update { it.copy(plateInventory = it.plates.withPairs(weight, pairs)) }
-        }
-
-        override suspend fun setNotificationEnabled(
-            kind: NotificationKind,
-            enabled: Boolean,
-        ) {
-            preferences.update { it.copy(notifications = it.notifications.with(kind, enabled)) }
-        }
-
-        override suspend fun setNotificationPermissionRequested() {
-            preferences.update { it.copy(notifications = it.notifications.copy(permissionRequested = true)) }
-        }
-
-        override suspend fun setReminderDay(
-            day: DayOfWeek,
-            enabled: Boolean,
-        ) {
-            preferences.update {
-                val days = it.reminders.days
-                it.copy(reminders = it.reminders.copy(days = if (enabled) days + day else days - day))
-            }
-        }
-
-        override suspend fun setReminderTime(time: LocalTime) {
-            preferences.update { it.copy(reminders = it.reminders.copy(timeOfDay = time)) }
-        }
-
-        override suspend fun clear() {
-            preferences.value = UserPreferences()
         }
     }
 }

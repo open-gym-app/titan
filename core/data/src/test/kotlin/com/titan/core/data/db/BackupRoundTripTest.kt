@@ -13,6 +13,12 @@ import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.backup.model.WorkoutSetRow
 import com.titan.core.domain.backup.toPayload
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.holdLoad
@@ -38,9 +44,9 @@ import org.junit.Test
 class BackupRoundTripTest : RoomTestBase() {
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
-    private val preferences = InMemoryUserPreferencesRepository()
-    private val draft = CountingInProgressSessionRepository()
-    private val templateDraft = CountingTemplateDraftRepository()
+    private val preferences = FakeUserPreferencesRepository()
+    private val draft = FakeInProgressSessionRepository()
+    private val templateDraft = FakeTemplateDraftRepository()
     private val sessionState = SessionStateRepositoryImpl()
 
     private val export by lazy {

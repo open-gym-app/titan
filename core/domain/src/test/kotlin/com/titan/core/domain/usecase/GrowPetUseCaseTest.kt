@@ -1,8 +1,11 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.gamification.PetGrowthRates
 import com.titan.core.domain.gamification.XpCalculator
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.Pet

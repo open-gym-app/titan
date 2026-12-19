@@ -20,18 +20,20 @@ import com.titan.core.data.repository.SessionStateRepositoryImpl
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.backup.model.ImportProgress
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeRestSkipRequests
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.notification.AppNotification
 import com.titan.core.domain.notification.NotificationKind
-import com.titan.core.domain.notification.NotificationPermission
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.timer.BackgroundRest
-import com.titan.core.domain.timer.RestSkipRequests
 import com.titan.core.domain.timer.RestTimerSnapshot
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.ImportUseCase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,9 +50,9 @@ class RestoreLeftoversTest : RoomTestBase() {
     private val alarms: AlarmManager = context.getSystemService(AlarmManager::class.java)
     private val notifications: NotificationManager = context.getSystemService(NotificationManager::class.java)
 
-    private val preferences = InMemoryUserPreferencesRepository()
-    private val drafts = CountingInProgressSessionRepository()
-    private val notifier = AndroidNotifier(context, preferences, NotificationsAllowed)
+    private val preferences = FakeUserPreferencesRepository()
+    private val drafts = FakeInProgressSessionRepository()
+    private val notifier = AndroidNotifier(context, preferences, FakeNotificationPermission())
     private val restTimer = AndroidBackgroundRestTimer(context, notifier, InBackground)
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
@@ -73,7 +75,7 @@ class RestoreLeftoversTest : RoomTestBase() {
             backupRepository = backup,
             userPreferencesRepository = preferences,
             inProgressSessionRepository = drafts,
-            templateDraftRepository = CountingTemplateDraftRepository(),
+            templateDraftRepository = FakeTemplateDraftRepository(),
             sessionStateRepository = SessionStateRepositoryImpl(),
             backgroundRestTimer = restTimer,
             idleSessionMonitor = idleSessionMonitor,
@@ -114,7 +116,7 @@ class RestoreLeftoversTest : RoomTestBase() {
             val expiry = pendingExpiry()
 
             restore(document)
-            RestTimerBroadcasts(restTimer, NoSkipRequests, drafts, sessions).handle(expiry)
+            RestTimerBroadcasts(restTimer, FakeRestSkipRequests(), drafts, sessions).handle(expiry)
 
             assertEquals(emptyList<String>(), showing())
         }
@@ -154,20 +156,8 @@ class RestoreLeftoversTest : RoomTestBase() {
             ).toString()
         }
 
-    private object NotificationsAllowed : NotificationPermission {
-        override fun areNotificationsAllowed(): Boolean = true
-
-        override val isRuntimePermissionRequired: Boolean = true
-    }
-
     private object InBackground : AppForegroundState {
         override suspend fun isInForeground(): Boolean = false
-    }
-
-    private object NoSkipRequests : RestSkipRequests {
-        override val skipped: Flow<Long> = emptyFlow()
-
-        override suspend fun skip(sessionId: Long) = Unit
     }
 
     private companion object {

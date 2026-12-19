@@ -1,6 +1,10 @@
 package com.titan.feature.history.sessions
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
@@ -13,8 +17,6 @@ import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
 import com.titan.core.ui.component.TrainingLoad
 import com.titan.feature.history.afterProcessDeath
-import com.titan.feature.history.library.FakeExerciseRepository
-import com.titan.feature.history.plate.FakeUserPreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -40,7 +42,7 @@ class SessionsViewModelTest {
 
     private val sessions = FakeSessionStore()
     private val records = FakePersonalRecordStore()
-    private val templates = FakeTemplateStore()
+    private val templates = FakeTemplateRepository()
     private val deletions = FakeSessionDeletions(sessions)
 
     @Before
@@ -400,14 +402,14 @@ class SessionsViewModelTest {
     fun `templates arrive as summaries and are not loading once they have`() =
         runTest {
             val viewModel = viewModel(
-                templates = FakeTemplateStore(
+                templates = FakeTemplateRepository(
                     templates = listOf(namedTemplate(1, "Push Day"), namedTemplate(2, "Pull Day")),
                 ),
             )
 
             val state = viewModel.uiState.value
 
-            assertEquals(listOf("Push Day", "Pull Day"), state.templates.map { it.template.name })
+            assertEquals(listOf("Pull Day", "Push Day"), state.templates.map { it.template.name })
             assertFalse(state.isLoadingTemplates)
         }
 
@@ -423,10 +425,10 @@ class SessionsViewModelTest {
 
             assertEquals(
                 listOf("Push Day · Heavy", "Pull Day"),
-                templates.templates().map(WorkoutTemplate::name),
+                templates.all.map(WorkoutTemplate::name),
             )
-            assertEquals(TemplateCategory.STRENGTH, templates.templates().first().category)
-            assertEquals(listOf(10L, 11L), templates.exercisesOf(1).map(TemplateExercise::exerciseId))
+            assertEquals(TemplateCategory.STRENGTH, templates.all.first().category)
+            assertEquals(listOf(10L, 11L), templates.storedExercises(1).map(TemplateExercise::exerciseId))
             assertNull(viewModel.uiState.value.templateAction)
         }
 
@@ -452,13 +454,13 @@ class SessionsViewModelTest {
             viewModel.onEvent(SessionsEvent.TemplateDuplicateRequested(1, "Push Day (copy)"))
             viewModel.onEvent(SessionsEvent.TemplateNameConfirmed)
 
-            val copy = templates.templates().single { it.name == "Push Day (copy)" }
+            val copy = templates.all.single { it.name == "Push Day (copy)" }
             assertEquals(TemplateCategory.STRENGTH, copy.category)
             assertEquals(
                 listOf(10L, 11L),
-                templates.exercisesOf(copy.id).map(TemplateExercise::exerciseId),
+                templates.storedExercises(copy.id).map(TemplateExercise::exerciseId),
             )
-            assertEquals(listOf(10L, 11L), templates.exercisesOf(1).map(TemplateExercise::exerciseId))
+            assertEquals(listOf(10L, 11L), templates.storedExercises(1).map(TemplateExercise::exerciseId))
             assertEquals(SessionsMessage.TEMPLATE_DUPLICATED, viewModel.uiState.value.message)
         }
 
@@ -475,7 +477,7 @@ class SessionsViewModelTest {
             assertTrue(naming.nameTaken)
             assertEquals("Pull Day", naming.name)
             assertNull(viewModel.uiState.value.message)
-            assertEquals(2, templates.templates().size)
+            assertEquals(2, templates.all.size)
         }
 
     @Test
@@ -501,7 +503,7 @@ class SessionsViewModelTest {
 
             val deleting = viewModel.uiState.value.templateAction as TemplateAction.Deleting
             assertEquals("Push Day", deleting.name)
-            assertEquals(2, templates.templates().size)
+            assertEquals(2, templates.all.size)
         }
 
     @Test
@@ -513,8 +515,8 @@ class SessionsViewModelTest {
             viewModel.onEvent(SessionsEvent.TemplateDeleteRequested(1))
             viewModel.onEvent(SessionsEvent.TemplateDeleteConfirmed)
 
-            assertEquals(listOf("Pull Day"), templates.templates().map(WorkoutTemplate::name))
-            assertEquals(emptyList<TemplateExercise>(), templates.exercisesOf(1))
+            assertEquals(listOf("Pull Day"), templates.all.map(WorkoutTemplate::name))
+            assertEquals(emptyList<TemplateExercise>(), templates.storedExercises(1))
             assertEquals(SessionsMessage.TEMPLATE_DELETED, viewModel.uiState.value.message)
             assertNull(viewModel.uiState.value.templateAction)
         }
@@ -579,7 +581,7 @@ class SessionsViewModelTest {
 
     /** Two templates, the first of them with a body and a category. */
     private fun templateStore() =
-        FakeTemplateStore(
+        FakeTemplateRepository(
             templates = listOf(
                 namedTemplate(1, "Push Day", TemplateCategory.STRENGTH),
                 namedTemplate(2, "Pull Day"),
@@ -605,7 +607,7 @@ class SessionsViewModelTest {
     private fun TestScope.viewModel(
         sessions: FakeSessionStore = this@SessionsViewModelTest.sessions,
         records: FakePersonalRecordStore = this@SessionsViewModelTest.records,
-        templates: FakeTemplateStore = this@SessionsViewModelTest.templates,
+        templates: FakeTemplateRepository = this@SessionsViewModelTest.templates,
         savedState: SavedStateHandle = SavedStateHandle(),
     ): SessionsViewModel {
         val viewModel = SessionsViewModel(
@@ -638,7 +640,7 @@ class SessionsViewModelTest {
                 ),
                 healthConnectSync = null,
             ),
-            clock = FixedClock(middayOn(TODAY)),
+            clock = MutableClock(middayOn(TODAY)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }

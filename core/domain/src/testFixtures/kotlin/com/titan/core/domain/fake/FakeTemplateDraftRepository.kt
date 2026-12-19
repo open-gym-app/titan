@@ -1,30 +1,30 @@
-package com.titan.core.domain.repository
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.TemplateDraft
 import com.titan.core.domain.model.TemplateDraftFormat
+import com.titan.core.domain.repository.TemplateDraftRepository
 
-/**
- * In-memory [TemplateDraftRepository] for domain tests, standing in for whatever `:core:data` ends up storing the draft
- * in.
- */
+/** The half-built template draft, in memory, stored as the document [TemplateDraftFormat] writes. */
 class FakeTemplateDraftRepository(initial: TemplateDraft? = null) : TemplateDraftRepository {
 
     private var document: String? = initial?.let(TemplateDraftFormat::encode)
 
-    /** Number of times [save] was called, to catch writes that should not have happened. */
-    var saveCount = 0
-        private set
+    /** The draft as it now stands. */
+    val draft: TemplateDraft? get() = document?.let(TemplateDraftFormat::decode)
+
+    /** Thrown by [save]. */
+    var saveFailure: Throwable? = null
 
     /** Number of times [clear] was called, including the ones that had nothing to clear. */
     var clearCount = 0
         private set
 
     override suspend fun save(draft: TemplateDraft) {
-        saveCount++
+        saveFailure?.let { throw it }
         document = TemplateDraftFormat.encode(draft)
     }
 
-    override suspend fun load(): TemplateDraft? = document?.let(TemplateDraftFormat::decode)
+    override suspend fun load(): TemplateDraft? = draft
 
     override suspend fun clear() {
         clearCount++

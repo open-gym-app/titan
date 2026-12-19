@@ -1,6 +1,10 @@
 package com.titan.feature.settings
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeHealthConnect
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.model.DataFootprint
 import com.titan.core.domain.model.FitnessLevel
@@ -10,13 +14,13 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TrainingGoal
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
+import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationPermissionState
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.RequestNotificationPermissionUseCase
 import com.titan.core.domain.usecase.RestoreDefaultTemplatesUseCase
-import com.titan.feature.settings.afterProcessDeath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -44,9 +48,9 @@ class SettingsViewModelTest {
 
     private val preferences = FakeUserPreferencesRepository()
     private val localData = FakeLocalDataRepository()
-    private val notificationPermission = FakeNotificationPermission()
-    private val healthConnect = FakeHealthConnect()
-    private val templates = FakeTemplateRepository("Push", "Legs", "Arms")
+    private val notificationPermission = FakeNotificationPermission(allowed = false)
+    private val healthConnect = FakeHealthConnect(granted = emptySet())
+    private val templates = templatesNamed("Push", "Legs", "Arms")
     private val defaults = FakeDefaultTemplateCatalogue("Push", "Legs", "Arms")
 
     @Before
@@ -238,7 +242,7 @@ class SettingsViewModelTest {
     @Test
     fun `confirming the restore adds the missing defaults, closes the dialog and reports the count`() =
         runTest {
-            val templates = FakeTemplateRepository("Push")
+            val templates = templatesNamed("Push")
             val viewModel = viewModel(templates = templates)
             collectState(viewModel)
             viewModel.onEvent(SettingsEvent.DialogRequested(SettingsDialog.RESTORE_TEMPLATES))
@@ -246,7 +250,7 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.RestoreDefaultTemplatesConfirmed)
 
             val state = viewModel.uiState.value
-            assertEquals(listOf("Push", "Legs", "Arms"), templates.names)
+            assertEquals(listOf("Push", "Legs", "Arms"), templates.all.map(WorkoutTemplate::name))
             assertNull(state.dialog)
             assertEquals(SettingsMessage.TemplatesRestored(2), state.message)
             assertEquals(emptyList<String>(), state.missingDefaultTemplates)
@@ -269,7 +273,7 @@ class SettingsViewModelTest {
     fun `a restore that cannot write says so`() =
         runTest {
             val templates = FakeTemplateRepository()
-            templates.insertFailure = IOException("disk full")
+            templates.writeFailure = IOException("disk full")
             val viewModel = viewModel(templates = templates)
             collectState(viewModel)
 
@@ -397,7 +401,7 @@ class SettingsViewModelTest {
             val viewModel = viewModel(
                 notificationPermission = FakeNotificationPermission(
                     allowed = false,
-                    isRuntimePermissionRequired = false,
+                    runtimePermissionRequired = false,
                 ),
             )
             collectState(viewModel)
@@ -526,6 +530,9 @@ class SettingsViewModelTest {
 
             assertTrue(viewModel.uiState.value.healthConnectOffered)
         }
+
+    private fun templatesNamed(vararg names: String) =
+        FakeTemplateRepository(names.mapIndexed { index, name -> WorkoutTemplate(id = index + 1L, name = name) })
 
     private fun viewModel(
         preferences: FakeUserPreferencesRepository = this.preferences,

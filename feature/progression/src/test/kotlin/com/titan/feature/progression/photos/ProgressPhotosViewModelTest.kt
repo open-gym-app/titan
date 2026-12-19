@@ -1,9 +1,9 @@
 package com.titan.feature.progression.photos
 
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.ProgressPhoto
 import com.titan.core.domain.repository.PhotoSource
 import com.titan.core.domain.repository.ProgressPhotoRepository
-import com.titan.feature.progression.stats.FixedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +40,7 @@ class ProgressPhotosViewModelTest {
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
 
     private fun TestScope.collect(): () -> ProgressPhotosUiState {
-        viewModel = ProgressPhotosViewModel(repository = store, clock = FixedClock(NOW))
+        viewModel = ProgressPhotosViewModel(repository = store, clock = MutableClock(NOW))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
         return { viewModel.uiState.value }
     }

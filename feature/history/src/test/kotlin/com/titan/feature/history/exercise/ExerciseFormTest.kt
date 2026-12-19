@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import com.titan.core.domain.fake.draft
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.library.CHEST

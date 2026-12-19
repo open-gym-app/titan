@@ -7,29 +7,20 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
-import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
-import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
-import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
 import com.titan.core.domain.healthconnect.HealthConnectCalories
-import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
-import com.titan.core.domain.healthconnect.HealthConnectHeartRate
-import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
-import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.ExerciseActivity
-import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
-import com.titan.core.domain.repository.SessionsToShare
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -142,7 +133,7 @@ class HealthConnectSyncWorkerTest {
     }
 
     /** Health Connect as the session ids written to it. */
-    private class WritingHealthConnect : HealthConnect {
+    private class WritingHealthConnect : HealthConnect by unused() {
 
         var availability = HealthConnectAvailability.AVAILABLE
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
@@ -166,21 +157,6 @@ class HealthConnectSyncWorkerTest {
             written += sessionId
         }
 
-        override suspend fun readSessions(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): List<HealthConnectRecord> = error("the sync never reads")
-
-        override suspend fun readCalories(
-            from: Long,
-            until: Long,
-        ): List<HealthConnectCaloriesRecord> = error("the sync never reads")
-
-        override suspend fun readHeartRate(
-            from: Long,
-            until: Long,
-        ): HealthConnectHeartRate? = error("the sync never reads")
-
         override suspend fun writeCalories(
             sessionId: Long,
             version: Long,
@@ -196,18 +172,6 @@ class HealthConnectSyncWorkerTest {
             failure?.let { throw it }
         }
 
-        override suspend fun deleteSession(
-            sessionId: Long,
-            startedAt: Long,
-        ) = error("the session is still there, so the sync never deletes it")
-
-        override suspend fun writeSetFigures(
-            sessionId: Long,
-            sessionStartedAt: Long,
-            version: Long,
-            figures: List<HealthConnectSetFigure>,
-        ) = error("the session has no cardio sets, so the sync writes no set figures")
-
         override suspend fun readSetFigureIds(
             metric: HealthConnectSetMetric,
             sessionId: Long,
@@ -218,32 +182,13 @@ class HealthConnectSyncWorkerTest {
             return emptySet()
         }
 
-        override suspend fun deleteSetFigures(
-            metric: HealthConnectSetMetric,
-            sessionId: Long,
-            sessionStartedAt: Long,
-            setIds: Set<Long>,
-        ) = error("nothing was found, so nothing is deleted")
-
-        override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
-            error("the session sync never writes a body reading")
-
-        override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) =
-            error("the session sync never deletes a body reading")
-
-        override suspend fun readBodyReadings(
-            metric: HealthConnectBodyMetric,
-            measuredFrom: Long,
-            measuredUntil: Long,
-        ): List<HealthConnectBodyRecord> = error("the sync never reads")
-
         override val canRevokeAccess: Boolean = true
 
         override suspend fun revokeAccess() = Unit
     }
 
     /** The one finished session [SESSION_ID]. */
-    private class OneFinishedSession : HealthConnectSessionRepository {
+    private class OneFinishedSession : HealthConnectSessionRepository by unused() {
 
         override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
             FinishedSessionActivity(
@@ -261,38 +206,6 @@ class HealthConnectSyncWorkerTest {
         override suspend fun getPerformedSets(sessionId: Long): List<PerformedSet> = emptyList()
 
         override suspend fun getCardioSets(sessionId: Long): List<WorkoutSet> = emptyList()
-
-        override suspend fun getFinishedStartedBetween(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): List<WorkoutSession> = error("the sync never imports")
-
-        override suspend fun getDeletedImportIds(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): Set<String> = error("the sync never imports")
-
-        override suspend fun countToShare(startedFrom: Long): SessionsToShare = error("the sync never shares the past")
-
-        override suspend fun getToShare(
-            startedFrom: Long,
-            includeFromFiles: Boolean,
-            beforeStartedAt: Long,
-            beforeId: Long,
-            limit: Int,
-        ): List<WorkoutSession> = error("the sync never shares the past")
-
-        override suspend fun insertImported(sessions: List<WorkoutSession>): Int = error("the sync never imports")
-
-        override suspend fun storeMeasuredCalories(
-            sessionId: Long,
-            kilocalories: Int,
-        ): Boolean = error("the sync never reads calories")
-
-        override suspend fun storeHeartRate(
-            sessionId: Long,
-            heartRate: SessionHeartRate,
-        ): Boolean = error("the sync never reads a heart rate")
     }
 
     private companion object {

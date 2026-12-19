@@ -1,5 +1,9 @@
 package com.titan.feature.progression.quests
 
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestCompletions
+import com.titan.core.domain.fake.FakeRecordTally
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.LevelTitles
@@ -14,8 +18,6 @@ import com.titan.core.domain.model.UnlockedAchievement
 import com.titan.core.domain.model.UserProgress
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.QuestProgressUseCase
-import com.titan.feature.progression.exercise.FakeSettings
-import com.titan.feature.progression.stats.FakeProgressionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -50,14 +52,14 @@ class QuestLogViewModelTest {
     }
 
     private val gamification = FakeGamificationReads()
-    private val records = FakeRecordReads()
+    private val records = FakeRecordTally()
     private val completions = FakeQuestCompletions()
     private val collected = FakeCollectedItemReads()
 
     /** Pinned to [NOW]. */
     private val clock = Clock { NOW.toEpochMilli() }
 
-    private val settings = FakeSettings()
+    private val settings = FakeUserPreferencesRepository()
 
     @Test
     fun `the milestone count is held over the whole catalogue`() =
@@ -323,7 +325,7 @@ class QuestLogViewModelTest {
             gamificationRepository = gamification,
             collectedItems = collected,
             questProgress = QuestProgressUseCase(
-                progressionRepository = FakeProgressionStore(),
+                progressionRepository = FakeProgressionRepository(),
                 personalRecordRepository = records,
                 questRepository = completions,
             ),

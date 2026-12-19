@@ -41,6 +41,10 @@ complexity:
     ignoreAnnotated:
       - 'Composable'
   TooManyFunctions:
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/testFixtures/**'
     allowedFunctionsPerFile: 20
     allowedFunctionsPerClass: 20
     allowedFunctionsPerInterface: 20

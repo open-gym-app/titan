@@ -1,10 +1,14 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.TemplateError
 import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

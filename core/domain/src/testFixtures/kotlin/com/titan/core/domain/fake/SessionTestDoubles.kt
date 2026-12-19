@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
@@ -43,7 +43,7 @@ class FakeSessionStateRepository(initial: SessionState = SessionState.Idle) : Se
     val current: SessionState get() = state.value
 }
 
-class FakeSessionRepository : SessionRepository {
+class FakeSessionRepository : SessionRepository by unused() {
 
     private val sessions = MutableStateFlow<Map<Long, WorkoutSession>>(emptyMap())
     private val exercises = MutableStateFlow<Map<Long, List<SessionExercise>>>(emptyMap())
@@ -106,10 +106,6 @@ class FakeSessionRepository : SessionRepository {
             setsForSessionReads++
             exercisesBySession[sessionId].orEmpty().flatMap { setsByExercise[it.id].orEmpty() }
         }
-
-    /** Nothing. */
-    override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> =
-        throw UnsupportedOperationException("no use case reads previous performance")
 
     /** The same aggregate the real store computes in SQL, computed here over what is held. */
     override fun getTotals(): Flow<Map<Long, SessionTotals>> =
@@ -302,6 +298,29 @@ class FakeSessionRepository : SessionRepository {
 
     /** Direct read of a session's layout, bypassing the Flow, for assertions. */
     fun storedExercises(sessionId: Long): List<SessionExercise> = exercises.value[sessionId].orEmpty()
+
+    /** Replaces every session held, ids as given. */
+    fun setSessions(sessions: List<WorkoutSession>) {
+        this.sessions.value = sessions.associateBy(WorkoutSession::id)
+        nextSessionId = maxOf(nextSessionId, (sessions.maxOfOrNull(WorkoutSession::id) ?: 0L) + 1)
+    }
+
+    fun storedSessions(): List<WorkoutSession> = sessions.value.values.toList()
+
+    /** Every session exercise held, however many sessions there are. */
+    fun allStoredExercises(): List<SessionExercise> = exercises.value.values.flatten()
+
+    /** Every set held, across every session. */
+    fun allStoredSets(): List<WorkoutSet> = sets.value.values.flatten()
+
+    /** Seeds one exercise of [count] completed sets on [sessionId]. */
+    fun seedSets(
+        sessionId: Long,
+        count: Int,
+    ) {
+        val exercise = addExercise(sessionId)
+        repeat(count) { addSet(exercise) }
+    }
 
     /** Seeds an exercise on [sessionId], in [supersetGroup] or standalone, and returns its id. */
     fun addExercise(

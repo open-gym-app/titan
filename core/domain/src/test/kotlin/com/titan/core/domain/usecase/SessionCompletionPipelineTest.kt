@@ -1,12 +1,21 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeCollectedItemRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.FoodDrop
 import com.titan.core.domain.gamification.XpCalculator
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.CollectedItem
 import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.DropSource

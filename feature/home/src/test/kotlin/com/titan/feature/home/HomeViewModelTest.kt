@@ -1,6 +1,16 @@
 package com.titan.feature.home
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestCompletions
+import com.titan.core.domain.fake.FakeRecordTally
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.gamification.Quests
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.ActiveExercise
@@ -23,7 +33,6 @@ import com.titan.core.domain.usecase.QuestProgressUseCase
 import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.VolumeTrendUseCase
-import com.titan.feature.home.afterProcessDeath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -51,18 +60,18 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
-    private val sessions = FakeSessionStore()
-    private val aggregates = FakeQuestAggregates()
-    private val questRecords = FakeQuestRecords()
+    private val sessions = FakeSessionRepository()
+    private val aggregates = FakeProgressionRepository()
+    private val questRecords = FakeRecordTally()
     private val completions = FakeQuestCompletions()
-    private val drafts = FakeDraftStore()
-    private val catalogue = FakeExerciseCatalogue(listOf(BENCH_PRESS))
-    private val templates = FakeTemplateStore()
-    private val state = FakeSessionStateStore()
+    private val drafts = FakeInProgressSessionRepository()
+    private val catalogue = FakeExerciseRepository(listOf(BENCH_PRESS))
+    private val templates = FakeTemplateRepository()
+    private val state = FakeSessionStateRepository()
     private val progress = FakeProgressStore()
     private val records = FakeRecordStore()
-    private val volume = FakeVolumeStore()
-    private val clock = FixedClock(middayOn(TODAY))
+    private val volume = FakeProgressionRepository()
+    private val clock = MutableClock(middayOn(TODAY))
 
     @Before
     fun setUpMainDispatcher() {
@@ -202,7 +211,7 @@ class HomeViewModelTest {
     fun `a discard reached after a process restart still finds the session to delete`() =
         runTest {
             sessions.setSessions(listOf(openSession(7)))
-            val viewModel = viewModel(state = FakeSessionStateStore(SessionState.Idle))
+            val viewModel = viewModel(state = FakeSessionStateRepository(SessionState.Idle))
 
             viewModel.onEvent(HomeEvent.DiscardConfirmed)
 
@@ -334,7 +343,7 @@ class HomeViewModelTest {
         runTest {
             val saved = listOf(4L to "Abs", 5L to "Arms", 3L to "Legs", 2L to "Pull", 1L to "Push")
                 .map { (id, name) -> template(id, name) }
-            val store = FakeTemplateStore(
+            val store = FakeTemplateRepository(
                 templates = saved.map { it.first },
                 exercises = saved.flatMap { it.second },
             )
@@ -478,9 +487,12 @@ class HomeViewModelTest {
     @Test
     fun `the chart covers eight weeks, the untrained ones as zeroes`() =
         runTest {
-            volume.setWeeks(
-                lastWeekOf = TODAY,
-                volumes = listOf(90_000, 10_000, 20_000, 30_000, 40_000, 0, 60_000, 70_000, 80_000),
+            val lastNineWeeks = listOf(90_000L, 10_000, 20_000, 30_000, 40_000, 0, 60_000, 70_000, 80_000)
+            volume.setVolume(
+                *lastNineWeeks
+                    .mapIndexed { index, total -> TODAY.minusWeeks(lastNineWeeks.lastIndex - index.toLong()) to total }
+                    .filter { (_, total) -> total > 0 }
+                    .toTypedArray(),
             )
 
             val weeks = viewModel().uiState.value.volume
@@ -503,7 +515,7 @@ class HomeViewModelTest {
     @Test
     fun `one finished session is enough to bring the card out`() =
         runTest {
-            aggregates.sessionsFinished.value = 1
+            aggregates.setSessionsOn(TODAY, 1)
 
             val viewModel = viewModel(questCatalogue = Quests.ALL)
 
@@ -515,7 +527,7 @@ class HomeViewModelTest {
     @Test
     fun `the card scores the weekly cadence, not the monthly one`() =
         runTest {
-            aggregates.sessionsFinished.value = 3
+            aggregates.setSessionsOn(TODAY, 3)
             completions.completed.value = setOf("weekly_sessions")
 
             val viewModel = viewModel(questCatalogue = Quests.ALL)
@@ -529,8 +541,8 @@ class HomeViewModelTest {
     @Test
     fun `the quests listed are the ones nearest to done, hardest last`() =
         runTest {
-            aggregates.sessionsFinished.value = 2
-            aggregates.volumeMilligrams.value = 4_000_000L
+            aggregates.setSessionsOn(TODAY, 2)
+            aggregates.setVolumeOn(TODAY, 4_000_000L)
 
             val viewModel = viewModel(questCatalogue = Quests.ALL)
 
@@ -576,7 +588,7 @@ class HomeViewModelTest {
     @Test
     fun `the card lists a handful, not the whole board`() =
         runTest {
-            aggregates.sessionsFinished.value = 1
+            aggregates.setSessionsOn(TODAY, 1)
 
             val viewModel = viewModel(questCatalogue = Quests.ALL)
 
@@ -587,7 +599,7 @@ class HomeViewModelTest {
     @Test
     fun `a cleared quest leaves the list and is counted instead`() =
         runTest {
-            aggregates.sessionsFinished.value = 3
+            aggregates.setSessionsOn(TODAY, 3)
             completions.completed.value = setOf("weekly_sessions")
 
             val viewModel = viewModel(questCatalogue = Quests.ALL)
@@ -603,7 +615,7 @@ class HomeViewModelTest {
     @Test
     fun `clearing every weekly quest is its own state`() =
         runTest {
-            aggregates.sessionsFinished.value = 5
+            aggregates.setSessionsOn(TODAY, 5)
             completions.completed.value = Quests.ALL
                 .filter { it.period == QuestPeriod.WEEKLY }
                 .mapTo(mutableSetOf()) { it.id }
@@ -618,7 +630,7 @@ class HomeViewModelTest {
     @Test
     fun `a quest cleared while Home is open moves the score`() =
         runTest {
-            aggregates.sessionsFinished.value = 3
+            aggregates.setSessionsOn(TODAY, 3)
             val viewModel = viewModel(questCatalogue = Quests.ALL)
             assertEquals(0, requireNotNull(viewModel.uiState.value.quests).clearedThisPeriod)
 
@@ -670,19 +682,19 @@ class HomeViewModelTest {
     )
 
     /** Eight saved templates, `Template 1` to `Template 8`. */
-    private fun eightTemplates(): FakeTemplateStore {
+    private fun eightTemplates(): FakeTemplateRepository {
         val saved = (1..8).map { template(it.toLong(), "Template $it") }
-        return FakeTemplateStore(
+        return FakeTemplateRepository(
             templates = saved.map { it.first },
             exercises = saved.flatMap { it.second },
         )
     }
 
     private fun TestScope.viewModel(
-        sessions: FakeSessionStore = this@HomeViewModelTest.sessions,
-        drafts: FakeDraftStore = this@HomeViewModelTest.drafts,
-        templates: FakeTemplateStore = this@HomeViewModelTest.templates,
-        state: FakeSessionStateStore = this@HomeViewModelTest.state,
+        sessions: FakeSessionRepository = this@HomeViewModelTest.sessions,
+        drafts: FakeInProgressSessionRepository = this@HomeViewModelTest.drafts,
+        templates: FakeTemplateRepository = this@HomeViewModelTest.templates,
+        state: FakeSessionStateRepository = this@HomeViewModelTest.state,
         questCatalogue: List<Quest> = emptyList(),
         savedState: SavedStateHandle = SavedStateHandle(),
     ): HomeViewModel {
@@ -693,7 +705,7 @@ class HomeViewModelTest {
             inProgressSessionRepository = drafts,
             exerciseRepository = catalogue,
             gamificationRepository = progress,
-            getTemplateSummaries = GetTemplateSummariesUseCase(templates, FakeSettings(), catalogue),
+            getTemplateSummaries = GetTemplateSummariesUseCase(templates, FakeUserPreferencesRepository(), catalogue),
             latestPersonalRecord = LatestPersonalRecordUseCase(records),
             volumeTrend = VolumeTrendUseCase(volume),
             questProgress = QuestProgressUseCase(
