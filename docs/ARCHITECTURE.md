@@ -493,10 +493,10 @@ Choices that bind new code, one line each.
 - **Migrations**: there is no destructive fallback. A missing migration throws at startup.
 - **Sums**: use `TOTAL`, not `SUM`, which throws on an integer overflow that a restored backup can reach.
 - **Restore**: one `DELETE` per table inside the import transaction, because `clearAllTables` can't run in one.
-- **Claims**: each non-idempotent step of the completion cascade writes a claim row first, and the claim and its payout run in `NonCancellable`.
+- **Claims**: each non-idempotent step of the completion cascade writes a claim row first. Loot and pet growth run the claim and its payout in `NonCancellable`; session XP doesn't, so a cancellation can leave it part-paid.
 - **Cancellation**: a use case that wraps its work in `runCatching` rethrows `CancellationException`.
 - **Background work**: WorkManager where late is fine (backup, Health Connect), exact alarms where it isn't (rest timer, reminders). Only the history import runs in the foreground, because it is a single transaction.
 - **Broadcast receivers**: they hold no logic and hand over to a `*Broadcasts` class.
-- **Notifications**: one channel per `NotificationKind`. The preference and permission checks live only in `AndroidNotifier`. A background failure is recorded for its screen, not notified.
+- **Notifications**: one channel per `NotificationKind`, with the preference and permission checks in `AndroidNotifier`. A background failure is recorded for its screen, not notified. The history import is the exception: `HistoryImportNotifications` has its own channel and permission check, and notifies a failure.
 - **Health Connect versions**: every write takes its version from `HealthConnectVersions`, which only climbs, so a clock set back can't make the provider ignore an edit.
 - **Progress photos**: re-encoded without metadata, kept in internal storage, and left out of exports.
