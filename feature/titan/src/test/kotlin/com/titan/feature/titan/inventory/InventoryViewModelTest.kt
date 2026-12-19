@@ -15,7 +15,6 @@ import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
-import com.titan.core.domain.usecase.SeeItemUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.titan.tab.FakeLoadout
@@ -57,7 +56,7 @@ class InventoryViewModelTest {
             feed = FeedUseCase(pantry, titans),
             wearGear = WearGearUseCase(pets, unlocks, loadout),
             chooseBackdrop = ChooseBackdropUseCase(pets, unlocks, loadout),
-            seeItem = SeeItemUseCase(unlocks) { NOW },
+            clock = { NOW },
             savedStateHandle = handle,
         ).also { it.refresh = Duration.INFINITE }
 

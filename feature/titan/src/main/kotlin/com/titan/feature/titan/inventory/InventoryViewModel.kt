@@ -18,9 +18,9 @@ import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
+import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.FeedUseCase
-import com.titan.core.domain.usecase.SeeItemUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +56,7 @@ class InventoryViewModel @Inject constructor(
     private val feed: FeedUseCase,
     private val wearGear: WearGearUseCase,
     private val chooseBackdrop: ChooseBackdropUseCase,
-    private val seeItem: SeeItemUseCase,
+    private val clock: Clock,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -135,7 +135,7 @@ class InventoryViewModel @Inject constructor(
 
     private fun open(key: String) {
         savedStateHandle[SHEET_KEY] = key
-        viewModelScope.launch { seeItem(key) }
+        viewModelScope.launch { unlockRepository.markItemSeen(key, at = clock.nowMillis()) }
     }
 
     /** The piece a drop reveal sent the user here to see, opened once, on its own tab. */

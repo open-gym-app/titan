@@ -61,10 +61,8 @@ import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
 import com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ReadTrainingHistoryUseCase
-import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.RequestNotificationPermissionUseCase
 import com.titan.core.domain.usecase.RollDropsUseCase
-import com.titan.core.domain.usecase.SeeItemUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.SetAutoBackupEnabledUseCase
@@ -304,18 +302,6 @@ object UseCaseModule {
         unlockRepository: UnlockRepository,
         loadoutRepository: LoadoutRepository,
     ): WearGearUseCase = WearGearUseCase(petRepository, unlockRepository, loadoutRepository)
-
-    @Provides
-    fun provideSeeItemUseCase(
-        unlockRepository: UnlockRepository,
-        clock: Clock,
-    ): SeeItemUseCase = SeeItemUseCase(unlockRepository, clock)
-
-    @Provides
-    fun provideReleasePetUseCase(
-        petRepository: PetRepository,
-        clock: Clock,
-    ): ReleasePetUseCase = ReleasePetUseCase(petRepository, clock)
 
     @Provides
     fun provideSwitchActiveTitanUseCase(
