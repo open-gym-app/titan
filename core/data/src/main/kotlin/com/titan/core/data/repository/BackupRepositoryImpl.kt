@@ -22,46 +22,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The database as rows: paged reads for an export, and one transactional replace for an import.
- *
- * ### The wipe is inside the transaction, and `clearAllTables` therefore is not used
- *
- * `LocalDataRepositoryImpl.deleteAll` — the settings screen's "delete all data" — calls
- * `RoomDatabase.clearAllTables`, which is right for it: it reclaims the space with a `VACUUM`
- * and replays the seed afterwards so the device is left with a working exercise library.
- * Neither is usable here.
- *
- * `VACUUM` cannot run inside a transaction, and the wipe has to be inside one: an import that
- * cleared the tables, committed, and *then* failed to insert would leave a device with no data
- * and a file it has already been told is bad. The whole point of
- * [BackupRepository.replaceAll]'s signature — document in, no separate wipe — is that there is
- * no such state. The seed replay is wrong for a different reason: the file carries the whole
- * exercise catalogue, so replaying the seed first would leave every seeded row the *file* does
- * not contain still in the table, and "replace" would quietly become "replace, plus whatever
- * this build ships with".
- *
- * What is left is a `DELETE FROM` per table, which is what the five backup DAOs' delete
- * methods are. They cannot drift from the schema in the way the issue behind this warns about,
- * because they are `@Query` statements Room parses against the entities: a table renamed and
- * not renamed here fails the build, and a table added and not added here fails
- * `ExportSchemaTest`, which reads the exported schema and asserts [BackupTable] lists exactly
- * what `TitanDatabase` declares.
- *
- * ### Order, not `defer_foreign_keys`
- *
- * Foreign keys stay enforced for the whole restore. Deletes run in [BackupTable.DELETE_ORDER] —
- * the declaration order reversed, so every child is emptied before its parent — and inserts run
- * in [BackupTable.entries] order, which is dependency order. Referential integrity therefore
- * holds at every point of the transaction rather than only at its commit, which means a bug in
- * the ordering surfaces as a failed test rather than as a pragma quietly covering for it.
- *
- * ### Cancellation is safe, and is left alone
- *
- * No [kotlinx.coroutines.NonCancellable] here, unlike `deleteAll`. Everything destructive is
- * inside the one transaction, so a cancelled import rolls back and the database is exactly as
- * it was — there is no half-applied state to protect against. The two steps that *do* happen
- * outside it, clearing the live session and restoring the settings, belong to `ImportUseCase`
- * and are documented there.
+ * The database as rows: paged reads for an export, one transactional replace for an import. The wipe is a `DELETE` per
+ * table inside that transaction. Foreign keys stay enforced.
  */
 @Singleton
 class BackupRepositoryImpl @Inject constructor(
@@ -69,22 +31,9 @@ class BackupRepositoryImpl @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : BackupRepository {
 
-    /*
-     * Reached through the database rather than injected beside it, as `LocalDataRepositoryImpl`
-     * does: the two would always be the same database, and a constructor that takes both
-     * invites the day they are not.
-     */
     private val dao get() = database.backupDao()
 
-    /**
-     * A `COUNT(*)` per table, run as raw SQL rather than as twenty more DAO methods.
-     *
-     * The table name is interpolated, which is safe here and only here: it comes from
-     * [BackupTable], a closed enum of SQLite identifiers with no user input anywhere near it.
-     * The alternative is twenty `@Query("SELECT COUNT(*) FROM …")` declarations that no
-     * screen reads, spread across five interfaces already at their method budget, to produce
-     * one integer each.
-     */
+    /** A `COUNT(*)` per table. The interpolated name comes from a closed enum. */
     override suspend fun rowCounts(): Map<BackupTable, Long> =
         withContext(ioDispatcher) {
             BackupTable.entries.associateWith { table ->
@@ -92,18 +41,7 @@ class BackupRepositoryImpl @Inject constructor(
             }
         }
 
-    /**
-     * A Room transaction around [block], which is what gives every read in it one snapshot.
-     *
-     * Room opens it on the writer connection, so it also holds back the app's writes until
-     * [block] returns. That is more than a snapshot needs, and it is what Room's transaction
-     * gives over the platform database. Readers on Room's other connections are not held back,
-     * so every screen keeps drawing while an export runs; a write waits for the export to
-     * finish, seconds at the target scale, and is not lost.
-     *
-     * Every DAO call inside is a `suspend` call, so Room routes it onto the thread holding the
-     * transaction even from inside the `withContext` each read here switches to.
-     */
+    /** Runs [block] in a Room transaction. App writes wait until it returns; reads don't. */
     override suspend fun <T> readConsistently(block: suspend () -> T): T = database.withTransaction { block() }
 
     override suspend fun readPage(
@@ -180,10 +118,6 @@ class BackupRepositoryImpl @Inject constructor(
         onTableWritten: suspend (BackupTable, Long) -> Unit,
     ) {
         withContext(ioDispatcher) {
-            // The device's own failures, kept as they are thrown: SQLite answers a full disk by
-            // rolling the whole transaction back itself, so Room's `ROLLBACK` then fails with
-            // "no transaction is active" and that failure, not this one, is what leaves
-            // `withTransaction`.
             var deviceFailure: SQLiteException? = null
             try {
                 database.withTransaction {
@@ -196,15 +130,7 @@ class BackupRepositoryImpl @Inject constructor(
                     }
                 }
             } catch (failure: SQLiteException) {
-                // The transaction has already rolled back by the time this is reached, so the
-                // database is exactly as it was. Wrapped rather than propagated because
-                // `:core:domain` has no SQLite on its classpath and could otherwise only catch
-                // this as `Exception` — which would report a programming error to the user as a
-                // corrupt backup file.
                 val cause = deviceFailure ?: failure.takeIf { it.isDeviceFailure() }
-                // `BackupValidator` refuses everything the schema can express before the wipe,
-                // so a constraint failure is the backstop for one it does not model, not the
-                // mechanism.
                 throw if (cause != null) {
                     IOException(
                         cause.message,
@@ -217,21 +143,11 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * Whether this is the device rather than the document: a full disk, a failing one, a
-     * database it can no longer write. Reported as what it is rather than as a row the file got
-     * wrong, which would send the user looking for a better backup instead of for free space.
-     */
+    /** Whether the device failed. */
     private fun SQLiteException.isDeviceFailure(): Boolean =
         this is SQLiteFullException || this is SQLiteDiskIOException || this is SQLiteReadOnlyDatabaseException
 
-    /**
-     * Empties every table, children before parents, so no delete trips a `RESTRICT`.
-     *
-     * That includes `health_connect_body_import`, which no document carries: it names the Health
-     * Connect records imported into the history being replaced, and the restored history may
-     * predate some of them, which the next import must then be free to bring in again.
-     */
+    /** Empties every table, children before parents, including `health_connect_body_import`. */
     private suspend fun deleteEverything() {
         dao.deleteHealthConnectBodyImports()
         for (table in BackupTable.DELETE_ORDER) {
@@ -269,11 +185,7 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * Inserts every table in dependency order, reporting the running total as it goes: the
-     * catalogue and the history first, then what the history earned. Two halves only to keep
-     * each one readable; the order across them is [BackupTable]'s, as within them.
-     */
+    /** Inserts every table in [BackupTable] order, reporting the running total. */
     private suspend fun insertEverything(
         document: ExportDocument,
         into: Insertion,
@@ -282,7 +194,6 @@ class BackupRepositoryImpl @Inject constructor(
         insertProgressAndSpoils(document, into)
     }
 
-    /** [BackupTable.MUSCLE_GROUP] through [BackupTable.DELETED_HEALTH_CONNECT_SESSION]. */
     private suspend fun insertCatalogueAndHistory(
         document: ExportDocument,
         into: Insertion,
@@ -327,7 +238,6 @@ class BackupRepositoryImpl @Inject constructor(
         ) { it.toEntity() }
     }
 
-    /** [BackupTable.SESSION_XP_CLAIM] through [BackupTable.UNLOCK_DROP]. */
     private suspend fun insertProgressAndSpoils(
         document: ExportDocument,
         into: Insertion,
@@ -361,25 +271,12 @@ class BackupRepositoryImpl @Inject constructor(
         into.table(BackupTable.UNLOCK_DROP, document.unlockDrop, dao::insertUnlockDrops) { it.toEntity() }
     }
 
-    /**
-     * The running insert, and the only thing that knows how many rows have gone in.
-     *
-     * A tiny class rather than a `var` threaded through twenty calls: the total has to survive
-     * every table, and a helper that took it and returned it would put the same local on both
-     * ends of twenty assignments, where dropping one is a silent progress bug.
-     */
+    /** Counts the rows inserted so far. */
     private class Insertion(private val report: suspend (BackupTable, Long) -> Unit) {
 
         private var written = 0L
 
-        /**
-         * Inserts [rows] into [table] in chunks, reporting after each one — so a 50,000-row
-         * table moves the progress bar a hundred times rather than once, and SQLite is handed a
-         * batch it can bind rather than one statement with fifty thousand rows of arguments.
-         *
-         * An empty table still reports once, so a caller drawing "restoring <table>…" names
-         * every table rather than skipping the ones that happen to be empty.
-         */
+        /** Inserts [rows] into [table] in chunks, reporting after each one, and once for an empty table. */
         suspend fun <R, E> table(
             table: BackupTable,
             rows: List<R>,
@@ -400,15 +297,6 @@ class BackupRepositoryImpl @Inject constructor(
 
     private companion object {
 
-        /**
-         * Rows per `@Insert` call.
-         *
-         * Room binds a batch in one prepared statement, so the figure trades statement size
-         * against round trips; five hundred keeps both small and matches
-         * `ExportUseCase.DEFAULT_PAGE_SIZE`, so a document exported in pages of five hundred is
-         * restored in inserts of five hundred. Nothing depends on it — the result is identical
-         * at any chunk size, which the round-trip test relies on by not setting it.
-         */
         const val INSERT_CHUNK = 500
     }
 }

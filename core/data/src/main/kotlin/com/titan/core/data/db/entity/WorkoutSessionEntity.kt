@@ -21,9 +21,6 @@ import androidx.room.PrimaryKey
         Index("created_at"),
         Index("last_active_at"),
         Index("template_id"),
-        // Unique, and what makes a second import of the same record a no-op even when two
-        // imports race: `INSERT OR IGNORE` keeps whichever lands first. NULL for every session
-        // logged here, and SQLite treats NULLs as distinct, so those never collide.
         Index(value = ["health_connect_id"], unique = true),
     ],
 )
@@ -32,7 +29,6 @@ data class WorkoutSessionEntity(
     val id: Long = 0,
     @ColumnInfo(name = "template_id")
     val templateId: Long? = null,
-    /** Nullable on purpose — see [com.titan.core.domain.model.WorkoutSession.name]. */
     @ColumnInfo(name = "name")
     val name: String? = null,
     @ColumnInfo(name = "completed_at")
@@ -51,37 +47,21 @@ data class WorkoutSessionEntity(
     val createdAt: Long,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Long,
-    /** See [com.titan.core.domain.model.WorkoutSession.healthConnectId]. */
     @ColumnInfo(name = "health_connect_id")
     val healthConnectId: String? = null,
-    /**
-     * A [com.titan.core.domain.model.WorkoutActivity] name, for an imported session only. See
-     * [com.titan.core.domain.model.WorkoutSession.healthConnectActivity].
-     */
+    /** A [com.titan.core.domain.model.WorkoutActivity] name, for an imported session only. */
     @ColumnInfo(name = "health_connect_activity")
     val healthConnectActivity: String? = null,
-    /**
-     * A [com.titan.core.domain.model.CalorieSource] name, or null for no figure or one of unknown
-     * origin. At the end of the table rather than beside `calories` because version 2 adds it to a
-     * version 1 table, and `ALTER TABLE` can only append.
-     */
+    /** A [com.titan.core.domain.model.CalorieSource] name, or null for no figure or an unknown origin. */
     @ColumnInfo(name = "calories_source")
     val caloriesSource: String? = null,
-    /**
-     * The average heart rate over the session, in beats per minute, read from Health Connect. See
-     * [com.titan.core.domain.model.WorkoutSession.heartRateAvg]. At the end of the table for
-     * [caloriesSource]'s reason.
-     */
+    /** Beats per minute, read from Health Connect. */
     @ColumnInfo(name = "heart_rate_avg")
     val heartRateAvg: Int? = null,
-    /** The highest heart rate over the session, in beats per minute, beside [heartRateAvg]. */
+    /** Beats per minute, read from Health Connect. */
     @ColumnInfo(name = "heart_rate_max")
     val heartRateMax: Int? = null,
-    /**
-     * Whether the session came from another app's export file. See
-     * [com.titan.core.domain.model.WorkoutSession.importedFromFile]. At the end of the table for
-     * [caloriesSource]'s reason, with a default so the `ALTER TABLE` that adds it can be `NOT NULL`.
-     */
+    /** Whether the session came from another app's export file. */
     @ColumnInfo(name = "imported_from_file", defaultValue = "0")
     val importedFromFile: Boolean = false,
 )

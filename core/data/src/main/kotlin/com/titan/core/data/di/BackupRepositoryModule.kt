@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Binds the row-level backup contract to its Room-backed implementation. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class BackupRepositoryModule {

@@ -11,15 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-/**
- * Saved exercise sequences, over [WorkoutTemplateDao].
- *
- * The writes are the interesting half: a template and its exercises are one
- * editable unit, so both go down as a single DAO transaction rather than a template
- * call followed by a loop. Numbering the exercises is the mapper's job and applying
- * them atomically is the DAO's; what is left here is deciding which id they are
- * written under.
- */
+/** Saved exercise sequences, over [WorkoutTemplateDao]. */
 class TemplateRepositoryImpl @Inject constructor(
     private val templateDao: WorkoutTemplateDao,
     private val templateMapper: TemplateMapper,
@@ -43,9 +35,6 @@ class TemplateRepositoryImpl @Inject constructor(
         exercises: List<TemplateExerciseDraft>,
     ): Long =
         templateDao.insertWithExercises(
-            // id = 0 is what makes Room's autoGenerate assign one, and the contract says
-            // any id the caller supplied is ignored — an insert that honoured it would
-            // overwrite whichever template already held it.
             template = templateMapper.toEntity(template.copy(id = 0)),
             exercises = templateExerciseMapper.toEntities(templateId = 0, drafts = exercises),
         )

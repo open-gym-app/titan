@@ -14,24 +14,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * A body measurement's Health Connect pass as a one-off [HealthConnectBodySyncWorker], under a
- * unique name per entry; many entries' as a few workers, each over a batch of them.
- *
- * Built the way [WorkManagerHealthConnectSyncScheduler] is, for its reasons: no constraints,
- * because the write goes to another app on the same phone and should land within seconds, and
- * [ExistingWorkPolicy.REPLACE], so a burst of requests for one entry — a delete and its undo, a
- * save and a quick correction — ends in one pass over the entry as it stands by then.
- *
- * A batch has no unique name: nothing else asks for the same set of entries, and a pass for one
- * of them asked for meanwhile does no harm beside it — both read the row as it stands when they
- * run, and Health Connect keeps the write with the later version.
+ * Body measurements' Health Connect passes: unique work per entry, or batches for many. A request replaces one still
+ * pending for the same entry.
  */
 @Singleton
 class WorkManagerHealthConnectBodySyncScheduler @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : HealthConnectBodySyncScheduler {
 
-    /** Resolved on first use, for [WorkManagerHealthConnectSyncScheduler]'s reason. */
     private val workManager: WorkManager by lazy { WorkManager.getInstance(context) }
 
     override fun requestSync(
@@ -64,20 +54,10 @@ class WorkManagerHealthConnectBodySyncScheduler @Inject constructor(
 
     companion object {
 
-        /**
-         * The most entries one batched pass carries. Two longs each, so 250 come to 4 kB, well
-         * inside the 10 kB WorkManager allows a request's input; and 500 records at most, which
-         * the adapter sends to Health Connect in one call.
-         */
+        /** The most entries one batched pass carries. */
         const val ENTRIES_PER_PASS: Int = 250
 
-        /**
-         * The unique name an entry's pass is enqueued under — a persisted identifier, as
-         * [WorkManagerHealthConnectSyncScheduler.workNameFor] is. By id and date, the pair the
-         * records are keyed by, so a request replaces any still pending for the same entry — an
-         * edit, a delete and its undo all keep the date — but never the removal pass of an older
-         * entry whose id "delete all data" handed out again.
-         */
+        /** The unique name of an entry's pass, by id and date. Persisted. */
         fun workNameFor(
             measurementId: Long,
             measuredAt: Long,

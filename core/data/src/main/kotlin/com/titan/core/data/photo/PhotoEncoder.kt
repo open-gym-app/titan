@@ -16,46 +16,19 @@ import java.time.format.DateTimeParseException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * Turns whatever image a camera or the photo picker hands over into the one Titan stores: a JPEG
- * at most [MAX_EDGE] pixels on its longer side, the right way up, with no metadata at all.
- *
- * ### Why re-encode rather than copy
- *
- * - **Size.** A modern phone photo is twelve to fifty megapixels and several megabytes; a progress
- *   photo is looked at on a phone screen, a year's weekly photos would otherwise be a gigabyte,
- *   and a 2048-pixel JPEG is sharper than any screen it is shown on.
- * - **Orientation.** Cameras store the sensor's pixels and a tag saying which way is up. Honouring
- *   the tag here, once, means every reader can draw the pixels as they are.
- * - **Privacy.** A camera's metadata routinely includes the GPS position the photo was taken at —
- *   for a progress photo, usually the user's bedroom. A fresh encode writes none of it, so nothing
- *   the app keeps can leak it, even to a user who later shares the file.
- *
- * The one piece of metadata that *is* read is when the photo was taken, so a picture from last
- * spring lands in last spring rather than on the day it was imported.
- */
+/** Re-encodes an image as a JPEG at most [MAX_EDGE] pixels on its longer side, upright, without metadata. */
 internal object PhotoEncoder {
 
-    /** The longer edge, in pixels, a stored photo is scaled down to. */
     const val MAX_EDGE = 2048
 
-    /** JPEG quality: visually lossless for a photo of a person, at a fraction of the size. */
     const val QUALITY = 85
 
     private val EXIF_DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
 
-    /**
-     * The offset the original timestamp was taken in, by its tag name rather than the platform
-     * constant, which only exists from API 30: a platform that does not know the tag simply reads
-     * it as absent, and the photo is read in the device's zone instead.
-     */
+    /** By name. */
     private const val TAG_OFFSET_TIME_ORIGINAL = "OffsetTimeOriginal"
 
-    /**
-     * What [source]'s image says about itself, read in one pass over its metadata: when it was
-     * taken and which way is up. One read rather than one per tag, because a picked photo can be
-     * backed by a cloud provider, where every [PhotoSource.open] may fetch the bytes again.
-     */
+    /** When [source]'s image was taken and which way is up. One read. */
     fun metadata(
         source: PhotoSource,
         zone: ZoneId,
@@ -69,10 +42,8 @@ internal object PhotoEncoder {
     }
 
     /**
-     * When the image says it was taken, in epoch milliseconds, or null when it does not say or
-     * says something unreadable. The camera's local time, read in its own recorded offset when
-     * there is one it can parse and in [zone] otherwise: a malformed offset loses the offset, not
-     * the date.
+     * When the image was taken, in epoch milliseconds, or null. Read in its recorded offset, or in [zone] if that is
+     * missing or malformed.
      */
     private fun ExifInterface.takenAt(zone: ZoneId): Long? {
         val local = getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
@@ -94,8 +65,7 @@ internal object PhotoEncoder {
     }
 
     /**
-     * Decodes [source], scales it, turns it the way [orientation] (from [metadata]) says is up,
-     * and writes it to [out] as a JPEG.
+     * Decodes [source], scales it, turns it upright and writes it to [out] as a JPEG.
      *
      * @throws IOException if the bytes cannot be read or are not an image.
      */
@@ -131,11 +101,7 @@ internal object PhotoEncoder {
         }
     }
 
-    /**
-     * The largest power of two that still leaves the decoded image at least [MAX_EDGE] on its
-     * longer side — decoding a fifty-megapixel photo whole only to throw most of it away is how a
-     * phone runs out of memory.
-     */
+    /** The largest power of two that leaves the decoded image at least [MAX_EDGE] on its longer side, to limit memory. */
     internal fun sampleSize(
         width: Int,
         height: Int,
@@ -145,7 +111,6 @@ internal object PhotoEncoder {
         return sample
     }
 
-    /** This bitmap scaled so its longer edge is at most [MAX_EDGE]; itself when it already is. */
     private fun Bitmap.fitted(): Bitmap {
         val longest = max(width, height)
         if (longest <= MAX_EDGE) return this
@@ -155,7 +120,6 @@ internal object PhotoEncoder {
         return scaled
     }
 
-    /** This bitmap turned the way the camera's [orientation] tag says is up. */
     private fun Bitmap.oriented(orientation: Int): Bitmap {
         val matrix = Matrix()
         when (orientation) {
@@ -178,12 +142,6 @@ internal object PhotoEncoder {
     private const val THREE_QUARTERS = 270f
 }
 
-/**
- * What an image says about itself, as [PhotoEncoder.metadata] reads it.
- *
- * @property takenAt when it was taken, epoch milliseconds, or null when it does not say.
- * @property orientation its EXIF orientation tag, [ExifInterface.ORIENTATION_NORMAL] when absent.
- */
 internal data class PhotoMetadata(
     val takenAt: Long?,
     val orientation: Int,

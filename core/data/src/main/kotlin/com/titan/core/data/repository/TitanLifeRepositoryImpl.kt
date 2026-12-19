@@ -25,14 +25,8 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
- * The titan's life over `pet_state` (the checkpoint) and `pet_feed` (the meals).
- *
- * The seed for the titan's own picks is its pet id: stable for the life of the pet, and different
- * from one pet to the next. A meal is the fuel its food holds today; one this build cannot name
- * counts for nothing.
- *
- * Only the active titan's life is run forward; any other reads as paused ([TitanPause]), and
- * [activate] moves both checkpoints with the flag.
+ * The titan's life over `pet_state` (the checkpoint) and `pet_feed` (the meals), seeded by the pet id. Only the active
+ * titan's life runs; any other reads as paused. Food this build can't name counts for nothing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TitanLifeRepositoryImpl @Inject constructor(
@@ -54,7 +48,6 @@ class TitanLifeRepositoryImpl @Inject constructor(
             when {
                 found == null -> flowOf(null)
 
-                // Paused: its clock is not running, so neither its meals nor the time read it.
                 !found.active -> flowOf(TitanPause.paused(found.checkpoint))
 
                 else -> stateDao.observeMeals(petId, found.checkpoint.at).map { meals ->
@@ -90,7 +83,7 @@ class TitanLifeRepositoryImpl @Inject constructor(
             true
         }
 
-    /** Stops [petId]'s clock at [now], with the fuel its life has come to by then. */
+    /** Stops [petId]'s clock at [now], with the fuel it has left. */
     private suspend fun pause(
         petId: Long,
         now: Long,
@@ -122,6 +115,6 @@ class TitanLifeRepositoryImpl @Inject constructor(
         val active: Boolean,
     )
 
-    /** Where a pet with no checkpoint row starts: the hatch-day tank, from its hatch. */
+    /** Where a pet with no checkpoint row starts. */
     private fun hatchDay(pet: PetEntity) = TitanCheckpoint(fuel = TitanFuel.START, at = pet.hatchedAt)
 }

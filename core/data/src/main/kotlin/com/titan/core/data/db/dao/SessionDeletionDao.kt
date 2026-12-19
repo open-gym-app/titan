@@ -6,27 +6,13 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.titan.core.data.db.entity.PersonalRecordEntity
 
-/**
- * The queries the delete of a finished session derives records again with — see
- * `SessionDeletionRepositoryImpl` and `DeleteSessionUseCase`.
- *
- * A DAO of their own, as backup's are, rather than more methods on [PersonalRecordDao] and
- * [WorkoutSessionDao]: each answers a question only the delete asks, and the screens' DAOs stay
- * the reads and writes the screens make. They run inside the delete's transaction, which every
- * DAO of the one database joins.
- */
+/** The queries the delete of a finished session derives records again with. They run inside its transaction. */
 @Dao
 interface SessionDeletionDao {
 
     /**
-     * `PersonalRecordDao.deleteForSessionsFinishedFrom`, narrowed to the records of [exerciseIds]
-     * and to sessions that finished in `[finishedFrom, finishedUntil]` — see
-     * `SessionDeletionRepository.replayRecords` for why the delete of a finished session derives
-     * again only the records it shaped.
-     *
-     * Driven from the records rather than from the sets: `personal_record(exercise_id, …)` finds
-     * the exercises' records, and each is one primary-key probe of its set, slot and session,
-     * where a list of every set in the range would be most of `workout_set` for an old session.
+     * `PersonalRecordDao.deleteForSessionsFinishedFrom`, for the records of [exerciseIds] and sessions that finished in
+     * `[finishedFrom, finishedUntil]`.
      */
     @Query(
         """
@@ -46,12 +32,7 @@ interface SessionDeletionDao {
         finishedUntil: Long,
     ): Int
 
-    /**
-     * The records [deleteForExercisesOfSessionsFinishedBetween] would delete for the same
-     * arguments, read rather than deleted — what the delete of a finished session holds aside
-     * while it judges the stretch before them, to put back as the same rows. Driven from the
-     * records, for the same reason.
-     */
+    /** The records [deleteForExercisesOfSessionsFinishedBetween] would delete for the same arguments. */
     @Query(
         """
         SELECT pr.* FROM personal_record pr
@@ -68,15 +49,11 @@ interface SessionDeletionDao {
         finishedUntil: Long,
     ): List<PersonalRecordEntity>
 
-    /** Puts rows back as they were, ids included — see [getForExercisesOfSessionsFinishedBetween]. */
+    /** Puts rows back as they were, ids included. */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(records: List<PersonalRecordEntity>)
 
-    /**
-     * Every record anchored to a set of [sessionId], as a one-shot — `PersonalRecordDao.getBySession`
-     * without its order or its `Flow`, for the delete of a finished session, which reads what the session held
-     * inside its transaction.
-     */
+    /** Every record anchored to a set of [sessionId], read once. */
     @Query(
         """
         SELECT pr.* FROM personal_record pr
@@ -88,9 +65,8 @@ interface SessionDeletionDao {
     suspend fun getBySessionOnce(sessionId: Long): List<PersonalRecordEntity>
 
     /**
-     * When the first finished session to finish strictly after [after] that holds a [prType]
-     * record of [exerciseId] finished, or null when none has. Through
-     * `personal_record(exercise_id, …)` to the exercise's records, then a primary-key probe each.
+     * When the first finished session to finish strictly after [after] that holds a [prType] record of [exerciseId]
+     * finished, or null when none has.
      */
     @Query(
         """
@@ -109,14 +85,8 @@ interface SessionDeletionDao {
     ): Long?
 
     /**
-     * The id of every finished session that finished in `[finishedFrom, finishedUntil]` and holds
-     * one of [exerciseIds], in the order they finished, then the order they started, then by id.
-     *
-     * What a deleted session's records are derived again over — see `DeleteSessionUseCase`. The
-     * sessions finished in the range are a scan of `workout_session`, which nothing indexes by
-     * `completed_at`; it runs once per delete rather than on a screen, and each candidate is then
-     * one probe of the `session_exercise(session_id)` index. The `id` tiebreak only makes the
-     * order total, for two sessions that started and finished at the same millisecond.
+     * The id of every finished session that finished in `[finishedFrom, finishedUntil]` and holds one of [exerciseIds],
+     * in the order they finished, then the order they started, then by id.
      */
     @Query(
         """
