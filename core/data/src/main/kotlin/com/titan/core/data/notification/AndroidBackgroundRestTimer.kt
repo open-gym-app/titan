@@ -231,5 +231,5 @@ private const val EXTRA_SESSION_CREATED_AT = "session_created_at"
 private const val EXTRA_EXERCISE_NAME = "exercise_name"
 private const val EXTRA_SET_NUMBER = "set_number"
 
-/** There is one rest at a time. */
+/** The request code of the rest expiry alarm. */
 private const val REST_EXPIRY_REQUEST_CODE = 1

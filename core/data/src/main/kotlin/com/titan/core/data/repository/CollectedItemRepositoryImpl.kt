@@ -43,7 +43,7 @@ class CollectedItemRepositoryImpl @Inject constructor(private val collectedItemD
     }
 
     private companion object {
-        /** Food is eaten. */
+        /** The ids [observeRecent] leaves out. */
         val FOOD_IDS: List<String> = Collectibles.FOOD.map { it.id }
     }
 }
