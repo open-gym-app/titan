@@ -120,7 +120,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
 
     private val pipeline by lazy { pipelineWith(rollLoot) }
 
-    /** The cascade as `GamificationUseCaseModule` composes it, with the roll left open. */
+    /** The cascade as `UseCaseModule` composes it, with the roll left open. */
     private fun pipelineWith(rollLoot: LootRollUseCase) =
         SessionCompletionPipeline(
             detectPersonalRecords = detectPersonalRecords,
