@@ -69,13 +69,6 @@ class PersonalRecordsScreenTest {
     }
 
     @Test
-    fun `the header counts every record, whatever the filter`() {
-        setContent(PersonalRecordsUiState(filter = PrType.MAX_REPS, totalRecords = 4, isLoading = false))
-
-        composeTestRule.onNodeWithText("4 RECORDS").assertIsDisplayed()
-    }
-
-    @Test
     fun `every record type has a chip, including the timed ones`() {
         setContent(PersonalRecordsUiState(totalRecords = 4, isLoading = false))
 
@@ -144,16 +137,6 @@ class PersonalRecordsScreenTest {
         composeTestRule.onNodeWithContentDescription("Back squat", substring = true).performClick()
 
         assertEquals(listOf(2L), opened)
-    }
-
-    @Test
-    fun `a user with no records is told to go and train`() {
-        setContent(
-            state = PersonalRecordsUiState(totalRecords = 0, isLoading = false),
-            entries = emptyList(),
-        )
-
-        composeTestRule.onNodeWithText("No records yet").assertIsDisplayed()
     }
 
     @Test

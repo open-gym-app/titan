@@ -398,9 +398,9 @@ class BackfillHealthConnectUseCaseTest {
         runTest {
             measurement(createdAt = 5 * DAY)
             healthConnect.granted = setOf(HealthConnectAccess.WRITE_WEIGHT)
-            val begun = backfill.begin(everything).getOrThrow()
             healthConnect.failure = IOException("provider gone")
 
+            val begun = backfill.begin(everything).getOrThrow()
             val step = backfill.step(everything, begun)
 
             assertTrue(step is HealthConnectBackfillStep.Stopped)

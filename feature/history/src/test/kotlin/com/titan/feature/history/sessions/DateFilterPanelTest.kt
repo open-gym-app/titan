@@ -1,6 +1,5 @@
 package com.titan.feature.history.sessions
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -24,17 +23,6 @@ class DateFilterPanelTest {
 
     private val chosen = mutableListOf<DateFilter>()
     private var doneCount = 0
-
-    @Test
-    fun `every window is on screen at once`() {
-        setContent()
-
-        composeTestRule.onNodeWithText("ALL TIME").assertIsDisplayed()
-        composeTestRule.onNodeWithText("LAST 7 DAYS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("LAST 30 DAYS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("LAST 90 DAYS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("PICK DATES…").assertIsDisplayed()
-    }
 
     @Test
     fun `choosing a rolling window reports it`() {

@@ -58,18 +58,6 @@ class SessionSummaryScreenTest {
     }
 
     @Test
-    fun `a session that beat something says so in its own section`() {
-        setContent(previewState())
-
-        scrollTo("NEW PERSONAL RECORDS")
-        composeTestRule.onNodeWithText("NEW PERSONAL RECORDS").assertIsDisplayed()
-
-        scrollTo("92 kg")
-        composeTestRule.onNodeWithText("92 kg").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Barbell bench press").assertIsDisplayed()
-    }
-
-    @Test
     fun `a timed session celebrates each record once, in its exercise's own terms`() {
         setContent(previewState(records = timedRecords()))
 

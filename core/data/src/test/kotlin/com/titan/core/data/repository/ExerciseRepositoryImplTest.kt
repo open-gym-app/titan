@@ -162,18 +162,20 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `getMuscleGroupLinks returns primaries first with their flag`() =
+    fun `getMuscleGroupLinks returns primaries first, then by name`() =
         runBlocking {
             val exerciseId = db.exerciseDao().insert(exercise(name = "Bench Press"))
             val chest = db.muscleGroupDao().insertAll(listOf(muscleGroup(name = "CHEST"))).single()
             val triceps = db.muscleGroupDao().insertAll(listOf(muscleGroup(name = "TRICEPS"))).single()
+            val shoulders = db.muscleGroupDao().insertAll(listOf(muscleGroup(name = "SHOULDERS"))).single()
             db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, triceps, isPrimary = false))
+            db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, shoulders, isPrimary = false))
             db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, chest, isPrimary = true))
 
             val links = repository.getMuscleGroupLinks(exerciseId).first()
 
-            assertEquals(listOf("CHEST", "TRICEPS"), links.map { it.muscleGroup.name })
-            assertEquals(listOf(true, false), links.map { it.isPrimary })
+            assertEquals(listOf("CHEST", "SHOULDERS", "TRICEPS"), links.map { it.muscleGroup.name })
+            assertEquals(listOf(true, false, false), links.map { it.isPrimary })
         }
 
     @Test

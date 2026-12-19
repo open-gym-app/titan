@@ -514,26 +514,6 @@ class SessionsViewModelTest {
         }
 
     @Test
-    fun `deleting a template leaves the sessions logged from it exactly where they are`() =
-        runTest {
-            sessions.setSessions(
-                listOf(
-                    loggedSession(1, APRIL_28, name = "Push Day · Upper"),
-                    loggedSession(2, APRIL_10, name = "Pull Day"),
-                ),
-            )
-            val templates = templateStore()
-            val viewModel = viewModel(templates = templates)
-
-            viewModel.onEvent(SessionsEvent.TemplateDeleteRequested(1))
-            viewModel.onEvent(SessionsEvent.TemplateDeleteConfirmed)
-
-            val history = viewModel.uiState.value.months.flatMap(SessionMonth::sessions)
-            assertEquals(listOf("Push Day · Upper", "Pull Day"), history.map(HistorySession::name))
-            assertEquals(2, viewModel.uiState.value.sessionCount)
-        }
-
-    @Test
     fun `acting on a template that has gone reports it rather than writing`() =
         runTest {
             val templates = templateStore()

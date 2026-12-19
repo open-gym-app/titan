@@ -126,7 +126,7 @@ class HealthConnectViewModelTest {
 
     @Test
     fun `a provider that will not answer reads as nothing granted rather than a crash`() {
-        healthConnect.failure = IllegalStateException("provider died")
+        healthConnect.grantReadFailure = IllegalStateException("provider died")
 
         assertEquals(emptySet<HealthConnectAccess>(), viewModel().uiState.value.granted)
     }
@@ -604,6 +604,7 @@ class HealthConnectViewModelTest {
         healthConnect.granted = setOf(HealthConnectAccess.READ_EXERCISE)
         val viewModel = viewModel()
         healthConnect.failure = SecurityException("read access revoked")
+        healthConnect.grantReadFailure = healthConnect.failure
 
         viewModel.onEvent(HealthConnectEvent.WorkoutsImportRequested)
 
@@ -704,6 +705,7 @@ class HealthConnectViewModelTest {
         healthConnect.granted = setOf(HealthConnectAccess.READ_WEIGHT)
         val viewModel = viewModel()
         healthConnect.failure = SecurityException("read access revoked")
+        healthConnect.grantReadFailure = healthConnect.failure
 
         viewModel.onEvent(HealthConnectEvent.BodyImportRequested)
 
@@ -1043,7 +1045,7 @@ class HealthConnectViewModelTest {
     @Test
     fun `a grant that could not be read does not agree to sharing sets`() {
         healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
-        healthConnect.failure = IllegalStateException("provider gone")
+        healthConnect.grantReadFailure = IllegalStateException("provider gone")
         val viewModel = viewModel()
         assertEquals(emptySet<HealthConnectAccess>(), viewModel.uiState.value.granted)
 

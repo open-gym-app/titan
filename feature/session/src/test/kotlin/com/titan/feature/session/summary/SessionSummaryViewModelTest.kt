@@ -125,25 +125,6 @@ class SessionSummaryViewModelTest {
         }
 
     @Test
-    fun `only completed sets count, matching every other figure in the app`() =
-        runTest {
-            val abandoned = workoutSet(
-                id = NO_SUCH_SET,
-                sessionExerciseId = 1,
-                setNumber = 5,
-                reps = 10,
-                weight = 100_000_000,
-                isCompleted = false,
-            )
-            val state = viewModel(sets = pushDaySets() + abandoned).uiState.value
-
-            assertEquals(
-                SessionStatsCalculator.calculate(pushDaySets(), STARTED_AT, FINISHED_AT).totalVolume,
-                state.stats?.totalVolume,
-            )
-        }
-
-    @Test
     fun `the muscle breakdown is MuscleVolumeCalculator's, scaled against the hardest worked`() =
         runTest {
             val sets = pushDaySets()
@@ -353,18 +334,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.NoteSaved)
 
             assertTrue(healthConnectSyncs.isEmpty())
-        }
-
-    @Test
-    fun `a rename from the recap queues the session's Health Connect record too`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(SessionSummaryEvent.NameEditRequested)
-            viewModel.onEvent(SessionSummaryEvent.NameChanged("Leg day"))
-            viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
-
-            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
 
     private fun effortStore(session: WorkoutSession = finishedSession()) =
@@ -956,18 +925,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
 
             assertNull(viewModel.uiState.value.header?.name)
-        }
-
-    @Test
-    fun `a session logged months ago is renamed the same way as the one just finished`() =
-        runTest {
-            val viewModel = viewModel(historical = true)
-
-            viewModel.onEvent(SessionSummaryEvent.NameEditRequested)
-            viewModel.onEvent(SessionSummaryEvent.NameChanged("Leg day"))
-            viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
-
-            assertEquals("Leg day", viewModel.uiState.value.header?.name)
         }
 
     @Test

@@ -38,6 +38,9 @@ class FakeHealthConnect(
 
     var setsSupported = false
 
+    /** Thrown from [grantedAccess] alone, when set: the provider refusing to say what is granted. */
+    var grantReadFailure: Throwable? = null
+
     /** Records other apps wrote, as [readSessions] will return them. */
     val records = mutableListOf<HealthConnectRecord>()
 
@@ -131,7 +134,7 @@ class FakeHealthConnect(
     /** Thrown from [deleteSession] alone, when set: a session record the provider would not remove. */
     var sessionDeleteFailure: Throwable? = null
 
-    /** Thrown from every suspending call. */
+    /** Thrown from every write and read but [grantedAccess]. */
     var failure: Throwable? = null
 
     /**
@@ -277,7 +280,7 @@ class FakeHealthConnect(
     }
 
     override suspend fun grantedAccess(): Set<HealthConnectAccess> {
-        failure?.let { throw it }
+        grantReadFailure?.let { throw it }
         return if (availability == HealthConnectAvailability.AVAILABLE) granted else emptySet()
     }
 
