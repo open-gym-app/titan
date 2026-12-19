@@ -28,8 +28,6 @@ internal object StoreAssets {
             System.getProperty(ROOT_DIR_PROPERTY) ?: error("$ROOT_DIR_PROPERTY is not set; run through Gradle"),
         )
 
-    fun demoFile(locale: StoreLocale): File = File(rootDir, "tools/demo/titan-demo-${locale.tag}.json")
-
     fun screenshotDir(locale: StoreLocale): File =
         File(rootDir, "fastlane/metadata/android/${locale.tag}/images/phoneScreenshots")
 
