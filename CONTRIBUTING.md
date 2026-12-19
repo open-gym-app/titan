@@ -428,6 +428,24 @@ com.titan.core.data.repository.SessionRepositoryImpl
 com.titan.core.data.local.dao.SessionDao
 ```
 
+### Comments
+
+A comment states what the class, function or block does. It never justifies it.
+
+- **One summary line per declaration, and only if the name doesn't already say it.** No KDoc is
+  better than `/** The exercise id. */`.
+- **Add more only for the contract**: parameters, returns, errors, side effects, units, threading.
+- **No justifications.** No "because", "so that" or "rather than", no history, no issue numbers,
+  no alternatives considered. The reason for a change goes in its PR description; a decision that
+  binds new code goes in the [Decisions](docs/ARCHITECTURE.md#decisions) list, one line.
+- **No inline comment** where the code is already clear.
+- **Tests**: the backticked name is the documentation. A class gets one line or none.
+
+`make comment-length-check` fails on any Kotlin comment block over 8 lines of text, not counting
+the first line of each `@param`-style tag. Blocks older than the rule are counted per file in
+`tools/comment-length/baseline.txt`; after trimming some, run
+`tools/comment-length/check.py --update-baseline`.
+
 ## Test coverage
 
 `:core:domain` carries coverage floors enforced by JaCoCo. It is the only module that
