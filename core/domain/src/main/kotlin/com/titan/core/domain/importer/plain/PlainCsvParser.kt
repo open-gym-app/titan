@@ -33,7 +33,7 @@ class PlainCsvParser : HistoryParser {
 
 /**
  * [column] as the format names it: lower case, with every run of anything but letters and digits one underscore, and a
- * trailing parenthesis kept apart — `Weight (KG)` is `weight (KG)`, `Workout Date` is `workout_date`, `Avg.
+ * trailing parenthesis kept apart — `Weight (KG)` is `weight (KG)`, `Workout Date` is `workout_date`.
  */
 internal fun canonicalColumn(column: String): String {
     val match = QUALIFIED_COLUMN.matchEntire(column.trim())

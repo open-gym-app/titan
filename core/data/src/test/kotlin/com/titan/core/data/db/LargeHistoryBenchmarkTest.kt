@@ -101,7 +101,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     @Test
     fun `session history and volume queries stay fast at the target scale`(): Unit =
         runBlocking {
-            val history = seedHistory(TARGET_SCALE)
+            seedHistory(TARGET_SCALE)
             assertSeeded(TARGET_SCALE)
             warmUp()
 

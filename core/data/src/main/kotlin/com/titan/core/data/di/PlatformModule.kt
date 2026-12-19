@@ -71,7 +71,7 @@ annotation class HealthConnectVersionStore
 /** The directory DataStore uses under `filesDir`. */
 const val DATASTORE_DIRECTORY = "datastore"
 
-/** Binds [Clock.SYSTEM]. Apart from [PlatformModule] so a test can uninstall it alone. */
+/** Binds [Clock.SYSTEM]. */
 @Module
 @InstallIn(SingletonComponent::class)
 object ClockModule {

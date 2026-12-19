@@ -511,11 +511,11 @@ fun ExerciseLibraryScreenPreview() {
     }
 }
 
-/** The picker at 2x: the row that carries a checkbox and an info button is the one to watch. */
+/** The picker. At 2x, the row that carries a checkbox and an info button is the one to watch. */
 @Preview(name = "Exercise picker - twice the font", showBackground = true, heightDp = 900, fontScale = 2f)
 @Preview(name = "Exercise library - selecting", showBackground = true)
 @Composable
-fun ExercisePickerLargeFontPreview() {
+fun ExercisePickerPreview() {
     TitanTheme {
         ExerciseLibraryScreen(
             state = PREVIEW_STATE.copy(selection = listOf(PREVIEW_BENCH_ID, PREVIEW_PULL_UP_ID)),
