@@ -4,13 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [XpAward.leveledUp] on its own, over awards the use case cannot currently produce.
- *
- * `AwardXpUseCaseTest` covers what today's constants can reach; this pins what the property
- * promises for the awards a retune would make reachable — an award worth more than a level,
- * which crosses two thresholds and must still read as a single level-up.
- */
+/** [XpAward.leveledUp] on its own, over awards the use case cannot currently produce. */
 class XpAwardTest {
 
     @Test

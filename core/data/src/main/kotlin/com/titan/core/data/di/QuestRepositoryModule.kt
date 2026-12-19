@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Binds the quest contract to its Room-backed implementation. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class QuestRepositoryModule {

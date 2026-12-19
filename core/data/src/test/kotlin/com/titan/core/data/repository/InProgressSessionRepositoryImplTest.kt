@@ -27,13 +27,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * [InProgressSessionRepositoryImpl] against a real file in a Robolectric app's
- * private storage. Robolectric rather than a temporary folder because the class
- * takes the application context on purpose — where the draft lives is part of what
- * is being asserted, and a hand-supplied directory would test a path production
- * never uses.
- */
+/** [InProgressSessionRepositoryImpl] against a real file in a Robolectric app's private storage. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class InProgressSessionRepositoryImplTest {
@@ -47,9 +41,6 @@ class InProgressSessionRepositoryImplTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        // The real IO dispatcher rather than a TestDispatcher: what is under test
-        // here is a file on disk, and `concurrent saves` below needs writers that
-        // genuinely overlap, which a single-threaded test dispatcher would remove.
         repository = InProgressSessionRepositoryImpl(context, Dispatchers.IO)
     }
 
@@ -112,7 +103,6 @@ class InProgressSessionRepositoryImplTest {
 
             repository.save(session)
 
-            // The format is the domain's; all this owes is storing it verbatim.
             assertEquals(session, ActiveSessionFormat.decode(document.readText()))
         }
 
@@ -125,8 +115,6 @@ class InProgressSessionRepositoryImplTest {
             val loaded = repository.load()
             assertEquals(8L, loaded?.sessionId)
             assertEquals(1, loaded?.currentExerciseIndex)
-            // The document holds the second draft alone — a save that appended would
-            // still start with valid JSON and still load, so assert on the file.
             assertEquals(loaded, ActiveSessionFormat.decode(document.readText()))
         }
 

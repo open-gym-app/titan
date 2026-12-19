@@ -13,12 +13,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 
-/**
- * The completion pass: what it banks, what it pays, and the two things it must never do twice.
- */
+/** The completion pass: what it banks, what it pays, and the two things it must never do twice. */
 class QuestCompletionUseCaseTest {
-
-    // ─── What completes ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `a quest whose target is met completes and is paid`() =
@@ -49,7 +45,6 @@ class QuestCompletionUseCaseTest {
             val rig = Rig(listOf(THREE_SESSIONS, FIVE_SESSIONS))
             rig.progression.setSessionsOn(WEDNESDAY, 5)
 
-            // In catalogue order, so the smaller rung reads as having been earned first.
             assertEquals(listOf(THREE_SESSIONS, FIVE_SESSIONS), rig.run().map(QuestCompletion::quest))
         }
 
@@ -62,20 +57,15 @@ class QuestCompletionUseCaseTest {
             val completed = rig.run()
 
             assertEquals(listOf(THREE_SESSIONS, TWELVE_SESSIONS), completed.map(QuestCompletion::quest))
-            // Into different periods: the week's Monday and the month's first.
             assertEquals(
                 listOf(LocalDate.of(2025, Month.SEPTEMBER, 1), LocalDate.of(2025, Month.SEPTEMBER, 1)),
                 completed.map(QuestCompletion::periodStart),
             )
         }
 
-    // ─── Never twice ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a second pass over the same period completes nothing and pays nothing again`() =
         runTest {
-            // The re-entry contract: a cascade run twice for one session must leave what one clean
-            // run leaves. The target stays met all week, so nothing but the written row stops it.
             val rig = Rig(listOf(THREE_SESSIONS))
             rig.progression.setSessionsOn(WEDNESDAY, 3)
 
@@ -104,8 +94,6 @@ class QuestCompletionUseCaseTest {
     @Test
     fun `the same quest completes again in the next period`() =
         runTest {
-            // The whole difference from an achievement: a quest recurs. The completion on file is
-            // last week's, and it must not stand in the way of this week's.
             val rig = Rig(listOf(THREE_SESSIONS))
             rig.quests.seedCompleted(THREE_SESSIONS.id, QuestPeriod.WEEKLY.startOf(WEDNESDAY.minusWeeks(1)))
             rig.progression.setSessionsOn(WEDNESDAY, 3)
@@ -119,8 +107,6 @@ class QuestCompletionUseCaseTest {
     @Test
     fun `a completion already on file is not paid for`() =
         runTest {
-            // The insert is what makes the completion unrepeatable, and the award sits behind its
-            // answer — so a row that was already there pays nothing, however the board reads.
             val rig = Rig(listOf(THREE_SESSIONS))
             rig.quests.seedCompleted(THREE_SESSIONS.id, QuestPeriod.WEEKLY.startOf(WEDNESDAY))
             rig.progression.setSessionsOn(WEDNESDAY, 9)
@@ -129,14 +115,9 @@ class QuestCompletionUseCaseTest {
             assertEquals(0L, rig.gamification.totalXp)
         }
 
-    // ─── Which period, and when ─────────────────────────────────────────────────────────
-
     @Test
     fun `the period comes from the session rather than from the day the pass runs`() =
         runTest {
-            // A session finished at 23:50 UTC on a Sunday and processed after a crash on the Monday
-            // belongs to the week it was trained in. Read from a clock, this would pay it out of
-            // the following week — and leave the week it was earned in unfinished forever.
             val sunday = LocalDate.of(2025, Month.SEPTEMBER, 7)
             val rig = Rig(listOf(THREE_SESSIONS))
             rig.progression.setSessionsOn(sunday, 3)
@@ -158,13 +139,10 @@ class QuestCompletionUseCaseTest {
             val week = LocalDate.of(2025, Month.SEPTEMBER, 1)
             assertEquals(finishedAt, rig.quests.completedAt(THREE_SESSIONS.id, week))
 
-            // A retry an hour later writes nothing, so the row keeps the workout's own moment.
             rig.run(finishedAt = finishedAt.plusSeconds(3_600))
 
             assertEquals(finishedAt, rig.quests.completedAt(THREE_SESSIONS.id, week))
         }
-
-    // ─── When the store refuses ─────────────────────────────────────────────────────────
 
     @Test
     fun `a store that refuses a write throws rather than reporting a completion`() =
@@ -180,13 +158,8 @@ class QuestCompletionUseCaseTest {
     @Test
     fun `completions banked before the store refused are still reported`() =
         runTest {
-            // Each insert is committed the moment it returns and no later run can reach it again,
-            // so a caller that lost the earlier completions to the throw could never recover them:
-            // every later pass gets `false` back and reports nothing. The user would hold a quest
-            // nothing ever celebrated, against XP already banked.
             val rig = Rig(listOf(THREE_SESSIONS, FIVE_SESSIONS))
             rig.progression.setSessionsOn(WEDNESDAY, 5)
-            // Let the first rung through, refuse the second.
             rig.quests.refuseWriteAfter = 1
 
             val into = mutableListOf<QuestCompletion>()

@@ -21,13 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The saved-template row, which three screens draw and none of them owns.
- *
- * The assertions worth having here are about what the row *says*: the figures on it are
- * derived, and a screen that rendered them itself would be free to count a superset as one
- * exercise while another counted two.
- */
+/** The saved-template row, which three screens draw and none of them owns. */
 @RunWith(RobolectricTestRunner::class)
 class TemplateRowTest {
 
@@ -45,8 +39,6 @@ class TemplateRowTest {
 
     @Test
     fun `an uncategorised template draws no chip`() {
-        // Null is not GENERAL: it means the user was never asked, and a chip reading
-        // "General" would put an answer in their mouth. See TemplateCategory.
         setContent(summary("Push Day", 8, 55.minutes, category = null))
 
         composeTestRule.onNodeWithText("GENERAL").assertDoesNotExist()
@@ -56,8 +48,6 @@ class TemplateRowTest {
 
     @Test
     fun `a template with nothing in it drops the estimate rather than reading zero`() {
-        // What a template whose exercises were deleted underneath it looks like. "0 ex · ~0m"
-        // states the same absence twice, and the second reads as a measurement.
         setContent(summary("Emptied out", 0, Duration.ZERO))
 
         composeTestRule.onNodeWithContentDescription("Emptied out, 0 ex").assertIsDisplayed()
@@ -100,8 +90,6 @@ class TemplateRowTest {
 
     @Test
     fun `the row speaks as one node, not as four`() {
-        // Cleared semantics: a reader walking a list of six templates should hear six rows,
-        // not twenty-four fragments.
         setContent(summary("Push Day", 8, 55.minutes, TemplateCategory.STRENGTH))
 
         composeTestRule.onNodeWithText("Push Day").assertDoesNotExist()

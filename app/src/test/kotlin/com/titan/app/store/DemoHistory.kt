@@ -24,52 +24,7 @@ import java.time.ZoneOffset
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
-/**
- * Five months of a plausible lifter's training, written into a fresh database the way the app
- * would have written it.
- *
- * ### Who the lifter is
- *
- * An intermediate on a push/pull/legs split three evenings a week — with the weekly goal set to
- * three, as somebody planning three days would set it — built entirely from the default
- * templates (#213) so the history and the template list agree: every session names the
- * template it was started from and lays its exercises out in that template's order, with the
- * template's number of sets. About one planned day in ten is missed. A weekly weigh-in drifts
- * down by a couple of kilograms, with a tape and a body-fat reading at the start of each month.
- *
- * ### The lifter does what the app suggests
- *
- * Every exercise's load and reps come from [nextLoad] — the same next-target line (#216) the
- * active session draws — asked before each session, over the history written so far. So the
- * progression is the app's own double progression rather than a curve invented here, and the
- * target the store screenshot shows on the next workout is one this history really earns.
- *
- * The lifter is not a machine: the last set falls a rep short now and then, and the first
- * session at a new weight sometimes misses the bottom of the range — which the engine answers
- * with a deload, the way it would for a real one. A first session with no history starts at the
- * exercise's [Lift.startKg] and the bottom of the range. Bodyweight movements stop at a
- * [Lift.maxReps] a real person reaches, however many more the engine asks for.
- *
- * ### Why rows and the real cascade, rather than a hand-written JSON file
- *
- * Personal records, XP, the streak, achievements, quests and loot are all *derived* from the
- * sets, by `SessionCompletionPipeline`. A hand-written file would have to restate every rule
- * those engines apply and would drift the day one of them changed. So the sessions, exercises
- * and sets are inserted as finished rows and [pipeline] is run over each one, in order, at the
- * moment it finished — which is what `FinishSessionUseCase` does at the end of a real workout.
- * Each session then gets the calories that finish would have written, from [estimateCalories],
- * marked as the estimate they are, and those of the last [HEART_RATE_DAYS] days the heart rate a
- * watch recorded, as the recap reads it from Health Connect.
- *
- * The workout lifecycle use cases are not used to write the sets because they stamp rows with
- * the wall clock; inserting the rows directly is what lets every timestamp be the demo's own.
- *
- * ### Deterministic
- *
- * Every decision is drawn from [random], seeded by the caller, and every timestamp is derived
- * from the last training day. Two runs produce the same rows with the same ids, which is what
- * lets `DemoDatasetTest` hold the committed export to the generator byte for byte.
- */
+/** Five months of a plausible lifter's training, written into a fresh database the way the app would have written it. */
 internal class DemoHistory(
     private val exercises: ExerciseRepository,
     private val templates: TemplateRepository,
@@ -81,16 +36,7 @@ internal class DemoHistory(
     private val random: Random,
 ) {
 
-    /**
-     * Writes [SESSION_COUNT] finished sessions ending on [lastTrainingDay], and the weigh-ins
-     * that go with them.
-     *
-     * @param templateNames the three default templates' names in the language the database was
-     *   seeded in, push first — the seed localises them, so they are the only handle a caller
-     *   has on which template is which.
-     * @param repRange the range the user's goal targets, which decides where a first session
-     *   starts and where a missed set lands.
-     */
+    /** Writes [SESSION_COUNT] finished sessions ending on [lastTrainingDay], and the weigh-ins that go with them. */
     suspend fun write(
         templateNames: List<String>,
         repRange: RepRange,
@@ -99,9 +45,6 @@ internal class DemoHistory(
         val rotation = templateNames.map { name -> templates.getAll().first().single { it.name == name } }
         val days = trainingDays(lastTrainingDay)
 
-        // Assigned so that the last day is the first template of the rotation, whatever the
-        // count: the day after the dataset ends is then the second, which is the workout the
-        // store screenshots show in progress.
         val sessionIds = days.mapIndexed { index, day ->
             writeSession(rotation[Math.floorMod(index - (days.size - 1), rotation.size)], day, repRange)
         }
@@ -111,14 +54,9 @@ internal class DemoHistory(
     }
 
     /**
-     * The average and highest heart rate of every session from [since] on, as the recap stores
-     * them once it has read a watch's samples from Health Connect: the lifter started wearing one
-     * a month before the dataset ends, which is also as far back as a read reaches. Lifting keeps
-     * the heart well below a run's, so the figures sit where a strength session's do.
-     *
-     * The last pass to draw from [random], so every figure drawn before it — loads, misses, start
-     * times, weigh-ins — is the one it would be without it. `updatedAt` is left alone, as the
-     * recap's read leaves it.
+     * The average and highest heart rate of every session from [since] on, as the recap stores them once it has read a
+     * watch's samples from Health Connect: the lifter started wearing one a month before the dataset ends, which is
+     * also as far back as a read reaches.
      */
     private suspend fun writeHeartRates(
         sessionIds: List<Long>,
@@ -136,13 +74,7 @@ internal class DemoHistory(
 
     /**
      * The calorie figure `FinishSessionUseCase` writes on a session finished without one, marked
-     * [CalorieSource.ESTIMATE] as it marks it, so the export carries the source the way a real
-     * one does.
-     *
-     * A pass of its own after the weigh-ins, because the estimate prices a workout at the body
-     * weight logged by the moment it finished, and the weigh-ins are written last. Nothing in the
-     * cascade reads the calories, so writing them after it ran leaves every row it derived as it
-     * was; the session's `updatedAt` is left alone, as the finish leaves it.
+     * [CalorieSource.ESTIMATE] as it marks it.
      */
     private suspend fun writeEstimatedCalories(sessionIds: List<Long>) {
         sessionIds.forEach { sessionId ->
@@ -155,8 +87,8 @@ internal class DemoHistory(
     }
 
     /**
-     * The [SESSION_COUNT] days trained, oldest first: Monday, Wednesday and Friday, counted back
-     * from [last], with about one in ten skipped. [last] itself is always trained.
+     * The [SESSION_COUNT] days trained, oldest first: Monday, Wednesday and Friday, counted back from [last], with
+     * about one in ten skipped.
      */
     private fun trainingDays(last: LocalDate): List<LocalDate> {
         val days = ArrayDeque<LocalDate>()
@@ -169,7 +101,7 @@ internal class DemoHistory(
         return days.toList()
     }
 
-    /** One finished session of [template] on [day], with the cascade run over it. Returns its id. */
+    /** One finished session of [template] on [day], with the cascade run over it. */
     private suspend fun writeSession(
         template: WorkoutTemplate,
         day: LocalDate,
@@ -178,7 +110,6 @@ internal class DemoHistory(
         val planned = templates.getExercises(template.id).first().sortedBy { it.position }
         val catalogue = exercises.getByIds(planned.map { it.exerciseId }).associateBy(Exercise::id)
 
-        // Evenings, on the quarter hour give or take: people start when they get there.
         var clock = day.atTime(START_HOUR, 0).toInstant(ZoneOffset.UTC).toEpochMilli() +
             random.nextInt(START_SPREAD_MINUTES / FIVE_MINUTES) * FIVE_MINUTES * MINUTE
         val startedAt = clock
@@ -234,8 +165,8 @@ internal class DemoHistory(
     )
 
     /**
-     * [setCount] sets of [exercise] at what [nextLoad] suggests for it, the first set finishing
-     * a set's length after [from].
+     * [setCount] sets of [exercise] at what [nextLoad] suggests for it, the first set finishing a set's length after
+     * [from].
      */
     private suspend fun perform(
         exercise: Exercise,
@@ -249,7 +180,6 @@ internal class DemoHistory(
         val target = nextLoad(exercise.id, sessionId).first()
         val weight = if (target == null) lift.startMilligrams else target.weight
         val reps = minOf(target?.reps ?: repRange.min, lift.maxReps)
-        // The first session at a heavier weight is where a set is missed outright.
         val missed = target?.reason == SuggestionReason.INCREASE && random.nextInt(MISS_ODDS) == 0
 
         var clock = from
@@ -262,10 +192,7 @@ internal class DemoHistory(
                 setNumber = index + 1,
                 reps = when {
                     index < setCount - 1 -> reps
-
                     missed -> repRange.min - 1
-
-                    // A rep short, but never out of the range: that would be a miss.
                     else -> maxOf(reps - shortfall(), minOf(reps, repRange.min))
                 },
                 weight = weight,
@@ -282,8 +209,8 @@ internal class DemoHistory(
     private fun shortfall(): Int = if (random.nextInt(SHORTFALL_ODDS) == 0) 1 else 0
 
     /**
-     * A Monday-morning weigh-in for every week of the history, with the tape and the callipers
-     * out on the first Monday of each month.
+     * A Monday-morning weigh-in for every week of the history, with the tape and the callipers out on the first Monday
+     * of each month.
      */
     private suspend fun writeWeighIns(
         from: LocalDate,
@@ -293,7 +220,6 @@ internal class DemoHistory(
             .takeWhile { !it.isAfter(to) }
             .toList()
         mondays.forEachIndexed { index, monday ->
-            // A history inside a single week has one Monday, which is both ends of the drift.
             val progress = if (mondays.size > 1) index.toDouble() / (mondays.size - 1) else 1.0
             val at = monday.atTime(WEIGH_IN_HOUR, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
             val monthly = monday.dayOfMonth <= DAYS_IN_A_WEEK
@@ -311,13 +237,7 @@ internal class DemoHistory(
         }
     }
 
-    /**
-     * Where one exercise starts, how far a bodyweight one goes, and how long a set and the rest
-     * after it take. Everything after the first session is [nextLoad]'s.
-     *
-     * @property startKg the first session's load, or null for a bodyweight movement logged by
-     *   reps alone.
-     */
+    /** Where one exercise starts, how far a bodyweight one goes, and how long a set and the rest after it take. */
     private class Lift(
         val startKg: Double?,
         val maxReps: Int = Int.MAX_VALUE,
@@ -329,7 +249,7 @@ internal class DemoHistory(
 
     companion object {
 
-        /** "~60 sessions", as #46 asks: about five months of a three-day split. */
+        /** Five months of a three-day split. */
         const val SESSION_COUNT = 60
 
         private val TRAINING_DAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
@@ -376,27 +296,20 @@ internal class DemoHistory(
         private fun compound(startKg: Double) =
             Lift(startKg, restSeconds = COMPOUND_REST_SECONDS, secondsPerSet = COMPOUND_SET_SECONDS)
 
-        /**
-         * Every exercise the push, pull and legs defaults name, by the catalogue's name. A
-         * default that gains an exercise fails the generator loudly rather than writing a
-         * session without it.
-         */
+        /** Every exercise the push, pull and legs defaults name, by the catalogue's name. */
         private val LIFTS = mapOf(
-            // Push
             "Barbell Bench Press - Medium Grip" to compound(60.0),
             "Barbell Shoulder Press" to compound(37.5),
             "Incline Dumbbell Press" to Lift(20.0),
             "Side Lateral Raise" to Lift(8.0),
             "Triceps Pushdown - Rope Attachment" to Lift(20.0),
             "Dips - Triceps Version" to Lift(null, maxReps = 15),
-            // Pull
             "Barbell Deadlift" to compound(100.0),
             "Pullups" to Lift(null, maxReps = 12),
             "Bent Over Barbell Row" to compound(55.0),
             "Seated Cable Rows" to Lift(50.0),
             "Face Pull" to Lift(15.0),
             "Barbell Curl" to Lift(25.0),
-            // Legs
             "Barbell Squat" to compound(80.0),
             "Romanian Deadlift" to compound(70.0),
             "Leg Press" to Lift(140.0),

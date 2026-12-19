@@ -3,8 +3,7 @@ package com.titan.core.data.db.projection
 import androidx.room.ColumnInfo
 
 /**
- * How many past body measurements sharing them with Health Connect could send, produced by
- * [com.titan.core.data.db.dao.BodyMeasurementDao.countToShare].
+ * How many past body measurements could be shared with Health Connect.
  *
  * @property withWeight the entries holding a weight.
  * @property withBodyFat the entries holding a body fat.

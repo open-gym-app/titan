@@ -9,12 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The SQL behind the per-exercise drill-down: one row per session a lift was performed in, the
- * all-time working-set count, and the list of lifts the chooser is built from.
- *
- * The fixture spans four weeks anchored on a real Monday, matching [AnalyticsDaoTest], so the
- * expected sums can be worked out by hand — they are written out as literals below, with the
- * arithmetic in a comment, rather than recomputed with the same expression the query uses.
+ * The SQL behind the per-exercise drill-down: one row per session a lift was performed in, the all-time working-set
+ * count, and the list of lifts the chooser is built from.
  */
 class ExerciseProgressionDaoTest : RoomTestBase() {
 
@@ -27,32 +23,22 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
         /** Kilograms in the canonical storage unit, milligrams. */
         fun kg(value: Long): Long = value * 1_000_000L
 
-        /**
-         * Epoch millis for midday on the day [dayOffset] days after [DAY_1].
-         *
-         * Relative rather than absolute so the fixture reads as "day 0, day 7, day 21"; the
-         * time of day is deliberately non-zero, so a query that placed a session by anything
-         * but its own stamp would still be caught.
-         */
+        /** Epoch millis for midday on the day [dayOffset] days after [DAY_1]. */
         fun at(dayOffset: Long): Long = (DAY_1 + dayOffset) * MILLIS_PER_DAY + 12 * 3_600_000L
 
         /** A range wide enough to hold the whole fixture. */
         const val LAST_DAY_EXCLUSIVE = DAY_1 + 28
     }
 
-    // --- getAttemptsByExercise --------------------------------------------
-
     @Test
     fun `one row per session, oldest first, with the session's own sums`() =
         runBlocking {
             val bench = exerciseNamed("Bench Press")
-            // Day 0: 80x5 + 80x5 + 70x8 = 400 + 400 + 560 = 1,360 kg-reps over three sets.
             attempt(bench, day = 0) {
                 set(it, 1, day = 0, weight = kg(80), reps = 5)
                 set(it, 2, day = 0, weight = kg(80), reps = 5)
                 set(it, 3, day = 0, weight = kg(70), reps = 8)
             }
-            // Day 7: 85x5 + 85x4 = 425 + 340 = 765 kg-reps over two sets.
             attempt(bench, day = 7) {
                 set(it, 1, day = 7, weight = kg(85), reps = 5)
                 set(it, 2, day = 7, weight = kg(85), reps = 4)
@@ -72,7 +58,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
             attempt(bench, day = 0) {
                 set(it, 1, day = 0, weight = kg(70), reps = 12)
                 set(it, 2, day = 0, weight = kg(90), reps = 3)
-                // The same weight as the top set, for one more rep.
                 set(it, 3, day = 0, weight = kg(90), reps = 4)
             }
 
@@ -95,7 +80,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
 
             assertNull(row.topSetWeight)
             assertEquals(12, row.topSetReps)
-            // Bodyweight sets move no measurable load, which is zero rather than a missing row.
             assertEquals(0L, row.totalVolume)
         }
 
@@ -104,8 +88,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
         runBlocking {
             val bench = exerciseNamed("Bench Press")
             val sessionId = finishedSession(day = 0)
-            // Two slots of the same session — a superset, or a second run at it after
-            // accessories. The PR engine judges the two together, and so does this.
             val first = slot(sessionId, bench, position = 0)
             val second = slot(sessionId, bench, position = 3)
             set(first, 1, day = 0, weight = kg(80), reps = 5)
@@ -114,7 +96,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
             val row = attempts(bench).single()
 
             assertEquals(2, row.setCount)
-            // 80x5 + 90x3 = 400 + 270.
             assertEquals(kg(670), row.totalVolume)
             assertEquals(kg(90), row.topSetWeight)
         }
@@ -124,8 +105,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
         runBlocking {
             val bench = exerciseNamed("Bench Press")
             attempt(bench, day = 0) {
-                // Heavier than the working set, and a warm-up all the same: an impossible
-                // fixture on purpose, so a query that ignored the type would be caught.
                 set(it, 1, day = 0, weight = kg(200), reps = 1, setType = "WARMUP")
                 set(it, 2, day = 0, weight = kg(80), reps = 5)
             }
@@ -145,7 +124,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
                 set(it, 1, day = 0, weight = kg(80), reps = 5)
                 set(it, 2, day = 0, weight = kg(500), reps = 5, isCompleted = false)
             }
-            // Mid-workout: the sets are completed, the session is not.
             val openSession = db.workoutSessionDao().insert(
                 session(isInProgress = true, lastActiveAt = at(7), createdAt = at(7)),
             )
@@ -200,8 +178,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
             assertTrue(attempts(exerciseNamed("Bench Press")).isEmpty())
         }
 
-    // --- countSetsByExercise ----------------------------------------------
-
     @Test
     fun `the set count is all-time, working sets only`() =
         runBlocking {
@@ -213,7 +189,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
                 set(it, 3, day = 0, weight = kg(40), reps = 10, setType = "WARMUP")
                 set(it, 4, day = 0, weight = kg(80), reps = 5, isCompleted = false)
             }
-            // Years later, and still counted: this figure has no window.
             attempt(bench, day = 21) { set(it, 1, day = 21, weight = kg(85), reps = 5) }
             attempt(squat, day = 0) { set(it, 1, day = 0, weight = kg(140), reps = 5) }
 
@@ -226,14 +201,11 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
             assertEquals(0, db.workoutSetDao().countSetsByExercise(exerciseNamed("Bench Press")).first())
         }
 
-    // --- getTrainedExercises ----------------------------------------------
-
     @Test
     fun `the chooser lists what was logged, most recently trained first`() =
         runBlocking {
             val bench = exerciseNamed("Bench Press")
             val squat = exerciseNamed("Back Squat")
-            // Never performed, so it is not something to drill into.
             exerciseNamed("Zercher Squat")
 
             attempt(bench, day = 0) { set(it, 1, day = 0, weight = kg(80), reps = 5) }
@@ -262,9 +234,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
     @Test
     fun `a run is quoted by its time and distance, and its top set is the furthest one`() =
         runBlocking {
-            // #M7-17: a cardio attempt has no volume to quote, so the roll-up carries what it
-            // did instead — 1_634 + 1_500 = 3_134 s over 500_000 + 400_000 = 900_000 cm — and the
-            // set it is quoted by falls through weight and reps to distance.
             val run = exerciseNamed("Running, Outdoor")
             attempt(run, day = 0) {
                 set(it, 1, day = 0, weight = null, reps = null, duration = 1_500, distance = 400_000)
@@ -295,8 +264,6 @@ class ExerciseProgressionDaoTest : RoomTestBase() {
             assertEquals(150L, row.timedSeconds)
             assertEquals(90L, row.topSetDuration)
         }
-
-    // --- Fixture ----------------------------------------------------------
 
     private suspend fun attempts(exerciseId: Long): List<ExerciseAttemptRow> =
         db.workoutSetDao().getAttemptsByExercise(exerciseId, DAY_1, LAST_DAY_EXCLUSIVE).first()

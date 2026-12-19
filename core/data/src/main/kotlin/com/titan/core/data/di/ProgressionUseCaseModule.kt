@@ -14,16 +14,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/**
- * The progression aggregations, wired the way [PrUseCaseModule] wires the PR engine — see
- * [SessionUseCaseModule]'s doc for why `:core:data` is where these are bound and why
- * `@Provides` rather than `@Inject constructor`.
- *
- * Unscoped: each is a stateless read over already-scoped repositories, per ARCHITECTURE.md's
- * table. None holds the period or the exercise it is asked about, so the screen that owns the
- * timeframe selector (#32) can call the same instance for every timeframe, and the active
- * session can ask one [NextLoadUseCase] about every exercise it holds.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object ProgressionUseCaseModule {
@@ -60,12 +50,6 @@ object ProgressionUseCaseModule {
             userPreferencesRepository = userPreferencesRepository,
         )
 
-    /**
-     * The warm-up suggestion (#214). Here beside [NextLoadUseCase] rather than in
-     * [SessionUseCaseModule] because it is the same kind of thing: a stateless read that answers
-     * a question *about* a session without writing one. Accepting its answer is a write, and
-     * that goes through `AddSessionExercisesUseCase`, which is bound over there.
-     */
     @Provides
     fun provideSuggestWarmupUseCase(
         exerciseRepository: ExerciseRepository,

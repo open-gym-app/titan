@@ -17,48 +17,22 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Data seeded into a database at one schema version, plus the assertions that
- * must still hold once [TitanDatabase.MIGRATIONS] has carried it up to the
- * current version. Both halves speak raw SQL on purpose: the entity classes
- * describe the *current* schema only, so a fixture written against them would
- * silently stop testing the version it was written for.
+ * Data seeded into a database at one schema version, plus the assertions that must still hold once
+ * [TitanDatabase.MIGRATIONS] has carried it up to the current version.
  */
 internal class MigrationFixture(
     val seed: (SupportSQLiteDatabase) -> Unit,
     val assertPreserved: (SupportSQLiteDatabase) -> Unit,
 )
 
-/**
- * One fixture per released schema version below the current one. Adding a
- * `Migration` without adding the fixture for the version it starts from fails
- * `every migration preserves the data seeded at its start version`, so no
- * version bump can reach main without a data-loss test behind it.
- */
+/** One fixture per released schema version below the current one. */
 internal val MIGRATION_FIXTURES: Map<Int, MigrationFixture> = mapOf(
     1 to versionOneFixture(),
     2 to versionTwoFixture(),
     3 to versionThreeFixture(),
 )
 
-/**
- * Guards the migration contract for [TitanDatabase] without naming any
- * specific version, so the guarantees keep holding as versions are added.
- *
- * Every schema version Room has ever exported to `core/data/schemas/` is
- * replayed: created from its own JSON spec, migrated to the current version,
- * and validated against the current spec. On top of that the suite pins the
- * three properties that make a future migration safe to write:
- *
- *  1. Each version from 1 to the current one has its schema JSON committed, so
- *     there is always a trustworthy starting point to migrate *from*.
- *  2. [TitanDatabase.MIGRATIONS] forms an unbroken path from version 1 to the
- *     current version — no gap that only shows up on a user's device.
- *  3. Opening a database whose on-disk version has no registered migration
- *     throws instead of destroying data, since [TitanDatabase] is never built
- *     with `fallbackToDestructiveMigration`.
- *
- * See PERSISTENCE.md for the checklist a schema change has to follow.
- */
+/** Guards the migration contract for [TitanDatabase] without naming any specific version. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class DatabaseMigrationTest {
@@ -73,11 +47,7 @@ class DatabaseMigrationTest {
         TitanDatabase::class.java,
     )
 
-    /**
-     * The version Room compiled the current entities against. `@Database` has
-     * binary retention so it cannot be read reflectively; opening a throwaway
-     * in-memory database and reading its `user_version` asks Room itself.
-     */
+    /** The version Room compiled the current entities against. */
     private val currentVersion: Int by lazy {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java)
@@ -102,7 +72,6 @@ class DatabaseMigrationTest {
 
     @Test
     fun `the current schema matches its exported spec`() {
-        // Throws if the entities Room sees today have drifted from schemas/<current>.json
         helper.createDatabase(TEST_DB, currentVersion).close()
     }
 
@@ -127,8 +96,6 @@ class DatabaseMigrationTest {
     fun `every exported version migrates up to the current schema`() {
         olderExportedVersions().forEach { version ->
             helper.createDatabase(TEST_DB, version).close()
-            // Validates the migrated database against schemas/<current>.json,
-            // including tables a migration should have dropped.
             helper.runMigrationsAndValidate(
                 TEST_DB,
                 currentVersion,

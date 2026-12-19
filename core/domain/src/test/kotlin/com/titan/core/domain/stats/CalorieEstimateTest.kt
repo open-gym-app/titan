@@ -17,10 +17,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Like `TemplateDurationTest`, the expectations are written as the formula — MET × kg × hours —
- * so a failure says which rule moved rather than only that a number did.
- */
+/** Like `TemplateDurationTest`, the expectations are written as the formula. */
 class CalorieEstimateTest {
 
     private val kg = 80.0
@@ -41,8 +38,6 @@ class CalorieEstimateTest {
 
     @Test
     fun `an hour of lifting is priced at the resistance-training MET over work and rest`() {
-        // Six exercises of three sets of ten on the three-minute rest: 18 × 30 s of work and 17
-        // rests, an hour to the second.
         repeat(6) {
             val lift = exercise(ExerciseType.STRENGTH)
             repeat(3) { set(lift, reps = 10) }
@@ -91,7 +86,6 @@ class CalorieEstimateTest {
         catalogue.remove(orphan.exerciseId)
         repeat(2) { set(orphan, reps = 10) }
 
-        // Its rest is the user's default, for the same reason.
         assertEquals(kcal(STRENGTH_MET, 2 * 30 + 180), estimate())
     }
 
@@ -115,8 +109,6 @@ class CalorieEstimateTest {
 
     @Test
     fun `the exercises are priced in position order, whatever order they arrive in`() {
-        // The last rest of the workout is dropped. If the order were the read order, the run's
-        // would be — and the bench's, which is taken, would be lost.
         val run = exercise(ExerciseType.ENDURANCE, rest = 600, position = 0)
         val bench = exercise(ExerciseType.STRENGTH, rest = 60, position = 1)
         set(run, duration = 600)
@@ -129,7 +121,6 @@ class CalorieEstimateTest {
 
     @Test
     fun `negative - a figure past the validator's ceiling is no estimate`() {
-        // Ten days on the move at the heaviest weight the body screen accepts.
         val ultra = exercise(ExerciseType.ENDURANCE)
         set(ultra, duration = 864_000)
 
@@ -143,8 +134,6 @@ class CalorieEstimateTest {
 
         assertNull(estimate(bodyMass = 1_000_000L))
     }
-
-    // ─── Body mass ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the body mass is the latest weight taken at or before the session`() {
@@ -187,8 +176,6 @@ class CalorieEstimateTest {
 
         assertEquals(70_000_000L, CalorieEstimate.bodyMassAt(history, at = 500))
     }
-
-    // ─── Helpers ─────────────────────────────────────────────────────────────────────────
 
     private fun estimate(
         bodyMass: Long = this.bodyMass,

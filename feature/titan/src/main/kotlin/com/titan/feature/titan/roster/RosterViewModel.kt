@@ -30,14 +30,7 @@ import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The roster: every titan the user keeps, and which one is active.
- *
- * Tapping a titan makes it the active one ([SwitchActiveTitanUseCase]): it lives, eats and grows
- * from workouts, and the one before it is paused where it stands. Letting a titan go is asked
- * here and confirmed; the titan waiting on the confirmation survives process death through
- * [SavedStateHandle].
- */
+/** The roster: every titan the user keeps, and which one is active. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class RosterViewModel @Inject constructor(
@@ -49,7 +42,7 @@ class RosterViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    /** How often the open roster re-reads the active titan, so its fuel moves without a write. */
+    /** How often the open roster re-reads the active titan. */
     internal var refresh: Duration = 30.seconds
 
     private val releasing = savedStateHandle.getStateFlow<Long?>(RELEASE_KEY, null)
@@ -80,7 +73,7 @@ class RosterViewModel @Inject constructor(
         }
     }
 
-    /** Each titan with its own gear and fuel, in the order they hatched, so a switch moves no row. */
+    /** Each titan with its own gear and fuel, in the order they hatched. */
     private fun titans(pets: List<Pet>): Flow<List<RosterTitan>> {
         if (pets.isEmpty()) return flowOf(emptyList())
         val rows = pets.sortedBy { it.id }.map { pet ->

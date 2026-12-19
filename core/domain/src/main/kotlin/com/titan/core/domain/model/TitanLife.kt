@@ -1,27 +1,12 @@
 package com.titan.core.domain.model
 
 /**
- * Something the titan does with its time. **The titan picks for itself**: nobody chooses an
- * activity for it. Each half hour it draws one at random from the ones its fuel allows, weighted
- * by [weight] — see [com.titan.core.domain.gamification.TitanSimulation].
+ * Something the titan does with its time.
  *
- * | Activity | Fuel a slot | Weight | Needs fuel |
- * | --- | --- | --- | --- |
- * | `REST` | 1 | 3 | — (the only one left at 0) |
- * | `IDLE` | 1 | 3 | 1 |
- * | `WALK` | 2 | 3 | 1 |
- * | `SWIM` | 3 | 2 | 25 |
- * | `TRAIN` | 4 | 2 | 25 |
- * | `RUN` | 4 | 2 | 25 |
- * | `EAT` | — | never drawn | shown for a moment after a feed |
- *
- * @property key the stable id. Pinned by a test, and kept from the build where the user chose
- *   activities, so the labels and poses keyed on it carry over.
- * @property fuelPerSlot what a slot spent doing it burns, at the slot's end. Never more than the
- *   fuel there is: a titan cannot run below empty.
- * @property weight how likely the titan is to pick it, against the other eligible ones. Zero for
- *   one it never picks.
- * @property minFuel the least fuel it is picked with. [REST] needs none, so an empty titan rests.
+ * @property key the stable id.
+ * @property fuelPerSlot what a slot spent doing it burns, at the slot's end.
+ * @property weight how likely the titan is to pick it, against the other eligible ones.
+ * @property minFuel the least fuel it is picked with.
  */
 enum class TitanActivity(
     val key: String,
@@ -36,7 +21,7 @@ enum class TitanActivity(
     TRAIN("train", fuelPerSlot = 4, weight = 2, minFuel = TitanFuel.LOW_BELOW),
     RUN("run", fuelPerSlot = 4, weight = 2, minFuel = TitanFuel.LOW_BELOW),
 
-    /** Not drawn: what the titan is doing for [com.titan.core.domain.gamification.TitanSimulation.EAT_MILLIS] after a feed. */
+    /** Shown for [com.titan.core.domain.gamification.TitanSimulation.EAT_MILLIS] after a feed; never picked at random. */
     EAT("eat", fuelPerSlot = 0, weight = 0, minFuel = 0),
     ;
 
@@ -44,13 +29,13 @@ enum class TitanActivity(
     fun isPickableWith(fuel: Int): Boolean = weight > 0 && fuel >= minFuel
 }
 
-/** The titan's one vital, as figures. Every fuel value is a whole number in `0..`[MAX]. */
+/** The titan's one vital, as figures. */
 object TitanFuel {
 
     /** A full tank. */
     const val MAX = 100
 
-    /** Under this the titan is hungry: it only does what costs little, and the dock says so. */
+    /** The fuel under which the titan is hungry. */
     const val LOW_BELOW = 25
 
     /** What a newly hatched titan starts with. */
@@ -61,9 +46,7 @@ object TitanFuel {
 }
 
 /**
- * Where the simulation starts from: the titan had [fuel] at [at], meals at [at] or later not yet
- * counted. Written when a titan hatches, and moved forward by a feed; see
- * [com.titan.core.domain.gamification.TitanSimulation].
+ * Where the simulation starts from: the titan had [fuel] at [at], meals at [at] or later not yet counted.
  *
  * @property at epoch millis, UTC.
  */
@@ -79,8 +62,7 @@ data class TitanMeal(
 )
 
 /**
- * A stretch of time the titan spent on one [activity], from [startedAt] to [endedAt] (epoch
- * millis UTC, end exclusive).
+ * A stretch of time the titan spent on one [activity], from [startedAt] to [endedAt] (epoch millis UTC, end exclusive).
  */
 data class TitanBout(
     val activity: TitanActivity,
@@ -96,8 +78,8 @@ data class TitanBout(
  * @property since when it started doing it, as far back as [recent] looks.
  * @property recent what it did before that, newest first, as far back as
  *   [com.titan.core.domain.gamification.TitanSimulation.RECENT_MILLIS].
- * @property checkpoint a later place to start the same simulation from: running it from there,
- *   with the meals from there on, gives this same answer at this moment and every later one.
+ * @property checkpoint a later place to start the same simulation from: running it from there, with the meals from
+ *   there on, gives this same answer at this moment and every later one.
  */
 data class TitanLife(
     val fuel: Int,

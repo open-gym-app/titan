@@ -10,7 +10,6 @@ import org.junit.Test
 
 class UnlocksTest {
 
-    /** The keys the places were stored under before they were gear, so an owned one stays owned. */
     @Test
     fun `the habitats keep the keys the places had`() {
         assertEquals(

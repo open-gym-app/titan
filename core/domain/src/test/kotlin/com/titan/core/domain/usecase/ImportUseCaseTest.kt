@@ -52,15 +52,7 @@ import java.time.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What an import does, and — for every way it can be refused — what it leaves behind.
- *
- * The contract this leans on hardest is that a refusal means *nothing happened*. Five of the
- * eight [ImportError]s are decided before the database is touched at all, so the assertions
- * below are that the repository was never called rather than that it rolled back: a rollback
- * that has to be trusted is a rollback nobody has tested. The other three are the partial
- * outcomes, and the tests for them pin what each one leaves behind.
- */
+/** What an import does, and — for every way it can be refused — what it leaves behind. */
 class ImportUseCaseTest {
 
     private val json = Json {
@@ -77,7 +69,7 @@ class ImportUseCaseTest {
     private val restTimer = CountingRestTimer()
     private val idleMonitor = CountingIdleMonitor()
 
-    /** This class's own locks, so a test holding one blocks only the importer it built. */
+    /** This class's own locks. */
     private val backupLock = BackupLock()
     private val sessionLock = SessionLifecycleLock()
 
@@ -121,7 +113,6 @@ class ImportUseCaseTest {
             assertEquals(document.rowCount, writing.last().rowsWritten)
         }
 
-    /** The live session and its draft both name ids from before the wipe, so both must go. */
     @Test
     fun `the live session and its draft are forgotten`() =
         runTest {
@@ -131,11 +122,6 @@ class ImportUseCaseTest {
             assertEquals(1, draft.clearCount)
         }
 
-    /**
-     * The rest's note and alarm, and the idle nudge's, name the session the restore replaces. The
-     * operating system keeps them whatever happens to the rows, so the restore takes them down —
-     * with the session state, before the transaction, so a rollback leaves them down too.
-     */
     @Test
     fun `the workout's rest and idle nudge are taken down before the rows are replaced`() =
         runTest {
@@ -147,10 +133,6 @@ class ImportUseCaseTest {
             assertEquals(listOf<BackgroundRest?>(null) to 1, seenAtReplace)
         }
 
-    /**
-     * Settings last, deliberately: the unit system changes how every stored weight is *read*,
-     * so applying it after the rows means the app re-formats once, at the end.
-     */
     @Test
     fun `the settings are applied after the rows`() =
         runTest {
@@ -163,10 +145,6 @@ class ImportUseCaseTest {
             )
         }
 
-    /**
-     * Reset before the setters. Replace means replace: a setting added to the store later
-     * and forgotten in the importer must show up as a default, never as the old device's value.
-     */
     @Test
     fun `the settings are reset before they are written`() =
         runTest {
@@ -198,7 +176,6 @@ class ImportUseCaseTest {
             assertEquals(listOf(20_000_000L, 10_000_000L), restored.plateInventory?.stock?.map { it.weight })
         }
 
-    /** A lifter who turned the cards off keeps them off on the device the file is restored to. */
     @Test
     fun `warm-up suggestions switched off in the document stay off`() =
         runTest {
@@ -209,7 +186,6 @@ class ImportUseCaseTest {
             assertFalse(preferences.observe().first().warmupSuggestions)
         }
 
-    /** Null means "never chosen a rack", and writing it is what forgets the target device's. */
     @Test
     fun `an unchosen rack in the document unchooses the device's`() =
         runTest {
@@ -221,11 +197,6 @@ class ImportUseCaseTest {
             assertNull(preferences.observe().first().plateInventory)
         }
 
-    /**
-     * A v1 file from before #M7-11 has no `fitness_level` at all — not a null, an absent key.
-     * It is still a v1 file, and the rule in docs/export-schema.md is that a nullable addition
-     * does not bump the version: it restores as the device it was, one never asked the question.
-     */
     @Test
     fun `a document written before the fitness level existed imports as a beginner`() =
         runTest {
@@ -239,11 +210,6 @@ class ImportUseCaseTest {
             assertEquals(FitnessLevel.BEGINNER, preferences.observe().first().fitnessLevel)
         }
 
-    /**
-     * The CUSTOM goal's range and step (#M7-15) took the same shape as the fitness level: a
-     * file from before them has none of the three keys, and restores as a device that never
-     * typed a range — the default one — with the step left to follow the rack.
-     */
     @Test
     fun `a document written before the custom range existed imports with the default range`() =
         runTest {
@@ -294,10 +260,6 @@ class ImportUseCaseTest {
             assertUntouched()
         }
 
-    /**
-     * The acceptance criterion's own case: a `workout_set` naming a `session_exercise` that is
-     * not in the file. Caught before the wipe, so "rolled back completely" is "never started".
-     */
     @Test
     fun `a dangling foreign key is refused, and nothing is touched`() =
         runTest {
@@ -324,7 +286,6 @@ class ImportUseCaseTest {
             assertUntouched()
         }
 
-    /** The backstop: a constraint the validator does not model still arrives typed. */
     @Test
     fun `a constraint the database refuses is reported as a constraint violation`() =
         runTest {
@@ -340,11 +301,6 @@ class ImportUseCaseTest {
             )
         }
 
-    /**
-     * A device that cannot take the writes fails inside the transaction, after the live state
-     * was cleared, so it says so — rather than reaching the screen as a file that could not be
-     * read, whose sentence promises nothing changed.
-     */
     @Test
     fun `a device that cannot take the rows is an IO failure that cleared the live state`() =
         runTest {
@@ -358,12 +314,6 @@ class ImportUseCaseTest {
             )
         }
 
-    /**
-     * The one failure that leaves work done — the rows are committed and the settings are not —
-     * which is why it is its own error rather than the "could not be read" a refused file gets
-     * (#257). A screen told `IoFailure` here would say nothing was restored, over a database
-     * that now holds the whole file.
-     */
     @Test
     fun `a settings write that cannot land is reported as settings not restored`() =
         runTest {
@@ -381,10 +331,6 @@ class ImportUseCaseTest {
             assertEquals(document, backup.replaced)
         }
 
-    /**
-     * After the commit the sentence is the same whatever was thrown, so an unexpected failure
-     * is not left to escape and be reported by the screen as a file it could not read.
-     */
     @Test
     fun `any failure writing the settings after the commit is settings not restored`() =
         runTest {
@@ -398,10 +344,6 @@ class ImportUseCaseTest {
             )
         }
 
-    /**
-     * Restoring the settings starts from `clear()`, which turns the workout reminder off — it is
-     * device state and not in the file — so the alarms behind it have to come down after (#257).
-     */
     @Test
     fun `the reminder alarms are re-synced after the settings`() =
         runTest {
@@ -411,7 +353,6 @@ class ImportUseCaseTest {
             assertEquals("the sync should follow every settings write: $timeline", SYNC, timeline.last())
         }
 
-    /** The reset may have landed before the setter that failed, so the alarms follow it anyway. */
     @Test
     fun `the reminder alarms are re-synced even when a setting cannot be written`() =
         runTest {
@@ -422,11 +363,6 @@ class ImportUseCaseTest {
             assertEquals(1, reminders.syncs)
         }
 
-    /**
-     * The settings landed and only the alarms did not, so the settings are not what failed: a
-     * screen told `SettingsNotRestored` here would send the user to fix settings that are
-     * already the file's.
-     */
     @Test
     fun `an alarm sync that fails on its own is reported as reminders not rescheduled`() =
         runTest {
@@ -447,7 +383,6 @@ class ImportUseCaseTest {
             assertEquals(document, backup.replaced)
         }
 
-    /** When both fail, the settings are what the user has to go and put right. */
     @Test
     fun `a settings failure is reported over an alarm sync failure`() =
         runTest {
@@ -470,13 +405,6 @@ class ImportUseCaseTest {
             assertEquals(0, reminders.syncs)
         }
 
-    /**
-     * The order the class doc argues for, pinned: by the time the transaction opens, the live
-     * session is idle and both drafts are gone — and when the transaction then rolls back, they
-     * stay gone (#257). The drafts are files and cannot join the transaction; this is the
-     * window that loses a place in a workout rather than the one that points a draft into a
-     * replaced database.
-     */
     @Test
     fun `the live state is cleared before the transaction and stays cleared if it rolls back`() =
         runTest {
@@ -495,11 +423,6 @@ class ImportUseCaseTest {
             assertEquals(SessionState.Idle, sessionState.current)
         }
 
-    /**
-     * The session state is reset before the drafts, so a draft store that fails has already
-     * ended the live workout. `IoFailure` would tell the user nothing on the device changed;
-     * this is its own error, and the restore stops before the transaction opens.
-     */
     @Test
     fun `a draft that cannot be cleared stops the restore before the rows`() =
         runTest {
@@ -518,11 +441,6 @@ class ImportUseCaseTest {
             assertEquals(0, reminders.syncs)
         }
 
-    /**
-     * A session transition holds [SessionLifecycleLock] across its read and its write. The
-     * restore takes it too, so a start or a finish cannot interleave with the reset of the
-     * session state and the replace of the rows it named (#257).
-     */
     @Test
     fun `the session is reset under the lifecycle lock`() =
         runTest {
@@ -553,11 +471,6 @@ class ImportUseCaseTest {
             assertEquals(SessionState.Idle, sessionState.current)
         }
 
-    /**
-     * An export or a delete-all holding [BackupLock] keeps the restore out until it is done —
-     * rows *and* settings, since an export between the two would carry the new history in the
-     * old units (#257).
-     */
     @Test
     fun `a restore waits for whatever holds the backup lock`() =
         runTest {
@@ -583,7 +496,6 @@ class ImportUseCaseTest {
             assertEquals(ImportProgress.Complete(sampleDocument().rowCount), restore.await().last())
         }
 
-    /** And the other way round: the lock is held until the settings are in. */
     @Test
     fun `the backup lock is held until the settings are written`() =
         runTest {
@@ -596,11 +508,6 @@ class ImportUseCaseTest {
             assertFalse("the lock should be released at the end", backupLock.isHeld())
         }
 
-    /**
-     * Once the rows are committed the settings follow them, even if whoever collected the
-     * restore has gone — a screen closed mid-restore must not leave the history restored and
-     * the settings half-written with nobody told (#257).
-     */
     @Test
     fun `the settings are applied even if the restore is cancelled once the rows are in`() =
         runTest {
@@ -622,12 +529,6 @@ class ImportUseCaseTest {
             assertEquals(1, reminders.syncs)
         }
 
-    /**
-     * The narrower window of the same promise: a cancellation that arrives as the transaction
-     * commits. Room hands the commit back through a `withContext`, which answers a cancelled
-     * caller with a `CancellationException` even though the rows are in; `yield` stands in for
-     * that check here.
-     */
     @Test
     fun `the settings are applied even if the restore is cancelled as the rows commit`() =
         runTest {
@@ -645,12 +546,6 @@ class ImportUseCaseTest {
             assertEquals(1, reminders.syncs)
         }
 
-    /**
-     * The other half of [ImportError.IoFailure]: a file that cannot be read at all.
-     *
-     * Reported like the settings failure and unlike it in what it leaves behind — the document
-     * is read before anything is cleared, so this one really is "nothing happened".
-     */
     @Test
     fun `a document that cannot be read is reported as an IO failure`() =
         runTest {
@@ -660,7 +555,6 @@ class ImportUseCaseTest {
             assertUntouched()
         }
 
-    /** A bug is not a corrupt file: only the two documented failures are caught. */
     @Test
     fun `an unexpected failure is not reported as a bad backup`() =
         runTest {
@@ -671,7 +565,6 @@ class ImportUseCaseTest {
             assertTrue("expected the bug to propagate, got $failure", failure is IllegalStateException)
         }
 
-    /** A fresh install exports an empty document, and it has to restore onto anything. */
     @Test
     fun `an empty document empties the database`() =
         runTest {
@@ -775,7 +668,7 @@ private class CountingRestTimer : BackgroundRestTimer {
     }
 }
 
-/** The idle nudge, as a count of the times it was taken down. Arming is not a restore's to do. */
+/** The idle nudge, as a count of the times it was taken down. */
 private class CountingIdleMonitor : IdleSessionMonitor {
     var disarms = 0
         private set
@@ -807,22 +700,16 @@ private class TimelineReminderScheduler(private val timeline: MutableList<String
     override fun isExact(): Boolean = true
 }
 
-/**
- * [FakeUserPreferencesRepository] with a call log and a failure switch.
- *
- * The log is what lets a test say *when* the settings were written relative to the rows, which
- * is the only externally visible form of "restored last". The failure switch stands in for the
- * store that cannot be written — the one import failure that leaves the database changed.
- */
+/** [FakeUserPreferencesRepository] with a call log and a failure switch. */
 private class RecordingUserPreferencesRepository(private val timeline: MutableList<String>) :
     UserPreferencesRepository {
 
     private val delegate = FakeUserPreferencesRepository()
 
-    /** Thrown by every setter instead of writing, when set. */
+    /** Thrown by every setter. */
     var failure: Exception? = null
 
-    /** Run as [clear] begins — the first settings write of a restore. */
+    /** Run as [clear] begins. */
     var onClear: (suspend () -> Unit)? = null
 
     override fun observe(): Flow<UserPreferences> = delegate.observe()

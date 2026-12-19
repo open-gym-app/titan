@@ -10,13 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * The library's rules, tested as the pure functions they are.
- *
- * No ViewModel, no repository, no coroutine: what an intersection of two filters means and
- * which section an exercise belongs in are decisions, and a decision is worth asserting on
- * directly rather than through four layers of Flow.
- */
+/** The library's rules, tested as the pure functions they are. */
 class ExerciseLibraryGroupingTest {
 
     private val chest = MuscleGroup(id = 1, name = "CHEST")
@@ -32,15 +26,12 @@ class ExerciseLibraryGroupingTest {
         bench.id to listOf(chest.primary(), triceps.secondary()),
         fly.id to listOf(chest.primary()),
         pullUp.id to listOf(lats.primary()),
-        // `carry` is deliberately absent: the seed leaves a handful of exercises unlinked.
     )
 
     private val all = listOf(bench, fly, pullUp, carry)
 
     private fun MuscleGroup.primary() = ExerciseMuscleGroupLink(this, isPrimary = true)
     private fun MuscleGroup.secondary() = ExerciseMuscleGroupLink(this, isPrimary = false)
-
-    // ─── Filtering ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `no filters keeps everything`() {
@@ -51,8 +42,6 @@ class ExerciseLibraryGroupingTest {
     fun `a muscle filter matches secondary movers too`() {
         val result = all.filterBy(muscleGroupId = triceps.id, equipment = emptySet(), links = links)
 
-        // The bench press works triceps without being a triceps exercise, and a lifter
-        // looking for triceps work should be shown it.
         assertEquals(listOf(bench), result)
     }
 
@@ -75,8 +64,6 @@ class ExerciseLibraryGroupingTest {
             links = links,
         )
 
-        // Chest alone would also return the bench press; cable alone would return only the
-        // fly. Together they are the one exercise that is both.
         assertEquals(listOf(fly), result)
     }
 
@@ -103,8 +90,6 @@ class ExerciseLibraryGroupingTest {
         )
     }
 
-    // ─── Grouping ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `sections group on the prime mover and are ordered by muscle group name`() {
         val sections = all.groupIntoSections(links, records = emptyMap())
@@ -120,8 +105,6 @@ class ExerciseLibraryGroupingTest {
     fun `an exercise appears once, under what it trains most`() {
         val sections = all.groupIntoSections(links, records = emptyMap())
 
-        // The bench press works the triceps, and there is no TRICEPS section: a grouped list
-        // files each row once.
         val benchSections = sections.filter { section ->
             section.exercises.any { it.exercise == bench }
         }
@@ -164,8 +147,6 @@ class ExerciseLibraryGroupingTest {
         assertNull(rows.first { it.exercise == fly }.record)
         assertEquals(listOf(chest, triceps), rows.first().muscleGroups.map { it.muscleGroup })
     }
-
-    // ─── The equipment vocabulary ───────────────────────────────────────────────────────
 
     @Test
     fun `the equipment vocabulary is what the catalogue holds, in enum order`() {

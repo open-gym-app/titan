@@ -2,24 +2,7 @@ package com.titan.core.domain.importer.strong
 
 import com.titan.core.domain.importer.SUFFIXED_CATALOGUE_NAMES
 
-/**
- * Strong's built-in exercise names that are known to be a row of Titan's seeded catalogue under
- * another name — the table [com.titan.core.domain.importer.SuffixedExerciseNames] tries first.
- *
- * Most of them Hevy's library spells the same way, and those are [SUFFIXED_CATALOGUE_NAMES],
- * which also says what earns a name its entry and what keeps one out. What is listed here is
- * Strong's own spelling of a movement, or a movement Hevy's library does not have: "Front Squat
- * (Barbell)" where Hevy writes "Front Squat", "Pec Deck (Machine)" where it writes "Butterfly
- * (Pec Deck)".
- *
- * "Chest Press (Machine)" stays out, because Strong's could be a selectorised or a plate-loaded
- * press and the catalogue has a row for each. Two Strong names share a target only where they
- * are the same lift under two names: "Overhead Press (Barbell)" and "Strict Military Press
- * (Barbell)" are both the standing barbell press, and "Lat Pulldown (Cable)" is performed with
- * the wide grip "Lat Pulldown - Wide Grip (Cable)" names.
- *
- * `StrongCatalogueNamesTest` resolves every entry, shared ones included, against the seed itself.
- */
+/** Strong's built-in exercise names that are known to be a row of Titan's seeded catalogue under another name. */
 internal val STRONG_CATALOGUE_NAMES: Map<String, String> = SUFFIXED_CATALOGUE_NAMES + mapOf(
     // Barbell
     "Front Squat (Barbell)" to "Front Barbell Squat",

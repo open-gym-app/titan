@@ -10,9 +10,7 @@ class SourceUnitsTest {
     @Test
     fun `a weight converts to milligrams, rounded to the nearest`() {
         assertEquals(100_000_000L, SourceWeightUnit.KILOGRAM.toMilligrams(100.0))
-        // 45 lb is 20,411,656.65 mg.
         assertEquals(20_411_657L, SourceWeightUnit.POUND.toMilligrams(45.0))
-        // What a float made of 75 kg is 75 kg.
         assertEquals(75_000_000L, SourceWeightUnit.KILOGRAM.toMilligrams(74.99999999999999))
     }
 
@@ -57,9 +55,7 @@ class SourceUnitsTest {
     fun `a distance converts to centimetres, rounded to the nearest`() {
         assertEquals(200_000L, SourceDistanceUnit.METRE.toCentimetres(2_000.0))
         assertEquals(520_000L, SourceDistanceUnit.KILOMETRE.toCentimetres(5.2))
-        // 3.1 mi is 498,896.64 cm.
         assertEquals(498_897L, SourceDistanceUnit.MILE.toCentimetres(3.1))
-        // 10 ft is 304.8 cm.
         assertEquals(305L, SourceDistanceUnit.FOOT.toCentimetres(10.0))
         assertEquals(9_144L, SourceDistanceUnit.YARD.toCentimetres(100.0))
     }
@@ -87,7 +83,6 @@ class SourceUnitsTest {
     fun `a circumference converts to millimetres, rounded to the nearest`() {
         assertEquals(812L, SourceLengthUnit.MILLIMETRE.toMillimetres(812.4))
         assertEquals(815L, SourceLengthUnit.CENTIMETRE.toMillimetres(81.5))
-        // 32.5 in is 825.5 mm, which rounds up.
         assertEquals(826L, SourceLengthUnit.INCH.toMillimetres(32.5))
     }
 
@@ -107,7 +102,6 @@ class SourceUnitsTest {
     fun `a duration converts to seconds, rounded to the nearest`() {
         assertEquals(45L, SourceDurationUnit.SECOND.toSeconds(45.0))
         assertEquals(90L, SourceDurationUnit.MINUTE.toSeconds(1.5))
-        // StrongLifts writes hours to seven decimals: 0.0094444 h is 33.99984 s.
         assertEquals(34L, SourceDurationUnit.HOUR.toSeconds(0.0094444))
     }
 

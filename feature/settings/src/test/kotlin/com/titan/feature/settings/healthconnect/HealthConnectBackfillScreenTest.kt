@@ -21,8 +21,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The sharing of past workouts on the Health Connect screen, driven stateless with hand-built
- * states: the row in each of its states, and the dialog that comes before a run.
+ * The sharing of past workouts on the Health Connect screen, driven stateless with hand-built states: the row in each
+ * of its states, and the dialog that comes before a run.
  */
 @RunWith(RobolectricTestRunner::class)
 class HealthConnectBackfillScreenTest {

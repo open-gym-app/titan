@@ -22,37 +22,7 @@ import com.titan.core.domain.model.SetType
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/**
- * The format's workout file: one row per set, the columns [PlainCsvParser] lists.
- *
- * ### What becomes what
- *
- * - **A workout** is the rows that share a start: `workout_date` at its own time or at
- *   `workout_time`, or at noon on the date when neither gives one, a spreadsheet's midnight counting
- *   as none ([startOf]). Wherever its rows are
- *   in the file, they are one workout, and reading the file again gives the same starts, so a
- *   re-import is a duplicate of every workout. Two workouts on one day without a time share noon,
- *   and are one workout: apart, the planner would refuse the second as a duplicate of the first
- *   and lose its sets.
- * - **The workout's own columns** are repeated on each of its rows, and the first row that fills
- *   one is the one read. `workout_notes` is the exception: each different note is kept, once.
- * - **An exercise of the workout** is a run of consecutive rows naming the same exercise, so an
- *   exercise done twice with something between is two, in the order they happened. Inside a
- *   superset — consecutive rows sharing a `superset` label — rows are gathered by exercise instead,
- *   so a superset written set by set (A, B, A, B) is two exercises of two sets each.
- * - **A set** is a row with reps, a weight, a duration or a distance. A row with none of them names
- *   its exercise and nothing more: the exercise is imported, with no set.
- *
- * Exercise names go through [SuffixedExerciseNames] with the names Strong's and Hevy's libraries
- * share ([SUFFIXED_CATALOGUE_NAMES]) and the equipment read from the front of the name, because a
- * user converting another app's export brings that app's names, and those two conventions are
- * the common ones. A name from Titan's own library matches it as written. `equipment`, when it is
- * there, says the equipment instead.
- *
- * The weight of an exercise whose name calls it assisted is not imported, nor is a negative one:
- * either is a counterweight, which Titan has no column for, and as a load it would make the easiest
- * set the heaviest. See [SuffixedExerciseNames.namesAssistance].
- */
+/** The format's workout file: one row per set, the columns [PlainCsvParser] lists. */
 internal class WorkoutColumns private constructor(
     header: CsvHeader,
     private val context: ImportContext,
@@ -90,8 +60,6 @@ internal class WorkoutColumns private constructor(
             val name = cells[record, EXERCISE] ?: return
             usable++
 
-            // Equipment the name already says is no other exercise: `Bench Press (Barbell)` with
-            // `barbell` beside it on one row and nothing on the next is one exercise, not two.
             val equipment = cells[record, EQUIPMENT]?.let(::equipmentOf)
                 ?.takeUnless { it == equipmentNamed(name) }
             val key = ExerciseKey(ExerciseMatcher.normalised(name), equipment)
@@ -146,11 +114,8 @@ internal class WorkoutColumns private constructor(
         }
 
         /**
-         * The set [record] describes; null when it records none of reps, weight, duration and
-         * distance; and one with nothing recorded when one of those is not a number or is in a unit
-         * Titan does not read, which the planner refuses and counts, where dropping the row here
-         * would lose it without a word. An [assisted] exercise's weight is never read, so a
-         * counterweight that does not read cannot cost the set its reps.
+         * The set [record] describes; null when it records none of reps, weight, duration and distance; one with
+         * nothing recorded when one of those does not read.
          */
         private fun set(
             record: List<String>,
@@ -186,8 +151,8 @@ internal class WorkoutColumns private constructor(
         }
 
         /**
-         * The unit [record]'s distance is in: its row's, else the header's, else the user's long
-         * distance. Null when its row names one Titan does not read.
+         * The unit [record]'s distance is in: its row's, else the header's, else the user's long distance. Null when
+         * its row names one Titan does not read.
          */
         private fun distanceUnit(record: List<String>): SourceDistanceUnit? {
             val label = cells[record, DISTANCE_UNIT]
@@ -243,14 +208,14 @@ private class FigureColumns(
     }
 }
 
-/** One of a set's figures: its cell as written, and what it reads as, which is null when it does not read. */
+/** One of a set's figures: its cell as written, and what it reads as, or null. */
 private class Figure<T : Any>(
     private val text: String?,
     val value: T?,
 ) {
     val isBlank: Boolean get() = text == null
 
-    /** Whether the cell says something that is not a figure: a set the planner should count rather than lose. */
+    /** Whether the cell says something that is not a figure: a set the planner should count. */
     val isUnreadable: Boolean get() = SourceValues.isUnread(text, value)
 
     companion object {
@@ -263,9 +228,8 @@ private class Figure<T : Any>(
 }
 
 /**
- * What tells one exercise of the file from another: its name, as [ExerciseMatcher.normalised] has
- * it, so `Bench press` and `bench press` are one, and the equipment `equipment` says when the name
- * does not already say it, so a row that names another is a different exercise.
+ * What tells one exercise of the file from another: its name, as [ExerciseMatcher.normalised] has it, so `Bench press`
+ * and `bench press` are one, and the equipment `equipment` says when the name does not already say it.
  */
 private data class ExerciseKey(
     val name: String,
@@ -301,11 +265,7 @@ private class WorkoutDraft(val startedAt: Long) {
     private var supersetStart = 0
     private var supersets = 0
 
-    /**
-     * The exercise of this workout a row naming [exercise] in [superset] adds a set to: the last one,
-     * when it is the same exercise and neither is in a superset; one of the superset the last line
-     * is in, when the row is in it too; otherwise a new one.
-     */
+    /** The exercise of this workout a row naming [exercise] in [superset] adds a set to. */
     fun line(
         exercise: ExerciseKey,
         superset: String?,
@@ -360,17 +320,10 @@ private class LineDraft(
 /** [text] as a whole number, rounded; null when it is blank or not a number. */
 private fun whole(text: String?): Int? = SourceValues.decimal(text)?.roundToInt()
 
-/**
- * A `superset` label as a key: `1` and `1.0`, as a spreadsheet re-saves a number, are one label,
- * and so are `A` and `a`.
- */
+/** A `superset` label as a key: `1` and `1.0`, as a spreadsheet re-saves a number, are one label. */
 private fun supersetKey(label: String): String = SourceValues.decimal(label)?.toString() ?: label.lowercase(Locale.ROOT)
 
-/**
- * The equipment [label] names: a word an exercise name would carry ([SuffixedExerciseNames.equipmentOf]
- * — `barbell`, `dumbbells`, `smith machine`, `ez bar`), or one of Titan's own equipment names
- * (`other`, `ez_curl_bar`); null for anything else, which leaves the exercise's name to say.
- */
+/** The equipment [label] names, or null. */
 private fun equipmentOf(label: String): EquipmentType? =
     SuffixedExerciseNames.equipmentOf(label) ?: EQUIPMENT_NAMES[ExerciseMatcher.normalised(label)]
 
@@ -378,9 +331,8 @@ private fun equipmentOf(label: String): EquipmentType? =
 private val EQUIPMENT_NAMES = EquipmentType.entries.associateBy { ExerciseMatcher.normalised(it.name) }
 
 /**
- * A `muscle` cell as the name of one of the catalogue's muscle groups would be written, `Lower
- * back` as `LOWER_BACK`; null when nothing is left. The planner looks it up, and a name it does
- * not know leaves the exercise without one.
+ * A `muscle` cell as the name of one of the catalogue's muscle groups would be written, `Lower back` as `LOWER_BACK`;
+ * null when nothing is left.
  */
 private fun muscleOf(label: String): String? =
     ExerciseMatcher.normalised(label).replace(' ', '_').uppercase(Locale.ROOT).ifEmpty { null }

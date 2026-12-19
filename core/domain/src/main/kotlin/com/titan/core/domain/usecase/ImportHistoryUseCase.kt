@@ -46,119 +46,8 @@ import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 /**
- * Brings a training history from another app into Titan, alongside whatever the user already has.
- *
- * The engine every import source shares: a [HistoryParser] turns one app's file into an
- * [ImportedHistory], and everything after that — validation, duplicates, exercise matching,
- * writing, and working out what the history earned — happens here, identically for every app.
- *
- * ### Merge, not replace
- *
- * The backup restore ([ImportUseCase]) replaces the database with a file, because a backup *is*
- * the user's Titan data. This is the opposite: the file is a second history, and the user's own
- * stays. Nothing on the device is deleted except records the replay is about to derive again —
- * see below — and sessions imported from Health Connect that a workout in the file stands in for,
- * see the next section. A workout already on the device is recognised and not written twice, so
- * importing the same file twice is harmless. [ImportPlanner] says how duplicates are recognised.
- *
- * ### A workout already pulled from Health Connect
- *
- * A session imported from Health Connect is a type, a title and two times, with no exercises and
- * no sets (see [WorkoutSession.healthConnectId]). When the app that wrote it there exports the
- * same workout to a file, the file is the better copy of it. So such a session is left out of
- * the duplicate check, and one that started at the same millisecond as a workout the import
- * writes is deleted in the same transaction: the workout replaces it, with its sets, records and
- * XP, rather than being skipped as already on the device. Kept beside it instead, the empty row
- * would be a second entry for one workout that the history offers no way to remove.
- *
- * ### Indistinguishable from a logged history
- *
- * Every imported workout is written as a finished session and then handed to
- * [SessionCompletionPipeline] — the same call `FinishSessionUseCase` makes at the end of a
- * workout — with the moment it finished. So its records are detected by the same rules, its XP is
- * paid by the same economy, its week counts towards the streak, and its quests and achievements
- * are completed into the periods it was trained in. The one step it does not pay is the pet's:
- * an imported workout spends its pet claim and grows nothing, because the pet was not there for
- * training done in another app ([GrowPetUseCase]). No source's own records or points are read:
- * an app that exports records and one that does not end up with the same records here, because
- * both are derived from the sets. The one mark it carries is [WorkoutSession.importedFromFile],
- * which nothing above reads: it is for Health Connect, where the app the workout came from may
- * have written it already.
- *
- * The workouts go in **in the order they finished**, each written and replayed before the next is
- * written, because every step of the pipeline reads what is already on file: a record is a record
- * against the ones before it, the streak advances from the last session counted, an achievement
- * counts the sessions finished so far.
- *
- * ### A history older than the device's
- *
- * Usually the import is the user's past and the device holds their present, and replaying the
- * imported workouts in order lands each one after everything it should be judged against. When
- * the file reaches past sessions already on the device, the records those sessions set were
- * judged against a history that was missing the imported part, so they are forgotten
- * ([HistoryImportRepository.forgetRecordsOfSessionsFinishedFrom]) from the earliest imported
- * workout on, and those sessions are replayed too, interleaved with the imported ones in finishing
- * order. Their XP, loot and pet growth are already claimed and their streak week already
- * counted, so the replay re-derives their records and changes nothing else about them — which
- * is the pipeline's re-entry contract doing exactly what it was built for.
- *
- * A session the device imported from Health Connect is never replayed. It claimed nothing when it
- * came in, because an import from there earns nothing (see [WorkoutSession.healthConnectId]), so
- * the cascade would not find it already paid: it would pay it.
- *
- * Two things a replay cannot rewrite in that case, and does not try to: the streak only advances
- * from the last session counted, so imported weeks older than it do not join a streak; and an
- * achievement already unlocked keeps the date it was first unlocked here.
- *
- * ### A replay step that fails fails the import
- *
- * A finished workout keeps its session when a step of its cascade fails — see
- * [SessionCompletionPipeline]'s failure contract — because each of its writes has committed by
- * then. Inside the import's transaction nothing has, and a write that throws there ends the nested
- * transaction it ran in without success, which leaves SQLite to roll the *whole* import back at the
- * commit without raising anything. Reporting such a run as complete would tell the user their
- * history was in when none of it was. So any step that fails throws out of the transaction instead,
- * and the import reports [HistoryImportError.StorageFailure] with nothing written: a retry starts
- * clean, which a history imported without its records could not.
- *
- * ### One transaction, two locks — and the photos after it
- *
- * The whole history, writes and replay, is one transaction
- * ([HistoryImportRepository.atomically]): it lands entirely or not at all, so a failure or a
- * cancelled collector leaves the device exactly as it was and a retry starts clean.
- *
- * Progress photos are the one exception, and are stored **after** that transaction commits. Each
- * is an image to decode, scale and re-encode, and holding the database's single write transaction
- * across seconds of that would hold every other write in the app behind it. So a photo that will
- * not store is counted in the report rather than undoing a history that is already in — and since
- * a photo already on the device is recognised by when it was taken, running the same import again
- * stores only the ones that did not land. It runs under
- * [BackupLock], so no export, weekly backup, restore or delete-all interleaves with it, and under
- * [SessionLifecycleLock] inside that — the order every other holder of both takes them in — so no
- * session finishes between the counters the replay reads and the rows it writes. A workout in
- * progress is left alone and finishes normally afterwards.
- *
- * The body measurements' Health Connect passes are asked for after the commit too, for every
- * entry stored, as the body screen asks for one per entry saved: an imported weigh-in is the
- * user's own history from then on, written to Health Connect as one logged here is, and asking
- * before the commit could run a pass that finds no row and has nothing to write. They are asked
- * for together ([HealthConnectBodySyncScheduler.requestSyncAll]), so years of weigh-ins become a
- * few batched passes rather than one call to Health Connect each. Whether anything is written is
- * the pass's decision, by what is granted when it runs.
- *
- * Parsing happens before the locks, so a large file does not hold up a backup while it is being
- * read. Planning cannot: it is judged against what the device holds, and that has to be read
- * inside the transaction the plan is written in, or a write landing between the two would be one
- * the plan never saw.
- *
- * ### Nothing escapes untyped
- *
- * As with [ImportUseCase], failures arrive as [HistoryImportProgress.Failed] and the flow
- * completes normally. That includes a parser that throws on a file it did not expect and a store
- * that refuses a write: a hostile file is a refused import, never a crashed app.
- *
- * The parse blocks; collect on a dispatcher where that is fine, as the backup screen does for a
- * restore.
+ * Brings a training history from another app into Titan, alongside whatever the user already has. The parse blocks;
+ * collect on a dispatcher where that is fine, as the backup screen does for a restore.
  */
 class ImportHistoryUseCase(
     private val historyImportRepository: HistoryImportRepository,
@@ -189,10 +78,7 @@ class ImportHistoryUseCase(
             send(if (parsed != null) import(parsed) else failed(outcome.refusal()))
         }
 
-    /**
-     * Imports [history], which a caller has already parsed — the entry point for a source whose
-     * data does not arrive as a file.
-     */
+    /** Imports [history], which a caller has already parsed. */
     operator fun invoke(history: ImportedHistory): Flow<HistoryImportProgress> =
         channelFlow {
             send(HistoryImportProgress.Reading)
@@ -202,8 +88,6 @@ class ImportHistoryUseCase(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun ProducerScope<HistoryImportProgress>.import(history: ImportedHistory): HistoryImportProgress {
         if (history.isEmpty) return failed(HistoryImportError.NothingToImport)
-        // A parser stops at the limit as it reads; this holds a history handed over already parsed
-        // to the same one. See MAX_IMPORT_SETS.
         if (history.setCount > maxSets) return failed(HistoryImportError.TooManySets(maxSets))
         return try {
             backupLock.exclusively {
@@ -214,11 +98,6 @@ class ImportHistoryUseCase(
                         plan to write(plan, sessions)
                     }
                 }
-                // After the commit, outside the transaction and the session lock but still under
-                // the backup lock: see the class doc. A photo that will not store is counted, not
-                // fatal — the history it came with is already in. Nor is a Health Connect request
-                // the queue refused, for the finish's reason: the rows have committed, and a throw
-                // here would be reported as "nothing was imported".
                 runCatching {
                     healthConnectBodySync?.requestSyncAll(
                         written.measurements.map { HealthConnectBodySyncRequest(it.id, it.createdAt) },
@@ -229,24 +108,16 @@ class ImportHistoryUseCase(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            // The transaction rolled back before this was thrown. Typed rather than rethrown for
-            // the reason the class doc gives: whatever refused the write — a full disk, a
-            // constraint the planner did not model — the user is owed "nothing was imported", not
-            // a crash.
             failed(HistoryImportError.StorageFailure(failure.message ?: failure::class.java.simpleName))
         }
     }
 
-    /**
-     * What the device holds that the plan has to fit around, read inside the transaction.
-     * [sessions] is every session on the device, read once by the caller for this and the replay.
-     */
+    /** What the device holds that the plan has to fit around, read inside the transaction. */
     private suspend fun baseline(sessions: List<WorkoutSession>): ImportBaseline {
         val templateExercises = templateRepository.getAllExercises().first().groupBy(TemplateExercise::templateId)
         return ImportBaseline(
             exercises = exerciseRepository.getAll().first(),
             muscleGroups = exerciseRepository.getMuscleGroups().first(),
-            // Not a Health Connect session's: a workout starting with one replaces it. See the class doc.
             sessionStarts = sessions.filterNot(WorkoutSession::isImported).mapTo(HashSet(), WorkoutSession::createdAt),
             measurementTimes = bodyMeasurementRepository.getAll().first().mapTo(HashSet()) { it.createdAt },
             templates = templateRepository.getAll().first().map { template ->
@@ -260,11 +131,7 @@ class ImportHistoryUseCase(
         )
     }
 
-    /**
-     * Stores [photos] one at a time and answers with [report] counting them. A photo the store
-     * refuses for any reason — bytes that will not read, or are not an image — is counted in
-     * [HistoryImportReport.photosFailed] and the rest carry on.
-     */
+    /** Stores [photos] one at a time and answers with [report] counting them. */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun ProducerScope<HistoryImportProgress>.storePhotos(
         photos: List<ImportedPhoto>,
@@ -281,9 +148,6 @@ class ImportHistoryUseCase(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
-                // Not only an IOException: a source whose permission was revoked throws a
-                // SecurityException, a full table a database exception. The history is already
-                // committed, so none of them may turn into a Failed that says nothing was imported.
                 failed++
             }
             send(HistoryImportProgress.StoringPhotos(photosStored = stored + failed, photosTotal = photos.size))
@@ -292,8 +156,8 @@ class ImportHistoryUseCase(
     }
 
     /**
-     * Writes [plan] and replays its workouts among [existingSessions], answering with what landed
-     * and the measurements as stored, with their ids.
+     * Writes [plan] and replays its workouts among [existingSessions], answering with what landed and the measurements
+     * as stored, with their ids.
      */
     private suspend fun ProducerScope<HistoryImportProgress>.write(
         plan: ImportPlan,
@@ -353,11 +217,7 @@ class ImportHistoryUseCase(
         )
     }
 
-    /**
-     * Writes each of [workouts] with [insert] and runs the completion pipeline over it, in
-     * finishing order — interleaved with any of [existingSessions] that finished after the
-     * earliest of them, whose records are forgotten first. See the class doc.
-     */
+    /** Writes each of [workouts] with [insert] and runs the completion pipeline over it, in finishing order. */
     private suspend fun ProducerScope<HistoryImportProgress>.replay(
         workouts: List<PlannedWorkout>,
         existingSessions: List<WorkoutSession>,
@@ -403,18 +263,7 @@ class ImportHistoryUseCase(
         }
     }
 
-    /**
-     * Reports [progress] from inside the import's transaction without ever waiting for the
-     * collector to take it.
-     *
-     * `send` suspends while the flow's buffer is full, and a collector stops taking — a screen
-     * in the background, a slow frame — whenever it likes. Suspending here would hold SQLite's
-     * single write transaction for as long as that lasts, and every write in the app with it:
-     * a set ticked off in another session, a reminder rescheduled. So an update that does not
-     * fit is dropped instead. Nothing is lost by that: the updates count upwards, the next one
-     * that fits says more than the one it replaced, and the phase after the commit is reported
-     * with `send`, which may wait, because by then nothing is held but the backup lock.
-     */
+    /** Reports [progress] from inside the import's transaction without ever waiting for the collector to take it. */
     private fun ProducerScope<HistoryImportProgress>.progressInTransaction(progress: HistoryImportProgress) {
         trySend(progress)
     }
@@ -432,13 +281,10 @@ class ImportHistoryUseCase(
                 lastActiveAt = workout.finishedAt,
                 notes = workout.notes,
                 calories = workout.calories,
-                // The other app's figure, whatever it measured it with: not an estimate of Titan's.
                 caloriesSource = workout.calories?.let { CalorieSource.IMPORT },
                 rating = workout.rating,
                 createdAt = workout.startedAt,
                 updatedAt = workout.finishedAt,
-                // Where it came from, so sharing past workouts with Health Connect can leave it to
-                // the app that recorded it — see WorkoutSession.importedFromFile.
                 importedFromFile = true,
             ),
         )
@@ -462,7 +308,7 @@ class ImportHistoryUseCase(
 
     private fun failed(error: HistoryImportError) = HistoryImportProgress.Failed(error)
 
-    /** Why [this] outcome is not a history to import. Only called on one that is not. */
+    /** Why [this] outcome is not a history to import. */
     private fun ParseOutcome.refusal(): HistoryImportError =
         when (this) {
             is ParseOutcome.TooLarge -> HistoryImportError.TooLarge(limitBytes)
@@ -496,25 +342,15 @@ class ImportHistoryUseCase(
     }
 
     /**
-     * What [write] stored: the report, and the measurements with the ids the store gave them, for
-     * the Health Connect passes asked for once the transaction has committed.
+     * What [write] stored: the report, and the measurements with the ids the store gave them, for the Health Connect
+     * passes asked for once the transaction has committed.
      */
     private data class Written(
         val report: HistoryImportReport,
         val measurements: List<BodyMeasurement>,
     )
 
-    /**
-     * The replay's earnings, summed across every pipeline run.
-     *
-     * Records are counted for imported workouts only: an existing session's are re-derived, not
-     * new, and reporting them would tell the user the import set records they had already set.
-     * Everything else an existing session's replay can produce *is* new — a quest the imported
-     * workouts brought within reach, completed by the session that crossed it — so it counts.
-     *
-     * A run with a failed step is not added but thrown, which rolls the import back: see the class
-     * doc for why a replay cannot keep the failure contract a logged workout does.
-     */
+    /** The replay's earnings, summed across every pipeline run. */
     private class ProgressionTally {
         var records = 0
         var xp = 0L

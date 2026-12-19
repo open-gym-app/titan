@@ -15,15 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The join between two exercises, as a screen reader meets it.
- *
- * The control is one merged node over a pill and two rules, and `clearAndSetSemantics` is
- * what merges it — which also throws away the pill's own click. What these hold is that the
- * node still *does* something when a screen reader activates it, not merely when a finger
- * lands on the pill: the screen tests click by gesture, which passes over a node with no
- * action at all.
- */
+/** The join between two exercises, as a screen reader meets it. */
 @RunWith(RobolectricTestRunner::class)
 class SupersetLinkTest {
 
@@ -34,8 +26,6 @@ class SupersetLinkTest {
     fun `an offer says the pill's own word before what a press does`() {
         setContent(isLinked = false)
 
-        // The drawn word leads: Accessibility Scanner holds a node's label to the text it can
-        // see on it, and a Voice Access user says "Superset" because that is what is written.
         composeTestRule
             .onNodeWithContentDescription("Superset. Perform Bench press and Cable fly back to back")
             .assertIsDisplayed()
@@ -57,8 +47,6 @@ class SupersetLinkTest {
         var presses = 0
         setContent(isLinked = false, onClick = { presses++ })
 
-        // The semantics action, not a tap: this is the path TalkBack's double-tap takes, and
-        // the one a merged node loses unless the join hands it back.
         composeTestRule
             .onNodeWithContentDescription("Superset. Perform Bench press and Cable fly back to back")
             .performSemanticsAction(SemanticsActions.OnClick)

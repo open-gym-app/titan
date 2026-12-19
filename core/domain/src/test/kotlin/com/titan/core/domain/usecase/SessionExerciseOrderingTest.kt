@@ -14,16 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Changing the order of a running workout, and changing what is in one of its slots.
- *
- * The two use cases are tested together because they are the same subject from two sides — a
- * plan meeting a gym that will not cooperate — and because the case that matters most is one
- * neither can produce alone: what happens to a superset when the exercises around it move.
- *
- * The rules over a grouping itself are `SupersetsTest`'s. What is asserted here is what the
- * *store* ends up holding, and which rows were written to get there.
- */
+/** Changing the order of a running workout, and changing what is in one of its slots. */
 class SessionExerciseOrderingTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -74,8 +65,6 @@ class SessionExerciseOrderingTest {
 
     private suspend fun grouping(sessionId: Long): List<Int?> = layout(sessionId).map(SessionExercise::supersetGroup)
 
-    // ─── Reordering ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `an exercise moved up is performed there instead`() =
         runTest {
@@ -101,8 +90,6 @@ class SessionExerciseOrderingTest {
     @Test
     fun `a reorder closes the gap a removal left`() =
         runTest {
-            // Removals leave positions alone by design — `RemoveSessionExerciseUseCase` — so the
-            // first thing a reorder has to survive is a layout numbered 0, 2, 3.
             val sessionId = startPushDay()
             removeExercise(layout(sessionId)[1].id).getOrThrow()
             val rows = layout(sessionId)
@@ -119,7 +106,6 @@ class SessionExerciseOrderingTest {
             val sessionId = startPushDayWithSuperset()
             val rows = layout(sessionId)
 
-            // Both members to the top, still next to each other: nothing has been pulled apart.
             reorder(listOf(rows[2].id, rows[3].id, rows[0].id, rows[1].id)).getOrThrow()
 
             assertEquals(listOf(FLY, PUSHDOWN, BENCH, INCLINE), order(sessionId))
@@ -132,12 +118,9 @@ class SessionExerciseOrderingTest {
             val sessionId = startPushDayWithSuperset()
             val rows = layout(sessionId)
 
-            // The fly to the top, away from the pushdown it was paired with.
             reorder(listOf(rows[2].id, rows[0].id, rows[1].id, rows[3].id)).getOrThrow()
 
             assertEquals(listOf(FLY, BENCH, INCLINE, PUSHDOWN), order(sessionId))
-            // One exercise left in a group is not a superset — see `Supersets` — so what is left
-            // is two exercises that are simply performed one after the other.
             assertEquals(listOf(null, null, null, null), grouping(sessionId))
         }
 
@@ -156,7 +139,6 @@ class SessionExerciseOrderingTest {
             ).getOrThrow()
             val rows = layout(sessionId)
 
-            // The fly to the top; the incline and the pushdown are neighbours now.
             reorder(listOf(rows[2].id, rows[0].id, rows[1].id, rows[3].id)).getOrThrow()
 
             assertEquals(listOf(FLY, BENCH, INCLINE, PUSHDOWN), order(sessionId))
@@ -169,8 +151,6 @@ class SessionExerciseOrderingTest {
             val sessionId = startPushDayWithSuperset()
             val rows = layout(sessionId)
 
-            // The bench between the fly and the pushdown, which is the other way a drag can
-            // separate two members.
             reorder(listOf(rows[1].id, rows[2].id, rows[0].id, rows[3].id)).getOrThrow()
 
             assertEquals(listOf(INCLINE, FLY, BENCH, PUSHDOWN), order(sessionId))
@@ -192,8 +172,6 @@ class SessionExerciseOrderingTest {
             ).getOrThrow()
             val rows = layout(sessionId)
 
-            // The bench dropped between the fly and the pushdown: the incline and the fly are
-            // still back to back, the pushdown is on its own.
             reorder(listOf(rows[1].id, rows[2].id, rows[0].id, rows[3].id)).getOrThrow()
 
             assertEquals(listOf(INCLINE, FLY, BENCH, PUSHDOWN), order(sessionId))
@@ -217,8 +195,6 @@ class SessionExerciseOrderingTest {
 
             reorder(listOf(rows[2].id, rows[3].id, rows[0].id, rows[1].id)).getOrThrow()
 
-            // The second superset is now the first one performed, so it is the one called `SS A`.
-            // A screen reading the stored ordinals must not draw `SS B` above `SS A`.
             assertEquals(listOf(0, 0, 1, 1), grouping(sessionId))
             assertEquals(listOf(FLY, PUSHDOWN, BENCH, INCLINE), order(sessionId))
         }
@@ -238,8 +214,6 @@ class SessionExerciseOrderingTest {
     @Test
     fun `an order naming one exercise twice is refused`() =
         runTest {
-            // The set of ids matches; the count does not. Only the count catches this one, and
-            // letting it through would put two rows on one position.
             val sessionId = startPushDay()
             val rows = layout(sessionId)
 
@@ -268,8 +242,6 @@ class SessionExerciseOrderingTest {
 
             reorder(listOf(rows[1].id, rows[0].id, rows[2].id, rows[3].id)).getOrThrow()
 
-            // The two that changed places. The fly and the pushdown are where they were, so their
-            // `updated_at` has no business moving.
             assertEquals(listOf(INCLINE, BENCH), sessions.exerciseUpdates.map(SessionExercise::exerciseId))
         }
 
@@ -320,8 +292,6 @@ class SessionExerciseOrderingTest {
 
             reorder(layout(sessionId).map(SessionExercise::id).reversed()).getOrThrow()
 
-            // Position is the order the workout is *performed* in; when a set happened is its own
-            // `completed_at`, and nothing here touches either the sets or their exercise's identity.
             assertEquals(3, layout(sessionId).indexOfFirst { it.id == bench.id })
             assertEquals(
                 listOf(80_000_000L, 90_000_000L),
@@ -354,8 +324,6 @@ class SessionExerciseOrderingTest {
                 reorder(rows.reversed()).exceptionOrNull(),
             )
         }
-
-    // ─── Swapping ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a swapped slot holds the new exercise and keeps its place`() =
@@ -401,8 +369,6 @@ class SessionExerciseOrderingTest {
     @Test
     fun `a slot with sets logged against it is refused rather than reattributed`() =
         runTest {
-            // The sets would stay — nothing cascades here — attached to a movement they were not
-            // performed on, at weights nobody lifted on it.
             val sessionId = startPushDay()
             val bench = layout(sessionId)[0]
             logSet(bench.id, ActiveSet(reps = 8, weight = 80_000_000L)).getOrThrow()
@@ -454,8 +420,6 @@ class SessionExerciseOrderingTest {
 
             swap(layout(sessionId)[0].id, LATERAL_RAISE).getOrThrow()
 
-            // Provenance, not a link anything reads back: after a swap it would say this row came
-            // from a template exercise it has nothing to do with.
             assertNull(layout(sessionId)[0].templateExerciseId)
         }
 

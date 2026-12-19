@@ -32,19 +32,7 @@ import com.titan.feature.settings.importer.displayName
 import com.titan.feature.settings.importer.message
 import com.titan.core.ui.R as CoreR
 
-/*
- * An import while it runs, and the three ways one can end without a report: refused,
- * interrupted by the system, or stopped by the user.
- */
-
-/**
- * The running import: what it is doing, how far it has got, and the way to stop it.
- *
- * Reading is indeterminate — it covers parsing, waiting for a backup to finish and planning,
- * none of which has a count. Writing and storing photos are determinate, by workouts and by
- * photos. The cancel button says what it costs: before the history is saved it undoes all of
- * it, and while photos are stored it only stops the photos.
- */
+/** The running import: what it is doing, how far it has got, and the way to stop it. */
 @Composable
 internal fun ImportProgressPanel(
     source: HistoryImportSource,
@@ -106,8 +94,8 @@ internal fun ImportProgressPanel(
 }
 
 /**
- * An indeterminate bar under its label, said once: there is no figure for a live region to
- * repeat while the file is read.
+ * An indeterminate bar under its label, said once: there is no figure for a live region to repeat while the file is
+ * read.
  */
 @Composable
 private fun ReadingProgress() {
@@ -126,14 +114,7 @@ private fun ReadingProgress() {
     }
 }
 
-/**
- * A determinate bar, its label and its count, spoken as one polite live region.
- *
- * The spoken form is the label and a percentage in tens — "Saving workouts, 40%" — which is
- * what the backup screen's progress row says and for the same reason: a ten-year history moves
- * its count thousands of times, and TalkBack should speak at most ten of them. The drawn count
- * is exact; the spoken one is what is worth interrupting for.
- */
+/** A determinate bar, its label and its count, spoken as one polite live region. */
 @Composable
 private fun CountedProgress(
     label: String,
@@ -267,8 +248,8 @@ private fun Body(text: String) {
 }
 
 /**
- * The question before stopping, worded for what stopping costs now: everything, before the
- * history is saved; only the photos not yet stored, after.
+ * The question before stopping, worded for what stopping costs now: everything, before the history is saved; only the
+ * photos not yet stored, after.
  */
 @Composable
 internal fun CancelImportDialog(

@@ -8,10 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.StringReader
 
-/**
- * The CSV every source parser reads through. Each case is a shape a real exporter writes, or one a
- * hostile file could, so a parser built on this never has to handle either itself.
- */
+/** The CSV every source parser reads through. */
 class CsvReaderTest {
 
     private fun read(
@@ -55,7 +52,6 @@ class CsvReaderTest {
 
     @Test
     fun `a quote inside an unquoted field is an ordinary character`() {
-        // Height written in feet and inches — invalid by RFC 4180, written by exporters anyway.
         assertEquals(listOf(listOf("5'10\"", "x")), read("5'10\",x"))
     }
 
@@ -117,7 +113,6 @@ class CsvReaderTest {
         open("Date;Workout Name;Weight\n2024-01-01;Legs;100,5\n").use { reader ->
             assertEquals(';', reader.delimiter)
             reader.readRecord()
-            // The decimal comma stays in the field: it is not this file's delimiter.
             assertEquals(listOf("2024-01-01", "Legs", "100,5"), reader.readRecord())
         }
     }
@@ -150,8 +145,6 @@ class CsvReaderTest {
         assertNull(open("").readHeader())
         assertNull(open("\"never closed\nDate,Reps\n").readHeader())
     }
-
-    // ------------------------------------------------------------------ header
 
     @Test
     fun `the header reads a column by name, trimmed and regardless of case`() {

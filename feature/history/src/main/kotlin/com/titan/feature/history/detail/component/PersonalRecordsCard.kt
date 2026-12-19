@@ -15,30 +15,7 @@ import com.titan.core.ui.format.formatDayAndMonth
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 
-/**
- * This exercise's bests, one row per kind.
- *
- * ### One per kind, not one per record
- *
- * The store holds every record ever set — three heaviest rows as a lift went 80, 86, 92 — and
- * listing all of them would make this a log rather than a set of bests. The caller passes the
- * newest of each kind, which is that kind's best; see `bestByType`, which explains why that
- * follows from how the engine writes rather than from a comparison made here.
- *
- * ### Absent, not empty
- *
- * The caller draws nothing at all for an exercise with no records. A card reading "no records
- * yet" on a movement the user has never loaded is the screen telling them what they have failed
- * to do, which is the same call `NewRecordsCard` makes on the session recap.
- *
- * ### One node per row
- *
- * Kind, figure and date are read as one sentence — "Heaviest, 92 kg, 21 April" — rather than as
- * three fragments a reader has to assemble, which is the treatment every other record row in the
- * app gets. The row itself is `:core:ui`'s [PersonalRecordRow], shared with the records list, so
- * a best read here and the same best read there are the same three type roles. No name on these
- * rows: the screen is already about one exercise, and repeating it down the card says nothing.
- */
+/** This exercise's bests, one row per kind. */
 @Composable
 internal fun PersonalRecordsCard(
     records: List<PersonalRecord>,
@@ -64,8 +41,6 @@ private fun RecordRow(
     PersonalRecordRow(
         kind = kind,
         date = date,
-        // The value as the row draws it, so a record with no figure of its own is a sentence
-        // with a gap in it rather than one quoting a number nothing rendered.
         contentDescription = stringResource(
             R.string.detail_record_description,
             kind,
@@ -73,8 +48,6 @@ private fun RecordRow(
             date,
         ),
         value = value,
-        // Inset on the row rather than on a column around them, so the dividers between rows
-        // stay the full-bleed rules `HairlineDivider` is for.
         modifier = modifier.padding(TitanTheme.spacing.card),
     )
 }

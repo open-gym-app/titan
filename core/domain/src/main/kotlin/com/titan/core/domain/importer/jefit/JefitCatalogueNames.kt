@@ -1,40 +1,8 @@
 package com.titan.core.domain.importer.jefit
 
-import com.titan.core.domain.importer.SuffixedExerciseNames
-
 /**
- * Exercises of JEFIT's built-in library, by the name JEFIT gives them, mapped to the row of
- * Titan's seeded catalogue each one is.
- *
- * JEFIT names its exercises equipment first, with a variation in a parenthesis after
- * ("Barbell Bench Press", "Cable Tricep Pushdown (Rope)", "Machine Leg Curl (Prone)"), which
- * neither the Strong and Hevy names in `SUFFIXED_CATALOGUE_NAMES` nor the catalogue's own follow.
- * Its library is not published, so the names here are the ones seen in real exports, and a name
- * JEFIT has renamed is listed under each spelling seen ("Cable Rope Tricep Pushdown" and
- * "Cable Tricep Pushdown (Rope)"). A name the catalogue already spells the same way, once case
- * and punctuation are ignored ("Barbell Squat", "Barbell Hip Thrust", "Dumbbell Bench Press",
- * "Lying Leg Curls", "Wide Grip Lat Pulldown"), is matched by
- * [com.titan.core.domain.importer.ExerciseMatcher] without an entry and has none.
- *
- * Every entry is a decision, checked against the catalogue row's instructions, that the two names
- * are one movement with the same equipment, which [SuffixedExerciseNames] reads from the first
- * word of the JEFIT name and the matcher holds the row to. The rules for leaving a name out are
- * the shared table's, and these stay out:
- *
- * - **A different variation.** "Cable Lateral Raise" is standing, and the catalogue's is seated;
- *   "Dumbbell Romanian Deadlift" has no dumbbell row, and "Machine Calf Raise" could be the
- *   standing or the seated machine.
- * - **Different equipment.** "Barbell Lying Triceps Extension" is an EZ-bar row in the catalogue,
- *   and "T Bar Row" whichever machine the gym has.
- * - **A name that could be either of two.** "Dip" is the chest or the triceps version, "Dumbbell
- *   Pullover" bent- or straight-armed, "Rowing" a machine or a boat, "Running" a treadmill or the
- *   road.
- * - **A different logging type.** JEFIT times a plank and a side plank, and the catalogue's count
- *   reps; the matcher would refuse the match anyway.
- * - **The assisted machines.** Their weight is a counterweight, which Titan does not record.
- *
- * `JefitCatalogueNamesTest` resolves every entry against the seed itself, so a target renamed or
- * re-equipped by a catalogue update fails a test rather than silently matching nothing.
+ * Exercises of JEFIT's built-in library, by the name JEFIT gives them, mapped to the row of Titan's seeded catalogue
+ * each one is.
  */
 internal val JEFIT_CATALOGUE_NAMES: Map<String, String> = mapOf(
     // Barbell

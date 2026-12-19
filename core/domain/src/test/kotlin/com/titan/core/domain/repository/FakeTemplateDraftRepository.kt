@@ -4,14 +4,8 @@ import com.titan.core.domain.model.TemplateDraft
 import com.titan.core.domain.model.TemplateDraftFormat
 
 /**
- * In-memory [TemplateDraftRepository] for domain tests, standing in for whatever `:core:data`
- * ends up storing the draft in.
- *
- * [FakeInProgressSessionRepository]'s shape, and it holds the **encoded document** for that
- * one's reason: keeping the object would make every test pass whether or not the draft can
- * actually be written down, and a field that cannot survive a round trip is precisely the bug
- * this contract exists to prevent. Storing the JSON means every save/load exercises
- * [TemplateDraftFormat] for free.
+ * In-memory [TemplateDraftRepository] for domain tests, standing in for whatever `:core:data` ends up storing the draft
+ * in.
  */
 class FakeTemplateDraftRepository(initial: TemplateDraft? = null) : TemplateDraftRepository {
 
@@ -37,13 +31,10 @@ class FakeTemplateDraftRepository(initial: TemplateDraft? = null) : TemplateDraf
         document = null
     }
 
-    /** The raw stored document, for tests that assert on the format rather than the value. */
+    /** The raw stored document, for tests that assert on the format. */
     val stored: String? get() = document
 
-    /**
-     * Replaces the stored document with [text] without going through [save], so a test can
-     * stage the corrupt or stale draft a real store could hand back.
-     */
+    /** Replaces the stored document with [text] without going through [save]. */
     fun corrupt(text: String) {
         document = text
     }

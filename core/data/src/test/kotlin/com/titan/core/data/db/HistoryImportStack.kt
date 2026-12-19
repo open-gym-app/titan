@@ -45,15 +45,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The import engine over a real database, with the completion pipeline it shares with a finished
- * workout — composed as `HistoryImportUseCaseModule` and `GamificationUseCaseModule` compose it,
- * for the suites that run a real import: `HistoryImportCascadeTest`, `HistoryImportWorkerTest` and
- * `LargeHistoryBenchmarkTest`.
- *
- * Photos are the store's own concern, and `ProgressPhotoRepositoryImplTest` drives the real one
- * over real images; here an in-memory one keeps the suites about the history. Loot never drops,
- * as in `SessionCompletionCascadeTest`: a die roll is not these suites' subject, and an assertion
- * that depended on one would be a flake.
+ * The import engine over a real database, with the completion pipeline it shares with a finished workout — composed as
+ * `HistoryImportUseCaseModule` and `GamificationUseCaseModule` compose it, for the suites that run a real import:
+ * `HistoryImportCascadeTest`, `HistoryImportWorkerTest` and `LargeHistoryBenchmarkTest`.
  */
 class HistoryImportStack(
     db: TitanDatabase,

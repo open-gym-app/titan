@@ -30,37 +30,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The stopwatch under a hold's entry row: start it, hold the plank, stop it, and what it read
- * goes into the time field (#M7-17).
+ * The stopwatch under a hold's entry row: start it, hold the plank, stop it, and what it read goes into the time field.
  *
- * A shortcut for typing, and never more than one: stopping it writes the figure into the field
- * exactly as if the lifter had typed it, and the set is still logged by the tick. A stopwatch
- * that logged the set on stop would write a set nobody has looked at, and a hold whose timing
- * went wrong — a start pressed late — is corrected by typing over the figure, which is always
- * possible.
- *
- * ### Two states, one place
- *
- * Idle, it is a quiet outlined button, because on most sets of most workouts nobody uses it and
- * it must not compete with the tick. Running, the figure is the thing on the row worth looking
- * at from the floor of a plank, so it is drawn in the numeric role in the accent with the stop
- * control beside it — the same accent the rest countdown carries for the same reason: it is the
- * clock that is happening now.
- *
- * The figure is not a live region. A hold is watched rather than listened to, and an
- * announcement a second for its whole length is noise a screen reader user would turn the
- * stopwatch off to escape; the stop control speaks what it reads instead, so the figure is one
- * swipe away and is said when it matters, which is when the hold ends.
- *
- * @param setNumber the set being timed, which the controls name — a workout of two holds has two
- *   of these on screen, and "Start timer" twice is two identical controls.
- * @param elapsed how long the hold has lasted, or **null** while the stopwatch is not running.
- * @param onStart start timing. Required even where [enabled] is false, so the control keeps its
- *   shape.
+ * @param setNumber the set being timed, which the controls name — a workout of two holds has two of these on screen,
+ *   and "Start timer" twice is two identical controls.
+ * @param elapsed how long the hold has lasted, or null while the stopwatch is not running.
+ * @param onStart start timing.
  * @param onStop stop timing, and put the figure in the field.
- * @param enabled false leaves the control drawn and inert — a paused workout, or a hold already
- *   being timed on another exercise. One stopwatch per workout: a lifter holds one plank at a
- *   time.
+ * @param enabled false leaves the control drawn and inert.
  */
 @Composable
 fun HoldStopwatch(
@@ -106,7 +83,6 @@ fun HoldStopwatch(
             maxLines = 1,
             modifier = Modifier
                 .weight(1f)
-                // Said by the stop control — see the class note.
                 .clearAndSetSemantics { },
         )
         FilledTonalButton(
@@ -127,7 +103,7 @@ fun HoldStopwatch(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Hold stopwatch - idle", widthDp = 360)
 @Composable

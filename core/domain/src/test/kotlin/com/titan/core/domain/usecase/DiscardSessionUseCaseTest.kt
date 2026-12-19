@@ -75,10 +75,6 @@ class DiscardSessionUseCaseTest {
     @Test
     fun `a draft that will not clear does not undo a discard that happened`() =
         runTest {
-            // The row goes first, so by the clear there is nothing left to report a failure about:
-            // saying the discard failed would leave the caller offering to retry a session that no
-            // longer exists, and the stale draft costs an offer to resume that the restore path
-            // already has to reject.
             val sessionId = startWithSets()
             drafts.clearFailure = IllegalStateException("the draft file is not writable")
 
@@ -121,8 +117,6 @@ class DiscardSessionUseCaseTest {
     @Test
     fun `a session with nothing logged can be discarded, which finishing refuses`() =
         runTest {
-            // The pair of behaviours that makes this use case necessary: finish is strict about
-            // an empty session, so without this the user is stuck inside one.
             val started = startSession().getOrThrow()
             val finish = FinishSessionUseCase(sessions, state, drafts, clock)
 
@@ -185,10 +179,6 @@ class DiscardSessionUseCaseTest {
     @Test
     fun `a discard cancelled mid-delete still puts the state machine back`() =
         runTest {
-            // The screen that asked can go away while the delete is in flight, and `runCatching`
-            // cannot tell that cancellation from a store failure. Left to it, the row would be gone
-            // and the state would still name it as the open session — which `StartSessionUseCase`
-            // reads, so nothing could be started again for the life of the process.
             val sessionId = startWithSets()
             val deleting = CompletableDeferred<Unit>()
             val release = CompletableDeferred<Unit>()

@@ -1,25 +1,15 @@
 #!/usr/bin/env python3
 """Fail on prose that calls a closed issue still pending.
 
-"Until #30 lands, the recap shows one record per exercise" is true the day it is written and a
-trap the day #30 closes: the sentence keeps describing a workaround as temporary long after it
-became the shipped behaviour, and a reader — a person or an agent — trusts it and does not look
-for the bug it now hides. Nothing in the build notices, because the code beside it still
-compiles. This finds every sentence that speaks of an issue as not done yet and asks GitHub
-whether it is; a closed one is reported at the line that mentions it.
-
-What reads as "not done yet", in a comment, a doc or a string resource:
+Finds every sentence that speaks of an issue as not done yet, in a comment, a doc or a string
+resource, and asks GitHub whether the issue is closed:
 
   #30 has not landed / is not yet merged          the issue, then a negated past
   until #35 lands / when the engine (#30) lands   the issue, then a present-tense arrival
   disabled until #54 / blocked on #12             a waiting word, then the issue, then nothing
   TODO(#88)                                       a to-do pinned to an issue
 
-Past tense is left alone — "until #38 this was two rows" is history, and history stays true.
-
-A phrase in quotation marks or in a `code span` is an example of the wording, not a claim, and
-is left alone too. ``--pr`` also counts the issues a pull request closes, so the change that
-finishes #54 can be checked for what it made untrue before it merges.
+Past tense, quoted phrases and code spans are left alone.
 
 Usage:
     ./check.py                 check every tracked text file
@@ -47,16 +37,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SELF = Path(__file__).resolve()
 
-# Files whose prose can make a promise. Generated and binary files cannot, and are skipped.
+# Files whose prose is checked.
 TEXT_SUFFIXES = frozenset({".kt", ".kts", ".java", ".md", ".py", ".xml", ".yml", ".yaml", ".toml", ".properties", ".sh"})
 TEXT_NAMES = frozenset({"Makefile"})
 
-# `#30`, `(#30)` — the number is the group every pattern below names `n`.
+# `#30`, `(#30)`: the number is the group every pattern below names `n`.
 REF = r"\(?#(?P<n>\d+)\)?"
-# A present-tense arrival: the thing has not happened yet. Only verbs that mean nothing else.
+# A present-tense arrival.
 ARRIVES = r"(?:lands|ships|merges|is\s+merged|arrives)"
-# Verbs that also describe what shipped code does ("the quest board #104 builds the card
-# from"), so they read as an arrival only after a word that waits: "until #54 builds it".
+# Verbs that read as an arrival only after a word that waits.
 ARRIVES_AFTER_WAITING = r"(?:builds|does|is\s+done|exists|is\s+in)"
 WAITING = r"(?:until|once|when|before|after|as\s+soon\s+as)"
 
@@ -68,13 +57,13 @@ PENDING = [
     ),
     # "#35 lands", "the engine (#30) lands"
     re.compile(REF + r"\s+" + ARRIVES + r"\b", re.IGNORECASE),
-    # "until #54 builds what is behind it", "when the engine (#30) does" — up to four words between
+    # "until #54 builds what is behind it", "when the engine (#30) does": up to four words
+    # between.
     re.compile(
         r"\b" + WAITING + r"\s+(?:[\w'-]+\s+){0,4}?" + REF + r"\s+" + ARRIVES_AFTER_WAITING + r"\b",
         re.IGNORECASE,
     ),
-    # "disabled until #54", "blocked on #12" — the issue ends the clause. Followed by a word, it
-    # is the subject of something else ("until #214 nothing read them"), which is history.
+    # "disabled until #54", "blocked on #12": the issue ends the clause.
     re.compile(
         r"\b(?:until|pending|awaiting|blocked\s+(?:on|by)|waiting\s+(?:on|for))\s+" + REF + r"(?!\s*[\w(])",
         re.IGNORECASE,
@@ -83,16 +72,13 @@ PENDING = [
     re.compile(r"\b(?:TODO|FIXME)\b\W{0,3}" + REF),
 ]
 
-# A sentence in the past tense is history, whatever word it waits on: "Was two rows until #38."
-# Not "landed" and its kin, which "has not landed" — the most pending phrase of all — contains;
-# a bare "until #35 landed" is already left alone by the patterns, which want a word to wait on.
+# A sentence in the past tense, which is history.
 PAST = re.compile(r"\b(?:was|were|had|used\s+to)\b", re.IGNORECASE)
 
 # How far either side of a match its sentence is read, in characters — see `sentence_bounds`.
 SENTENCE_REACH = 240
 
-# What opens a comment or a list item, stripped so a sentence wrapped over several comment lines
-# reads as one: ` * until the engine (#30)` + ` * lands` is "until the engine (#30) lands".
+# What opens a comment or a list item.
 LINE_PREFIX = re.compile(r"^\s*(?:/\*\*?|\*/|\*|//+|#+|<!--|-->|-\s|>)?\s*")
 
 
@@ -141,9 +127,7 @@ def pending_references(path: Path, text: str) -> list[Reference]:
 
 
 def sentence_bounds(text: str, start: int, end: int) -> tuple[int, int]:
-    """The sentence a match sits in, but never more than [SENTENCE_REACH] either side of it:
-    a YAML or Makefile comment has no full stops, and its "sentence" would otherwise be the
-    file — long enough to hold a "was" that excuses anything."""
+    """The sentence a match sits in, at most [SENTENCE_REACH] either side of it."""
     full_stop = text.rfind(". ", 0, start)
     left = max(full_stop + 2 if full_stop != -1 else 0, start - SENTENCE_REACH)
     next_stop = text.find(". ", end)
@@ -152,31 +136,19 @@ def sentence_bounds(text: str, start: int, end: int) -> tuple[int, int]:
 
 
 def quoted(before: str) -> bool:
-    """Whether the sentence has an open quotation or code span where the match starts. A quoted
-    phrase is an example of the wording — a doc explaining this check, say — and not a claim
-    about the issue it names."""
+    """Whether the sentence has an open quotation or code span where the match starts."""
     double = before.count('"') + before.count("\u201c") - before.count("\u201d")
     return double % 2 == 1 or before.count("`") % 2 == 1
 
 
-# The bidirectional overrides, embeddings, isolates and marks: format characters, not
-# controls, but a terminal that lays text out right to left reorders the line around them, so
-# a title can show words in an order other than the one it holds.
+# The bidirectional overrides, embeddings, isolates and marks.
 BIDI_CONTROLS = frozenset("\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 
 
 def printable(text: str, backslashes: bool = False) -> str:
-    """[text] with every control character spelled out as its escape, so that what reaches the
-    terminal is text and nothing else. An issue title is written by whoever opened the issue,
-    and the repository is public: a title holding ESC can clear the screen or recolour the
-    report, a CR can rewrite the line it is on, and a BEL rings. Category `Cc` is the C0 set,
-    DEL and the C1 set, which holds the single-byte CSI some terminals still honour; the
-    [BIDI_CONTROLS] go the same way, as `\\uNNNN`.
-
-    With [backslashes], a backslash is doubled too, so that a title holding the four characters
-    `\\x1b` does not print the same as one holding ESC. The repository's own paths and
-    sentences keep theirs as they are: they quote regexes and code, and doubling would garble
-    them."""
+    """[text] with every control and bidirectional character spelled out as its escape, and, with [backslashes], every
+    backslash doubled.
+    """
     return "".join(escaped(char, backslashes) for char in text)
 
 
@@ -272,7 +244,6 @@ def main() -> int:
             except urllib.error.HTTPError as error:
                 if error.code != 404:
                     raise
-                # Not an issue at all — a number that happens to follow a `#`. Nothing to hold.
                 states[issue] = ("missing", "")
     except (urllib.error.URLError, TimeoutError) as error:
         print(f"Could not ask GitHub about issues: {printable(str(error))}", file=sys.stderr)
@@ -286,9 +257,6 @@ def main() -> int:
             shown = printable(title, backslashes=True)
             stale.append((ref, f"#{ref.issue} ({shown}) is {why}, but this still waits on it"))
 
-    # The title comes from GitHub, and the path and the sentence from a pull request's files:
-    # none of them is this script's to trust with the developer's terminal. The message is the
-    # script's own words around a title already made printable above.
     for ref, message in stale:
         rel = printable(str(ref.path.relative_to(ROOT)))
         print(f"{rel}:{ref.line}: {message}\n    {printable(ref.sentence)}")

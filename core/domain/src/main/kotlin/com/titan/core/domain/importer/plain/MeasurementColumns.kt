@@ -13,19 +13,8 @@ import com.titan.core.domain.model.BodyMeasurement
 import kotlin.math.roundToInt
 
 /**
- * The format's body measurement file: one row per measurement, `measurement_date` and optionally
- * `measurement_time`, then `weight`, `body_fat`, the nine circumferences Titan records and `notes`.
- *
- * Each row is one [BodyMeasurement], taken at the row's start as a workout's is read ([startOf]),
- * so a re-import is a duplicate of every measurement, and two rows on one day without a time are
- * one measurement and a duplicate the planner counts. The weight is read as a workout file's is:
- * in the unit its cell, its row's `weight_unit`, its header or the user's setting names, in that
- * order. A circumference is in its row's `length_unit`, else its header's unit, else the length the
- * user measures a body in. `body_fat` is a percentage, with or without its `%`.
- *
- * A row whose date does not read is left out. A row with a figure that is not a number, or a unit
- * Titan does not read, is passed on with nothing recorded, for the planner to refuse and count,
- * and so is a row that records nothing at all.
+ * The format's body measurement file: one row per measurement, `measurement_date` and optionally `measurement_time`,
+ * then `weight`, `body_fat`, the nine circumferences Titan records and `notes`.
  */
 internal class MeasurementColumns private constructor(
     header: CsvHeader,
@@ -101,9 +90,9 @@ internal class MeasurementColumns private constructor(
     }
 
     /**
-     * The unit [record]'s circumference at [site] is in: its row's `length_unit`, which every
-     * circumference on the row is in, else its header's, else the length the user measures a body
-     * in. Null when its row names one Titan does not read.
+     * The unit [record]'s circumference at [site] is in: its row's `length_unit`, which every circumference on the row
+     * is in, else its header's, else the length the user measures a body in. Null when its row names one Titan does not
+     * read.
      */
     private fun lengthUnit(
         record: List<String>,

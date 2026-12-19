@@ -5,15 +5,11 @@ A block is one KDoc, one block comment, or a run of consecutive ``//`` lines. It
 lines that hold text, not counting the first line of each block tag (``@param``, ``@return``...),
 so a wide signature can document every parameter.
 
-``baseline.txt`` lists how many oversized blocks each file may still have. ``--update-baseline``
-rewrites it.
-
 Exits 1 on any finding.
 """
 
 from __future__ import annotations
 
-import argparse
 import re
 import subprocess
 import sys
@@ -21,7 +17,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = Path(__file__).resolve().parent / "baseline.txt"
 LIMIT = 8
 
 TAG = re.compile(r"@[a-z]+\b")
@@ -68,27 +63,12 @@ def tracked_files() -> list[str]:
     return [path for path in listed if path and (ROOT / path).is_file()]
 
 
-def read_baseline(text: str) -> dict[str, int]:
-    """Parse ``<count> <path>`` lines."""
-    return {path: int(count) for count, path in (line.split(" ", 1) for line in text.splitlines() if line)}
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--update-baseline", action="store_true", help="rewrite baseline.txt from the current tree")
-    args = parser.parse_args()
-
-    found = {path: hits for path in tracked_files() if (hits := oversized((ROOT / path).read_text(encoding="utf-8")))}
-    if args.update_baseline:
-        BASELINE.write_text("".join(f"{len(hits)} {path}\n" for path, hits in found.items()), encoding="utf-8")
-        return 0
-
-    allowed = read_baseline(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
-    failed = {path: hits for path, hits in found.items() if len(hits) > allowed.get(path, 0)}
-    for path, hits in failed.items():
-        print(f"{path}: {len(hits)} oversized comment blocks, {allowed.get(path, 0)} allowed")
-        for line, length in hits:
-            print(f"  {path}:{line}: {length} lines, limit {LIMIT}")
+    failed = False
+    for path in tracked_files():
+        for line, length in oversized((ROOT / path).read_text(encoding="utf-8")):
+            failed = True
+            print(f"{path}:{line}: {length} lines of comment, limit {LIMIT}")
     if failed:
         print('See "Comments" in CONTRIBUTING.md.')
     return 1 if failed else 0

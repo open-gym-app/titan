@@ -25,9 +25,8 @@ import com.titan.core.domain.repository.SessionsToShare
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * Health Connect as the recap reads it when it opens: the calories and the heart rate other apps
- * recorded, and nothing else. Everything the recap never asks of it fails, so a test that reaches
- * it says so.
+ * Health Connect as the recap reads it when it opens: the calories and the heart rate other apps recorded, and nothing
+ * else.
  */
 class FakeSummaryHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
@@ -41,7 +40,7 @@ class FakeSummaryHealthConnect(
     var caloriesReads = 0
         private set
 
-    /** When set, [readCalories] waits on it before answering, so a test can act mid-read. */
+    /** When set, [readCalories] waits on it before answering. */
     var readGate: CompletableDeferred<Unit>? = null
 
     /** What [readHeartRate] returns, whatever the window: null for nothing recorded. */
@@ -142,10 +141,7 @@ class FakeSummaryHealthConnect(
     private fun unsupported(): Nothing = error("the recap only reads calories and heart rate from Health Connect")
 }
 
-/**
- * The local side of the recap's read, over the same [FakeSummarySessionStore] the screen draws
- * from — so a figure stored here reaches the screen the way Room's re-read would carry it.
- */
+/** The local side of the recap's read, over the same [FakeSummarySessionStore] the screen draws from. */
 class FakeSummaryHealthConnectSessions(private val store: FakeSummarySessionStore) : HealthConnectSessionRepository {
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =

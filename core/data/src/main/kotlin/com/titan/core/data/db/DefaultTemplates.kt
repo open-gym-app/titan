@@ -18,43 +18,15 @@ import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExerciseDraft
 
 /**
- * The templates a new install starts with, so the template list is not empty on day one.
- *
- * They are inserted with the exercise catalogue when the database is created
- * ([DatabaseSeed.insertDefaultTemplates]) and are ordinary templates from then on: no column
- * marks them, and the user renames, edits and deletes them like any template they wrote.
- * `DefaultTemplateCatalogueImpl` reads the same list to put a deleted one back.
- *
- * ### Why Kotlin rather than a seed SQL file
- *
- * - **The names are string resources**, so a French phone is seeded with "Jambes" rather than
- *   "Legs". A generated SQL file can only hold one language.
- * - **Exercises are referenced by the seed's unique key** — name and equipment, on a row with
- *   no machine brand — and resolved when the template is written. Never by id: the seed's ids
- *   are positional and move whenever the catalogue is regenerated.
- *
- * ### What a default plans
- *
- * Reps only. A default cannot know the user's weights, and the session fills the weight in
- * from history once there is some. Holds, stretches and cardio plan no figure at all — a
- * `PlannedSet()` the user logs a time or a distance into. No rest: the workout's timer runs the
- * exercise's own or the user's, whatever a template says — see `RestDurations`.
- *
- * Every non-cardio exercise is a free-weight, cable or bodyweight movement, so a template works
- * in any gym; the four machines (leg press, lying leg curl, the two calf raises) are in any gym
- * that has machines. Arms covers supersets, HIIT a superset of interval sets, and Bike and Row
- * the warm-up and interval set types on endurance exercises.
- *
- * `DatabaseSeedTest` resolves every reference here against the real catalogue, which is what
- * makes an unresolvable one a failed build rather than a template quietly missing on first
- * launch.
+ * The templates a new install starts with. Names are string resources; exercises are referenced by name and equipment.
+ * Only reps are planned.
  */
 internal object DefaultTemplates {
 
     private const val HIIT_ROUNDS = 4
     private const val ROW_INTERVALS = 5
 
-    // Above [all], which reads them: an object's properties initialise in declaration order.
+    // Declared above [all], which reads it on initialisation.
     private val WARMUP = PlannedSet(setType = SetType.WARMUP)
     private val INTERVAL = PlannedSet(setType = SetType.INTERVAL)
 
@@ -106,7 +78,6 @@ internal object DefaultTemplates {
             lift("Face Pull", CABLE, sets = 3, reps = 15)
             lift("Dumbbell Shrug", DUMBBELL, sets = 3, reps = 12)
         },
-        // Three supersets: a curl and a triceps movement in each pair, rest after the pair.
         template(R.string.default_template_arms, TemplateCategory.HYPERTROPHY) {
             lift("Barbell Curl", BARBELL, sets = 3, reps = 10, superset = 0)
             lift("EZ-Bar Skullcrusher", EZ_CURL_BAR, sets = 3, reps = 10, superset = 0)
@@ -164,7 +135,6 @@ internal object DefaultTemplates {
             lift("Mountain Climbers", OTHER, sets = 3, reps = 20)
             hold("Plank", BODYWEIGHT, sets = 3)
         },
-        // One round of five, four times through: a single superset of interval sets.
         template(R.string.default_template_hiit, TemplateCategory.ENDURANCE) {
             sets("Rope Jumping", OTHER, List(HIIT_ROUNDS) { INTERVAL }, superset = 0)
             sets("Freehand Jump Squat", BODYWEIGHT, List(HIIT_ROUNDS) { INTERVAL }, superset = 0)
@@ -190,14 +160,9 @@ internal object DefaultTemplates {
         },
     )
 
-    /** Every exercise name the defaults reference, for the one read that resolves them all. */
     val exerciseNames: Set<String> = all.flatMapTo(mutableSetOf()) { spec -> spec.exercises.map { it.key.name } }
 
-    /**
-     * A lookup from a default's reference to the seeded row it names, over [rows] — what the
-     * seed and `DefaultTemplateCatalogueImpl` both resolve [DefaultTemplateSpec.toDrafts] with,
-     * so the two cannot drift on which row a reference means.
-     */
+    /** A lookup from a default's reference to the seeded row it names, over [rows]. */
     fun resolverOver(rows: List<SeededExerciseKeyRow>): (SeedExerciseKey) -> Long? {
         val ids = rows.associate { (it.name to it.equipmentType) to it.id }
         return { key -> ids[key.name to key.equipmentType.name] }
@@ -214,21 +179,14 @@ internal object DefaultTemplates {
     )
 }
 
-/**
- * One default template: its name as a string resource, so it is read in the device's language
- * at the moment it is written, and its exercises by catalogue key.
- */
+/** One default template: its name as a string resource and its exercises by catalogue key. */
 internal data class DefaultTemplateSpec(
     @param:StringRes val nameRes: Int,
     val category: TemplateCategory,
     val exercises: List<DefaultExerciseSpec>,
 ) {
 
-    /**
-     * The exercises as drafts, with each reference looked up through [resolve] — or null if any
-     * reference resolves to nothing, because a template with a hole where an exercise should
-     * be is not the template the definition describes.
-     */
+    /** The exercises as drafts, or null if [resolve] finds no row for one of them. */
     fun toDrafts(resolve: (SeedExerciseKey) -> Long?): List<TemplateExerciseDraft>? =
         exercises.map { exercise ->
             TemplateExerciseDraft(
@@ -242,9 +200,8 @@ internal data class DefaultTemplateSpec(
 /**
  * One exercise of a [DefaultTemplateSpec].
  *
- * @property supersetGroup in the canonical form `Supersets.normalize` produces — numbered from
- *   0, contiguous, at least two members — because the seed writes it straight into
- *   `template_exercise` without passing through the template use cases that would normalise it.
+ * @property supersetGroup in the canonical form `Supersets.normalize` produces — numbered from 0, contiguous, at least
+ *   two members.
  */
 internal data class DefaultExerciseSpec(
     val key: SeedExerciseKey,
@@ -252,16 +209,12 @@ internal data class DefaultExerciseSpec(
     val supersetGroup: Int?,
 )
 
-/**
- * How a default names a seeded exercise: the catalogue's unique key, on a row with no machine
- * brand. Never an id — the seed's ids are positional and move on every regeneration.
- */
+/** A seeded exercise's catalogue key: name and equipment, on a row with no machine brand. */
 internal data class SeedExerciseKey(
     val name: String,
     val equipmentType: EquipmentType,
 )
 
-/** The receiver of [DefaultTemplates]' definitions. */
 internal class DefaultTemplateBuilder {
 
     val exercises = mutableListOf<DefaultExerciseSpec>()

@@ -8,10 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The back pieces on every species form, as [TitanGearCatalogueTest] checks them on the dumbbell:
- * worn behind the body, never across the head, and never on or through what the titan holds. A
- * yoga mat fitted to a form once lay across the kettle ram's head, between its horns, and its
- * backpack's pocket showed through its kettlebell's handle.
+ * The back pieces on every species form, as [TitanGearCatalogueTest] checks them on the dumbbell: worn behind the body,
+ * never across the head, and never on or through what the titan holds.
  */
 class TitanFormBackGearTest {
 
@@ -29,14 +27,6 @@ class TitanFormBackGearTest {
         }
     }
 
-    /**
-     * The band hats sit in, above the skull's top across the head's columns there, is the form's
-     * own ([TitanFormArt.hatBand], from the anchors [FormGear] fits the gear by). Each pose moves
-     * the head and the gear by their own offsets, so the band and every back piece are placed in
-     * each frame of each pose, as [TitanSprite] draws them. A back piece is drawn behind the body,
-     * so what the body covers there (an ear, a horn) is not seen; any of its pixels left showing in
-     * the band is on the head: a mat across the brow, between the horns, or a pack's top over it.
-     */
     @Test
     fun `on every form and in every pose, no piece worn on the back shows over the head`() {
         val backParts = Gear.entries.filter { it.slot == GearSlot.BACK }.associateBy { it.spritePart() }
@@ -61,13 +51,6 @@ class TitanFormBackGearTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
-    /**
-     * Worn together, a back piece and a piece held in the hands: the back piece is drawn first,
-     * so the held one covers it, but not through its open middle, a kettlebell's handle, where a
-     * backpack's pocket once showed and ran into it. For every form (and the dumbbell), every
-     * pose and every pair, no cell the back piece is drawn on ([TitanSprite] cuts it by
-     * [frontFootprint]) lies on the held piece or inside its outline.
-     */
     @Test
     fun `on every form and in every pose, no piece worn on the back shows on or through a held one`() {
         val back = Gear.entries.filter { it.slot == GearSlot.BACK }
@@ -112,8 +95,8 @@ class TitanFormBackGearTest {
     }
 
     /**
-     * [cells] and every cell inside their outline: each cell of their box the box's edge cannot
-     * reach through empty cells, side by side.
+     * [cells] and every cell inside their outline: each cell of their box the box's edge cannot reach through empty
+     * cells, side by side.
      */
     private fun filledIn(cells: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
         if (cells.isEmpty()) return cells

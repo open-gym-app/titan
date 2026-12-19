@@ -30,33 +30,17 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The three components #24 added to the design system: the session row, the tab strip and the
- * training calendar.
- *
- * One class rather than three, because they are one screen's worth of parts and the
- * assertions worth having are short — what the row *says* as one sentence, that the strip is
- * a group of tabs rather than three buttons, and that only a trained day is tappable.
- *
- * Dates are pinned to a fixed day and the calendar's week to a fixed start, so nothing here
- * depends on when or where it runs.
- */
+/** The session row, the tab strip and the training calendar. */
 @RunWith(RobolectricTestRunner::class)
 class SessionsComponentsTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // ─── SessionRow ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a session row announces its name, date and three figures as one sentence`() {
         setRow(name = "Push Day · Upper")
 
-        // One node, not six: a screen reader walking a history list should hear the row and
-        // move to the next one. The date is spelled by `formatSessionDate` rather than by a
-        // literal here, because how a locale writes one is the JDK's business — what this
-        // asserts is that the row says the day at all, between the name and the figures.
         val date = formatSessionDate(LocalDate.of(2026, 4, 28))
         composeTestRule.onNodeWithContentDescription(
             "Push Day · Upper, $date, 52m, 12 sets, 4,820 kg",
@@ -65,8 +49,6 @@ class SessionsComponentsTest {
 
     @Test
     fun `a session nobody named falls back to the time it started`() {
-        // Not "Workout": a lifter who trains twice in a day would get two identical rows, and
-        // the date rail beside them says the same day for both.
         setRow(name = null)
 
         val time = formatTimeOfDay(STARTED_AT)
@@ -78,9 +60,6 @@ class SessionsComponentsTest {
     fun `a record puts the badge on the row and says so out loud`() {
         setRow(name = "Legs · Heavy", hasRecord = true)
 
-        // Straight after the name, the way the badge sits beside it, and opening with the
-        // letters drawn on the badge: the spoken row keeps the pixels' words in the pixels'
-        // order, which is what Accessibility Scanner holds a label to.
         composeTestRule.onNodeWithContentDescription("Legs · Heavy, PR, personal record, ", substring = true)
             .assertIsDisplayed()
     }
@@ -164,8 +143,6 @@ class SessionsComponentsTest {
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
-    // ─── TitanTabRow ──────────────────────────────────────────────────────────────────
-
     @Test
     fun `the tab strip marks one tab selected and reports the others`() {
         val selected = mutableListOf<Int>()
@@ -188,8 +165,6 @@ class SessionsComponentsTest {
 
     @Test
     fun `an out-of-range selection selects nothing rather than throwing`() {
-        // What a saved index restored after the tabs changed looks like. A crash here would
-        // be a process restore that never completes.
         composeTestRule.setContent {
             TitanTheme {
                 TitanTabRow(
@@ -202,8 +177,6 @@ class SessionsComponentsTest {
 
         composeTestRule.onNodeWithText("HISTORY").assertIsNotSelected()
     }
-
-    // ─── TrainingCalendar ───────────────────────────────────────────────────────────────
 
     @Test
     fun `a trained day announces its count and opens, and a rest day does neither`() {
@@ -220,7 +193,6 @@ class SessionsComponentsTest {
 
         composeTestRule.onNodeWithContentDescription(day(28) + ", 2 sessions")
             .assertHasClickAction()
-        // A rest day has nothing to filter a list down to, so it does not ripple.
         composeTestRule.onNodeWithContentDescription(day(29) + ", rest day")
             .assertHasNoClickAction()
     }
@@ -252,8 +224,6 @@ class SessionsComponentsTest {
             }
         }
 
-        // April has thirty. A grid that ran on into May would shade a day twice on two pages,
-        // which is a session counted twice to anybody reading it.
         composeTestRule.onNodeWithContentDescription(day(30) + ", rest day").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(
             formatSessionDate(LocalDate.of(2026, 5, 1)) + ", rest day",

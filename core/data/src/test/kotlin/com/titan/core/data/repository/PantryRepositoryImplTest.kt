@@ -156,7 +156,6 @@ class PantryRepositoryImplTest : RoomTestBase() {
             val petId = hatch()
             repeat(3) { drop("steak") }
 
-            // A titan starts at 80 fuel: one steak (+40) tops it out rather than going past.
             assertTrue(feed(petId, "steak") is FeedResult.Fed)
             assertEquals(TitanFuel.MAX, titans.observe(petId).first()!!.fuel)
 
@@ -184,7 +183,6 @@ class PantryRepositoryImplTest : RoomTestBase() {
             pantry.observePantry().test {
                 assertEquals(1, awaitItem().single { it.food == Collectibles.STEAK }.count)
                 feed(petId, "steak")
-                // The feed writes the titan and the pantry in one transaction: one emission.
                 assertEquals(0, awaitItem().single { it.food == Collectibles.STEAK }.count)
                 cancelAndIgnoreRemainingEvents()
             }

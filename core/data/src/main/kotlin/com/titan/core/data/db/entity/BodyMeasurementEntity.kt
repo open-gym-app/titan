@@ -6,17 +6,11 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * One dated set of body measurements. See `BodyMeasurement` for why weight and the
- * circumferences share a table and why every column is nullable.
- *
- * Canonical integer units, no floating point: weight in milligrams, circumferences in
- * millimetres, body fat in tenths of a percent. Lean mass is **derived** from weight and body
- * fat and has no column — see `BodyMeasurement.leanMass`.
+ * One dated set of body measurements: weight in milligrams, circumferences in millimetres, body fat in tenths of a
+ * percent.
  */
 @Entity(
     tableName = "body_measurement",
-    // getAll()/getLatest() both order by created_at DESC; index it to avoid a
-    // full-table scan + sort as the log grows.
     indices = [Index("created_at")],
 )
 data class BodyMeasurementEntity(
@@ -50,7 +44,6 @@ data class BodyMeasurementEntity(
     val createdAt: Long,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Long,
-    /** See [com.titan.core.domain.model.BodyMeasurement.fromHealthConnect]. */
     @ColumnInfo(name = "from_health_connect", defaultValue = "0")
     val fromHealthConnect: Boolean = false,
 )

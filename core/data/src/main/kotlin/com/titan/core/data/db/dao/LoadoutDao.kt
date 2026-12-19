@@ -23,10 +23,7 @@ interface LoadoutDao {
     @Upsert
     suspend fun upsert(row: PetLoadoutEntity)
 
-    /**
-     * Writes [row] and returns the gear its slot held before, in one transaction, so a concurrent
-     * wear cannot slip between the read and the write and be reported as replaced twice.
-     */
+    /** Writes [row] and returns the gear its slot held before, in one transaction. */
     @Transaction
     suspend fun swap(row: PetLoadoutEntity): String? {
         val before = gearIn(row.petId, row.slot)

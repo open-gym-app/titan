@@ -16,13 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The stats hub, driven from hand-built state.
- *
- * The stateless half, with no ViewModel and no Hilt graph behind it — the split
- * CONTRIBUTING.md § Screens exists for. What the drawn cards *look* like is the screenshot
- * references' job; this is about what the screen says and what it emits.
- */
+/** The stats hub, driven from hand-built state. */
 @RunWith(RobolectricTestRunner::class)
 class StatsScreenTest {
 
@@ -32,8 +26,6 @@ class StatsScreenTest {
     private val events = mutableListOf<StatsEvent>()
     private val opened = mutableListOf<String>()
 
-    // ─── The timeframe selector ─────────────────────────────────────────────────────────
-
     @Test
     fun `every timeframe is offered, and the current one reads as taken`() {
         show(populated(timeframe = StatsTimeframe.QUARTER))
@@ -41,7 +33,6 @@ class StatsScreenTest {
         listOf("7D", "30D", "90D", "1Y", "ALL").forEach { label ->
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
         }
-        // As a radio group, so TalkBack says "2 of 5, selected" rather than naming five buttons.
         composeTestRule.onNodeWithContentDescription("Last 90 days").assertIsSelected()
     }
 
@@ -58,8 +49,6 @@ class StatsScreenTest {
     fun `each timeframe can be chosen`() {
         show(populated())
 
-        // One composition, five taps: the rule allows `setContent` once, and the five segments
-        // are on screen together anyway — which is the point of a segmented control.
         StatsTimeframe.entries.forEach { timeframe ->
             composeTestRule.onNodeWithContentDescription(descriptionOf(timeframe)).performClick()
         }
@@ -67,17 +56,11 @@ class StatsScreenTest {
         assertEquals(StatsTimeframe.entries.map(StatsEvent::TimeframeSelected), events)
     }
 
-    // ─── The readings ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `a populated window draws the hero, the grid and the muscle map`() {
         show(populated())
 
-        // The hero's figure, formatted through the ambient unit system: 30,000,000 milligram-
-        // reps is 30 kg.
         composeTestRule.onNodeWithText("30").assertIsDisplayed()
-        // The rest of the page is below the fold on a test window, so it is scrolled to rather
-        // than asserted displayed — the assertion is that the screen drew it, not where.
         composeTestRule.onNodeWithContentDescription("Sessions, 9 this period").performScrollTo()
         composeTestRule.onNodeWithContentDescription("PRs hit, 7 across 5 exercises").performScrollTo()
         composeTestRule.onNodeWithContentDescription("Chest, worked directly, 18 sets").performScrollTo()
@@ -87,9 +70,6 @@ class StatsScreenTest {
     fun `the chart is announced as one readable series rather than as its marks`() {
         show(populated())
 
-        // #144's criterion, reaching the screen: the card's chart carries its own sentence,
-        // naming its range and its latest value rather than announcing twelve marks. (The
-        // card's eyebrow carries the bare label, which is why this matches on the sentence.)
         composeTestRule
             .onNodeWithContentDescription("Cumulative volume, Apr to Apr.", substring = true)
             .assertExists()
@@ -106,9 +86,6 @@ class StatsScreenTest {
 
     @Test
     fun `an average session keeps its minutes past the hour`() {
-        // 5h20m over four sessions. The total above it drops its minutes by design — a quarter
-        // read as `32h 47m` claims a precision nobody scans — but one session's average that did
-        // the same would read `1h` for anything from an hour to an hour and fifty-nine.
         show(populated(trainingMillis = 5 * HOUR_MILLIS + 20 * MINUTE_MILLIS, sessions = 4))
 
         composeTestRule
@@ -116,14 +93,11 @@ class StatsScreenTest {
             .performScrollTo()
     }
 
-    // ─── The empty windows ──────────────────────────────────────────────────────────────
-
     @Test
     fun `a user who has never trained is asked to log a first session, not shown a chart`() {
         show(empty(StatsEmptiness.FIRST_RUN))
 
         composeTestRule.onNodeWithText("No training logged yet").assertIsDisplayed()
-        // Not a zeroed hero: the card is absent rather than drawn empty.
         composeTestRule.onNodeWithContentDescription("Cumulative volume", substring = true)
             .assertDoesNotExist()
     }
@@ -142,8 +116,6 @@ class StatsScreenTest {
     fun `an empty window still offers every way out of the hub`() {
         show(empty(StatsEmptiness.FIRST_RUN))
 
-        // Two of the five have no other entrance in the app, so hiding them behind "has
-        // trained" would make the quest log unreachable for exactly the user it motivates.
         composeTestRule.onNodeWithText("Quest log").performScrollTo()
         composeTestRule.onNodeWithText("Body measurements").performScrollTo()
     }
@@ -156,8 +128,6 @@ class StatsScreenTest {
         composeTestRule.onNodeWithText("No training logged yet").assertDoesNotExist()
         composeTestRule.onNodeWithText("Quest log").assertDoesNotExist()
     }
-
-    // ─── Explore ────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `every explore row opens its own destination`() {
@@ -175,8 +145,6 @@ class StatsScreenTest {
             assertEquals(listOf(destination), opened)
         }
     }
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun show(state: StatsUiState) {
         composeTestRule.setContent {

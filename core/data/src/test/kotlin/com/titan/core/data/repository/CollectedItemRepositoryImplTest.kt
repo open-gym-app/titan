@@ -10,15 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The inventory through the repository, over a real SQLite.
- *
- * `CollectedItemDaoTest` already pins what the table does with a drop, so what is left for this
- * class is the half only the mapping can get wrong: that an [Instant] reaches the column and
- * comes back as the same moment, that two ids the store does not interpret cross unchanged, that
- * the recent read leaves food out, and that a limit SQLite would read as "no limit" is refused
- * before it gets there.
- */
+/** The inventory through the repository, over a real SQLite. */
 class CollectedItemRepositoryImplTest : RoomTestBase() {
 
     private companion object {
@@ -73,8 +65,6 @@ class CollectedItemRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a source this build would not recognise is stored and read back as it was written`() =
         runBlocking {
-            // The restore rule: a drop from a newer version is a drop, not a corrupt row, and
-            // neither id is decoded on the way out.
             repository.recordDrop(
                 "collectible_from_a_later_build",
                 "a_trigger_that_does_not_exist_yet",
@@ -111,8 +101,6 @@ class CollectedItemRepositoryImplTest : RoomTestBase() {
     @Test
     fun `food earned beside a trophy does not push it out of the recent drops`() =
         runBlocking {
-            // The order one finished session writes in: the trophy, then up to three foods,
-            // all dated to the session's own moment.
             repository.recordDrop(DUMBBELL_CHARM, SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
             repository.recordDrop("steak", SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
             repository.recordDrop("rice", SESSION_FINISHED, TUESDAY_EVENING, sessionId = null)
@@ -124,8 +112,6 @@ class CollectedItemRepositoryImplTest : RoomTestBase() {
 
     @Test
     fun `a limit SQLite would read as no limit is refused`() {
-        // `LIMIT -1` means *every* row in SQLite, so a caller that computed a limit from an
-        // empty screen would silently be handed the whole inventory.
         val failure = assertThrows(IllegalArgumentException::class.java) { repository.observeRecent(limit = -1) }
 
         assertTrue(failure.message.orEmpty().contains("at least one"))

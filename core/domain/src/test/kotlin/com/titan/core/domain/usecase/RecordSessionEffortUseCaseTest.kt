@@ -50,8 +50,6 @@ class RecordSessionEffortUseCaseTest {
     @Test
     fun `the figures are read and written in one transaction`() =
         runTest {
-            // The row goes back whole: read outside the write, a measurement stored between the
-            // two would be written over with the estimate read.
             val id = finished(calories = 400, caloriesSource = CalorieSource.ESTIMATE)
 
             recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
@@ -73,7 +71,6 @@ class RecordSessionEffortUseCaseTest {
     @Test
     fun `a star that keeps the calories leaves a figure stored since the caller read the row`() =
         runTest {
-            // The recap still showed the estimate when Health Connect's figure landed.
             val id = finished(calories = 548, caloriesSource = CalorieSource.HEALTH_CONNECT)
 
             recordEffort(id, calories = 520, rating = 4, keepCalories = true).getOrThrow()
@@ -214,7 +211,6 @@ class RecordSessionEffortUseCaseTest {
     @Test
     fun `calories given to a session still running are written and not synced yet`() =
         runTest {
-            // Its records are written when it finishes, with whatever figure it has then.
             val id = sessions.insert(WorkoutSession(lastActiveAt = 1_000, createdAt = 1_000, updatedAt = 1_000))
 
             recordEffort(id, calories = 300, rating = null).getOrThrow()

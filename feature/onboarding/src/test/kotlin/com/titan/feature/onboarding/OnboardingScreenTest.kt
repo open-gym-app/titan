@@ -20,13 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * What the flow draws for each step, and what it reports.
- *
- * The stateless half, driven with a hand-built [OnboardingUiState] — no ViewModel, no Hilt,
- * no store. Where the *flow* goes when an event is emitted is `OnboardingViewModelTest`'s
- * subject; this asks only that the right screen is on the glass and the right event leaves it.
- */
+/** What the flow draws for each step, and what it reports. */
 @RunWith(RobolectricTestRunner::class)
 class OnboardingScreenTest {
 
@@ -58,8 +52,6 @@ class OnboardingScreenTest {
     fun `the footer offers a way back, and reports BackPressed`() {
         setContent(OnboardingUiState(step = OnboardingStep.GOAL))
 
-        // The system gesture does the same thing, but it is not an affordance: this is the
-        // part a user can see, and losing it is how the flow came to look one-way.
         composeTestRule.onNodeWithText(BACK).performClick()
 
         assertEquals(listOf(OnboardingEvent.BackPressed), events)
@@ -69,8 +61,6 @@ class OnboardingScreenTest {
     fun `the first step has nothing to go back to`() {
         setContent(OnboardingUiState())
 
-        // Absent rather than disabled: there is nothing behind it, and a greyed control on the
-        // very first screen of an app reads as something already broken.
         composeTestRule.onNodeWithText(BACK).assertDoesNotExist()
     }
 
@@ -137,8 +127,6 @@ class OnboardingScreenTest {
     fun `tapping a level reports the value it stands for`() {
         setContent(OnboardingUiState(step = OnboardingStep.LEVEL))
 
-        // The last option sits below the fold on Robolectric's 470dp device, and a tap that
-        // lands off-screen is a tap on nothing — scrolled to first, as the recap rows are.
         composeTestRule.onNodeWithText(ADVANCED).performScrollTo().performClick()
 
         assertEquals(listOf(OnboardingEvent.FitnessLevelSelected(FitnessLevel.ADVANCED)), events)
@@ -168,10 +156,6 @@ class OnboardingScreenTest {
         )
 
         composeTestRule.onNodeWithText(READY_TITLE).assertIsDisplayed()
-        // Each recap row announces as one node, so the answers are matched the way a screen
-        // reader reads them rather than as four loose fragments. Scrolled to rather than
-        // asserted where they lie: Robolectric's device is 470dp tall, shorter than any phone
-        // this ships on, and the step scrolls there like every other screen in the app.
         composeTestRule.onNodeWithContentDescription(RECAP_GOAL)
             .performScrollTo()
             .assertIsDisplayed()
@@ -182,8 +166,6 @@ class OnboardingScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
 
-        // The button says what it does rather than "Done", and the header's escape hatch is
-        // gone: there is nothing left to skip past.
         composeTestRule.onNodeWithText(START).assertIsDisplayed()
         composeTestRule.onNodeWithText(SKIP).assertDoesNotExist()
     }
@@ -192,8 +174,6 @@ class OnboardingScreenTest {
     fun `the primary action is inert while the flow is being recorded`() {
         setContent(OnboardingUiState(step = OnboardingStep.READY, isFinishing = true))
 
-        // Disabled rather than merely ignoring the press: a second one would fire a second
-        // write and a second navigation at a screen that is already leaving.
         composeTestRule.onNodeWithText(START).assertIsNotEnabled().performClick()
 
         assertEquals(emptyList<OnboardingEvent>(), events)
@@ -226,8 +206,6 @@ class OnboardingScreenTest {
     }
 
     private companion object {
-        // The eyebrow uppercases in the composition's locale, so the counter and SKIP are
-        // matched as they are drawn.
         const val STEP_ONE_OF_FIVE = "STEP 1 OF 5"
         const val SKIP = "SKIP"
         const val CONTINUE = "Continue"

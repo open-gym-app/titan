@@ -30,8 +30,6 @@ class PrDetectionUseCaseTest {
         runTest {
             val exerciseId = 10L
             val sessionId = startSession(exerciseId)
-            // The reps record and the weight record are on different sets, and the estimated
-            // 1RM leans on the second: 110 kg for 3 is a higher estimate than 100 kg for 5.
             addSet(sessionId, weight = 100_000_000, reps = 5, completedAt = 1L)
             addSet(sessionId, weight = 110_000_000, reps = 3, completedAt = 2L)
 
@@ -47,7 +45,6 @@ class PrDetectionUseCaseTest {
             val maxReps = created.single { it.type == PrType.MAX_REPS }
             assertEquals(5, maxReps.reps)
 
-            // 100M × 5 + 110M × 3 = 830M, anchored on the later of the two sets.
             val maxVolume = created.single { it.type == PrType.MAX_VOLUME }
             assertEquals(830_000_000L, maxVolume.weight)
 
@@ -85,9 +82,6 @@ class PrDetectionUseCaseTest {
     @Test
     fun `records written before the store refused are still reported`() =
         runTest {
-            // The rows the first two writes put on file are real, and a re-run beats them
-            // rather than re-detecting them. A caller told "nothing was detected" would
-            // therefore never hear about them again — so the throw must not take them with it.
             val sessionId = startSession(exerciseId = 10L)
             addSet(sessionId, weight = 100_000_000, reps = 5, completedAt = 1L)
             addSet(sessionId, weight = 110_000_000, reps = 3, completedAt = 2L)
@@ -104,9 +98,6 @@ class PrDetectionUseCaseTest {
     @Test
     fun `a session of holds earns its longest hold, and no record a hold cannot have`() =
         runTest {
-            // A hold carries no reps and no distance, so none of the dimension-keyed bests has a
-            // candidate — and an empty candidate list must be a "no record", not a forced read of
-            // a missing value. What it does have is a time.
             val sessionId = startSession(exerciseId = 40L, type = ExerciseType.ISOMETRIC)
             addCardioSet(sessionId, distance = null, duration = 90)
             addCardioSet(sessionId, distance = null, duration = 75)
@@ -133,7 +124,6 @@ class PrDetectionUseCaseTest {
                 listOf(120L, 150L),
                 records.inserted.filter { it.type == PrType.MAX_DURATION }.map { it.duration },
             )
-            // The second is an improvement of thirty seconds on the first.
             val newest = records.getRecordsPage(type = PrType.MAX_DURATION, offset = 0, limit = 1).single()
             assertEquals(30L, newest.improvement)
         }
@@ -152,7 +142,6 @@ class PrDetectionUseCaseTest {
 
             assertEquals(setOf(PrType.MAX_WEIGHTED_HOLD, PrType.MAX_DURATION), created.map { it.type }.toSet())
             val hold = created.single { it.type == PrType.MAX_WEIGHTED_HOLD }
-            // Stored as the product, with the seconds beside it so the load can be read back.
             assertEquals(20_000_000L * 60, hold.weight)
             assertEquals(60L, hold.duration)
             assertEquals(20_000_000L, hold.holdLoad)
@@ -166,7 +155,6 @@ class PrDetectionUseCaseTest {
             addCardioSet(long, distance = null, duration = 120, weight = 10_000_000, completedAt = 1L)
             detectPrs(long)
 
-            // 20 kg for 90 s is 1,800 kg·s against 1,200 kg·s — more load held, for less time.
             val heavy = startSession(exerciseId, type = ExerciseType.ISOMETRIC)
             addCardioSet(heavy, distance = null, duration = 90, weight = 20_000_000, completedAt = 2L)
             val created = detectPrs(heavy)
@@ -189,7 +177,6 @@ class PrDetectionUseCaseTest {
     @Test
     fun `a run with a weight recorded earns no lifting record`() =
         runTest {
-            // A rucksack on a run is load the validator lets through, not a lift.
             val sessionId = startSession(exerciseId = 45L, type = ExerciseType.ENDURANCE)
             addCardioSet(sessionId, distance = 500_000, duration = 1_634, weight = 10_000_000)
 
@@ -204,8 +191,6 @@ class PrDetectionUseCaseTest {
     @Test
     fun `an exercise the catalogue no longer holds is judged as a lift`() =
         runTest {
-            // Never registered with the catalogue: the fallback is the strength kinds, which a
-            // timed set has no candidate for.
             val sessionId = startSession(exerciseId = 46L, type = null)
             addCardioSet(sessionId, distance = 500_000, duration = 1_634)
 
@@ -216,19 +201,16 @@ class PrDetectionUseCaseTest {
     fun `a longer run at a better pace is a new best pace, compared by pace and not by time`() =
         runTest {
             val exerciseId = 47L
-            // 5 km in 27:14 — 5:27 per kilometre.
             val fiveK = startSession(exerciseId, type = ExerciseType.ENDURANCE)
             addCardioSet(fiveK, distance = 500_000, duration = 1_634, completedAt = 1L)
             detectPrs(fiveK)
 
-            // 10 km at 5:10 per kilometre: nearly twice the time, and faster.
             val tenK = startSession(exerciseId, type = ExerciseType.ENDURANCE)
             addCardioSet(tenK, distance = 1_000_000, duration = 3_100, completedAt = 2L)
             val created = detectPrs(tenK)
 
             assertTrue(created.any { it.type == PrType.BEST_PACE })
             val newest = records.getRecordsPage(type = PrType.BEST_PACE, offset = 0, limit = 1).single()
-            // What it beat is a pace, not a total time, and no duration difference is claimed.
             assertEquals(paceOf(durationSeconds = 1_634, distanceCentimetres = 500_000), newest.previousPace)
             assertNull(newest.improvement)
         }
@@ -241,7 +223,6 @@ class PrDetectionUseCaseTest {
             addCardioSet(tenK, distance = 1_000_000, duration = 3_100, completedAt = 1L)
             detectPrs(tenK)
 
-            // 5 km in 27:14 is much less time than 51:40, and a slower pace.
             val fiveK = startSession(exerciseId, type = ExerciseType.ENDURANCE)
             addCardioSet(fiveK, distance = 500_000, duration = 1_634, completedAt = 2L)
 
@@ -278,12 +259,9 @@ class PrDetectionUseCaseTest {
             val exerciseId = 30L
             val fastSession = startSession(exerciseId, type = ExerciseType.ENDURANCE)
             addCardioSet(fastSession, distance = 1_000, duration = 300)
-            // A distance and a duration on the same set also breaks the distance record; only
-            // the pace side of this is under test.
             detectPrs(fastSession)
 
             val slowSession = startSession(exerciseId, type = ExerciseType.ENDURANCE)
-            // Same distance, more time — a slower pace, which must not overwrite the faster one.
             addCardioSet(slowSession, distance = 1_000, duration = 400)
             val slowRunResult = detectPrs(slowSession)
 
@@ -345,8 +323,6 @@ class PrDetectionUseCaseTest {
     @Test
     fun `only a record that found one on file to improve on is reported as beaten`() =
         runTest {
-            // The first session of an exercise writes a baseline of every kind it has, with
-            // nothing to compare against: written, and none of it beaten.
             val bench = 60L
             val firstSession = startSession(bench)
             addSet(firstSession, weight = 100_000_000, reps = 5, completedAt = 1L)
@@ -355,8 +331,6 @@ class PrDetectionUseCaseTest {
             assertEquals(4, firstWritten.size)
             assertTrue(firstBeaten.isEmpty())
 
-            // A heavier set on the same exercise improves three kinds and ties the fourth; a
-            // squat done for the first time in the same session is baselines again.
             val squat = 61L
             val secondSession = startSession(bench)
             addSet(secondSession, weight = 110_000_000, reps = 5, completedAt = 2L)
@@ -395,20 +369,15 @@ class PrDetectionUseCaseTest {
             addSet(firstSession, weight = 100_000_000, reps = 20, completedAt = 1L)
             detectPrs(firstSession)
             val epleyEstimate = records.inserted.single { it.type == PrType.ESTIMATED_1RM }
-            // 100M × (1 + 20/30) ≈ 166.667M.
             assertEquals(166_666_667.0, epleyEstimate.estimated1Rm!!.toDouble(), 200.0)
 
             preferences.setOneRepMaxFormula(OneRepMaxFormula.BRZYCKI)
             val secondSession = startSession(exerciseId)
-            // Same weight and reps: what changes is purely the formula.
             addSet(secondSession, weight = 100_000_000, reps = 20, completedAt = 1L)
             val secondResult = detectPrs(secondSession)
-            // 100M × 36/17 ≈ 211.76M — well above the Epley figure, so it is written as new best.
             val brzyckiEstimate = secondResult.single { it.type == PrType.ESTIMATED_1RM }
             assertEquals(211_764_706.0, brzyckiEstimate.estimated1Rm!!.toDouble(), 200.0)
 
-            // The first session's own row is untouched — its formula was Epley when it was
-            // written and stays that value now.
             val estimated1RmRows = records.inserted.filter { it.type == PrType.ESTIMATED_1RM }
             assertEquals(2, estimated1RmRows.size)
             assertEquals(166_666_667.0, estimated1RmRows.first().estimated1Rm!!.toDouble(), 200.0)
@@ -428,7 +397,6 @@ class PrDetectionUseCaseTest {
         runTest {
             val exerciseId = 90L
             val sessionId = startSession(exerciseId)
-            // A heavy single warm-up rep, easy for its own sake, followed by the real work set.
             addSet(sessionId, weight = 200_000_000, reps = 1, completedAt = 1L, setType = SetType.WARMUP)
             addSet(sessionId, weight = 100_000_000, reps = 5, completedAt = 2L)
 
@@ -436,7 +404,6 @@ class PrDetectionUseCaseTest {
 
             val maxWeight = created.single { it.type == PrType.MAX_WEIGHT }
             assertEquals(100_000_000L, maxWeight.weight)
-            // 100M × 5 only — the warm-up's weight × reps must not be in the sum.
             val maxVolume = created.single { it.type == PrType.MAX_VOLUME }
             assertEquals(500_000_000L, maxVolume.weight)
         }
@@ -467,12 +434,7 @@ class PrDetectionUseCaseTest {
             assertNull(maxVolume.reps)
         }
 
-    /**
-     * Starts a real session row and attaches [exerciseId] to it, returning the session's id.
-     *
-     * The exercise is put in the catalogue as [type] first — a lift unless a test says otherwise —
-     * because the type is what decides which kinds of record it can earn. Null leaves it out.
-     */
+    /** Starts a real session row and attaches [exerciseId] to it, returning the session's id. */
     private suspend fun startSession(
         exerciseId: Long,
         type: ExerciseType? = ExerciseType.STRENGTH,
@@ -509,7 +471,7 @@ class PrDetectionUseCaseTest {
             ),
         ).id
 
-    /** A timed set: a run, a ride or a hold — the last with a load on it when [weight] is given. */
+    /** A timed set: a run, a ride or a hold. */
     private fun addCardioSet(
         sessionId: Long,
         distance: Long?,

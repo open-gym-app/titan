@@ -16,16 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * The progress photo gallery (#304): every photo, adding one, opening one, comparing two and
- * deleting one.
- *
- * ### Nothing here is saved across a process death
- *
- * Unlike the body screen's open form, nothing on this screen is typing: a viewer or a comparison
- * that does not come back after the process died costs a tap, and a pending delete is exactly the
- * kind of question that should be asked again rather than answered from memory.
- */
+/** The progress photo gallery: every photo, adding one, opening one, comparing two and deleting one. */
 @HiltViewModel
 class ProgressPhotosViewModel @Inject constructor(
     private val repository: ProgressPhotoRepository,
@@ -40,8 +31,6 @@ class ProgressPhotosViewModel @Inject constructor(
             ProgressPhotosUiState(
                 photos = photos,
                 isLoading = false,
-                // Resolved against the live list, so a photo deleted from under an open viewer
-                // closes the viewer rather than drawing a file that is no longer there.
                 viewing = screen.viewing?.let(byId::get),
                 comparingFrom = screen.comparingFrom?.let(byId::get),
                 comparison = screen.comparison?.let { (a, b) ->
@@ -110,8 +99,6 @@ class ProgressPhotosViewModel @Inject constructor(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                // Anything the store or the decoder threw: the bytes were not an image, the disk
-                // was full. One sentence for all of them, and nothing was added.
                 screen.update { it.copy(isAdding = false, message = ProgressPhotosMessage.ADD_FAILED) }
             } finally {
                 event.cleanup?.invoke()
@@ -144,7 +131,7 @@ class ProgressPhotosViewModel @Inject constructor(
     )
 
     private companion object {
-        /** The other screens' number, for their reasons. */
+        /** How long the state stays subscribed after the screen leaves, in milliseconds. */
         const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
     }
 }

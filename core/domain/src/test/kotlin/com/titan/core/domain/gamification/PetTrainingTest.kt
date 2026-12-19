@@ -18,7 +18,6 @@ class PetTrainingTest {
 
     @Test
     fun `no stat is left without an exercise that grows it`() {
-        // The other direction of the mapping: a stat nothing feeds is a bar that never moves.
         assertEquals(PetStat.entries.toSet(), ExerciseType.entries.map(PetTraining::statFor).toSet())
     }
 

@@ -41,13 +41,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The inventory: the active titan dressed at the top, and the bag of gear and backdrops the user
- * owns below, with the food it eats.
- *
- * What is owned is the user's, shared by every titan; what is worn and shown is this titan's. The
- * bag's filtering, counting, sorting and "new" come from [InventoryBag]; this only wires the stores
- * to it. The tab, the filter, the sort and the opened piece survive process death through
- * [SavedStateHandle], and a piece named by the route (`item`, from a drop reveal) opens on arrival.
+ * The inventory: the active titan dressed at the top, and the bag of gear and backdrops the user owns below, with the
+ * food it eats.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -65,7 +60,7 @@ class InventoryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    /** How often the open screen re-reads the titan, so fuel moves without anything being written. */
+    /** How often the open screen re-reads the titan. */
     internal var refresh: Duration = 30.seconds
 
     init {
@@ -108,7 +103,6 @@ class InventoryViewModel @Inject constructor(
             InventoryEvent.CloseSheet -> savedStateHandle[SHEET_KEY] = null
 
             is InventoryEvent.Equip -> {
-                // Closed first, so the swap plays on the dressed titan rather than under the sheet.
                 savedStateHandle[SHEET_KEY] = null
                 act { petId ->
                     when (val item = Unlocks.byKey(event.key)) {

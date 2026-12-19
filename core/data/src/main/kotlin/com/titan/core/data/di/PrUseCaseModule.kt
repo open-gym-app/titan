@@ -11,15 +11,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/**
- * The PR engine's use case, wired the way [SessionUseCaseModule] wires the session lifecycle
- * — see that module's doc for why `:core:data` is where these are bound and why `@Provides`
- * rather than `@Inject constructor`.
- *
- * Unscoped: each is a stateless read over already-scoped repositories, per
- * ARCHITECTURE.md's table. Who calls the engine, and when relative to a session finishing, is
- * #145's to wire up — this module only makes it injectable.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object PrUseCaseModule {

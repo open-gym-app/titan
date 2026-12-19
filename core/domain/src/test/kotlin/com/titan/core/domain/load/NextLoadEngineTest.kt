@@ -15,13 +15,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Every branch of the rule, named, for each mode and each default rack — the fixtures the
- * issue asks for. Weights are milligrams via `kg` and `lb`, per [NextLoadFixtures].
- */
+/** Every branch of the rule, named, for each mode and each default rack. */
 class NextLoadEngineTest {
-
-    // ─── STRENGTH, 3–6, on the metric rack ───────────────────────────────────────────────
 
     @Test
     fun `strength - every set at the top adds the rack's step and drops to the bottom`() {
@@ -59,8 +54,6 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── STRENGTH on the imperial rack ───────────────────────────────────────────────────
-
     @Test
     fun `strength imperial - the step is a pair of 2,5 lb plates`() {
         val history = listOf(performance(lb(225.0) to 6, lb(225.0) to 6, lb(225.0) to 6))
@@ -87,8 +80,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `strength imperial - a deload lands on what the rack makes, not on the arithmetic`() {
-        // 90% of 225 is 202.5, which needs a 1.25 lb plate the default rack does not stock;
-        // 200 is the heaviest loading under it.
         val history = listOf(performance(lb(225.0) to 2))
 
         assertSuggestion(
@@ -98,8 +89,6 @@ class NextLoadEngineTest {
             reason = SuggestionReason.DELOAD,
         )
     }
-
-    // ─── HYPERTROPHY, 8–12 ───────────────────────────────────────────────────────────────
 
     @Test
     fun `hypertrophy - twelve on every set adds the step and prescribes eight`() {
@@ -127,7 +116,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `hypertrophy - a deload is rounded down through the calculator`() {
-        // 90% of 60 is 54, and 17 kg a side is not a loading the metric rack makes: 16.25 is.
         val history = listOf(performance(kg(60.0) to 8, kg(60.0) to 7, kg(60.0) to 6))
 
         assertSuggestion(
@@ -154,7 +142,6 @@ class NextLoadEngineTest {
             reps = 10,
             reason = SuggestionReason.ADD_REP,
         )
-        // 90% of 135 is 121.5; 120 is what the rack makes under it.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(lb(135.0) to 12, lb(135.0) to 7)), preferences, BENCH_PRESS),
             weight = lb(120.0),
@@ -162,8 +149,6 @@ class NextLoadEngineTest {
             reason = SuggestionReason.DELOAD,
         )
     }
-
-    // ─── ENDURANCE, 15–20 ────────────────────────────────────────────────────────────────
 
     @Test
     fun `endurance - twenty on every set adds the step and prescribes fifteen`() {
@@ -217,7 +202,6 @@ class NextLoadEngineTest {
             reps = 16,
             reason = SuggestionReason.ADD_REP,
         )
-        // 90% of 95 is 85.5; 85 is what the rack makes under it.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(lb(95.0) to 20, lb(95.0) to 12)), preferences, BENCH_PRESS),
             weight = lb(85.0),
@@ -225,8 +209,6 @@ class NextLoadEngineTest {
             reason = SuggestionReason.DELOAD,
         )
     }
-
-    // ─── CUSTOM: the user's own range and step ───────────────────────────────────────────
 
     private val custom = METRIC.copy(
         trainingGoal = TrainingGoal.CUSTOM,
@@ -248,7 +230,6 @@ class NextLoadEngineTest {
             reps = 8,
             reason = SuggestionReason.ADD_REP,
         )
-        // 90% of 50 is 45, a whole number of 1.25 kg steps.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(kg(50.0) to 10, kg(50.0) to 5)), custom, SEATED_ROW),
             weight = kg(45.0),
@@ -259,8 +240,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `custom - a step the bar cannot make is raised to the rack's own`() {
-        // 1.25 kg on a bar is a pair of 0.625 kg plates, which the metric rack does not hold:
-        // rounding 101.25 down through the calculator gives back 100, so the step becomes 2.5.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(kg(100.0) to 10, kg(100.0) to 10)), custom, BENCH_PRESS),
             weight = kg(102.5),
@@ -321,8 +300,6 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── Level: the second look back ─────────────────────────────────────────────────────
-
     private val topSession = performance(kg(100.0) to 6, kg(100.0) to 6, kg(100.0) to 6)
 
     @Test
@@ -369,8 +346,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `a top-of-range session at a lighter weight does not count as the first of two`() {
-        // The session before an increase is *always* a top-of-range one at the weight below;
-        // if it counted, an intermediate would progress every session after the first.
         val intermediate = METRIC.copy(fitnessLevel = FitnessLevel.INTERMEDIATE)
         val before = performance(kg(97.5) to 6, kg(97.5) to 6, kg(97.5) to 6)
 
@@ -424,8 +399,6 @@ class NextLoadEngineTest {
             reason = SuggestionReason.DELOAD,
         )
     }
-
-    // ─── Bodyweight: reps only ───────────────────────────────────────────────────────────
 
     private val hypertrophy = METRIC.copy(trainingGoal = TrainingGoal.HYPERTROPHY)
 
@@ -483,8 +456,6 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── Equipment that is not a bar ─────────────────────────────────────────────────────
-
     @Test
     fun `a dumbbell adds the step as it is and floors a deload to the step`() {
         assertSuggestion(
@@ -493,7 +464,6 @@ class NextLoadEngineTest {
             reps = 3,
             reason = SuggestionReason.INCREASE,
         )
-        // 90% of 22.5 is 20.25; 20 is the step under it.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(kg(22.5) to 5, kg(22.5) to 2)), METRIC, DUMBBELL_PRESS),
             weight = kg(20.0),
@@ -504,8 +474,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `an imperial dumbbell deload that is exactly nine steps stays nine steps`() {
-        // 90% of 50 lb is 45 lb: nine 5 lb steps in pounds, and in rounded milligrams nine
-        // steps less one — which a floor without the gram of tolerance turns into eight.
         assertSuggestion(
             NextLoadEngine.suggest(listOf(performance(lb(50.0) to 2)), IMPERIAL, DUMBBELL_PRESS),
             weight = lb(45.0),
@@ -552,7 +520,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `a bar the rack cannot load any heavier asks for one more rep instead of an increase`() {
-        // Two pairs of 20 kg: the ceiling is 100 kg, and the lift was logged above it.
         val small = METRIC.copy(plateInventory = PlateInventory(listOf(PlateStock(weight = kg(20.0), pairs = 2))))
 
         assertSuggestion(
@@ -597,12 +564,8 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── Which sets are judged ───────────────────────────────────────────────────────────
-
     @Test
     fun `a lighter back-off set is not judged against the working weight`() {
-        // All sets at 100 hit the top; the 80 kg back-off got five. Judged over every set this
-        // would be an add-rep at 100 — for a lifter who has already done 100 × 6 twice.
         val history = listOf(performance(kg(100.0) to 6, kg(100.0) to 6, kg(80.0) to 5))
 
         assertSuggestion(
@@ -676,8 +639,6 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── What the suggestion says it was read from ───────────────────────────────────────
-
     @Test
     fun `a suggestion carries the performance it judged and the weight it moves from`() {
         val latest = performance(kg(100.0) to 6, kg(100.0) to 6, kg(80.0) to 5)
@@ -685,9 +646,6 @@ class NextLoadEngineTest {
 
         val suggestion = checkNotNull(NextLoadEngine.suggest(history, METRIC, BENCH_PRESS))
 
-        // The latest performance, whole — back-off set included, since the screen lists what
-        // was done — and the working weight it was judged at, which is what "+2.5 kg" is
-        // measured against.
         assertEquals(latest, suggestion.basis)
         assertEquals(kg(100.0), suggestion.previousWeight)
         assertEquals(kg(2.5), suggestion.weightChange)
@@ -700,8 +658,6 @@ class NextLoadEngineTest {
         assertNull(suggestion.previousWeight)
         assertNull(suggestion.weightChange)
     }
-
-    // ─── Nothing to say ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `no history is no suggestion`() {
@@ -721,9 +677,6 @@ class NextLoadEngineTest {
 
     @Test
     fun `the unit system alone does not change a metric-stored history's arithmetic`() {
-        // A lifter who switched the display to pounds without touching the rack: the stored
-        // rack is still null, so the imperial default rack takes over — and a 100 kg bar on it
-        // steps by 5 lb, which is the truth about what they can now load.
         val switched = METRIC.copy(unitSystem = UnitSystem.IMPERIAL, barWeight = lb(45.0))
         val history = listOf(performance(kg(100.0) to 6))
 
@@ -735,9 +688,6 @@ class NextLoadEngineTest {
         )
     }
 
-    // ─── Values only a restored backup can hold (#256) ───────────────────────────────────
-
-    /** One rep more than `Int.MAX_VALUE` wrapped negative, and the suggestion refused it. */
     @Test
     fun `a set of more reps than SetValidator admits is not judged`() {
         val history = listOf(performance(kg(100.0) to Int.MAX_VALUE))
@@ -746,7 +696,6 @@ class NextLoadEngineTest {
         assertNull(NextLoadEngine.suggest(listOf(performance(null to Int.MAX_VALUE)), METRIC, PRESS_UP))
     }
 
-    /** The step on a weight near `Long.MAX_VALUE` wrapped negative and the suggestion threw. */
     @Test
     fun `a set heavier than SetValidator admits is not judged`() {
         assertNull(NextLoadEngine.suggest(listOf(performance(Long.MAX_VALUE to 6)), METRIC, BENCH_PRESS))

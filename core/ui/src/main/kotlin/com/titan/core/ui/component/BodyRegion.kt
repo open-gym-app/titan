@@ -3,13 +3,7 @@ package com.titan.core.ui.component
 import com.titan.core.domain.model.MuscleGroup
 import java.util.Locale
 
-/**
- * Which way round the figure is drawn.
- *
- * Two views rather than one, because half the body is not visible from the front and a
- * diagram that highlighted "back" by tinting the torso would be lying about which muscle was
- * worked. [BodyDiagram] draws both side by side; [BodyFigure] draws one.
- */
+/** Which way round the figure is drawn. */
 enum class BodyView {
     FRONT,
     BACK,
@@ -18,16 +12,7 @@ enum class BodyView {
 /**
  * A part of the drawn figure that can be highlighted.
  *
- * This is a *drawing* vocabulary, not a domain one, which is why it lives in `:core:ui`:
- * [com.titan.core.domain.model.MuscleGroup] is a row in a table the user can add to, and
- * a row cannot be drawn. The seventeen seeded groups map onto it one for one — see
- * [MuscleGroup.bodyRegion] — and anything else maps to null and is simply not drawn, which
- * is the honest outcome for a muscle the illustration does not have a shape for.
- *
- * @property views the views this region is visible in. Most are visible from one side only;
- *   the neck, shoulders, forearms, calves and the two hip groups wrap and are drawn in both,
- *   so highlighting `SHOULDERS` marks the deltoid in the front view and the rear delt in the
- *   back one rather than picking a side.
+ * @property views the views this region is visible in.
  */
 enum class BodyRegion(vararg views: BodyView) {
     NECK(BodyView.FRONT, BodyView.BACK),
@@ -56,17 +41,8 @@ enum class BodyRegion(vararg views: BodyView) {
 }
 
 /**
- * The shape this muscle group is drawn as, or null if the illustration has none for it.
- *
- * Keyed on [MuscleGroup.name] rather than on the row id, for the reason
- * [com.titan.core.ui.component.displayName] gives: the ids are local rowids the seed
- * generator assigns by list order, so a table keyed on them goes quietly wrong the first
- * time that list is reordered. The names are the taxonomy itself.
- *
- * Null is a normal answer, not a failure. A user who adds "rear delts" as their own group
- * gets no highlight rather than a wrong one, and every caller here is drawing an
- * illustration alongside a written list of the same muscles — so nothing is lost that the
- * user cannot read two inches away.
+ * The shape this muscle group is drawn as, or null if the illustration has none for it. Null is a normal answer, not a
+ * failure.
  */
 fun MuscleGroup.bodyRegion(): BodyRegion? = SEEDED_REGIONS[name.uppercase(Locale.ROOT)]
 

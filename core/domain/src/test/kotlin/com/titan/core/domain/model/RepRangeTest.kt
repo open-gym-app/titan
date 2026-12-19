@@ -11,7 +11,6 @@ class RepRangeTest {
 
     @Test
     fun `the three named goals target the textbook ranges`() {
-        // Product decisions a suggestion will show to every user, pinned as numbers.
         assertEquals(RepRange(3, 6), RepRange.STRENGTH)
         assertEquals(RepRange(8, 12), RepRange.HYPERTROPHY)
         assertEquals(RepRange(15, 20), RepRange.ENDURANCE)

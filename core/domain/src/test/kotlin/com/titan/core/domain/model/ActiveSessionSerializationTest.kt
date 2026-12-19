@@ -10,41 +10,22 @@ import org.junit.Test
 import java.lang.reflect.Modifier
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The document a session that has only just started encodes to, written out in full.
- *
- * Not a round trip, on purpose: every other test here would still pass if a field were
- * renamed on both sides at once, and this one would not. It is the format's spelling,
- * and changing it means bumping [ActiveSessionFormat.VERSION].
- */
+/** The document a session that has only just started encodes to, written out in full. */
 private const val GOLDEN_DOCUMENT =
     """{"version":1,"session":{"sessionId":1,"startedAt":1700000000000,"pausedDuration":"PT0S",""" +
         """"pausedAt":null,"exercises":[],"currentExerciseIndex":null,"restTimer":{"type":"idle"},""" +
         """"stopwatch":null}}"""
 
 /**
- * [GOLDEN_DOCUMENT] as it was written while `currentExerciseIndex` was a plain integer, when a
- * draft naming no exercise spelled it `0`. Making the field nullable needed no
- * [ActiveSessionFormat.VERSION] bump only if this still decodes, and to a draft that names
- * nothing — which is what this pins.
+ * [GOLDEN_DOCUMENT] as it was written while `currentExerciseIndex` was a plain integer, when a draft naming no exercise
+ * spelled it `0`.
  */
 private const val PRE_NULLABLE_INDEX_DOCUMENT =
     """{"version":1,"session":{"sessionId":1,"startedAt":1700000000000,"pausedDuration":"PT0S",""" +
         """"pausedAt":null,"exercises":[],"currentExerciseIndex":0,"restTimer":{"type":"idle"},""" +
         """"stopwatch":null}}"""
 
-/**
- * The same, for a draft with every field populated — which is the one that pins the
- * *nested* spellings.
- *
- * [GOLDEN_DOCUMENT] cannot: its `exercises` is empty, so renaming a field of
- * [ActiveExercise], [ActiveSet] or [com.titan.core.domain.timer.RestTimerSnapshot],
- * or changing one of the timer's `@SerialName` discriminators, changes the stored format
- * without moving a character of it. The parity tests do not catch that either — they
- * compare declared field names against serial names, and a rename moves both at once.
- * This constant is the only thing standing between a rename and every draft on every
- * device in the field decoding to nothing.
- */
+/** The same, for a draft with every field populated. */
 private const val GOLDEN_MAXIMAL_DOCUMENT =
     """{"version":1,"session":{"sessionId":7,"startedAt":1700000000000,"pausedDuration":"PT1M35S",""" +
         """"pausedAt":1700000600000,"exercises":[{"exerciseId":12,"sessionExerciseId":34,""" +
@@ -60,11 +41,7 @@ private const val GOLDEN_MAXIMAL_DOCUMENT =
         """"sets":[]}],"currentExerciseIndex":1,"restTimer":{"type":"running","deadline":1700000700000,""" +
         """"total":"PT1M30S"},"stopwatch":{"sessionExerciseId":35,"startedAt":1700000500000}}}"""
 
-/**
- * [GOLDEN_MAXIMAL_DOCUMENT] as it was written before the hold stopwatch joined the draft
- * (#M7-17). Adding a field with a default needs no [ActiveSessionFormat.VERSION] bump only if a
- * document without it still decodes — which is what this pins.
- */
+/** [GOLDEN_MAXIMAL_DOCUMENT] as it was written before the hold stopwatch joined the draft. */
 private const val PRE_STOPWATCH_DOCUMENT =
     """{"version":1,"session":{"sessionId":7,"startedAt":1700000000000,"pausedDuration":"PT1M35S",""" +
         """"pausedAt":1700000600000,"exercises":[{"exerciseId":12,"sessionExerciseId":34,""" +
@@ -78,19 +55,7 @@ private const val PRE_STOPWATCH_DOCUMENT =
         """"sets":[]}],"currentExerciseIndex":1,"restTimer":{"type":"running","deadline":1700000700000,""" +
         """"total":"PT1M30S"}}}"""
 
-/**
- * The draft can be written down and read back as the same thing.
- *
- * The round trip is asserted on a draft with *every* field populated and no field on
- * its default ([maximalSession]), because a round trip over a sparse value passes just
- * as happily when a field is dropped — the null it decodes to is the null it started
- * with. The parity tests go further and compare the encoded shape against the classes'
- * declared fields by reflection, so a field that stops being serialized fails here even
- * if no test ever reads it.
- *
- * The model's own behaviour is in [ActiveSessionTest], the deadline semantics in
- * [com.titan.core.domain.timer.RestTimerSnapshotTest].
- */
+/** The draft can be written down and read back as the same thing. */
 class ActiveSessionSerializationTest {
 
     @Test
@@ -244,8 +209,6 @@ class ActiveSessionSerializationTest {
 
     @Test
     fun `a draft written before the stopwatch existed decodes with none running`() {
-        // Written before sets carried a climb and steps as well, so it pins that addition too:
-        // the keys are absent, and the sets come back with neither.
         val expected = maximalSession().let { session ->
             session.copy(
                 stopwatch = null,
@@ -291,12 +254,8 @@ class ActiveSessionSerializationTest {
     }
 
     /**
-     * Asserts the serialized shape of [type] names exactly the fields the class
-     * declares — no `@Transient` quietly dropping one, no field the encoder invents.
-     *
-     * Java reflection rather than `kotlin-reflect`: the backing fields of a data class
-     * are its primary-constructor properties, computed properties have none, and the
-     * module does not otherwise need the dependency.
+     * Asserts the serialized shape of [type] names exactly the fields the class declares — no `@Transient` quietly
+     * dropping one, no field the encoder invents.
      */
     private fun assertFieldParity(
         type: Class<*>,

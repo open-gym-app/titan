@@ -2,34 +2,7 @@ package com.titan.core.domain.importer.hevy
 
 import com.titan.core.domain.importer.SUFFIXED_CATALOGUE_NAMES
 
-/**
- * Hevy's built-in exercise names that are known to be a row of Titan's seeded catalogue under
- * another name — the table [com.titan.core.domain.importer.SuffixedExerciseNames] tries first.
- *
- * Most of the names Hevy shares with Strong are [SUFFIXED_CATALOGUE_NAMES], which also says what
- * earns a name its entry and what keeps one out. What is listed here is Hevy's own spelling:
- * names with no parenthesis ("Front Squat", "Dumbbell Row", "Triceps Rope Pushdown"), a variation
- * in the name rather than after it ("Rear Delt Reverse Fly (Dumbbell)", "Seated Incline Curl
- * (Dumbbell)"), and the movements Strong's library does not have.
- *
- * Three decisions differ from Strong's, because Hevy's library draws the line elsewhere:
- *
- * - **"Chest Press (Machine)"** is the catalogue's selectorised "Machine Bench Press". Strong's
- *   name could be either machine; Hevy files the plate-loaded press separately, as
- *   "Iso-Lateral Chest Press (Machine)", which stays out because no catalogue row is an
- *   independent-arm press.
- * - **"Dumbbell Row"** is the one-arm row on a bench; Hevy's two-dumbbell row is "Bent Over Row
- *   (Dumbbell)", a shared entry.
- * - **"Straight Leg Deadlift"** is Strong's "Stiff Leg Deadlift (Barbell)" under the other name
- *   the lift goes by, and lands on the same row.
- *
- * Hevy's app writes its library's names in the app's language ("Bankdrücken (Langhantel)"), and
- * this table holds the English ones only. A translated name is not mapped: its parenthesis names
- * no equipment this parser knows, so it is matched by its whole name or created as a custom
- * exercise the user can rename. Hevy's website export always writes English names.
- *
- * `HevyCatalogueNamesTest` resolves every entry, shared ones included, against the seed itself.
- */
+/** Hevy's built-in exercise names that are known to be a row of Titan's seeded catalogue under another name. */
 internal val HEVY_CATALOGUE_NAMES: Map<String, String> = SUFFIXED_CATALOGUE_NAMES + mapOf(
     // Barbell
     "Front Squat" to "Front Barbell Squat",

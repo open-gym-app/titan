@@ -38,21 +38,7 @@ import com.titan.app.navigation.TopLevelDestination
 import com.titan.core.ui.test.TitanTestTags
 import com.titan.core.ui.theme.TitanTheme
 
-/**
- * The bottom navigation bar.
- *
- * Hand-built rather than `NavigationBar`/`NavigationBarItem`, because Material's pill
- * indicator is the one piece of Material 3 this design cannot absorb: it puts a filled
- * lozenge behind the selected icon, which is a large block of accent colour sitting
- * permanently on screen. The accent has one job in this app — marking the thing that
- * matters right now — and spending it on "you are on the tab you are looking at" devalues
- * it everywhere else. The selected tab is marked the way the wireframes mark it: a 2dp rule
- * across the top of the item, and the accent on the icon and label.
- *
- * Accessibility is the reason for `selectable(role = Role.Tab)` rather than `clickable`:
- * it is what makes TalkBack announce "Sessions, tab, selected" instead of just the label,
- * and it is why the label is real text rather than a content description on the icon.
- */
+/** The bottom navigation bar. */
 @Composable
 fun TitanBottomBar(
     destinations: List<TopLevelDestination>,
@@ -71,8 +57,6 @@ fun TitanBottomBar(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
             ) {
-                // Resolved once and handed to each tab, so the strings measured are the strings
-                // drawn.
                 val labels = destinations.map { stringResource(it.labelRes) }
                 val labelSize = rememberFittingLabelSize(
                     labels = labels.map { it.uppercase() },
@@ -96,14 +80,8 @@ fun TitanBottomBar(
 }
 
 /**
- * The one size every tab label is drawn at: the largest, no bigger than the eyebrow's own, at
- * which the *widest* of them still fits a tab with [LABEL_SIDE_PADDING] to spare on each side.
- *
- * One size for all five rather than each label shrinking to fit itself, because a bar whose
- * `SESSIONS` is set smaller than its `HOME` reads as a mistake. The size is found by measuring,
- * so it is the eyebrow's own 10sp wherever the labels already fit — every phone at the default
- * font, in every locale — and only comes down when a large font or a long translation leaves no
- * room, and never below [MIN_LABEL_SIZE].
+ * The one size every tab label is drawn at: the largest, no bigger than the eyebrow's own, at which the widest of them
+ * still fits a tab with [LABEL_SIDE_PADDING] to spare on each side.
  */
 @Composable
 private fun rememberFittingLabelSize(
@@ -149,24 +127,12 @@ private fun RowScope.BottomBarItem(
     Column(
         modifier = Modifier
             .weight(1f)
-            // The one handle `:benchmark` has on a tab: it drives a release-like build from
-            // another process, where the label is whatever language the phone is in and the
-            // tag is not. See `TitanTestTags`.
             .testTag(TitanTestTags.bottomBarItem(destination.name))
-            // `selectable` and not `clickable`: the selected state is part of what a screen
-            // reader must announce, and only this modifier carries it into the semantics
-            // tree. `Role.Tab` is what makes it read as a tab rather than a button.
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            // The visible label is uppercase for the wireframes' technical look, and a
-            // screen reader handed "SESSIONS" may spell it out letter by letter. Overriding
-            // the merged node's description hands TalkBack the sentence-case word instead,
-            // while `selectable` above keeps the role and the selected state.
             .semantics(mergeDescendants = true) { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs),
     ) {
-        // The selected marker. Always present so selecting a tab does not change the item's
-        // height and nudge the labels; only its colour changes.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -175,13 +141,10 @@ private fun RowScope.BottomBarItem(
         )
         Icon(
             imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-            // The label below says the same thing; describing the icon too makes TalkBack
-            // read every tab twice.
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.padding(top = TitanTheme.spacing.md),
         )
-        // One line, at the size [rememberFittingLabelSize] chose for the whole bar.
         Text(
             text = label.uppercase(),
             style = TitanTheme.typography.eyebrow.copy(fontSize = labelSize),
@@ -193,11 +156,11 @@ private fun RowScope.BottomBarItem(
     }
 }
 
-/** The smallest a tab label is drawn, in sp; see [rememberFittingLabelSize]. */
+/** The smallest a tab label is drawn, in sp. */
 private val MIN_LABEL_SIZE = 6.sp
 
 /** How much the label shrinks per step while it does not fit, in sp. */
 private const val LABEL_SIZE_STEP = 0.5f
 
-/** Clear space kept either side of a label, so two neighbours never touch. */
+/** Clear space kept either side of a label. */
 private val LABEL_SIDE_PADDING = 4.dp

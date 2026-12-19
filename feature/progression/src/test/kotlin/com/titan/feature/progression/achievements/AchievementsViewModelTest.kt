@@ -18,18 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The achievements shelf's state assembly: one read, and the catalogue walked against it.
- *
- * The first three cases were `QuestLogViewModelTest`'s while the grid lived on that screen. They
- * moved with it, unchanged in substance: a medal for every catalogue entry held or not, an id on
- * file that matches nothing producing no medal, and an unlock arriving while the screen is open.
- * The rest cover what the medals added: the date a milestone was struck, and which one the hero
- * leads with.
- *
- * Collected in a launched job rather than read off `.value`, because `WhileSubscribed` produces
- * nothing at all without a subscriber.
- */
+/** The achievements shelf's state assembly: one read, and the catalogue walked against it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AchievementsViewModelTest {
 
@@ -73,8 +62,6 @@ class AchievementsViewModelTest {
     @Test
     fun `an id on file that matches no catalogue entry puts no cell in the grid`() =
         runTest {
-            // A milestone renamed without a migration. It must not produce a cell with no
-            // definition behind it, and it must not inflate the count.
             gamification.unlocked.value = listOf(unlock("a_milestone_from_an_older_build"))
 
             val state = collect()
@@ -119,8 +106,6 @@ class AchievementsViewModelTest {
     @Test
     fun `the newest unlock is the one the screen leads with`() =
         runTest {
-            // Out of catalogue order on purpose: the hero is the most recent medal, not the
-            // furthest down the catalogue. See `AchievementsUiState.latest`.
             gamification.unlocked.value = listOf(
                 unlock("first_record", at = Instant.ofEpochMilli(2 * DAY_MILLIS)),
                 unlock("first_session", at = Instant.ofEpochMilli(DAY_MILLIS)),
@@ -134,9 +119,6 @@ class AchievementsViewModelTest {
     @Test
     fun `two milestones earned at once lead with the dearer of them`() =
         runTest {
-            // A first workout unlocks the first session milestone and the first record together.
-            // The tie breaks on catalogue order, which evaluates the cheapest first — so the one
-            // to lead with is the last of them, not the first.
             gamification.unlocked.value = listOf(
                 unlock("first_session", at = Instant.ofEpochMilli(DAY_MILLIS)),
                 unlock("first_record", at = Instant.ofEpochMilli(DAY_MILLIS)),
@@ -163,13 +145,7 @@ class AchievementsViewModelTest {
         assertEquals(emptyList<AchievementEntry>(), viewModel.uiState.value.entries)
     }
 
-    /**
-     * The state, kept live for the duration of the test.
-     *
-     * The collector runs on an unconfined dispatcher so `WhileSubscribed` starts sharing on the
-     * spot; a standard one would leave the flow unsubscribed until the test scheduler advanced,
-     * and every assertion would read the initial value.
-     */
+    /** The state, kept live for the duration of the test. */
     private fun TestScope.collect(): () -> AchievementsUiState {
         val viewModel = AchievementsViewModel(gamificationRepository = gamification)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {

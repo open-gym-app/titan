@@ -109,7 +109,6 @@ class SuffixedExerciseNamesTest {
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Barbell"))
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Bench Dip"))
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Barbells Galore"))
-        // Not read at the front: the catalogue files such names under other equipment.
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Band Assisted Pull-Up"))
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Bodyweight Walking Lunge"))
         assertNull(SuffixedExerciseNames.leadingEquipmentOf("Smith Incline Shoulder Raise"))
@@ -123,7 +122,6 @@ class SuffixedExerciseNamesTest {
             ),
             leading.exercise("Cable Seated Row"),
         )
-        // The name is kept whole, and a parenthesis that names equipment wins.
         assertEquals(
             ImportedExercise(name = "Dumbbell Squat", equipment = EquipmentType.DUMBBELL),
             leading.exercise("Dumbbell Squat"),

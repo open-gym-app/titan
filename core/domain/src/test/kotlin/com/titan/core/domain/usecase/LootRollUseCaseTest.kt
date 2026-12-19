@@ -14,18 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The step between a decision and a row: what a finished session's roll means, and the once.
- *
- * `DropTableEvaluatorTest` already pins what the table *says* — the bands, the boundaries and
- * the no-drop remainder — over a catalogue it writes itself, and nothing here restates any of
- * it. What is left is the part only this class decides: that the trigger is
- * [DropSource.SESSION_FINISHED], that the row is dated to the workout rather than to the roll,
- * and that a session is rolled for exactly once however many times the cascade re-enters.
- *
- * The catalogue is a single common, so "what dropped" is never in question and every assertion
- * below is about the claim and the write rather than about which entry came up.
- */
+/** The step between a decision and a row: what a finished session's roll means, and the once. */
 class LootRollUseCaseTest {
 
     private val gamification = FakeGamificationRepository()
@@ -37,7 +26,6 @@ class LootRollUseCaseTest {
             dropTable = DropTableEvaluator(SequencedRandomSource(numbers.toList()), listOf(ONLY_COLLECTIBLE)),
             collectedItemRepository = inventory,
             gamificationRepository = gamification,
-            // No titan, so no food: this suite is about the trophy roll and its claim.
             petRepository = FakePetRepository(),
             sessionRepository = FakeSessionRepository(),
         )
@@ -59,8 +47,6 @@ class LootRollUseCaseTest {
     @Test
     fun `the drop is dated to the workout, not to the roll`() =
         runTest {
-            // The cascade re-entered from a boot an hour later still hands `finishedAt` in, and
-            // this must stamp what it was given rather than reaching for a clock of its own.
             rollLoot(SESSION_ID, FINISHED_AT)
 
             assertEquals(FINISHED_AT, inventory.recorded.single().acquiredAt)
@@ -69,8 +55,6 @@ class LootRollUseCaseTest {
     @Test
     fun `a table that pays out nothing writes no row`() =
         runTest {
-            // Past the last band: the remainder of the roll is the no-drop case, and it is the
-            // common answer rather than an edge — see `DropRates`.
             val dropped = rolling(DropRates.TOTAL_WEIGHT - 1)(SESSION_ID, FINISHED_AT)
 
             assertNull(dropped)
@@ -80,8 +64,6 @@ class LootRollUseCaseTest {
     @Test
     fun `rolling the same session again drops nothing and writes nothing`() =
         runTest {
-            // The whole point of the fence. The evaluator is handed enough numbers for two
-            // rolls, so a second roll would succeed if the claim did not stop it happening.
             val rollTwice = rolling(0, 0, 0, 0)
             val first = rollTwice(SESSION_ID, FINISHED_AT)
 
@@ -107,9 +89,6 @@ class LootRollUseCaseTest {
     @Test
     fun `a claim spent on a roll that paid nothing is not returned`() =
         runTest {
-            // The claim fences the roll, not the payout. A fence that only closed on a drop
-            // would let a re-entered cascade roll again until one landed, which is a drop rate
-            // of one per session for anybody whose device crashes.
             val rollTwice = rolling(DropRates.TOTAL_WEIGHT - 1, 0, 0)
             rollTwice(SESSION_ID, FINISHED_AT)
 
@@ -122,9 +101,6 @@ class LootRollUseCaseTest {
     @Test
     fun `a store that refuses the drop throws, and the claim stays spent`() =
         runTest {
-            // The tear this deliberately does not recover from: the claim is taken before the
-            // write, so a refused row costs the session its collectible outright. The throw is
-            // the pipeline's to catch and record — see its failure contract.
             val rollTwice = rolling(0, 0, 0, 0)
             inventory.failNext = IllegalStateException("the inventory is not writable")
 
@@ -142,11 +118,7 @@ class LootRollUseCaseTest {
 
         val FINISHED_AT: Instant = Instant.parse("2026-03-02T18:00:00Z")
 
-        /**
-         * The whole catalogue these tests roll against — one common, dropped by a finished
-         * session, so a roll of zero always yields it and no assertion here is a statement
-         * about what the shipped table happens to stock.
-         */
+        /** The whole catalogue these tests roll against. */
         val ONLY_COLLECTIBLE = Collectible(
             id = "test_chalk",
             rarity = Rarity.COMMON,

@@ -55,8 +55,6 @@ class LogSetUseCaseTest {
             val exerciseId = startWithExercise()
             clock.advance(60_000L)
 
-            // A draft that is explicitly *not* completed and carries a stale timestamp: both are
-            // ignored, because this call is what completes the set.
             val logged = logSet(exerciseId, draft.copy(isCompleted = false, completedAt = null)).getOrThrow()
 
             assertEquals(true, logged.isCompleted)
@@ -110,8 +108,6 @@ class LogSetUseCaseTest {
     fun `numbering continues past the highest number already used, not the count`() =
         runTest {
             val exerciseId = startWithExercise()
-            // Sets 1..3 exist, then set 2 is deleted the way #99 will delete one. The count is now
-            // two, and a set numbered 3 would collide with the row that is still there.
             repeat(3) { logSet(exerciseId, draft).getOrThrow() }
             sessions.removeSet(exerciseId, setNumber = 2)
 
@@ -163,7 +159,6 @@ class LogSetUseCaseTest {
     fun `the exercise type is checked too, when it is given`() =
         runTest {
             val exerciseId = startWithExercise()
-            // Reps are within bounds and a plank does not record them; a duration is what it owes.
             val result = logSet(exerciseId, draft, ExerciseType.ISOMETRIC)
 
             assertEquals(
@@ -205,8 +200,6 @@ class LogSetUseCaseTest {
     @Test
     fun `logging against an exercise of another session is refused`() =
         runTest {
-            // A screen left behind by a session that has since been replaced: the row it names
-            // exists and resolves, and belongs to a workout the user is not looking at.
             val stale = sessions.addExercise(sessionId = 99L)
             startWithExercise()
 
@@ -233,9 +226,6 @@ class LogSetUseCaseTest {
     @Test
     fun `logging does not touch the session row`() =
         runTest {
-            // Deliberate: see the use case's note. The set's own `completedAt` and the draft are
-            // what record that the session is being worked, and a write per set would re-emit
-            // every observer of the session list for the length of a workout.
             val exerciseId = startWithExercise()
 
             logSet(exerciseId, draft).getOrThrow()

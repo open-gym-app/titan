@@ -7,15 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Whether the system permission prompt should go up, and the memory of having raised it.
- *
- * The three refusals are the point. Each of them is a case where raising the prompt does
- * nothing visible and costs something real: on Android 12 there is no prompt at all, after a
- * refusal Android answers for the user, and with the permission already granted there is
- * nothing to ask about. A screen that asked anyway would be waiting on a callback it never
- * gets.
- */
+/** Whether the system permission prompt should go up, and the memory of having raised it. */
 class RequestNotificationPermissionUseCaseTest {
 
     private val preferences = FakeUserPreferencesRepository()
@@ -28,8 +20,6 @@ class RequestNotificationPermissionUseCaseTest {
         runTest {
             assertTrue(requestPermission())
 
-            // The second call is the one that matters: Android shows the prompt once and then
-            // answers for the user, so asking again is how an app trains somebody to refuse.
             assertFalse(requestPermission())
         }
 
@@ -38,8 +28,6 @@ class RequestNotificationPermissionUseCaseTest {
         runTest {
             requestPermission()
 
-            // A user who swipes the prompt away has still been asked. Recording on the *answer*
-            // would let their next tap raise it again.
             assertTrue(preferences.observe().first().notifications.permissionRequested)
         }
 
@@ -55,9 +43,6 @@ class RequestNotificationPermissionUseCaseTest {
     @Test
     fun `nothing is asked on a version with no runtime permission`() =
         runTest {
-            // Android 12 and below. The permission is granted at install and a refusal there is
-            // the user having switched notifications off by hand, which a prompt cannot undo —
-            // the settings screen sends them to system settings instead.
             permission.runtimePermissionRequired = false
 
             assertFalse(requestPermission())

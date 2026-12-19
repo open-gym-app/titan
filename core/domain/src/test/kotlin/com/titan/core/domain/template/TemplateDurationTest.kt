@@ -13,14 +13,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The estimate is arithmetic, so the assertions are written as the arithmetic rather
- * than as a figure: `4 * (30 + 60)` says which rule produced the number, where `360`
- * would only say that this run agreed with the last one.
- *
- * A case's `rest` is the catalogue exercise's own `defaultRest` — the only per-exercise rest
- * the workout's timer runs, and so the only one the estimate prices.
- */
+/** The estimate is arithmetic. */
 class TemplateDurationTest {
 
     private val work = TemplateDuration.WORK_PER_SET
@@ -36,7 +29,6 @@ class TemplateDurationTest {
 
     @Test
     fun `one exercise is its sets of work plus the rests between them`() {
-        // Three sets, and the rest after the last one is never taken.
         val estimate = estimate(listOf(exercise(sets = 3, rest = 60)))
 
         assertEquals(work * 3 + 60.seconds * 2, estimate)
@@ -70,9 +62,6 @@ class TemplateDurationTest {
 
     @Test
     fun `an exercise that plans no sets is not performed and costs nothing`() {
-        // It used to be charged three sets, because a template could not tell "no plan" from
-        // "no sets" — one nullable count said both. A plan is a list now, and an empty one
-        // says exactly one thing.
         val estimate = estimate(listOf(exercise(sets = 0, rest = 60)))
 
         assertEquals(Duration.ZERO, estimate)
@@ -82,7 +71,6 @@ class TemplateDurationTest {
     fun `a typical six-exercise template on the default rest takes an hour`() {
         val estimate = estimate(List(6) { exercise(sets = 3, rest = null) })
 
-        // 18 sets of work, and 17 rests: the 18th is the end of the workout.
         assertEquals(work * 18 + defaultRest * 17, estimate)
         assertEquals(60.minutes, estimate)
     }
@@ -102,7 +90,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // Three rounds of both exercises, resting after each round but not the last.
         assertEquals(work * 6 + 60.seconds * 2, estimate)
     }
 
@@ -130,8 +117,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // Six sets in the superset over two rounds, one rest between them; then a
-        // standalone exercise, whose own last rest is the end of the workout.
         assertEquals(work * 8 + 30.seconds + 30.seconds + 45.seconds, estimate)
     }
 
@@ -144,9 +129,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // Four rounds, the second exercise dropping out after the second; the rest is
-        // taken after each round but the last, so four rests and not the shorter
-        // member's two.
         assertEquals(work * 6 + 60.seconds * 3, estimate)
     }
 
@@ -159,8 +141,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // The empty member is not performed, so this is one exercise for three sets and
-        // the group's rest is due after it, not lost with the member that never runs.
         assertEquals(work * 3 + 30.seconds * 2, estimate)
     }
 
@@ -174,9 +154,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // The standalone exercise's three rests are all taken — the third is the
-        // transition into the superset — and the workout ends on the group's own last
-        // rest, which is the one dropped.
         assertEquals(work * 6 + 60.seconds * 3 + 30.seconds * 2, estimate)
     }
 
@@ -190,9 +167,6 @@ class TemplateDurationTest {
             ),
         )
 
-        // Neither member of the superset runs, so the workout ends on the standalone
-        // exercise and it is *its* last rest that is dropped — the two before it are
-        // stood through.
         assertEquals(work * 3 + 60.seconds * 2, estimate)
     }
 
@@ -218,20 +192,11 @@ class TemplateDurationTest {
             listOf(exercise(sets = 2, rest = 60), exercise(sets = 0, rest = 3_600)),
         )
 
-        // The hour-long rest is never reached, so it is not what gets subtracted.
         assertEquals(work * 2 + 60.seconds, estimate)
     }
 
-    /*
-     * There is no test for a negative set count any more, because there is no way to write
-     * one: the plan is a list, and a list cannot be -4 long. The rest below still guards its
-     * own negative case, which an import genuinely can produce.
-     */
-
     @Test
     fun `a non-positive exercise rest is no opinion, and the default is taken`() {
-        // The timer reads it the same way — see `RestDurations` — and the estimate has to
-        // price the rest the timer will run.
         val estimate = estimate(
             listOf(exercise(sets = 2, rest = -90), exercise(sets = 2, rest = 0), exercise(sets = 2, rest = 60)),
         )
@@ -256,8 +221,6 @@ class TemplateDurationTest {
 
         val added = estimate(after) - estimate(before)
 
-        // The new exercise's work and rests, plus the rest that the first exercise's
-        // final set now does get, having stopped being the end of the workout.
         assertEquals(work * 4 + 90.seconds * 3 + 60.seconds, added)
     }
 
@@ -277,7 +240,6 @@ class TemplateDurationTest {
 
         val longer = estimate(plan, rest = 4.minutes) - estimate(plan, rest = 2.minutes)
 
-        // The first exercise's three rests move; the second keeps its own 45 seconds.
         assertEquals(2.minutes * 3, longer)
     }
 
@@ -302,8 +264,6 @@ class TemplateDurationTest {
 
         assertEquals(estimate(stored), estimate(drafts))
     }
-
-    // ─── Timed sets (#M7-17) ─────────────────────────────────────────────────────────────
 
     @Test
     fun `a planned hold takes as long as it is planned for, not a rep tempo`() {
@@ -339,8 +299,6 @@ class TemplateDurationTest {
 
     @Test
     fun `a strength set's planned time is not priced, because no field shows it`() {
-        // A 30-minute run slot swapped for bench press: the set keeps its time, in a field the
-        // strength row does not draw.
         val swapped = exercise(sets = 0, rest = 60, type = ExerciseType.STRENGTH)
             .copy(sets = List(2) { PlannedSet(duration = 1_800) })
 
@@ -363,11 +321,8 @@ class TemplateDurationTest {
         assertEquals(work * 2 + defaultRest, estimate(listOf(orphan)))
     }
 
-    // ─── Reps ────────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a set of ten reps costs exactly the allowance`() {
-        // The tempo was chosen so: reading reps must not move a template planned in tens.
         assertEquals(work, TemplateDuration.SECONDS_PER_REP * 10)
     }
 
@@ -389,8 +344,6 @@ class TemplateDurationTest {
 
     @Test
     fun `a timed set's reps are not priced, because no field shows them`() {
-        // A bench slot swapped for a run keeps its reps, in a field the endurance row does not
-        // draw — the mirror of the strength set's hidden time.
         val swapped = exercise(sets = 0, rest = 60, type = ExerciseType.ENDURANCE)
             .copy(sets = List(2) { PlannedSet(reps = 50) })
 
@@ -413,8 +366,6 @@ class TemplateDurationTest {
         assertEquals(work * 2 + 60.seconds, estimate(listOf(imported)))
     }
 
-    // ─── The breakdown ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `the breakdown sums to the estimate, with the last rest taken off the exercise that had it`() {
         val bench = exercise(sets = 3, rest = 120)
@@ -427,7 +378,6 @@ class TemplateDurationTest {
         assertEquals(
             listOf(
                 TemplateDuration.ExerciseTime(bench.exerciseId, ExerciseType.STRENGTH, work * 3, 120.seconds * 3),
-                // Its one rest is the workout's last, which nobody takes.
                 TemplateDuration.ExerciseTime(run.exerciseId, ExerciseType.ENDURANCE, 600.seconds, Duration.ZERO),
             ),
             breakdown,
@@ -455,12 +405,6 @@ class TemplateDurationTest {
         assertEquals(listOf(2L), breakdown.map { it.exerciseId })
     }
 
-    // ─── Values only a restored backup can hold (#256) ───────────────────────────────────
-
-    /**
-     * `Long.MAX_VALUE` seconds saturated to an infinite rest, and the estimate subtracted the
-     * infinite trailing rest from an infinite total, which throws: Home crashed at launch.
-     */
     @Test
     fun `an exercise rest longer than a day falls back to the default`() {
         val estimate = estimate(listOf(exercise(sets = 2, rest = Long.MAX_VALUE)))
@@ -483,19 +427,13 @@ class TemplateDurationTest {
         assertEquals(work * 2 + 60.seconds, estimate(listOf(hold)))
     }
 
-    /**
-     * [TemplateDuration.estimate] with the user's configured default rest, over [catalogue] —
-     * which the function requires and most cases here do not vary.
-     */
+    /** [TemplateDuration.estimate] with the user's configured default rest, over [catalogue]. */
     private fun estimate(
         exercises: List<PlannedExercise>,
         rest: Duration = defaultRest,
     ) = TemplateDuration.estimate(exercises, rest, catalogue)
 
-    /**
-     * A planned exercise over a catalogue entry of its own, whose `defaultRest` is [rest]. A
-     * fresh id each call, so two exercises in one case rest independently.
-     */
+    /** A planned exercise over a catalogue entry of its own, whose `defaultRest` is [rest]. */
     private fun exercise(
         sets: Int,
         rest: Long? = null,
@@ -509,8 +447,6 @@ class TemplateDurationTest {
             exerciseId = id,
             position = 0,
             supersetGroup = group,
-            // Sets with no planned time, so each is priced at the allowance — only how many there
-            // are matters here. The planned-time cases build their own. See `TemplateDuration`.
             sets = List(sets) { PlannedSet() },
         )
     }

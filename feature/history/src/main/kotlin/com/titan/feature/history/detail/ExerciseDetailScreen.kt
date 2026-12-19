@@ -80,17 +80,11 @@ import kotlinx.coroutines.flow.filterNotNull
  * One exercise, wired to its ViewModel.
  *
  * @param onBack leave the screen.
- * @param onAddToSession add this exercise to the workout being assembled, or **null** when
- *   there is no workout being assembled. Non-null exactly when the screen was reached from
- *   the exercise picker — see `exerciseDetailGraph` — because a button that says "add to
- *   session" in the Library tab has no session to add to.
- * @param onOpenPlateCalculator the shortcut into the plate calculator (#95). Passing it does not
- *   mean it is drawn: the button appears only on an exercise loaded with plates — see
- *   [ExerciseTools].
- * @param onViewProgression the shortcut into this exercise's progression (#102), which lives
- *   in `:feature:progression` and is reached through `exerciseDetailGraph`. Still nullable, and
- *   a null draws no button rather than one that goes nowhere — a preview or a host with nowhere
- *   to send the user is the caller that has none.
+ * @param onAddToSession add this exercise to the workout being assembled, or null when there is no workout being
+ *   assembled.
+ * @param onOpenPlateCalculator the shortcut into the plate calculator.
+ * @param onViewProgression the shortcut into this exercise's progression, which lives in `:feature:progression` and is
+ *   reached through `exerciseDetailGraph`.
  */
 @Composable
 fun ExerciseDetailRoute(
@@ -114,33 +108,7 @@ fun ExerciseDetailRoute(
     )
 }
 
-/**
- * Everything the app knows about one exercise, and everything the user may write to it.
- *
- * ### What is on it, and in what order
- *
- * The photo, then what it works, then the facts, then the shortcuts, then the how-to, then
- * the user's own note. That order is the question being asked: somebody who opened this from
- * a list of hundreds is checking *is this the movement I mean*, which the picture and the muscle
- * map answer in a glance; somebody who has decided wants the cues, which are further down
- * where they will be read rather than scanned.
- *
- * ### Every section is optional, and an absent one is drawn as absent
- *
- * A user-authored exercise has no photo, no instructions, and possibly no muscle links. Each
- * of those sections is omitted entirely rather than drawn empty — a full-width image box with
- * a letter in it, or a heading over nothing, reads as a screen that failed to load rather
- * than as an exercise nobody has photographed. What is always there is the name, the tracked
- * fields, and the note, because those three exist for every row.
- *
- * ### The two kinds of writing are not the same control
- *
- * The **note** is the user's remark and is editable on any exercise, seeded or not. The
- * **edit** and **delete** actions in the bar rewrite or remove the exercise itself, and exist
- * only for a custom one: the seeded catalogue is a bundled dataset that a future release
- * replaces wholesale, so an edit to one of those would be silently undone. See
- * [ExerciseDetailUiState.canEdit].
- */
+/** Everything the app knows about one exercise, and everything the user may write to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseDetailScreen(
@@ -155,10 +123,6 @@ fun ExerciseDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val message = state.message?.let { stringResource(it.textRes()) }
 
-    // The message is marked shown *before* the snackbar is, and the effect is keyed on `Unit`
-    // rather than on the message — the settings screen documents both halves of this: clearing
-    // afterwards leaves the message for a recomposed screen to show twice, and re-keying on it
-    // cancels the `showSnackbar` it is in the middle of.
     val currentMessage by rememberUpdatedState(message)
     LaunchedEffect(Unit) {
         snapshotFlow { currentMessage }
@@ -169,9 +133,6 @@ fun ExerciseDetailScreen(
             }
     }
 
-    // Leaving is navigation, so it is the caller's; the screen only reports that the row it
-    // was drawing is gone. Deliberately not driven by `exercise == null`, which is also true
-    // for an id that never existed — see `ExerciseDetailUiState.isMissing`.
     LaunchedEffect(state.isDeleted) {
         if (state.isDeleted) onBack()
     }
@@ -198,8 +159,6 @@ fun ExerciseDetailScreen(
         val exercise = state.exercise
 
         when {
-            // Nothing while the read is in flight. It is one indexed lookup, so a spinner is a
-            // flash and the "no such exercise" page under it would be a lie for a frame.
             state.isLoading -> Unit
 
             state.isMissing -> EmptyState(
@@ -209,9 +168,6 @@ fun ExerciseDetailScreen(
                 modifier = Modifier.padding(innerPadding),
             )
 
-            // Gone because *this* screen deleted it: `onBack` is already in flight and the
-            // screen is only still composed for the pop animation. Nothing, rather than the
-            // "no longer exists" page flashing up on the way out.
             exercise == null -> Unit
 
             else -> ExerciseDetailBody(
@@ -262,8 +218,6 @@ private fun ExerciseDetailBody(
             .padding(TitanTheme.spacing.screen),
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
     ) {
-        // Omitted rather than drawn as a fallback: `ExerciseHeroImage` would render the name's
-        // initial across 240dp, which is a lot of screen spent saying there is no photo.
         if (exercise.icon != null) {
             ExerciseHeroImage(exercise = exercise)
         }
@@ -280,27 +234,17 @@ private fun ExerciseDetailBody(
         MetaGrid(entries = exercise.metaEntries())
 
         ExerciseTools(
-            // Offered on the exercises it is an answer for, and nowhere else — see
-            // [EquipmentType.isPlateLoaded]. The caller supplies the destination; whether this
-            // *movement* has plates to work out is a question about the row on screen, so it is
-            // answered here rather than in the navigation graph.
             onOpenPlateCalculator = onOpenPlateCalculator
                 ?.takeIf { exercise.equipmentType?.isPlateLoaded == true },
             onViewProgression = onViewProgression,
         )
 
-        // Between the muscles and the records, per the issue: what to do *next* sits over what
-        // has been done, and both sit above how to perform it. Absent for the exercises the
-        // engine has no opinion on — see [ExerciseDetailUiState.nextTarget].
         state.nextTarget?.let { target ->
             Section(title = stringResource(R.string.detail_section_next_target)) {
                 NextTargetCard(target = target)
             }
         }
 
-        // Above the instructions and below the tools: what the user has *done* on this movement
-        // outranks how to perform it, and a section absent for most of the catalogue should not
-        // sit between the hero image and the muscles it works.
         if (state.records.isNotEmpty()) {
             Section(title = stringResource(R.string.detail_section_records)) {
                 PersonalRecordsCard(records = state.records)
@@ -341,14 +285,7 @@ private fun Section(
     }
 }
 
-/**
- * The facts, in the order a lifter asks for them.
- *
- * `listOfNotNull` rather than a fixed grid with blanks in it: the seed leaves the mechanic
- * unset on stretches and carries, and a user-authored exercise has only the last of these.
- * "Tracked" is always present because it is derived from a non-null column and is the one
- * fact that changes what the app will ask the user for.
- */
+/** The facts, in the order a lifter asks for them. */
 @Composable
 private fun Exercise.metaEntries(): List<MetaEntry> =
     listOfNotNull(
@@ -360,21 +297,7 @@ private fun Exercise.metaEntries(): List<MetaEntry> =
         MetaEntry(stringResource(R.string.detail_meta_tracked), type.trackedLabel()),
     )
 
-/**
- * The two jumps off this screen, drawn only where there is somewhere to jump to.
- *
- * The plate calculator is built; the progression screens are M5, so today this draws at most one
- * button, across the full width. A disabled "soon" button beside it would be the settings
- * screen's convention — see #M4-23 — and it is the wrong one here: settings ships its whole
- * information architecture so the furniture does not move under people who have learned it, and a
- * greyed-out button in the middle of a reading screen is just something in the way.
- *
- * The same argument is why the plate calculator is not offered on every exercise. It answers one
- * question — which discs go on each end of a bar — and on a cable row or a press-up that question
- * does not exist, so the button is a dead end that has to be visited once to be learned. The
- * caller decides where the button *goes*; whether it belongs at all is decided from the
- * exercise's equipment, in [ExerciseDetailBody].
- */
+/** The two jumps off this screen, drawn only where there is somewhere to jump to. */
 @Composable
 private fun ExerciseTools(
     onOpenPlateCalculator: (() -> Unit)?,
@@ -413,14 +336,7 @@ private fun ExerciseTools(
     }
 }
 
-/**
- * The bundled how-to, numbered.
- *
- * The seed stores `instructions` as one step per line, so the numbers are the data's own
- * structure rather than decoration — and a wall of five sentences is exactly the thing nobody
- * reads standing at a machine. The figures are a numeric role, like every other number in the
- * app, which is also what keeps a two-digit step from shifting the column of text beside it.
- */
+/** The bundled how-to, numbered. */
 @Composable
 private fun InstructionsCard(steps: List<String>) {
     TitanCard(modifier = Modifier.fillMaxWidth()) {
@@ -447,15 +363,7 @@ private fun InstructionsCard(steps: List<String>) {
     }
 }
 
-/**
- * The exercise's own bar: the way back, its name, and — for a custom one — the two ways to
- * change it.
- *
- * The screen sits outside the tab scaffold, so the shell has drawn nothing and this is the
- * only bar. Two icon buttons rather than an overflow menu: there are exactly two actions,
- * they are not going to become five, and a menu would hide a destructive action behind a
- * gesture as well as costing a tap for the other one.
- */
+/** The exercise's own bar: the way back, its name, and — for a custom one — the two ways to change it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExerciseDetailTopBar(
@@ -470,10 +378,6 @@ private fun ExerciseDetailTopBar(
             title = {
                 Text(
                     text = title,
-                    // `titleMedium`, not `titleLarge`: seeded names run to "Barbell Incline
-                    // Bench Press Medium-Grip", and a back arrow plus two actions leave about
-                    // 190dp for it. Two lines of the smaller role beats one of the larger and
-                    // an ellipsis in the middle of the word that distinguishes the movement.
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = TITLE_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
@@ -499,8 +403,6 @@ private fun ExerciseDetailTopBar(
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.detail_delete),
-                            // The one destructive control on the screen, and the only thing on
-                            // it drawn in the error role.
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -513,24 +415,11 @@ private fun ExerciseDetailTopBar(
                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        // The wireframes rule off every bar rather than floating it on elevation. A hairline
-        // is legible in a gym; a 1dp shadow is not.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/**
- * The picker's answer, as a bar rather than as the last thing in the scroll.
- *
- * Pinned because it is why the user is on this screen at all when it is drawn: they opened an
- * exercise from the picker to check it, and the decision they came to make should not be
- * three screens of instructions away.
- *
- * The navigation-bar inset is asked for rather than assumed: under the app shell it resolves
- * to nothing, because `TitanApp` pads the graph for the system bars and consumes them, and
- * it is the whole inset anywhere this is hosted without that. Asking is what makes the button
- * clear of the gesture handle in both cases and double-padded in neither.
- */
+/** The picker's answer, as a bar. */
 @Composable
 private fun AddToSessionBar(onAddToSession: () -> Unit) {
     Column(modifier = Modifier.navigationBarsPadding()) {
@@ -550,16 +439,7 @@ private fun AddToSessionBar(onAddToSession: () -> Unit) {
     }
 }
 
-/**
- * The confirmation for the one destructive action on this screen.
- *
- * It names the exercise, because a dialog that says "delete this exercise?" is answerable
- * without reading it and this one should not be. It also says what the schema will and will
- * not allow: the foreign keys on `session_exercise` and `template_exercise` are `RESTRICT`,
- * so a movement with history behind it cannot be removed at all, and the dialog says so
- * rather than promising the history is safe and then refusing — the refusal itself comes back
- * as a message, see `ExerciseDetailViewModel.delete`.
- */
+/** The confirmation for the one destructive action on this screen. */
 @Composable
 private fun DeleteExerciseDialog(
     name: String,
@@ -596,13 +476,13 @@ private fun ExerciseDetailMessage.textRes(): Int =
         ExerciseDetailMessage.DELETE_FAILED -> R.string.detail_delete_failed
     }
 
-/** Wide enough for `12.`, which is more steps than the seed's longest how-to has. */
+/** The width of a step's number. */
 private val STEP_NUMBER_WIDTH = 20.dp
 
-/** Two, for the reason [ExerciseDetailTopBar] gives. */
+/** How many lines the title wraps to. */
 private const val TITLE_MAX_LINES = 2
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private fun previewMuscle(
     id: Long,
@@ -626,8 +506,6 @@ private val PREVIEW_BENCH = Exercise(
         "Grip the bar slightly wider than shoulder width and unrack it.\n" +
         "Lower the bar to the middle of your chest, elbows tucked to about 45 degrees.\n" +
         "Press back to lockout, keeping your feet planted and your glutes on the bench.",
-    // A path the preview cannot resolve — Coil finds no asset under Robolectric — which makes
-    // this also the case that proves the banner falls back to the letter rather than to a gap.
     icon = "seed/images/Barbell_Bench_Press_Medium_Grip.webp",
 )
 
@@ -638,8 +516,6 @@ private val PREVIEW_BENCH_STATE = ExerciseDetailUiState(
         ExerciseMuscleGroupLink(PREVIEW_SHOULDERS, isPrimary = false),
         ExerciseMuscleGroupLink(PREVIEW_TRICEPS, isPrimary = false),
     ),
-    // What the engine makes of last time's 80 × 6 × 3 under the strength range: the top was
-    // hit, so the weight goes up. The card between the muscles and the records.
     nextTarget = LoadSuggestion(
         weight = 82_500_000,
         reps = 3,
@@ -660,8 +536,6 @@ private val PREVIEW_BENCH_STATE = ExerciseDetailUiState(
             },
         ),
     ),
-    // Two bests, one per kind — the shape the screen is handed, not every record ever set. A
-    // fixture with two heaviest rows would draw a log and hide the bug that would be.
     records = listOf(
         PersonalRecord(
             id = 1,
@@ -683,7 +557,7 @@ private val PREVIEW_BENCH_STATE = ExerciseDetailUiState(
     isLoading = false,
 )
 
-/** 2026-04-21, so the rows read as a date rather than as the epoch. */
+/** 2026-04-21. */
 private const val PREVIEW_RECORD_AT = 1_776_729_600_000L
 
 /** What the user authors: a name, how it is logged, and nothing else the seed would supply. */
@@ -709,14 +583,7 @@ fun ExerciseDetailScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "Exercise detail - twice the font",
     showBackground = true,
@@ -742,7 +609,6 @@ fun ExerciseDetailScreenDarkPreview() {
 @Composable
 fun ExerciseDetailScreenPickingPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
-        // The one shape with a pinned action at the bottom, with the plate calculator wired.
         ExerciseDetailScreen(
             state = PREVIEW_BENCH_STATE,
             onEvent = {},
@@ -757,8 +623,6 @@ fun ExerciseDetailScreenPickingPreview() {
 @Composable
 fun ExerciseDetailScreenCustomPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
-        // No photo, no how-to, one muscle and no note: every optional section absent, and the
-        // edit and delete actions present because it is the user's own.
         ExerciseDetailScreen(state = PREVIEW_CUSTOM_STATE, onEvent = {}, onBack = {})
     }
 }

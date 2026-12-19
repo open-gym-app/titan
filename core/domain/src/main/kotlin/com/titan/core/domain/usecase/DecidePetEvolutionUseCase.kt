@@ -5,18 +5,10 @@ import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetEvolutionChoice
 import com.titan.core.domain.model.PetLean
 
-/**
- * What [PetBranchRules] decide for a pet, read off its training history as of one moment.
- *
- * The rules are pure; this is the read that feeds them, kept apart so the growth, the backfill
- * and the lean on the Titan tab read the same window the same way.
- */
+/** What [PetBranchRules] decide for a pet, read off its training history as of one moment. */
 class DecidePetEvolutionUseCase(private val history: TrainingHistory) {
 
-    /**
-     * The branch and the steadfast mark [pet] earns by [at] — the moment it reaches the stage
-     * that decides them. A branch the pet already has is kept.
-     */
+    /** The branch and the steadfast mark [pet] earns by [at]. */
     suspend operator fun invoke(
         pet: Pet,
         at: Long,

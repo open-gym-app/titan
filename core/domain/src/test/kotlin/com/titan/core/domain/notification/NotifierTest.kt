@@ -4,16 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * What the interface promises, as opposed to what any one implementation does.
- *
- * `AndroidNotifierTest` in `:core:data` proves the two gates against the real platform, and
- * that is where the behaviour lives. What is asserted here is the part of the contract a
- * second implementation — a test double, or whatever ends up posting on a watch — would have
- * to keep for the four call sites to go on working: a refusal comes back as a value rather
- * than as a thrown exception, and cancelling without naming a tag means the untagged
- * notification rather than every notification of the kind.
- */
+/** What the interface promises. */
 class NotifierTest {
 
     private val notifier = RecordingNotifier()
@@ -21,8 +12,6 @@ class NotifierTest {
     @Test
     fun `every refusal comes back as an outcome rather than as an exception`() =
         runTest {
-            // Neither refusal is exceptional: both are the normal state of most kinds on most
-            // installs, so a caller with nothing else to do about it can ignore the result.
             NotificationOutcome.entries.forEach { outcome ->
                 notifier.outcome = outcome
 

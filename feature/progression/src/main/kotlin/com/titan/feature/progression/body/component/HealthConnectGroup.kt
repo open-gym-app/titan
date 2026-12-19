@@ -13,25 +13,10 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 
 /**
- * The Health Connect row: the way from the body screen to the screen that connects Health
- * Connect, says which of weight and body fat is shared, and imports what other apps saved (#350).
+ * The Health Connect row: the way from the body screen to the screen that connects Health Connect, says which of weight
+ * and body fat is shared, and imports what other apps saved.
  *
- * A link rather than the controls themselves, because the controls already have a home: the
- * conversation that grants access — a rationale, then Health Connect's dialog, then what to do
- * after a refusal — is the settings screen's, and a second copy here would be a second place for
- * the two to drift apart. What the row promises, "in and out", is what that screen does.
- *
- * Drawn for a user with an empty history too. Somebody who has logged nothing is exactly the
- * user deciding whether to type their measurements in by hand or bring them in from the app
- * their scale writes to, and the row is the answer to that question. Not drawn at all where
- * Health Connect cannot be used right now, installed or not — see
- * [com.titan.feature.progression.body.BodyMeasurementsUiState.healthConnectAvailable].
- *
- * The heart is the one mark on this screen that is purely a mark, and it is drawn in the
- * neutral tile rather than the accent — the accent belongs to the figures above it.
- *
- * @param onOpen opens the Health Connect screen. Hoisted: the destination is another feature's,
- *   and only `:app` may route between features.
+ * @param onOpen opens the Health Connect screen.
  */
 @Composable
 fun HealthConnectGroup(
@@ -51,7 +36,7 @@ fun HealthConnectGroup(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Health Connect", showBackground = true, widthDp = 360)
 @Composable

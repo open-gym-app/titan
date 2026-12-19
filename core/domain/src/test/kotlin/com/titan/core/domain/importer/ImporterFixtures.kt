@@ -11,13 +11,9 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /**
- * What every parser's tests share: the sample exports under `src/test/resources/importer/`, the
- * contexts a parse runs in, the engine's own way of running a parser, and the catalogue and muscle
- * groups a fresh install has, to plan a parsed history against.
- *
- * One app's samples live in a directory of their own (`importer/strong/`, `importer/hevy/`,
- * `importer/fitnotes/`), so a parser's tests can also offer it another app's export and expect it
- * to be turned away.
+ * What every parser's tests share: the sample exports under `src/test/resources/importer/`, the contexts a parse runs
+ * in, the engine's own way of running a parser, and the catalogue and muscle groups a fresh install has, to plan a
+ * parsed history against.
  */
 object ImporterFixtures {
 
@@ -41,10 +37,8 @@ object ImporterFixtures {
     }
 
     /**
-     * The file called [name] in the repository's `docs/`, opened afresh on every read: the example
-     * files `docs/import-csv.md` offers users, which are tested as they are published rather than
-     * through a copy that could drift. `core/domain/build.gradle.kts` declares them as the tests'
-     * input.
+     * The file called [name] in the repository's `docs/`, opened afresh on every read: the example files
+     * `docs/import-csv.md` offers users, which are tested as they are published.
      */
     fun document(name: String): ImportSource {
         val file = File(DOCS, name)
@@ -53,9 +47,8 @@ object ImporterFixtures {
     }
 
     /**
-     * Every plain CSV sample, by name: the fixtures under `importer/plain/` and the example files
-     * the format's documentation publishes. Every other parser's tests offer it each of these and
-     * expect it to be turned away.
+     * Every plain CSV sample, by name: the fixtures under `importer/plain/` and the example files the format's
+     * documentation publishes.
      */
     val plainCsvSamples: Map<String, ImportSource>
         get() = listOf(
@@ -72,11 +65,7 @@ object ImporterFixtures {
     /** [bytes] as a file. */
     fun bytes(bytes: ByteArray): ImportSource = ImportSource { bytes.inputStream() }
 
-    /**
-     * What [parser] answers for [source], run as the engine runs it — through [parseSafely],
-     * under [MAX_SOURCE_BYTES] — so a parser that throws is seen failing the way a user would see
-     * it rather than as an exception in the test.
-     */
+    /** What [parser] answers for [source], run as the engine runs it. */
     fun read(
         parser: HistoryParser,
         source: ImportSource,
@@ -99,25 +88,15 @@ object ImporterFixtures {
         }
 
     /**
-     * Every exercise the seed puts on a fresh install, as `exercises.sql` in `:core:data` writes
-     * it, with its real id, name, logging type and equipment.
-     *
-     * Read from the generated SQL itself rather than copied, so a parser's mapping table is
-     * tested against the catalogue that ships: a catalogue update that renames or re-equips an
-     * exercise a table points at fails that table's test instead of quietly matching nothing.
+     * Every exercise the seed puts on a fresh install, as `exercises.sql` in `:core:data` writes it, with its real id,
+     * name, logging type and equipment.
      */
     val catalogue: List<Exercise> by lazy(::readCatalogue)
 
-    /**
-     * Every muscle group the seed puts on a fresh install, read from `exercises.sql` like
-     * [catalogue], so a parser's table of muscle names is tested against the names that ship.
-     */
+    /** Every muscle group the seed puts on a fresh install, read from `exercises.sql` like [catalogue]. */
     val muscleGroups: List<MuscleGroup> by lazy(::readMuscleGroups)
 
-    /**
-     * The device a fresh install is: the seeded catalogue and muscle groups, nothing logged, and
-     * [nowMillis].
-     */
+    /** The device a fresh install is: the seeded catalogue and muscle groups, nothing logged, and [nowMillis]. */
     fun freshInstall(nowMillis: Long) =
         ImportBaseline(
             exercises = catalogue,
@@ -128,10 +107,7 @@ object ImporterFixtures {
             nowMillis = nowMillis,
         )
 
-    /**
-     * The seed, from this module's directory, which is where Gradle and an IDE both run a test
-     * from. `core/domain/build.gradle.kts` declares it as the tests' input.
-     */
+    /** The seed, from this module's directory. */
     private val SEED = File("../data/src/main/assets/seed/exercises.sql")
 
     /** The repository's `docs/`, from this module's directory, as [SEED] is found. */

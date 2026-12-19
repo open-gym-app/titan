@@ -32,45 +32,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * An import from another app, run where leaving the screen cannot cancel it (#252).
- *
- * ### Why a worker, and why a foreground one
- *
- * [ImportHistoryUseCase] writes the history in one transaction and rolls it back if its
- * collector is cancelled. A ViewModel's scope ends with the screen, and a large history takes
- * minutes, so the screen hands the import to this worker and observes it through
- * `WorkManagerHistoryImportRunner`. The worker promotes itself to a foreground service with a
- * progress notification as its first act: a background job may be stopped after ten minutes,
- * and a stopped import is one that wrote nothing.
- *
- * ### An interrupted run is not run again
- *
- * WorkManager re-runs work whose process died, and a re-run would be an import the user did not
- * start, at a moment they did not choose, holding every database write behind it — a set being
- * ticked off included. So a run that is not the first attempt ([runAttemptCount] above zero)
- * does nothing and fails as *interrupted*, which the screen turns into "the import did not
- * finish" and an offer to run it again. An attempt that died before its commit wrote nothing —
- * its transaction went with its process — and one that died storing photos left the history in
- * and some photos out; either way, running the same file again adds only what is missing.
- *
- * ### What it reports, and how often
- *
- * The phase goes out as WorkManager progress, which the screen reads, and onto the notification.
- * Both are writes — progress is a row in WorkManager's own database — so a phase is published
- * only when it changes or its percentage does: at most a hundred times a phase, however many
- * workouts there are. The use case drops the updates a slow collector does not take, so the
- * counts this publishes can skip ahead and never go back.
- *
- * The report or the refusal is the work's output, which WorkManager keeps after the worker has
- * gone; see [HistoryImportWork] for the encoding.
- *
- * @property importHistory the engine; it parses, plans, writes and replays.
- * @property parsers which parser reads the source the user picked.
- * @property userPreferencesRepository the unit system a figure with no unit is read in.
- * @property notifications the progress notification and the line saying it ended.
- * @property watchers whether that line is needed: with the import screen open, the screen says it.
- * @property ioDispatcher where the import is collected. The parse blocks, and `CoroutineWorker`
- *   runs on WorkManager's own executor rather than a dispatcher this module chose.
+ * An import from another app, run in the foreground. A run whose process died is not run again: it fails as
+ * interrupted, and the screen offers a retry. Progress is published only when the phase or its percentage changes.
  */
 @HiltWorker
 class HistoryImportWorker @AssistedInject constructor(
@@ -96,10 +59,7 @@ class HistoryImportWorker @AssistedInject constructor(
         announce(outcome)
         return when (outcome) {
             is HistoryImportProgress.Complete -> Result.success(HistoryImportWork.reportOutput(outcome.report))
-
             is HistoryImportProgress.Failed -> Result.failure(HistoryImportWork.failureOutput(outcome.error))
-
-            // `runImport` returns only the two terminals.
             else -> Result.failure(HistoryImportWork.failureOutput(HistoryImportError.StorageFailure("no outcome")))
         }
     }
@@ -134,12 +94,8 @@ class HistoryImportWorker @AssistedInject constructor(
     }
 
     /**
-     * Writes [progress] where the screen and the notification read it.
-     *
-     * The notification is updated through [setForeground], which is also what makes the worker a
-     * foreground service the first time. Starting one can be refused — from the background on
-     * Android 12 and later — and a refusal costs the notification, never the import, which runs
-     * on regardless.
+     * Writes [progress] where the screen and the notification read it. Android 12 can refuse the foreground service;
+     * the import runs on regardless.
      */
     private suspend fun publish(progress: HistoryImportProgress) {
         setProgress(HistoryImportWork.progressData(progress))
@@ -148,15 +104,10 @@ class HistoryImportWorker @AssistedInject constructor(
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: IllegalStateException) {
-            // `ForegroundServiceStartNotAllowedException` is one. See above.
         }
     }
 
-    /**
-     * Says how the import ended, unless the import screen is open to say it itself. Not "unless
-     * the app is in the foreground": the running screen tells the user they can leave it, and one
-     * who went back to their workouts would otherwise never hear that it ended.
-     */
+    /** Says how the import ended, unless the import screen is open to say it. */
     private fun announce(outcome: HistoryImportProgress) {
         if (watchers.anyone) return
         notifications.showFinished(
@@ -165,16 +116,12 @@ class HistoryImportWorker @AssistedInject constructor(
         )
     }
 
-    /** The notification's stop button: cancels this work, which rolls back what is uncommitted. */
+    /** The notification's stop button; cancelling rolls back what is uncommitted. */
     private fun cancelIntent() = WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
 
     /**
-     * The picked document as a re-openable source.
-     *
-     * A permission the provider has withdrawn surfaces as a `SecurityException`, which the
-     * engine would otherwise report as a malformed file. It is an unreadable one — "pick it
-     * again" is the sentence that helps — so it is turned into the `IOException` the engine
-     * reads as exactly that.
+     * The picked document as a re-openable source. A withdrawn permission becomes an `IOException`, which the engine
+     * reads as an unreadable file.
      */
     private fun documentAt(document: String): ImportSource {
         val uri = document.toUri()
@@ -187,7 +134,6 @@ class HistoryImportWorker @AssistedInject constructor(
         }
     }
 
-    /** What was last published: the phase and its whole percentage. */
     private data class Published(
         val phase: Class<*>,
         val percent: Int,
@@ -219,19 +165,9 @@ class HistoryImportWorker @AssistedInject constructor(
 
     companion object {
 
-        /**
-         * The work whose first attempt began in this process. Read by the runner to tell a
-         * `RUNNING` record this process is behind from one left by a process that died — see
-         * `HistoryImportWork.runOf`.
-         *
-         * Never emptied, rather than counted down when [doWork] returns: WorkManager records the
-         * outcome only after that, and a record read in between — still `RUNNING`, its phase
-         * published, no worker left — would otherwise read as interrupted for the moment before
-         * the report arrives. One id per import started, for the life of the process.
-         */
+        /** The imports started in this process. Never emptied. */
         private val STARTED_HERE: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
-        /** Whether the import [id] names started in this process, so its record is this process's. */
         fun startedHere(id: UUID): Boolean = id in STARTED_HERE
     }
 }

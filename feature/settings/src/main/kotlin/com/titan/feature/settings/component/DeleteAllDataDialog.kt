@@ -7,16 +7,9 @@ import com.titan.core.domain.model.DataFootprint
 import com.titan.feature.settings.R
 
 /**
- * The confirmation for the one action in the app that destroys something and puts nothing
- * back.
+ * The confirmation for the one action in the app that destroys something and puts nothing back.
  *
- * The typing, and why it is typing rather than a second button, is [TypedConfirmationDialog]'s
- * — this is that shell with the wipe's words in it and [FootprintList] for what is at stake.
- * `RestoreConfirmationDialog` is its twin over the same consequence, which is why the shell
- * and the list are shared rather than copied: a restore and a wipe destroy the same rows and
- * have to say so identically.
- *
- * @param isDeleting the wipe is running. See [TypedConfirmationDialog.isBusy].
+ * @param isDeleting the wipe is running.
  */
 @Composable
 fun DeleteAllDataDialog(

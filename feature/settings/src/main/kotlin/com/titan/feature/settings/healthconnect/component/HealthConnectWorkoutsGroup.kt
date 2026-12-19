@@ -12,23 +12,7 @@ import com.titan.feature.settings.R
 import com.titan.feature.settings.healthconnect.HealthConnectEvent
 import com.titan.feature.settings.healthconnect.HealthConnectUiState
 
-/**
- * What is shared and what can be brought in, each saying what is missing when its half of the
- * grant is — a user can allow writing and not reading, and the row that cannot work says why
- * rather than disappearing.
- *
- * The calories have two rows of their own, sharing them and reading them back, because each has a
- * switch of its own in Health Connect's dialog. Without one, its row is where it is asked for, as
- * [BodyGroup] asks for the body figures: a user who connected before Titan could share calories, or
- * read them, has no "Connect" to tap. A cardio set's distance, elevation and steps have a row each
- * after the calories shared, and the heart rate one after the calories read, for the same reason,
- * and each asks the same way.
- *
- * With neither half of the workouts allowed, the line about writing asks for them, through the
- * rationale and the dialog, the same way: "Connect" is not drawn once anything is granted, and a
- * user who connected for their weight alone would otherwise have no way to it here but "Manage
- * access".
- */
+/** What is shared and what can be brought in, each saying what is missing when its half of the grant is. */
 @Composable
 internal fun WorkoutsGroup(
     state: HealthConnectUiState,
@@ -60,8 +44,6 @@ internal fun WorkoutsGroup(
                 onManageAccess = onManageAccess,
             )
         }
-        // One "Connect" under the cardio figures after a refusal, for CaloriesRow's reason, unless
-        // the calories sharing row above, refused too, already ends with one.
         val setFiguresAskAgain = state.setFiguresRefused && state.lacksSetFigureAccess
         if (setFiguresAskAgain && !(state.caloriesRefused && !state.canWriteCalories)) {
             HairlineDivider()
@@ -101,10 +83,7 @@ internal fun WorkoutsGroup(
     }
 }
 
-/**
- * Whether each workout's sets go with it. Its own consent rather than a permission, so the row is
- * where it is given and taken back.
- */
+/** Whether each workout's sets go with it. */
 @Composable
 private fun SetsRow(
     shared: Boolean,
@@ -121,10 +100,7 @@ private fun SetsRow(
     )
 }
 
-/**
- * Whether finished workouts are written: said when they are, asked for when neither half of the
- * workouts is allowed (see [WorkoutsGroup]), and said to be off when only the reading half is.
- */
+/** Whether finished workouts are written: said when they are, asked for when neither half of the workouts is allowed. */
 @Composable
 private fun ExerciseWriteRow(
     state: HealthConnectUiState,
@@ -149,17 +125,7 @@ private fun ExerciseWriteRow(
     }
 }
 
-/**
- * Whether each workout's calories go with it. Not granted, the row asks — through the rationale and
- * the dialog, and after a refusal the way to Health Connect's settings above it.
- *
- * Both after a refusal rather than one in place of the other, for the "Connect" group's reason: an
- * empty answer is also what a dialog the user only backed out of returns, and that dialog will
- * still show.
- *
- * Granted without the exercise write, the calories are not shared either, since a figure is only
- * ever written with its workout, and the row says so rather than claiming they are.
- */
+/** Whether each workout's calories go with it. */
 @Composable
 private fun CaloriesRow(
     canWrite: Boolean,
@@ -237,14 +203,8 @@ private data class SetFigureText(
 }
 
 /**
- * Whether one figure of each cardio set — its distance, its climb or its steps — goes with its
- * workout, as [CaloriesRow] says for the calories and asks the same way when it is not granted.
- * Granted without the exercise write, the figure is not shared either, since it is only ever
- * written with its workout, and the row says so.
- *
- * After a refusal the row points at Health Connect's settings and leaves the "Connect" that asks
- * again to [WorkoutsGroup], which draws one under the three rather than one per figure: the dialog
- * asks for every figure still missing at once.
+ * Whether one figure of each cardio set — its distance, its climb or its steps — goes with its workout, as
+ * [CaloriesRow] says for the calories and asks the same way when it is not granted.
  */
 @Composable
 private fun SetFigureRow(
@@ -281,16 +241,7 @@ private fun SetFigureRow(
     }
 }
 
-/**
- * Whether a workout's calories are read from the apps that measured them. Not granted, the row asks,
- * as [CaloriesRow] does — through the rationale and the dialog, and after a refusal the way to Health
- * Connect's settings above it.
- *
- * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
- * [askedAbove], the sharing row is missing its permission too, or a cardio figure was refused
- * too, and one already ends above, which asks for everything missing. Otherwise this row is the
- * only one left to ask again.
- */
+/** Whether a workout's calories are read from the apps that measured them. */
 @Composable
 private fun CaloriesReadRow(
     canRead: Boolean,
@@ -330,15 +281,7 @@ private fun CaloriesReadRow(
     }
 }
 
-/**
- * Whether a workout's heart rate is read from what a watch recorded. Not granted, the row asks, as
- * [CaloriesReadRow] does — through the rationale and the dialog, and after a refusal the way to
- * Health Connect's settings above it.
- *
- * After a refusal the "Connect" stays for [CaloriesRow]'s reason, but only one is drawn: with
- * [askedAbove], a calories row or a cardio figure refused too already ends with one, which asks for
- * everything missing at once.
- */
+/** Whether a workout's heart rate is read from what a watch recorded. */
 @Composable
 private fun HeartRateRow(
     canRead: Boolean,

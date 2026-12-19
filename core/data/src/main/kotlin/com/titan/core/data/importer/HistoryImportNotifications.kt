@@ -21,26 +21,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * What an import from another app shows outside the app: the progress notification a
- * foreground worker must carry, and one line when it ends while nobody is looking.
- *
- * ### Its own channel, outside `NotificationKind`
- *
- * `NotificationKind` is the set of things the user turns on and off in settings. This is not
- * one of them: Android requires a foreground worker to show a notification, so there is nothing
- * to switch off — only how loud it is, which is the channel's business and the user's in system
- * settings. The channel is low importance and silent: an import is something the user started
- * a moment ago, and it should not buzz to say it is still going.
- *
- * ### Both notifications open the import screen
- *
- * Through `titan://settings/import` ([DeepLinks.HISTORY_IMPORT]), the same address-space every
- * other notification uses, so the report is one tap from the line announcing it.
+ * An import's notifications, on a silent channel of their own: progress while it runs, and one line when it ends
+ * unwatched.
  */
 @Singleton
 class HistoryImportNotifications @Inject constructor(@param:ApplicationContext private val context: Context) {
 
-    /** The channel, for `NotificationChannels.register` to create with the others. */
     fun channel(): NotificationChannelCompat =
         NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
             .setName(context.getString(R.string.notification_channel_history_import))
@@ -49,12 +35,7 @@ class HistoryImportNotifications @Inject constructor(@param:ApplicationContext p
             .setSound(null, null)
             .build()
 
-    /**
-     * The foreground notification for [progress], with [cancel] as its stop button.
-     *
-     * Typed `dataSync` from Android 10, which is what the manifest declares for WorkManager's
-     * foreground service: the import reads a file and writes it into the database.
-     */
+    /** The foreground notification for [progress], with [cancel] as its stop button. */
     fun foregroundInfo(
         progress: HistoryImportProgress,
         cancel: PendingIntent,
@@ -67,12 +48,8 @@ class HistoryImportNotifications @Inject constructor(@param:ApplicationContext p
         }
     }
 
-    /**
-     * Says the import ended, when the import screen is not open to say it. [succeeded] picks the
-     * sentence; the screen behind the tap says the rest. Posted only where notifications are
-     * allowed; a denied permission costs this line and nothing else.
-     */
-    @SuppressLint("MissingPermission") // Checked: `areNotificationsEnabled` is the permission on 33+.
+    /** Says the import ended. Nothing is posted without the permission. */
+    @SuppressLint("MissingPermission")
     fun showFinished(
         succeeded: Boolean,
         workoutsImported: Int,
@@ -101,7 +78,6 @@ class HistoryImportNotifications @Inject constructor(@param:ApplicationContext p
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
-        // A refused post is a notification not shown, never an import that failed.
         runCatching { manager.notify(FINISHED_NOTIFICATION_ID, notification) }
     }
 
@@ -136,8 +112,6 @@ class HistoryImportNotifications @Inject constructor(@param:ApplicationContext p
                     .setProgress(progress.workoutsTotal, progress.workoutsWritten, false)
                     .addAction(NO_ACTION_ICON, context.getString(R.string.history_import_notification_cancel), cancel)
 
-            // The history is already saved by now, so the button says what pressing it costs:
-            // the photos not yet stored, and nothing else.
             is HistoryImportProgress.StoringPhotos ->
                 builder
                     .setContentText(
@@ -171,19 +145,19 @@ class HistoryImportNotifications @Inject constructor(@param:ApplicationContext p
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    /** A count in the device's digits and grouping. `%d` would write neither. */
+    /** A count in the device's digits and grouping. */
     private fun count(value: Int): String = NumberFormat.getIntegerInstance().format(value)
 
     companion object {
 
-        /** The channel's id. Persisted by the system, so a literal — see `NotificationChannels`. */
+        /** Persisted by the system. */
         const val CHANNEL_ID: String = "history_import"
 
         /** Clear of `NotificationKind`'s ids, which count up from one. */
         private const val PROGRESS_NOTIFICATION_ID = 7_201
         private const val FINISHED_NOTIFICATION_ID = 7_202
 
-        /** Clear of the deep-link and command request codes `AndroidNotifier` uses. */
+        /** Clear of the request codes `AndroidNotifier` uses. */
         private const val OPEN_REQUEST_CODE = 7_203
 
         /** Actions are drawn as text from Android 7; the icon is ignored. */

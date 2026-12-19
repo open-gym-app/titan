@@ -26,14 +26,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-/*
- * Two exercises: one with everything the seed supplies, one with everything a user can.
- *
- * They are the two shapes the detail screen has to survive — see the issue's acceptance
- * criteria — and keeping them here rather than in each test class is what stops the "sparse"
- * case quietly acquiring an instruction or a photo when somebody extends a fixture.
- */
-
 /** The seeded shape: a photo, a how-to, every metadata column, and a note already written. */
 val DETAIL_BENCH = Exercise(
     id = 10,
@@ -78,12 +70,7 @@ fun customState() =
         isLoading = false,
     )
 
-/**
- * Two bests on the bench: the heaviest single, and the most reps.
- *
- * One per kind, which is what the screen is handed — see `bestByType`. Two kinds rather than one
- * so a layout that drew only the first row would fail rather than look right.
- */
+/** Two bests on the bench: the heaviest single, and the most reps. */
 fun detailRecords() =
     listOf(
         PersonalRecord(
@@ -104,13 +91,10 @@ fun detailRecords() =
         ),
     )
 
-/** 2026-04-21, so the rows read as a date rather than as the epoch. */
+/** 2026-04-21. */
 private const val RECORD_ACHIEVED_AT = 1_776_729_600_000L
 
-/**
- * What the engine makes of three sets of 80 × 6 under the strength range: the top was hit, so
- * the rack's step goes on and the reps drop back. The shape the card is handed.
- */
+/** What the engine makes of three sets of 80 × 6 under the strength range: the top was hit. */
 fun benchTarget() =
     LoadSuggestion(
         weight = 82_500_000,
@@ -143,10 +127,8 @@ fun workingSet(
 private const val PREVIOUS_ROW = 99L
 
 /**
- * The history the next-load engine reads (#M7-16), in memory: what a test seeded, newest
- * first, and a record of what was asked for. The query's own rules are asserted against a
- * real database in `RecentPerformanceDaoTest`; what matters here is the session the read was
- * told to leave out.
+ * The history the next-load engine reads, in memory: what a test seeded, newest first, and a record of what was asked
+ * for.
  */
 class FakeProgressionStore : ProgressionRepository {
 
