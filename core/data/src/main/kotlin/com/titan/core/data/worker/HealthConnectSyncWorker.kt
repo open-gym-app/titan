@@ -52,7 +52,7 @@ class HealthConnectSyncWorker @AssistedInject constructor(
         /** A little over four hours under the default backoff. */
         const val MAX_RATE_LIMITED_ATTEMPTS: Int = 10
 
-        /** Room hands out ids from one. */
+        /** Stands for no session id. */
         private const val NO_SESSION = 0L
     }
 }

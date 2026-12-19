@@ -64,7 +64,7 @@ class HealthConnectDeleteWorker @AssistedInject constructor(
         /** Attempts one delete gets under a rate limit, about a day's worth. */
         const val MAX_RATE_LIMITED_ATTEMPTS: Int = 14
 
-        /** Room hands out ids from one. */
+        /** Stands for no session id. */
         private const val NO_SESSION = 0L
 
         /** Every stored timestamp is at or after the epoch. */

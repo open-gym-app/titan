@@ -33,7 +33,7 @@ class HealthConnectBodySyncWorker @AssistedInject constructor(
 
         const val KEY_MEASUREMENT_IDS: String = "measurement_ids"
 
-        /** In the ids' order. */
+        /** The input key of the measurements' `created_at`s, in the ids' order. */
         const val KEY_MEASURED_ATS: String = "measured_ats"
 
         const val MAX_RUN_ATTEMPTS: Int = HealthConnectSyncWorker.MAX_RUN_ATTEMPTS

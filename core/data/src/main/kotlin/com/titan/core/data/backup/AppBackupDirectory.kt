@@ -98,7 +98,7 @@ class AppBackupDirectory @Inject constructor(@param:ApplicationContext private v
 
     private companion object {
 
-        /** What every backup file the app writes starts with. */
+        /** The first SDK level that keeps the backups in the external files directory. */
         const val FIRST_SCOPED_SDK = Build.VERSION_CODES.R
 
         /** What every backup file the app writes starts with. */

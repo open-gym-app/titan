@@ -32,8 +32,7 @@ sealed interface ExerciseLibraryEvent {
     ) : ExerciseLibraryEvent
 
     /**
-     * Add an exercise to the selection, whether or not it is already in it. A lifter who ticked an exercise, opened it
-     * to check the form notes and pressed the button that says "add" must not find it removed on the way back.
+     * Add an exercise to the selection, whether or not it is already in it.
      *
      * @param exclusive as on [ExerciseToggled].
      */

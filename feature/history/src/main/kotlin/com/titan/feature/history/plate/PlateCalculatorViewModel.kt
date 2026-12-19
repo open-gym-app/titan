@@ -121,10 +121,7 @@ class PlateCalculatorViewModel @Inject constructor(
     )
 
     private companion object {
-        /**
-         * Long enough to survive a rotation without re-reading, short enough that a backgrounded screen is not holding
-         * a store observer open.
-         */
+        /** How long the state stays subscribed after the screen leaves. */
         val SUBSCRIPTION_TIMEOUT_MS = 5.seconds.inWholeMilliseconds
 
         /** One on each end. */

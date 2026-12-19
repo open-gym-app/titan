@@ -534,10 +534,7 @@ class SessionSummaryViewModel @Inject constructor(
     }
 
     private companion object {
-        /**
-         * Long enough to survive a rotation without re-reading the session, short enough that a backgrounded screen is
-         * not holding database observers open.
-         */
+        /** How long the state stays subscribed after the screen leaves. */
         val SUBSCRIPTION_TIMEOUT_MS = 5.seconds.inWholeMilliseconds
     }
 }

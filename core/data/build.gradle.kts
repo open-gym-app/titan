@@ -59,7 +59,7 @@ dependencies {
 
     implementation(libs.androidx.health.connect.client)
     constraints {
-        // The lowest Guava version whose dependencies are all under an accepted licence.
+        // A Guava version whose dependencies are all under an accepted licence.
         implementation(libs.guava) {
             because("guava before 33.4.0 depends on the MIT-licensed checker-qual")
         }

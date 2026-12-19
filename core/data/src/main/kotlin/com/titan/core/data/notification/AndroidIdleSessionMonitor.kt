@@ -115,5 +115,5 @@ private const val ACTION_SESSION_IDLE = "com.titan.core.data.notification.SESSIO
 private const val EXTRA_SESSION_ID = "session_id"
 private const val EXTRA_SESSION_CREATED_AT = "session_created_at"
 
-/** At most one session runs at a time. */
+/** The request code of the idle session alarm. */
 private const val IDLE_SESSION_REQUEST_CODE = 2
