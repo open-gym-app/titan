@@ -8,6 +8,8 @@ import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
 import com.titan.core.domain.importer.WeightFigure
 import com.titan.core.domain.importer.csv.CsvHeader
+import com.titan.core.domain.importer.csv.DatedRows
+import com.titan.core.domain.importer.csv.unreadableUnit
 import java.time.ZoneId
 
 /** The layout StrongLifts' earlier versions exported: one row per workout, each exercise a group of columns. */
@@ -18,8 +20,8 @@ internal class WorkoutRows private constructor(
     private val groups: List<Group>,
     private val bodyWeightColumn: String?,
     private val bodyWeightUnit: SourceWeightUnit,
-    override val problem: String?,
-) : StrongLiftsLayout {
+    problem: String?,
+) : DatedRows(problem) {
 
     override fun date(record: List<String>): String? = header[record, DATE]
 
@@ -118,7 +120,7 @@ internal class WorkoutRows private constructor(
                 groups = groups,
                 bodyWeightColumn = bodyWeight?.name,
                 bodyWeightUnit = bodyWeightUnit ?: SourceWeightUnit.of(context.unitSystem),
-                problem = unreadable?.let { "the column \"$it\" is not in a unit Titan reads" },
+                problem = unreadable?.let(::unreadableUnit),
             )
         }
 

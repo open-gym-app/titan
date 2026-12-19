@@ -6,8 +6,6 @@ import com.titan.core.domain.importer.ImportContext
 import com.titan.core.domain.importer.ImportedExercise
 import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
-import com.titan.core.domain.importer.ImportedWorkout
-import com.titan.core.domain.importer.ImportedWorkoutExercise
 import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.importer.RecordReading
 import com.titan.core.domain.importer.SUFFIXED_CATALOGUE_NAMES
@@ -17,6 +15,14 @@ import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
 import com.titan.core.domain.importer.SuffixedExerciseNames
 import com.titan.core.domain.importer.csv.CsvHeader
+import com.titan.core.domain.importer.csv.DatedRows
+import com.titan.core.domain.importer.csv.Figure
+import com.titan.core.domain.importer.csv.LineDraft
+import com.titan.core.domain.importer.csv.UnitColumn
+import com.titan.core.domain.importer.csv.WorkoutDraft
+import com.titan.core.domain.importer.csv.figure
+import com.titan.core.domain.importer.csv.rpeTenths
+import com.titan.core.domain.importer.csv.unitColumn
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.SetType
 import java.util.Locale
@@ -27,9 +33,7 @@ internal class WorkoutColumns private constructor(
     header: CsvHeader,
     private val context: ImportContext,
     private val figures: FigureColumns,
-) : PlainCsvLayout {
-
-    override val problem: String? = figures.problem
+) : DatedRows(figures.problem) {
 
     private val cells = PlainCells(header)
 
@@ -42,7 +46,7 @@ internal class WorkoutColumns private constructor(
 
         private val names = SuffixedExerciseNames(SUFFIXED_CATALOGUE_NAMES, leadingEquipment = true)
         private val exercises = LinkedHashMap<ExerciseKey, ExerciseDraft>()
-        private val workouts = LinkedHashMap<Long, WorkoutDraft>()
+        private val workouts = LinkedHashMap<Long, WorkoutLines>()
 
         /** The equipment each exercise name says, by name as written: resolving a name is not per-row work. */
         private val namedEquipment = HashMap<String, EquipmentType?>()
@@ -66,10 +70,10 @@ internal class WorkoutColumns private constructor(
             val exercise = exercises.getOrPut(key) { ExerciseDraft(name, key.equipment) }
             exercise.muscle = exercise.muscle ?: cells[record, MUSCLE]?.let(::muscleOf)
 
-            val workout = workouts.getOrPut(startedAt) { WorkoutDraft(startedAt) }
-            describe(workout, record)
-            val line = workout.line(key, cells[record, SUPERSET]?.let(::supersetKey))
-            SourceValues.note(cells[record, EXERCISE_NOTES])?.let(line.notes::add)
+            val lines = workouts.getOrPut(startedAt) { WorkoutLines(WorkoutDraft(startedAt)) }
+            describe(lines.workout, record)
+            val line = lines.line(key, cells[record, SUPERSET]?.let(::supersetKey))
+            line.notes.add(cells[record, EXERCISE_NOTES])
             set(record, exercise.assisted)?.let { set ->
                 line.sets += set
                 setCount++
@@ -96,13 +100,13 @@ internal class WorkoutColumns private constructor(
             val resolved = exercises.mapValues { (_, draft) -> draft.toExercise(names) }
             return ImportedHistory(
                 exercises = resolved.values.toList(),
-                workouts = workouts.values.map { it.toWorkout(resolved) },
+                workouts = workouts.values.map { it.workout.toWorkout(resolved::getValue) },
             )
         }
 
         /** Fills what [workout] does not know yet from [record]'s workout columns. */
         private fun describe(
-            workout: WorkoutDraft,
+            workout: WorkoutDraft<ExerciseKey>,
             record: List<String>,
         ) {
             workout.name = workout.name ?: cells[record, WORKOUT_NAME]
@@ -110,7 +114,7 @@ internal class WorkoutColumns private constructor(
                 ?: figures.workoutDurationUnit.seconds(cells[record, figures.workoutDuration])
             workout.calories = workout.calories ?: whole(cells[record, WORKOUT_CALORIES])
             workout.rating = workout.rating ?: whole(cells[record, WORKOUT_RATING])
-            SourceValues.note(cells[record, WORKOUT_NOTES])?.let(workout.notes::add)
+            workout.notes.add(cells[record, WORKOUT_NOTES])
         }
 
         /**
@@ -142,7 +146,7 @@ internal class WorkoutColumns private constructor(
                 weight = weight.value,
                 duration = duration.value,
                 distance = distance.value,
-                rpe = SourceValues.decimal(cells[record, RPE])?.let { (it * RPE_SCALE).roundToInt() },
+                rpe = rpeTenths(cells[record, RPE]),
                 heartRateAvg = whole(cells[record, AVG_HEART_RATE]),
                 heartRateMax = whole(cells[record, MAX_HEART_RATE]),
                 restAfter = figures.restUnit.seconds(cells[record, figures.rest]),
@@ -208,25 +212,6 @@ private class FigureColumns(
     }
 }
 
-/** One of a set's figures: its cell as written, and what it reads as, or null. */
-private class Figure<T : Any>(
-    private val text: String?,
-    val value: T?,
-) {
-    val isBlank: Boolean get() = text == null
-
-    /** Whether the cell says something that is not a figure: a set the planner should count. */
-    val isUnreadable: Boolean get() = SourceValues.isUnread(text, value)
-
-    companion object {
-
-        fun <T : Any> of(
-            text: String?,
-            read: (String) -> T?,
-        ): Figure<T> = Figure(text, text?.let(read))
-    }
-}
-
 /**
  * What tells one exercise of the file from another: its name, as [ExerciseMatcher.normalised] has it, so `Bench press`
  * and `bench press` are one, and the equipment `equipment` says when the name does not already say it.
@@ -252,32 +237,25 @@ private class ExerciseDraft(
     }
 }
 
-private class WorkoutDraft(val startedAt: Long) {
+/** The lines of a workout as its rows are read. */
+private class WorkoutLines(val workout: WorkoutDraft<ExerciseKey>) {
 
-    var name: String? = null
-    var durationSeconds: Long? = null
-    var calories: Int? = null
-    var rating: Int? = null
-    val notes = LinkedHashSet<String>()
-    private val lines = mutableListOf<LineDraft>()
-
-    /** Where the superset the last line belongs to begins in [lines]. */
+    /** Where the superset the last line belongs to begins. */
     private var supersetStart = 0
     private var supersets = 0
 
-    /** The exercise of this workout a row naming [exercise] in [superset] adds a set to. */
+    /** The line of the workout a row naming [exercise] in [superset] adds a set to. */
     fun line(
         exercise: ExerciseKey,
         superset: String?,
-    ): LineDraft {
+    ): LineDraft<ExerciseKey> {
+        val lines = workout.lines
         val last = lines.lastOrNull()
         val existing = when {
             superset == null -> last?.takeIf { it.superset == null && it.exercise == exercise }
 
-            last?.superset == superset -> lines.subList(
-                supersetStart,
-                lines.size,
-            ).firstOrNull { it.exercise == exercise }
+            last?.superset == superset ->
+                lines.subList(supersetStart, lines.size).firstOrNull { it.exercise == exercise }
 
             else -> {
                 supersetStart = lines.size
@@ -287,34 +265,6 @@ private class WorkoutDraft(val startedAt: Long) {
         }
         return existing ?: LineDraft(exercise, superset, supersets.takeIf { superset != null }).also(lines::add)
     }
-
-    fun toWorkout(exercises: Map<ExerciseKey, ImportedExercise>) =
-        ImportedWorkout(
-            startedAt = startedAt,
-            durationSeconds = durationSeconds,
-            name = name,
-            notes = notes.joinToString("\n").ifEmpty { null },
-            exercises = lines.map { it.toLine(exercises.getValue(it.exercise)) },
-            calories = calories,
-            rating = rating,
-        )
-}
-
-private class LineDraft(
-    val exercise: ExerciseKey,
-    val superset: String?,
-    private val supersetGroup: Int?,
-) {
-    val sets = mutableListOf<ImportedSet>()
-    val notes = LinkedHashSet<String>()
-
-    fun toLine(exercise: ImportedExercise) =
-        ImportedWorkoutExercise(
-            exercise = exercise,
-            sets = sets.toList(),
-            notes = notes.joinToString("\n").ifEmpty { null },
-            supersetGroup = supersetGroup,
-        )
 }
 
 /** [text] as a whole number, rounded; null when it is blank or not a number. */
@@ -380,6 +330,3 @@ private const val REST = "rest"
 private const val AVG_HEART_RATE = "avg_heart_rate"
 private const val MAX_HEART_RATE = "max_heart_rate"
 internal const val NOTES = "notes"
-
-/** RPE is written as it is said (`8.5`); Titan stores it times ten. */
-private const val RPE_SCALE = 10
