@@ -5,10 +5,11 @@ import com.titan.core.domain.fake.FakeExerciseRepository
 import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.fake.FakeProgressionRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.EquipmentType
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.usecase.NextLoadUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.exercise.ExerciseDraft
 import com.titan.feature.history.library.CHEST
@@ -17,22 +18,18 @@ import com.titan.feature.history.library.TAXONOMY
 import com.titan.feature.history.library.TRICEPS
 import com.titan.feature.history.sessions.FakeSessionStore
 import com.titan.feature.history.sessions.loggedSession
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,13 +57,8 @@ class ExerciseDetailViewModelTest {
         taxonomy = TAXONOMY,
     )
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     /** The ViewModel for one exercise, with its state already flowing. */
     private fun TestScope.viewModel(
@@ -453,7 +445,7 @@ class ExerciseDetailViewModelTest {
         at: Long,
         weight: Long? = null,
         reps: Int? = null,
-    ) = PersonalRecord(
+    ) = aRecord(
         id = id,
         exerciseId = DETAIL_BENCH.id,
         workoutSetId = id,

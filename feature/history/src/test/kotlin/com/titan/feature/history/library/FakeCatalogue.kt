@@ -1,11 +1,11 @@
 package com.titan.feature.history.library
 
 import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 
 val CHEST = MuscleGroup(id = 1, name = "CHEST")
@@ -28,14 +28,7 @@ val CATALOGUE_LINKS = mapOf(
     PULL_UP.id to listOf(ExerciseMuscleGroupLink(LATS, isPrimary = true)),
 )
 
-val BENCH_RECORD = PersonalRecord(
-    id = 1,
-    exerciseId = BENCH.id,
-    workoutSetId = 1,
-    type = PrType.MAX_WEIGHT,
-    weight = 92_000_000,
-    achievedAt = 0,
-)
+val BENCH_RECORD = aRecord(id = 1, exerciseId = BENCH.id, type = PrType.MAX_WEIGHT, weight = 92_000_000)
 
 fun catalogueRepository() =
     FakeExerciseRepository(

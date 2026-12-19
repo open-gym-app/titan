@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutSession
@@ -213,7 +214,7 @@ class RecordSessionEffortUseCaseTest {
     @Test
     fun `calories given to a session still running are written and not synced yet`() =
         runTest {
-            val id = sessions.insert(WorkoutSession(lastActiveAt = 1_000, createdAt = 1_000, updatedAt = 1_000))
+            val id = sessions.insert(aSession(createdAt = 1_000))
 
             recordEffort(id, calories = 300, rating = null).getOrThrow()
 

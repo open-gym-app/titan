@@ -7,6 +7,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
@@ -17,7 +18,6 @@ import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.healthconnect.PerformedSet
 import com.titan.core.domain.model.ExerciseActivity
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.FinishedSessionActivity
 import com.titan.core.domain.repository.HealthConnectSessionRepository
@@ -192,7 +192,7 @@ class HealthConnectSyncWorkerTest {
 
         override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? =
             FinishedSessionActivity(
-                session = WorkoutSession(
+                session = aSession(
                     id = SESSION_ID,
                     completedAt = NOW,
                     isInProgress = false,

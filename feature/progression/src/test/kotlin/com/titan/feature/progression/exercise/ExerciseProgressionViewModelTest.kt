@@ -10,26 +10,23 @@ import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.TrainedExercise
 import com.titan.core.domain.usecase.ExerciseProgressionUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.afterProcessDeath
 import com.titan.feature.progression.navigation.NO_EXERCISE
 import com.titan.feature.progression.stats.ProgressionTimeframe
 import com.titan.feature.progression.stats.StatsTimeframe
 import com.titan.feature.progression.stats.middayOn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,13 +44,8 @@ class ExerciseProgressionViewModelTest {
     private val timeframe = ProgressionTimeframe()
     private val clock = MutableClock(middayOn(TODAY))
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `opened without a lift it draws the chooser rather than guessing at one`() =

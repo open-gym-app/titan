@@ -1,5 +1,6 @@
 package com.titan.feature.settings.importer
 
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportRequest
@@ -53,4 +54,4 @@ class FakeActiveSessions(active: WorkoutSession? = null) : SessionRepository by 
 }
 
 /** A workout that is still open. */
-val OPEN_WORKOUT = WorkoutSession(id = 7, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L)
+val OPEN_WORKOUT = aSession(id = 7, createdAt = 1L)

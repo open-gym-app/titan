@@ -1,10 +1,10 @@
 package com.titan.feature.history.library
 
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -131,14 +131,7 @@ class ExerciseLibraryGroupingTest {
 
     @Test
     fun `a row carries its own record and its own links`() {
-        val record = PersonalRecord(
-            id = 1,
-            exerciseId = bench.id,
-            workoutSetId = 1,
-            type = PrType.MAX_WEIGHT,
-            weight = 92_000_000,
-            achievedAt = 0,
-        )
+        val record = aRecord(id = 1, exerciseId = bench.id, type = PrType.MAX_WEIGHT, weight = 92_000_000)
 
         val sections = all.groupIntoSections(links, records = mapOf(bench.id to record))
         val rows = sections.first().exercises

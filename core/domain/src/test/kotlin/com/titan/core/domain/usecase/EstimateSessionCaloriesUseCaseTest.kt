@@ -4,6 +4,8 @@ import com.titan.core.domain.fake.FakeBodyMeasurementRepository
 import com.titan.core.domain.fake.FakeExerciseRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aMeasurement
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
@@ -49,8 +51,8 @@ class EstimateSessionCaloriesUseCaseTest {
             val pressId = sessions.addExercise(sessionId, exerciseId = press.id)
             repeat(2) { sessions.addSet(pressId, reps = 10) }
             val history = listOf(
-                BodyMeasurement(weight = 70_000_000L, createdAt = 1_000, updatedAt = 1_000),
-                BodyMeasurement(weight = 99_000_000L, createdAt = 9_000, updatedAt = 9_000),
+                aMeasurement(weight = 70_000_000L, createdAt = 1_000),
+                aMeasurement(weight = 99_000_000L, createdAt = 9_000),
             )
 
             val estimate = useCase(history, defaultRest = 90)(sessionId, performed(sessionId), at = 5_000)
@@ -66,15 +68,7 @@ class EstimateSessionCaloriesUseCaseTest {
             val runId = sessions.addExercise(sessionId, exerciseId = run.id)
             sessions.addSet(
                 runId,
-                WorkoutSet(
-                    sessionExerciseId = runId,
-                    setNumber = 1,
-                    duration = 3_600,
-                    isCompleted = true,
-                    completedAt = 1,
-                    createdAt = 0,
-                    updatedAt = 0,
-                ),
+                aSet(sessionExerciseId = runId, duration = 3_600, isCompleted = true, completedAt = 1, createdAt = 0),
             )
 
             val estimate = useCase()(sessionId, performed(sessionId), at = 5_000)

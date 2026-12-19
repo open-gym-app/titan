@@ -1,9 +1,9 @@
 package com.titan.core.domain.stats
 
+import com.titan.core.domain.fake.aSessionExercise
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.SessionExercise
-import com.titan.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,21 +30,19 @@ private fun set(
     reps: Int? = 10,
     weight: Long? = 100 * KG,
     isCompleted: Boolean = true,
-) = WorkoutSet(
+) = aSet(
     sessionExerciseId = sessionExerciseId,
-    setNumber = 1,
     reps = reps,
     weight = weight,
     isCompleted = isCompleted,
     completedAt = if (isCompleted) 1L else 0L,
     createdAt = 0,
-    updatedAt = 0,
 )
 
 private fun sessionExercise(
     id: Long,
     exerciseId: Long,
-) = SessionExercise(id = id, sessionId = 1, exerciseId = exerciseId, position = 0, createdAt = 0, updatedAt = 0)
+) = aSessionExercise(id = id, exerciseId = exerciseId)
 
 /** Volume is integer milligram-reps. */
 class MuscleVolumeCalculatorTest {

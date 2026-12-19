@@ -6,6 +6,7 @@ import com.titan.core.domain.fake.FakeHealthConnectVersions
 import com.titan.core.domain.fake.FakeSetsConsent
 import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
@@ -70,15 +71,13 @@ class SyncToHealthConnectUseCaseTest {
 
     private fun squat(reps: Int) =
         PerformedSet(
-            set = WorkoutSet(
+            set = aSet(
                 id = 1L,
                 sessionExerciseId = 2L,
-                setNumber = 1,
                 reps = reps,
                 completedAt = 2_000_000L,
                 isCompleted = true,
                 createdAt = 0L,
-                updatedAt = 0L,
             ),
             exerciseName = "Barbell Squat",
             discipline = Discipline.STRENGTH,

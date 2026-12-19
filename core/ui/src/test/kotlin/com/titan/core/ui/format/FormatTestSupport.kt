@@ -1,6 +1,6 @@
 package com.titan.core.ui.format
 
-import com.titan.core.domain.model.SetType
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.WorkoutSet
 import java.util.Locale
@@ -30,19 +30,7 @@ val FORMATTING_LOCALES: List<Locale> = listOf(
 fun strengthSet(
     weight: Long? = null,
     distance: Long? = null,
-): WorkoutSet =
-    WorkoutSet(
-        sessionExerciseId = 1,
-        setNumber = 1,
-        reps = 8,
-        weight = weight,
-        distance = distance,
-        setType = SetType.NORMAL,
-        completedAt = 0,
-        isCompleted = true,
-        createdAt = 0,
-        updatedAt = 0,
-    )
+): WorkoutSet = aSet(reps = 8, weight = weight, distance = distance, isCompleted = true)
 
 /**
  * The weights a gym can actually load, in [unitSystem]'s own units — the "realistic gym values" the round-trip property

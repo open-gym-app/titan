@@ -7,6 +7,7 @@ import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.FakeTemplateRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SessionExercise
@@ -15,7 +16,6 @@ import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.TemplateExerciseDraft
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.usecase.ApplyTemplateUseCase
@@ -25,22 +25,19 @@ import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.StartPlannedSessionUseCase
 import com.titan.core.domain.usecase.StartSessionUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.session.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
@@ -54,13 +51,8 @@ class NewSessionViewModelTest {
     private val settings = FakeUserPreferencesRepository()
     private val drafts = FakeInProgressSessionRepository()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `a hand-picked session can be named before it is started`() =
@@ -482,13 +474,7 @@ class NewSessionViewModelTest {
     fun `starting while a session is already running offers that session back`() =
         runTest {
             val running = sessions.insert(
-                WorkoutSession(
-                    name = "Push day",
-                    isInProgress = true,
-                    lastActiveAt = 1L,
-                    createdAt = 1L,
-                    updatedAt = 1L,
-                ),
+                aSession(name = "Push day", createdAt = 1L),
             )
             sessions.seedSets(running, count = 11)
             val viewModel = viewModel()
@@ -509,7 +495,7 @@ class NewSessionViewModelTest {
     fun `picking the running session back up opens it`() =
         runTest {
             val running = sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L),
+                aSession(createdAt = 1L),
             )
             val viewModel = viewModel()
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))
@@ -527,7 +513,7 @@ class NewSessionViewModelTest {
     fun `discarding the running workout starts the planned one in its place`() =
         runTest {
             sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L),
+                aSession(createdAt = 1L),
             )
             val viewModel = viewModel()
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))
@@ -546,7 +532,7 @@ class NewSessionViewModelTest {
     fun `a discard that fails leaves the offer up`() =
         runTest {
             val running = sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L),
+                aSession(createdAt = 1L),
             )
             val viewModel = viewModel()
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))
@@ -566,7 +552,7 @@ class NewSessionViewModelTest {
     fun `declining the offer leaves the plan where it was`() =
         runTest {
             sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L),
+                aSession(createdAt = 1L),
             )
             val viewModel = viewModel()
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(listOf(BENCH)))

@@ -18,19 +18,16 @@ import com.titan.core.domain.model.UnlockedAchievement
 import com.titan.core.domain.model.UserProgress
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.QuestProgressUseCase
-import kotlinx.coroutines.Dispatchers
+import com.titan.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -41,15 +38,8 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuestLogViewModelTest {
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private val gamification = FakeGamificationReads()
     private val records = FakeRecordTally()

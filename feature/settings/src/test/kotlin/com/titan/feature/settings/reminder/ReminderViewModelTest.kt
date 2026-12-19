@@ -11,23 +11,20 @@ import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.ReminderPreferences
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.RequestNotificationPermissionUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.settings.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.time.DayOfWeek
@@ -43,15 +40,8 @@ class ReminderViewModelTest {
     private val notificationPermission = FakeNotificationPermission(allowed = false)
     private val scheduler = RecordingReminderScheduler()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `the switch is the stored notification preference, not a second flag`() =

@@ -9,8 +9,8 @@ import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.SessionExerciseDraft
-import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ class SessionRepositoryImplTest : RoomTestBase() {
     fun `insert then getById returns the session as a domain model`() =
         runBlocking {
             val id = repository.insert(
-                WorkoutSession(lastActiveAt = 1_000, createdAt = 1_000, updatedAt = 1_000, notes = "leg day"),
+                aSession(createdAt = 1_000, notes = "leg day"),
             )
 
             val loaded = repository.getById(id).first()
@@ -556,7 +556,7 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `update writes the changed fields back`() =
         runBlocking {
-            val id = repository.insert(WorkoutSession(lastActiveAt = 1, createdAt = 1, updatedAt = 1))
+            val id = repository.insert(aSession(createdAt = 1))
             val stored = repository.getById(id).first()!!
 
             repository.update(stored.copy(isInProgress = false, completedAt = 50, notes = "done", updatedAt = 50))

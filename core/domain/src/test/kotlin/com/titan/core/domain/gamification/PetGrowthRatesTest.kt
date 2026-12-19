@@ -1,10 +1,10 @@
 package com.titan.core.domain.gamification
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PetGain
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -99,16 +99,5 @@ class PetGrowthRatesTest {
         distance: Long? = null,
         setType: SetType = SetType.NORMAL,
         completed: Boolean = true,
-    ) = WorkoutSet(
-        sessionExerciseId = 1,
-        setNumber = 1,
-        reps = reps,
-        duration = duration,
-        distance = distance,
-        setType = setType,
-        isCompleted = completed,
-        completedAt = 0,
-        createdAt = 0,
-        updatedAt = 0,
-    )
+    ) = aSet(reps = reps, duration = duration, distance = distance, setType = setType, isCompleted = completed)
 }

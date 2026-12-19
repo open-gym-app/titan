@@ -3,13 +3,13 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.fake.FakeBodyMeasurementRepository
 import com.titan.core.domain.fake.FakeHealthConnect
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectError
-import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -108,7 +108,7 @@ class ImportBodyFromHealthConnectUseCaseTest {
     @Test
     fun `a figure already logged at the same instant is skipped, another figure is not`() =
         runTest {
-            measurements.insert(BodyMeasurement(weight = 79_000_000L, createdAt = anHourAgo, updatedAt = anHourAgo))
+            measurements.insert(aMeasurement(weight = 79_000_000L, createdAt = anHourAgo))
             weight()
             bodyFat()
 

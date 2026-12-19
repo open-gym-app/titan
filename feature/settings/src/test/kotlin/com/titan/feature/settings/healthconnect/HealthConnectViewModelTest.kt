@@ -34,24 +34,20 @@ import com.titan.core.domain.usecase.ImportBodyFromHealthConnectUseCase
 import com.titan.core.domain.usecase.ImportFromHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncToHealthConnectUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.settings.afterProcessDeath
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** The Health Connect screen's ViewModel: the conversation that grants access, and the two imports. */
@@ -65,15 +61,8 @@ class HealthConnectViewModelTest {
     private val runner = FakeBackfillRunner()
     private val setsConsent = FakeSetsConsent()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
         HealthConnectViewModel(

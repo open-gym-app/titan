@@ -8,23 +8,20 @@ import com.titan.core.domain.importer.HistoryImportRequest
 import com.titan.core.domain.importer.HistoryImportRun
 import com.titan.core.domain.importer.HistoryImportSource
 import com.titan.core.domain.importer.ImportSkips
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.settings.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** The import screen's ViewModel: what it draws for each thing the worker says, and what it asks the worker to do. */
@@ -35,15 +32,8 @@ class ImportViewModelTest {
     private val sessions = FakeActiveSessions()
     private var savedState = SavedStateHandle()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `with nothing running the screen opens on the list of apps`() =

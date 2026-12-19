@@ -4,10 +4,10 @@ import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.SessionState
-import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -168,7 +168,7 @@ class ExpectedSessionTest {
     /** A workout from last week, closed out and on disk. */
     private suspend fun finishedSession(): Long =
         sessions.insert(
-            WorkoutSession(
+            aSession(
                 completedAt = 2_000L,
                 isInProgress = false,
                 lastActiveAt = 2_000L,

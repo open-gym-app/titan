@@ -1,15 +1,15 @@
 package com.titan.feature.session.active
 
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSessionExercise
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.map
 
 const val ACTIVE_SESSION_ID = 7L
@@ -22,29 +22,20 @@ val PUSHDOWN = Exercise(id = 4L, name = "Tricep pushdown")
 
 /** The session row as it stands mid-workout: in progress, with no `completedAt`. */
 fun runningSession(name: String? = "Push day · Upper") =
-    WorkoutSession(
-        id = ACTIVE_SESSION_ID,
-        name = name,
-        completedAt = null,
-        isInProgress = true,
-        lastActiveAt = STARTED_AT,
-        createdAt = STARTED_AT,
-        updatedAt = STARTED_AT,
-    )
+    aSession(id = ACTIVE_SESSION_ID, name = name, createdAt = STARTED_AT)
 
 fun activeExercise(
     id: Long,
     exerciseId: Long,
     position: Int,
     supersetGroup: Int? = null,
-) = SessionExercise(
+) = aSessionExercise(
     id = id,
     sessionId = ACTIVE_SESSION_ID,
     exerciseId = exerciseId,
     position = position,
     supersetGroup = supersetGroup,
     createdAt = STARTED_AT,
-    updatedAt = STARTED_AT,
 )
 
 /** One logged set as the screen draws it: the values already in the fields. */
@@ -69,7 +60,7 @@ fun loggedSet(
     reps: Int? = 8,
     weight: Long? = 60_000_000L,
     isCompleted: Boolean = true,
-) = WorkoutSet(
+) = aSet(
     id = id,
     sessionExerciseId = sessionExerciseId,
     setNumber = setNumber,
@@ -78,7 +69,6 @@ fun loggedSet(
     isCompleted = isCompleted,
     completedAt = STARTED_AT.takeIf { isCompleted } ?: 0L,
     createdAt = STARTED_AT,
-    updatedAt = STARTED_AT,
 )
 
 val CHEST = MuscleGroup(id = 1L, name = "CHEST")

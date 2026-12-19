@@ -16,6 +16,9 @@ import com.titan.core.domain.fake.FakeTemplateRepository
 import com.titan.core.domain.fake.FakeUnlockRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aMeasurement
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
@@ -50,7 +53,6 @@ import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.HistoryImportRepository
 import com.titan.core.domain.repository.PhotoSource
@@ -231,7 +233,7 @@ class ImportHistoryUseCaseTest {
                     templates = listOf(
                         ImportedTemplate("Chest", listOf(ImportedTemplateExercise(fly, listOf(PlannedSet(reps = 12))))),
                     ),
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             ).report()
 
@@ -253,8 +255,8 @@ class ImportHistoryUseCaseTest {
             import(
                 ImportedHistory(
                     bodyMeasurements = listOf(
-                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
-                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                        aMeasurement(weight = 80_000_000, createdAt = DAY),
+                        aMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
                     ),
                 ),
             )
@@ -278,8 +280,8 @@ class ImportHistoryUseCaseTest {
             useCase(healthConnectBodySync = batching)(
                 ImportedHistory(
                     bodyMeasurements = listOf(
-                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
-                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                        aMeasurement(weight = 80_000_000, createdAt = DAY),
+                        aMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
                     ),
                 ),
             ).toList()
@@ -294,7 +296,7 @@ class ImportHistoryUseCaseTest {
 
             val progress = useCase(healthConnectBodySync = refusing)(
                 ImportedHistory(
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             ).toList()
 
@@ -310,7 +312,7 @@ class ImportHistoryUseCaseTest {
             val progress = import(
                 ImportedHistory(
                     workouts = listOf(workout(day = 1)),
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             )
 
@@ -666,7 +668,7 @@ class ImportHistoryUseCaseTest {
         }
 
     private fun finished(day: Long) =
-        WorkoutSession(
+        aSession(
             completedAt = day * DAY + 60_000,
             isInProgress = false,
             lastActiveAt = day * DAY + 60_000,
@@ -680,15 +682,13 @@ class ImportHistoryUseCaseTest {
         val exercise = insertExercises(id, listOf(SessionExerciseDraft(benchPress.id)), session.createdAt).single()
         insertSets(
             listOf(
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = exercise,
-                    setNumber = 1,
                     reps = 5,
                     weight = KG_110,
                     completedAt = session.createdAt + 1,
                     isCompleted = true,
                     createdAt = session.createdAt,
-                    updatedAt = session.createdAt,
                 ),
             ),
         )

@@ -3,13 +3,13 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.fake.FakeBodyMeasurementRepository
 import com.titan.core.domain.fake.FakeHealthConnect
 import com.titan.core.domain.fake.FakeHealthConnectVersions
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodySyncRequest
 import com.titan.core.domain.healthconnect.HealthConnectError
-import com.titan.core.domain.model.BodyMeasurement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -21,7 +21,7 @@ class SyncBodyToHealthConnectUseCaseTest {
     private val healthConnect = FakeHealthConnect()
     private val measurements = FakeBodyMeasurementRepository(
         listOf(
-            BodyMeasurement(
+            aMeasurement(
                 id = ID,
                 weight = 80_500_000L,
                 waist = 820,
@@ -128,7 +128,7 @@ class SyncBodyToHealthConnectUseCaseTest {
         runTest {
             measurements.update(measurements.get(ID)!!.copy(updatedAt = UPDATED_AT + 60_000L))
             val older = measurements.insert(
-                BodyMeasurement(weight = 81_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
+                aMeasurement(weight = 81_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
             )
 
             sync(
@@ -222,10 +222,10 @@ class SyncBodyToHealthConnectUseCaseTest {
     fun `many entries are written in one call and removed in another, each with its outcome`() =
         runTest {
             val weightOnly = measurements.insert(
-                BodyMeasurement(weight = 79_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
+                aMeasurement(weight = 79_000_000L, createdAt = MEASURED_AT + 1, updatedAt = UPDATED_AT),
             )
             val imported = measurements.insert(
-                BodyMeasurement(
+                aMeasurement(
                     weight = 78_000_000L,
                     createdAt = MEASURED_AT + 2,
                     updatedAt = UPDATED_AT,
@@ -264,7 +264,7 @@ class SyncBodyToHealthConnectUseCaseTest {
     fun `entries with nothing to write or remove make no call`() =
         runTest {
             val imported = measurements.insert(
-                BodyMeasurement(
+                aMeasurement(
                     weight = 78_000_000L,
                     createdAt = MEASURED_AT,
                     updatedAt = UPDATED_AT,

@@ -1,5 +1,9 @@
 package com.titan.feature.session.summary
 
+import com.titan.core.domain.fake.aRecord
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSessionExercise
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
@@ -173,7 +177,7 @@ fun finishedSession(
     notes: String? = null,
     name: String? = "Push Day · Upper",
     completedAt: Long? = FINISHED_AT,
-) = WorkoutSession(
+) = aSession(
     id = SESSION_ID,
     name = name,
     completedAt = completedAt,
@@ -189,14 +193,13 @@ fun sessionExercise(
     exerciseId: Long,
     position: Int,
     supersetGroup: Int? = null,
-) = SessionExercise(
+) = aSessionExercise(
     id = id,
     sessionId = SESSION_ID,
     exerciseId = exerciseId,
     position = position,
     supersetGroup = supersetGroup,
     createdAt = STARTED_AT,
-    updatedAt = STARTED_AT,
 )
 
 fun workoutSet(
@@ -206,7 +209,7 @@ fun workoutSet(
     reps: Int? = null,
     weight: Long? = null,
     isCompleted: Boolean = true,
-) = WorkoutSet(
+) = aSet(
     id = id,
     sessionExerciseId = sessionExerciseId,
     setNumber = setNumber,
@@ -215,7 +218,6 @@ fun workoutSet(
     completedAt = if (isCompleted) FINISHED_AT else 0L,
     isCompleted = isCompleted,
     createdAt = STARTED_AT,
-    updatedAt = STARTED_AT,
 )
 
 fun record(
@@ -223,7 +225,7 @@ fun record(
     workoutSetId: Long,
     type: PrType = PrType.MAX_WEIGHT,
     weight: Long? = 80_000_000,
-) = PersonalRecord(
+) = aRecord(
     id = workoutSetId,
     exerciseId = exerciseId,
     workoutSetId = workoutSetId,

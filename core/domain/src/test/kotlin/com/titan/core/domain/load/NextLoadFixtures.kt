@@ -1,5 +1,6 @@
 package com.titan.core.domain.load
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
@@ -58,18 +59,7 @@ fun workingSet(
     weight: Long?,
     reps: Int?,
     setType: SetType = SetType.NORMAL,
-): WorkoutSet =
-    WorkoutSet(
-        sessionExerciseId = 1,
-        setNumber = setNumber,
-        reps = reps,
-        weight = weight,
-        setType = setType,
-        isCompleted = true,
-        completedAt = 0,
-        createdAt = 0,
-        updatedAt = 0,
-    )
+): WorkoutSet = aSet(setNumber = setNumber, reps = reps, weight = weight, setType = setType, isCompleted = true)
 
 /** The suggestion is [reason], for [reps] at [weight]. */
 fun assertSuggestion(

@@ -3,10 +3,10 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.SessionSummary
-import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -85,7 +85,7 @@ class ResumeSessionUseCaseTest {
         runTest {
             val restarted = FakeSessionStateRepository()
             sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 100L, createdAt = 100L, updatedAt = 100L),
+                aSession(createdAt = 100L),
             )
 
             val resumed = ResumeSessionUseCase(sessions, restarted, clock)().getOrThrow()
@@ -99,7 +99,7 @@ class ResumeSessionUseCaseTest {
         runTest {
             val restarted = FakeSessionStateRepository()
             sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 100L, createdAt = 100L, updatedAt = 100L),
+                aSession(createdAt = 100L),
             )
 
             val resumed = ResumeSessionUseCase(sessions, restarted, clock)().getOrThrow()
@@ -112,7 +112,7 @@ class ResumeSessionUseCaseTest {
     fun `a completed session is not adopted`() =
         runTest {
             sessions.insert(
-                WorkoutSession(
+                aSession(
                     completedAt = 200L,
                     isInProgress = false,
                     lastActiveAt = 200L,
