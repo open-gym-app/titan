@@ -5,37 +5,11 @@ import com.titan.core.domain.model.SessionProgression
 import com.titan.core.domain.model.StreakProtection
 
 /**
- * The one thing the recap says about the streak: that the short week this session revealed was
- * paid for out of the monthly allowance, and how much of it is left.
+ * The one thing the recap says about the streak: that the short week this session revealed was paid for out of the
+ * monthly allowance, and how much of it is left.
  *
- * ### Why the recap says anything about it at all
- *
- * #106 spends a protection **automatically** — the break is discovered when the next session
- * is finished, days after the week that fell short, so there is nothing to ask the user
- * about. That makes telling them afterwards the whole of the mechanic's honesty: a resource
- * silently spent on the user's behalf, never reported, is one they find out about by running
- * out of it. A workout closed from the notification shade is announced by
- * `AndroidProgressionAnnouncer` instead; one finished on screen is reported here, because the
- * recap is already open in front of the person whose streak was just saved.
- *
- * The quest log (#104) draws the standing allowance — its shield, spent or not, whether or not
- * anything happened today — from `GamificationRepository.observeStreak`. This is the other half:
- * the *event*, which only the session that caused it can report.
- *
- * ### Absent, not empty
- *
- * Null for every ordinary session, which is almost all of them: a session that extended a
- * streak, one that broke it with no allowance to save it, one in a week already counted. The
- * screen draws nothing at all in those cases, the same rule [SummaryCelebration] follows —
- * a card reading "0 protections used" would be the app reporting a non-event.
- *
- * @property streakWeeks the streak as it stands *after* this session — the streak that was
- *   nearly lost, carried over the short week, plus this week if the session met its goal on its
- *   own. It is the figure to draw: "your streak is 13 weeks" is what the user wants confirmed,
- *   not the number it would have fallen to.
+ * @property streakWeeks the streak as it stands after this session.
  * @property protectionsRemaining what is left of the month's allowance after this spend.
- *   May be zero, which is worth saying plainly rather than hiding — a user with none left is
- *   one short week from losing the streak this card just celebrated.
  */
 @Immutable
 data class SummaryStreakSave(
@@ -43,21 +17,12 @@ data class SummaryStreakSave(
     val protectionsRemaining: Int,
 ) {
 
-    /** How many the month holds, which is what the row of marks is drawn against. */
+    /** How many the month holds. */
     val allowance: Int get() = StreakProtection.MONTHLY_ALLOWANCE
 
     companion object {
 
-        /**
-         * [progression] as something to draw, or **null** when this session spent nothing.
-         *
-         * Null on three inputs a reader would not distinguish and the engine does: a streak
-         * step that could not run at all (see `SessionProgression.streak`), a session that did
-         * not break anything, and a break the allowance could not cover. In the last of those
-         * the streak is genuinely gone, and a card about the protection mechanic is not how a
-         * user should find that out — the recap says nothing, exactly as it says nothing about
-         * a session that broke no records.
-         */
+        /** [progression] as something to draw, or null when this session spent nothing. */
         fun from(progression: SessionProgression): SummaryStreakSave? {
             val streak = progression.streak ?: return null
             if (!streak.protectionConsumed) return null

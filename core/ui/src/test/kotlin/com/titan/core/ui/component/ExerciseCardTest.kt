@@ -17,13 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The exercise row and card.
- *
- * The image is not asserted on: it is loaded asynchronously and there is nothing to load in a
- * JVM test, so what these check is the half that is always drawn — the name, the meta line
- * and the last-performed snippet. The letter under the photo is covered by the screenshots.
- */
+/** The exercise row and card. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseCardTest {
 

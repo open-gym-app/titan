@@ -76,8 +76,6 @@ class SetFiguresTest {
             metrics = setOf(HealthConnectSetMetric.STEPS),
         )
 
-        // Set 3 writes no steps and set 4 has no duration: the first still takes its room, the
-        // second takes none.
         assertEquals(
             listOf(1L to (22_000L to 42_000L), 2L to (42_000L to 62_000L)),
             figures.map { it.setId to (it.startedAt to it.endedAt) },

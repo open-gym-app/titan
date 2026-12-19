@@ -3,46 +3,28 @@ package com.titan.feature.history.library
 import com.titan.core.domain.model.EquipmentType
 import com.titan.feature.history.exercise.ExerciseDraft
 
-/**
- * Everything the exercise library screen can report.
- *
- * Navigation is *not* here: opening an exercise and confirming a selection leave the screen,
- * and a feature does not own the `NavController`. Those two are parameters of the screen, not
- * events — see `ExerciseLibraryScreen`.
- */
+/** Everything the exercise library screen can report. */
 sealed interface ExerciseLibraryEvent {
 
-    /** The search box changed. Fires per keystroke; the results follow. */
+    /** The search box changed. */
     data class QueryChanged(val query: String) : ExerciseLibraryEvent
 
     /** A muscle chip was tapped. Null is the ALL chip, which clears the filter. */
     data class MuscleFilterSelected(val muscleGroupId: Long?) : ExerciseLibraryEvent
 
-    /** An equipment chip was tapped. Toggles, because several can be on at once. */
+    /** An equipment chip was tapped. */
     data class EquipmentFilterToggled(val equipment: EquipmentType) : ExerciseLibraryEvent
 
-    /**
-     * The filter sheet's clear: both chip filters off, the search box left alone.
-     *
-     * A sheet that does not show the search box has no business emptying it — the user would
-     * close it to find their typing gone and nothing on screen saying why. Contrast
-     * [SearchAndFiltersCleared], which is offered from a screen that has just told them
-     * nothing matches their *search and* filters.
-     */
+    /** The filter sheet's clear: both chip filters off, the search box left alone. */
     data object FiltersReset : ExerciseLibraryEvent
 
     /** The way out of a no-results state: drops the query and both filters together. */
     data object SearchAndFiltersCleared : ExerciseLibraryEvent
 
     /**
-     * A row was tapped in selection mode. Adds or removes it from the selection.
+     * A row was tapped in selection mode.
      *
-     * @param exclusive whether picking this one unpicks everything else, because the screen is
-     *   filling a slot rather than building a list — see [ExerciseLibraryScreen]'s
-     *   `singleSelection`. The rule is applied here rather than by the caller for the reason
-     *   the selection lives here at all: a screen that dropped the others itself would be
-     *   holding an order the ViewModel is the owner of. Unticking the picked one still empties
-     *   the selection, which is how somebody changes their mind about swapping at all.
+     * @param exclusive whether picking this one unpicks everything else.
      */
     data class ExerciseToggled(
         val exerciseId: Long,
@@ -50,34 +32,28 @@ sealed interface ExerciseLibraryEvent {
     ) : ExerciseLibraryEvent
 
     /**
-     * Add an exercise to the selection, whether or not it is already in it.
+     * Add an exercise to the selection, whether or not it is already in it. A lifter who ticked an exercise, opened it
+     * to check the form notes and pressed the button that says "add" must not find it removed on the way back.
      *
-     * Not [ExerciseToggled]: this arrives from the detail screen's "Add to session", which is
-     * a statement rather than a switch. A lifter who ticked an exercise, opened it to check
-     * the form notes and pressed the button that says "add" must not find it *removed* on the
-     * way back.
-     *
-     * @param exclusive as on [ExerciseToggled]. The detail screen is reachable from the picker
-     *   in both modes, so the button on it answers whichever question the picker was opened
-     *   with.
+     * @param exclusive as on [ExerciseToggled].
      */
     data class ExerciseSelected(
         val exerciseId: Long,
         val exclusive: Boolean = false,
     ) : ExerciseLibraryEvent
 
-    /** The `+ NEW` action. Opens an empty draft. */
+    /** The `+ NEW` action. */
     data object NewExerciseRequested : ExerciseLibraryEvent
 
-    /** A field in the custom-exercise form changed. Carries the whole draft. */
+    /** A field in the custom-exercise form changed. */
     data class NewExerciseChanged(val draft: ExerciseDraft) : ExerciseLibraryEvent
 
-    /** Save the draft. Ignored unless [ExerciseDraft.canSave]. */
+    /** Save the draft. */
     data object NewExerciseSubmitted : ExerciseLibraryEvent
 
-    /** The form was dismissed. Whatever was typed is discarded. */
+    /** The form was dismissed. */
     data object NewExerciseDismissed : ExerciseLibraryEvent
 
-    /** The snackbar has been shown, so the message can be forgotten. */
+    /** The snackbar has been shown. */
     data object MessageShown : ExerciseLibraryEvent
 }

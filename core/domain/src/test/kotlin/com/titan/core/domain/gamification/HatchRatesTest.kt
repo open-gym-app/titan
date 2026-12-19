@@ -16,8 +16,6 @@ class HatchRatesTest {
 
     @Test
     fun `the weights sum to their declared total`() {
-        // Unlike a drop, a hatch has no "nothing" share: a sum short of the total is a roll with
-        // no species behind it.
         assertEquals(HatchRates.TOTAL_WEIGHT, HatchRates.WEIGHTS.values.sum())
     }
 

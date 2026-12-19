@@ -4,14 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * [TemplateDraftFormat] round-tripping the half-built templates the editor writes.
- *
- * The point of the suite is the same as `ActiveSessionFormat`'s: what is asserted is that a draft
- * can be *written down* and read back as itself, and that a document this build cannot read is
- * refused rather than half-interpreted. A field added to the model without a serializer, or one
- * that quietly loses its value through the encoder, fails here rather than on a phone.
- */
+/** [TemplateDraftFormat] round-tripping the half-built templates the editor writes. */
 class TemplateDraftFormatTest {
 
     @Test
@@ -30,8 +23,6 @@ class TemplateDraftFormatTest {
 
     @Test
     fun `what was typed is kept as typed, not as a number`() {
-        // The whole reason the draft holds text: a half-typed figure is not a figure, and a
-        // format that parsed would either round it or refuse it.
         val draft = TemplateDraft(
             templateId = 1,
             exercises = listOf(
@@ -79,7 +70,7 @@ class TemplateDraftFormatTest {
         assertNull(TemplateDraftFormat.decode(""))
     }
 
-    /** A draft with something in every field, so nothing can be dropped unnoticed. */
+    /** A draft with something in every field. */
     private fun fullDraft() =
         TemplateDraft(
             templateId = 7,

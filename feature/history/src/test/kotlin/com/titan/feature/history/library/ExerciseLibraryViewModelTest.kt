@@ -22,13 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * The library ViewModel against an in-memory catalogue.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow never starts and the state stays at its initial value,
- * which would make every assertion here pass for the wrong reason.
- */
+/** The library ViewModel against an in-memory catalogue. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExerciseLibraryViewModelTest {
 
@@ -37,8 +31,6 @@ class ExerciseLibraryViewModelTest {
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so a launched write has run by the
-        // time the call that started it returns.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -51,16 +43,11 @@ class ExerciseLibraryViewModelTest {
         personalRecordRepository: FakePersonalRecordRepository = records,
     ): ExerciseLibraryViewModel {
         val viewModel = ExerciseLibraryViewModel(savedState, exerciseRepository, personalRecordRepository)
-        // Unconfined *on the test scheduler*, so the flow is started and has emitted by the
-        // time this returns — `backgroundScope`'s own dispatcher would queue the collection
-        // behind the assertions.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
         return viewModel
     }
-
-    // ─── The unfiltered list ────────────────────────────────────────────────────────────
 
     @Test
     fun `the whole catalogue lists, grouped by prime mover`() =
@@ -78,15 +65,10 @@ class ExerciseLibraryViewModelTest {
     @Test
     fun `the library is loading until the catalogue read comes back, not merely empty`() =
         runTest {
-            // The links, the taxonomy and the records answer while the catalogue is still in
-            // flight — the ordinary case, since they are separate queries and the records table
-            // is empty on a fresh install.
             exercises.withholdCatalogue()
             val viewModel = viewModel()
 
             val loading = viewModel.uiState.value
-            // Without this the screen draws "the bundled exercise catalogue did not load.
-            // Reinstalling the app restores it." over a library that is merely still opening.
             assertTrue(loading.isLoading)
             assertTrue(loading.sections.isEmpty())
             assertEquals(0, loading.catalogueSize)
@@ -123,8 +105,6 @@ class ExerciseLibraryViewModelTest {
             assertNull(rows.first { it.exercise.id == FLY.id }.record)
         }
 
-    // ─── Search and filters ─────────────────────────────────────────────────────────────
-
     @Test
     fun `the search narrows the list`() =
         runTest {
@@ -135,7 +115,6 @@ class ExerciseLibraryViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(listOf("Cable fly"), state.sections.flatMap { it.exercises }.map { it.exercise.name })
             assertEquals(1, state.matchCount)
-            // The catalogue's size is what it holds, not what matches — it is the denominator.
             assertEquals(CATALOGUE.size, state.catalogueSize)
             assertTrue(state.hasFilters)
         }
@@ -147,8 +126,6 @@ class ExerciseLibraryViewModelTest {
 
             viewModel.onEvent(ExerciseLibraryEvent.MuscleFilterSelected(TRICEPS.id))
 
-            // The bench press works triceps without being a triceps exercise — and it still
-            // appears under CHEST, because that is what it trains most.
             val state = viewModel.uiState.value
             assertEquals(listOf("CHEST"), state.sections.map { it.muscleGroup?.name })
             assertEquals(listOf("Bench press"), state.sections.single().exercises.map { it.exercise.name })
@@ -182,8 +159,6 @@ class ExerciseLibraryViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // Each filter alone admits the bench press; together they exclude it, because it is
-            // not a cable exercise.
             viewModel.onEvent(ExerciseLibraryEvent.QueryChanged("e"))
             viewModel.onEvent(ExerciseLibraryEvent.MuscleFilterSelected(CHEST.id))
             viewModel.onEvent(ExerciseLibraryEvent.EquipmentFilterToggled(EquipmentType.CABLE))
@@ -205,8 +180,6 @@ class ExerciseLibraryViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(emptyList<ExerciseSection>(), state.sections)
             assertEquals(0, state.matchCount)
-            // Which is what tells the screen to offer a way out rather than to say the library
-            // is empty.
             assertTrue(state.hasFilters)
         }
 
@@ -235,15 +208,11 @@ class ExerciseLibraryViewModelTest {
 
             viewModel.onEvent(ExerciseLibraryEvent.FiltersReset)
 
-            // The sheet does not show the search box, so it does not get to empty it — the user
-            // would close it to find their typing gone with nothing on screen saying why.
             val state = viewModel.uiState.value
             assertFalse(state.hasChipFilters)
             assertEquals("fly", state.query)
             assertTrue(state.hasFilters)
         }
-
-    // ─── Selection ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the selection keeps the order it was picked in`() =
@@ -253,7 +222,6 @@ class ExerciseLibraryViewModelTest {
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(PULL_UP.id))
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id))
 
-            // Not the order the library lists them in: this becomes the session's exercise order.
             assertEquals(listOf(PULL_UP.id, BENCH.id), viewModel.uiState.value.selection)
         }
 
@@ -275,8 +243,6 @@ class ExerciseLibraryViewModelTest {
 
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id))
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseSelected(PULL_UP.id))
-            // The case a toggle would get wrong: ticked in the list, opened to be checked, and
-            // then *added* from the detail screen. A toggle would take it back out.
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseSelected(BENCH.id))
 
             assertEquals(listOf(BENCH.id, PULL_UP.id), viewModel.uiState.value.selection)
@@ -287,8 +253,6 @@ class ExerciseLibraryViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The swap on a session card: the slot holds one exercise, so the second tap replaces
-            // the first rather than leaving an answer behind for the screen to trim.
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id, exclusive = true))
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(PULL_UP.id, exclusive = true))
 
@@ -303,8 +267,6 @@ class ExerciseLibraryViewModelTest {
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id, exclusive = true))
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id, exclusive = true))
 
-            // How somebody backs out of a swap without leaving the screen. A radio group could
-            // not express it, which is why the row stays a toggle.
             assertEquals(emptyList<Long>(), viewModel.uiState.value.selection)
         }
 
@@ -314,8 +276,6 @@ class ExerciseLibraryViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseToggled(BENCH.id, exclusive = true))
-            // Opened to be checked, then added from the detail screen — the same question the
-            // picker was opened with, so the same one answer.
             viewModel.onEvent(ExerciseLibraryEvent.ExerciseSelected(PULL_UP.id, exclusive = true))
 
             assertEquals(listOf(PULL_UP.id), viewModel.uiState.value.selection)
@@ -329,11 +289,8 @@ class ExerciseLibraryViewModelTest {
 
             viewModel.onEvent(ExerciseLibraryEvent.QueryChanged("pull"))
 
-            // Searching for the next exercise must not silently drop the one already picked.
             assertEquals(listOf(BENCH.id), viewModel.uiState.value.selection)
         }
-
-    // ─── Creating a custom exercise ─────────────────────────────────────────────────────
 
     @Test
     fun `the form opens empty and closes on request`() =
@@ -406,8 +363,6 @@ class ExerciseLibraryViewModelTest {
                 ),
             )
 
-            // Case-insensitively: "bench press" beside "Bench press" is a duplicate to anyone
-            // reading the list, whatever the index thinks.
             val draft = viewModel.uiState.value.draft
             assertNotNull(draft)
             assertTrue(draft!!.isDuplicateName)
@@ -464,11 +419,8 @@ class ExerciseLibraryViewModelTest {
             val state = viewModel.uiState.value
             val draft = state.draft!!
             assertEquals("Zercher squat", draft.name)
-            // Said on the draft, not as a snackbar: the sheet covers the snackbar's host, so a
-            // message raised there would play out and be marked shown behind it.
             assertTrue(draft.saveFailed)
             assertNull(state.message)
-            // Not left spinning: the user has to be able to try again.
             assertFalse(draft.isSaving)
         }
 
@@ -503,14 +455,11 @@ class ExerciseLibraryViewModelTest {
             )
             viewModel.onEvent(ExerciseLibraryEvent.NewExerciseSubmitted)
 
-            // The sheet is swiped away mid-write — `onDismissRequest` is not gated on `isSaving`.
             viewModel.onEvent(ExerciseLibraryEvent.NewExerciseDismissed)
             gate.complete(Unit)
 
             val state = viewModel.uiState.value
-            // The form the user threw away stays thrown away...
             assertNull(state.draft)
-            // ...and with no sheet in the way, the snackbar is where the failure gets said.
             assertEquals(ExerciseLibraryMessage.SAVE_FAILED, state.message)
         }
 
@@ -530,8 +479,6 @@ class ExerciseLibraryViewModelTest {
 
             assertNull(viewModel.uiState.value.message)
         }
-
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `the search, the filters and the selection come back after process death`() =
@@ -588,8 +535,6 @@ class ExerciseLibraryViewModelTest {
 
             val draft = viewModel(savedState = handle.afterProcessDeath()).uiState.value.draft!!
 
-            // The insert died with the process it was running in, so the form has to be usable
-            // again — a sheet restored mid-save is one no amount of tapping brings back.
             assertFalse(draft.isSaving)
             assertTrue(draft.canSave)
 

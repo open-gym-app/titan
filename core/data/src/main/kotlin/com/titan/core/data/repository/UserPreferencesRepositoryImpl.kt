@@ -122,7 +122,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[UserPreferencesKeys.FITNESS_LEVEL] = fitnessLevel.name }
     }
 
-    /** Both ends in one `edit`. */
+    /** Stores both ends of the range in one `edit`. */
     override suspend fun setCustomRepRange(range: RepRange) {
         dataStore.edit {
             it[UserPreferencesKeys.CUSTOM_REP_RANGE_MIN] = range.min

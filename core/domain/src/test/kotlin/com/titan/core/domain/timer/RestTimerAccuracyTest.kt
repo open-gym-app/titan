@@ -13,15 +13,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * What the countdown does to the clock: when each tick lands, when the rest is over,
- * and how much time a pause is holding.
- *
- * The interesting failure these guard against is drift. A `delay(1.seconds)` loop is
- * correct on paper and loses a little on every iteration in practice, and the loss is
- * invisible in a three-second test — so the cadence assertions run the full three minutes
- * and compare against absolute instants, not against the previous tick.
- *
- * The state machine itself is covered in [RestTimerControllerTest].
+ * What the countdown does to the clock: when each tick lands, when the rest is over, and how much time a pause is
+ * holding.
  */
 class RestTimerAccuracyTest {
 
@@ -64,7 +57,7 @@ class RestTimerAccuracyTest {
                 "a 180s rest finished after $elapsed, outside the +/-1s tolerance",
                 (elapsed - 180.seconds).absoluteValue <= 1.seconds,
             )
-            assertEquals(180.seconds, elapsed) // deadline-based, so in fact exact
+            assertEquals(180.seconds, elapsed)
         }
 
     @Test

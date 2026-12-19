@@ -72,9 +72,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The session recap, wired to its ViewModel.
  *
- * @param onExit the way off this screen. What that *means* is the mode's: ending the session
- *   flow in one and popping back to the session list in the other, which is a distinction
- *   `:app` makes and this screen does not need to know about.
+ * @param onExit the way off this screen.
  */
 @Composable
 fun SessionSummaryRoute(
@@ -96,23 +94,7 @@ fun SessionSummaryRoute(
 /**
  * What the workout amounted to.
  *
- * ### The same screen, twice
- *
- * Drawn once the moment a session ends, and again whenever that session is opened from
- * history. Everything below the header is identical — the stats, the records, the muscles, the
- * breakdown, the note — because it is the same session and there is no honest reason for it to
- * read differently a week later. [SessionSummaryMode] carries the two things that do differ:
- * what the eyebrow says, and how the user gets out.
- *
- * ### Where the accent is spent
- *
- * Three places, and they are the three things worth looking at: the eyebrow that says the
- * session is done, the records card's border and figures, and DONE. The stat grid, the muscle
- * bars' secondary tone and every rule on the screen are deliberately quiet around them — a
- * summary where four cards compete is one where the PR does not stand out, which is the one
- * thing the user came back to see.
- *
- * @param onExit the way off the screen. See [SessionSummaryRoute].
+ * @param onExit the way off the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,8 +114,6 @@ fun SessionSummaryScreen(
         }
     }
 
-    // The session is gone, so the screen is too. Keyed on the flag rather than fired from the
-    // ViewModel, so a recomposition cannot leave twice and a delete that failed never leaves.
     LaunchedEffect(state.isDeleted) {
         if (state.isDeleted) onExit()
     }
@@ -167,25 +147,11 @@ fun SessionSummaryScreen(
             SummaryTopBar(
                 mode = state.mode,
                 onBack = onExit,
-                // Only over a session there is: nothing to delete while loading, on the missing
-                // page, or on the way out after a delete.
                 onDelete = { onEvent(SessionSummaryEvent.DeleteRequested) }
                     .takeIf { header != null && !state.isDeleted },
             )
         },
         bottomBar = {
-            // Not while the note is being edited. The editor carries its own Save and Cancel,
-            // and a pinned bar under them puts a second Save on the screen — the one that ends
-            // the flow — directly below the one the user is reaching for. The note is a modal
-            // moment inside the screen; its own two buttons are the only ones that should be
-            // reachable during it.
-            //
-            // Otherwise always, including while the reads are in flight and for a session that
-            // could not be loaded at all. **DONE needs no data**: the just-finished mode has no
-            // back arrow, because there is nothing behind it, so DONE is the only way off the
-            // screen — and gating it on content would leave the user on a blank or broken page
-            // with no exit but the system gesture. "Save as template" is the half that does
-            // need the session, and it is absent until there is one.
             if (state.notesDraft == null) {
                 SummaryActionBar(
                     showSaveAsTemplate = state.canSaveAsTemplate,
@@ -198,14 +164,8 @@ fun SessionSummaryScreen(
         },
     ) { innerPadding ->
         when {
-            // Nothing at all while the reads are in flight. The session is one query away and
-            // a spinner that appears for two frames is worse than a beat of nothing.
-            // Nothing on the way out, rather than a frame of the missing page for a session the
-            // user has just watched go.
             state.isLoading || state.isLeaving -> Unit
-
             state.isMissing -> MissingSession(contentPadding = innerPadding)
-
             else -> SummaryContent(state = state, onEvent = onEvent, contentPadding = innerPadding)
         }
     }
@@ -220,8 +180,6 @@ fun SessionSummaryScreen(
             confirmLabel = stringResource(R.string.summary_template_save),
             category = state.templateCategory,
             onCategoryChange = { onEvent(SessionSummaryEvent.TemplateCategoryChanged(it)) },
-            // What is about to be saved. "Save as template" on a screen full of figures is
-            // genuinely ambiguous about whether the weights come with it, and they do.
             body = stringResource(R.string.summary_template_body),
             error = stringResource(R.string.summary_template_name_taken)
                 .takeIf { state.templateNameTaken },
@@ -231,9 +189,8 @@ fun SessionSummaryScreen(
 }
 
 /**
- * Whether the screen is on its way out after the session's delete: marked deleted, or still
- * waiting on the delete's answer with the read already emptied by its commit — which would
- * otherwise draw the missing page for the moments in between.
+ * Whether the screen is on its way out after the session's delete: marked deleted, or still waiting on the delete's
+ * answer with the read already emptied by its commit.
  */
 private val SessionSummaryUiState.isLeaving: Boolean
     get() = isDeleted || (isDeleting && isMissing)
@@ -241,18 +198,7 @@ private val SessionSummaryUiState.isLeaving: Boolean
 /**
  * The bar: a back arrow in the historical mode, and the session's delete in both.
  *
- * There is no back arrow in the just-finished mode, and that is the point: the session has been
- * closed out and its screens popped, so there is nothing behind this one to go back *to*. An
- * arrow that could only mean "leave" would be a second, quieter DONE at the far corner of the
- * screen from the real one. The space stays, because the status-bar inset has to come from
- * somewhere and a headline starting under the clock is worse than a gap.
- *
- * The delete is an icon at the trailing edge, in the quiet tone the arrow uses, because it is the
- * action taken least on this screen and the dialog it opens is where its weight is said. It is
- * offered in both modes: a workout logged by mistake is most often noticed the moment it ends.
- *
- * @param onDelete raises the delete confirmation, or null for no delete — while the session is
- *   still loading, or when there is none.
+ * @param onDelete raises the delete confirmation, or null for no delete.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -262,9 +208,6 @@ private fun SummaryTopBar(
     onDelete: (() -> Unit)?,
 ) {
     TopAppBar(
-        // Untitled on purpose. The session's name is the headline directly below it, set
-        // large and centred, and repeating it in the bar would be the same words twice in
-        // fifty vertical pixels.
         title = {},
         navigationIcon = {
             if (mode == SessionSummaryMode.HISTORICAL) {
@@ -294,14 +237,7 @@ private fun SummaryTopBar(
     )
 }
 
-/**
- * The recap itself: a header, then a section per thing the session amounted to.
- *
- * One lazy item per section rather than one holding all of them. A summary is taller than a
- * phone by the second card, and the sections below the fold — a dozen-exercise breakdown, a
- * muscle diagram that draws two figures on a canvas — are composed and measured as they are
- * scrolled to rather than all at once on the frame a workout ends.
- */
+/** The recap itself: a header, then a section per thing the session amounted to. */
 @Composable
 private fun SummaryContent(
     state: SessionSummaryUiState,
@@ -329,17 +265,11 @@ private fun SummaryContent(
                 SessionStatGrid(
                     stats = stats,
                     modifier = Modifier.fillMaxWidth(),
-                    // The duration is already in the header two lines up, so the fourth tile
-                    // carries the figure that has nowhere else to go.
                     musclesWorked = state.musclesWorked,
                 )
             }
         }
 
-        // The payoff, above the records rather than below them: the XP figure is what the
-        // screen is *for* in this mode, and a celebration the user has to scroll to has already
-        // failed to celebrate. Null in the historical mode and whenever the session earned
-        // nothing — see [SummaryCelebration], which is absent rather than zeroed.
         val celebration = state.celebration
         if (celebration != null) {
             item(key = SECTION_CELEBRATION) {
@@ -350,9 +280,6 @@ private fun SummaryContent(
                 }
             }
 
-            // Above the milestones: a quest is the thing most sessions that clear anything
-            // clear, and an unlock is the rarer event that reads better after it. Both sit
-            // under the XP card, which is where the total they contributed to is drawn.
             if (celebration.quests.isNotEmpty()) {
                 item(key = SECTION_QUESTS) {
                     SummarySection {
@@ -374,10 +301,6 @@ private fun SummaryContent(
             }
         }
 
-        // Below the payoff and above the records, and outside the `celebration` block on
-        // purpose: a session can save a streak while earning nothing at all — a re-entered
-        // cascade pays no XP, and the streak step is not fenced by the XP claim. Null on nearly
-        // every session; see [SummaryStreakSave].
         val streakSave = state.streakSave
         if (streakSave != null) {
             item(key = SECTION_STREAK) {
@@ -389,8 +312,6 @@ private fun SummaryContent(
             }
         }
 
-        // Absent, not empty. A session that beat nothing is the ordinary case, and a card
-        // saying so is the screen telling the user what they failed to do.
         if (state.records.isNotEmpty()) {
             item(key = SECTION_RECORDS) {
                 SummarySection {
@@ -478,13 +399,7 @@ private fun SummaryContent(
     }
 }
 
-/**
- * The screen margin and the gap to the next section, applied once per lazy item.
- *
- * Half the section gap top and bottom rather than a full gap on one side: consecutive items
- * then sit a full gap apart whichever of them is present, so a session with no records does
- * not close up differently from one with them.
- */
+/** The screen margin and the gap to the next section, applied once per lazy item. */
 @Composable
 private fun SummarySection(content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -496,18 +411,7 @@ private fun SummarySection(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/**
- * What was done, when, and for how long — centred, and ruled off from the recap under it.
- *
- * Centred because this is the only screen in the app that opens on a *result* rather than on a
- * list, and the wireframes draw it that way: a title on the left edge reads as the top of a
- * page of content, and this is a headline.
- *
- * The window is two mono lines rather than one, and that is a measurement rather than a
- * preference: `Mon 28 Apr 2026 · 10:14 → 11:06 · 52:24` is thirty-seven characters, and a
- * 360dp screen minus its margins does not hold that at any size worth reading. Split, the day
- * leads and the clock follows it, which is also the order somebody asks the two questions in.
- */
+/** What was done, when, and for how long. */
 @Composable
 private fun SummaryHeaderBlock(
     onRename: () -> Unit,
@@ -544,9 +448,6 @@ private fun SummaryHeaderBlock(
                     R.string.summary_complete
                 },
             ),
-            // The accent, in the just-finished mode only. Nothing was achieved by opening a
-            // session from a list, and colouring the label as though something had is exactly
-            // the celebration the historical view is meant not to have.
             color = if (mode == SessionSummaryMode.HISTORICAL) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             } else {
@@ -555,17 +456,12 @@ private fun SummaryHeaderBlock(
         )
         val rename = stringResource(R.string.summary_rename)
         Text(
-            // A session built by hand and never named is genuinely unnamed; the line under it
-            // is what identifies it, so this stands in rather than inventing a title.
             text = header.name ?: stringResource(R.string.summary_unnamed),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            // The title is the affordance, in both modes: a workout is often named after it is
-            // over — the recap is where a user finds out what it turned into — and a session
-            // logged months ago is as renameable as the one that just ended.
             modifier = Modifier
                 .clickable(onClick = onRename)
                 .semantics { onClick(label = rename, action = null) },
@@ -613,19 +509,8 @@ private fun Section(
 /**
  * The two things the user can still do, pinned.
  *
- * Pinned rather than at the end of the list for the reason the new-session flow's START bar is:
- * a twelve-exercise session would put the way out below the fold of the thing it is a way out
- * of.
- *
- * Both halves are conditional, and neither is ever drawn disabled-for-good. A session with no
- * performed exercises has nothing to save as a template, so the action is *absent* rather than
- * greyed — a button that can never be pressed is a question the user is left holding. In the
- * historical mode there is no DONE, because the back arrow is the exit; a session opened from
- * the list with nothing to save therefore has no bar at all, and the divider goes with it.
- *
  * @param showSaveAsTemplate whether there is anything to save.
- * @param canSaveAsTemplate whether it can be pressed *right now*, which is false only while a
- *   save is in flight.
+ * @param canSaveAsTemplate whether it can be pressed right now, which is false only while a save is in flight.
  * @param showDone whether this mode owns the way out.
  */
 @Composable
@@ -640,9 +525,6 @@ private fun SummaryActionBar(
 
     Column(
         modifier = Modifier
-            // Opaque, and outside the inset padding so it covers that too. A `Scaffold`'s
-            // bottom bar draws no ground of its own, and the recap scrolls *under* this one —
-            // without a fill, an exercise row shows through the buttons.
             .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding(),
     ) {
@@ -652,8 +534,6 @@ private fun SummaryActionBar(
                 .fillMaxWidth()
                 .padding(TitanTheme.spacing.screen),
             horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
-            // At a large font the template label wraps onto a second line and its button grows;
-            // DONE stays centred beside it rather than hanging from the top edge.
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showSaveAsTemplate) {
@@ -661,14 +541,8 @@ private fun SummaryActionBar(
                     onClick = onSaveAsTemplate,
                     enabled = canSaveAsTemplate,
                     shape = MaterialTheme.shapes.small,
-                    // The wider half of an uneven split: "Save as template" is three words and
-                    // DONE is one, and an even one wraps the label that needs reading while
-                    // leaving white space around the one that does not.
                     modifier = Modifier.weight(TEMPLATE_BUTTON_WEIGHT),
                 ) {
-                    // Allowed to wrap, never to truncate: at twice the font size three words do
-                    // not fit one line in 58% of a phone's width, and "Save as tem…" is a button
-                    // that no longer says what it does — in any of the four locales.
                     Text(
                         text = stringResource(R.string.summary_save_template),
                         style = MaterialTheme.typography.labelLarge,
@@ -693,13 +567,7 @@ private fun SummaryActionBar(
     }
 }
 
-/**
- * A session id that no longer resolves.
- *
- * Reachable in the historical mode — a row opened from the list, deleted from another screen
- * behind it — and not in the other, where the session was written moments ago. It is drawn in
- * both because "cannot happen" is not a thing a screen should crash to prove.
- */
+/** A session id that no longer resolves. */
 @Composable
 private fun MissingSession(contentPadding: PaddingValues) {
     EmptyState(
@@ -721,7 +589,7 @@ private fun SessionSummaryMessage.labelRes(): Int =
         SessionSummaryMessage.DELETE_FAILED -> R.string.summary_error_delete
     }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Session summary", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
@@ -729,14 +597,7 @@ fun SessionSummaryScreenPreview() {
     PreviewScreen(previewState())
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "Session summary - twice the font",
     showBackground = true,
@@ -795,26 +656,12 @@ internal fun PreviewScreen(
     }
 }
 
-/**
- * A `@Preview` renders at the device's height and silently clips a screen with a pinned bar at
- * the bottom, so the captures are given a phone's worth of height explicitly.
- */
+/** A `@Preview` renders at the device's height and silently clips a screen with a pinned bar at the bottom. */
 internal const val FULL_SCREEN_HEIGHT_DP = 900
 
-/**
- * How the pinned bar splits between its two actions. See the note at the call site — three
- * words against one, so the split is not even either.
- */
+/** How the pinned bar splits between its two actions. */
 private const val TEMPLATE_BUTTON_WEIGHT = 1.4f
 
-/*
- * Stable keys for the lazy items.
- *
- * Sections come and go with the session — a recap with no records has one fewer — and without
- * keys the list identifies its items by index, so the muscle card would inherit the records
- * card's state on a session that beat nothing. It also keeps the note field's focus and
- * scroll position across the recomposition a saved note causes.
- */
 private const val SECTION_HEADER = "header"
 private const val SECTION_STATS = "stats"
 private const val SECTION_CELEBRATION = "celebration"

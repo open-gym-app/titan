@@ -51,8 +51,6 @@ class CreateTemplateUseCaseTest {
     @Test
     fun `a template saved without a category has none`() =
         runTest {
-            // Not GENERAL: "the user was never asked" and "the user said general" are
-            // different answers, and only one of them puts a chip on the row.
             val created = createTemplate("Push day", listOf(draft(exerciseId = 7L))).getOrThrow()
 
             assertNull(created.category)
@@ -158,9 +156,6 @@ class CreateTemplateUseCaseTest {
     @Test
     fun `a group left with one member is stored as no group at all`() =
         runTest {
-            // What an edit screen hands back after deleting one of a pair. Refusing it
-            // would make the user repair a state their own removal created; a superset of
-            // one is simply not a superset. See Supersets.normalize.
             val created = createTemplate(
                 "Arms",
                 listOf(draft(exerciseId = 1L), draft(exerciseId = 2L, supersetGroup = 0)),

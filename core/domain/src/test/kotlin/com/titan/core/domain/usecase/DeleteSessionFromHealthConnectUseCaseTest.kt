@@ -32,7 +32,6 @@ class DeleteSessionFromHealthConnectUseCaseTest {
             healthConnect.storeFigure(sessionId = 7L, setId = 70L, HealthConnectSetMetric.DISTANCE)
             healthConnect.storeFigure(sessionId = 7L, setId = 71L, HealthConnectSetMetric.DISTANCE)
             healthConnect.storeFigure(sessionId = 7L, setId = 70L, HealthConnectSetMetric.STEPS)
-            // Another session's record over the same minutes is not this one's.
             healthConnect.storeFigure(sessionId = 8L, setId = 80L, HealthConnectSetMetric.DISTANCE)
 
             delete(sessionId = 7L, startedAt = 1_000L, finishedAt = 3_601_000L).getOrThrow()
@@ -121,7 +120,6 @@ class DeleteSessionFromHealthConnectUseCaseTest {
     @Test
     fun `without the exercise permission the calories still go, and the session is refused`() =
         runTest {
-            // A figure left behind without its workout is the one thing the sync never writes.
             healthConnect.granted = setOf(HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED)
 
             val failure = delete(sessionId = 7L, startedAt = 1_000L, finishedAt = 3_601_000L).exceptionOrNull()

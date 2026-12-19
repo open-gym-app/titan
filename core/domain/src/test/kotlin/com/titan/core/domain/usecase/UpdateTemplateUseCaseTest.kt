@@ -45,8 +45,6 @@ class UpdateTemplateUseCaseTest {
     @Test
     fun `updating without a category clears the one that was there`() =
         runTest {
-            // A rewrite, not a patch: an edit screen that dropped the category is how a
-            // user removes one, so a merge with the stored row would make it unremovable.
             val id = templates.seed("Push day", category = TemplateCategory.STRENGTH)
 
             updateTemplate(id, "Push day", listOf(draft(exerciseId = 1L))).getOrThrow()
@@ -67,8 +65,6 @@ class UpdateTemplateUseCaseTest {
                 listOf(draft(exerciseId = 1L, sets = plannedSets(3)), draft(exerciseId = 2L, sets = plannedSets(4))),
             ).getOrThrow()
 
-            // One write, the one that stored the new exercise list. Nothing restates the
-            // duration afterwards because no row holds it.
             assertEquals(writesBefore + 1, templates.writeCount)
             assertTrue(estimatedDuration(id) > before)
         }
@@ -166,8 +162,6 @@ class UpdateTemplateUseCaseTest {
     @Test
     fun `editing a template into a split superset is refused`() =
         runTest {
-            // The rule Create enforces, enforced again here: a template must not be
-            // editable into a shape it could not have been created in.
             val id = templates.seed("Push day")
 
             val result = updateTemplate(
@@ -223,8 +217,6 @@ class UpdateTemplateUseCaseTest {
         TemplateDuration.estimate(
             exercises = templates.storedExercises(id),
             defaultRest = UserPreferences.DEFAULT_REST_DURATION,
-            // No set here plans a time and no exercise a rest of its own, so the catalogue would
-            // not change the figure.
             catalogue = emptyMap(),
         )
 }

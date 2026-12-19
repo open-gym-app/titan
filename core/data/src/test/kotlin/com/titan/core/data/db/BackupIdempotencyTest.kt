@@ -47,26 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The second acceptance criterion of #37, and the reason the two claim tables are in the export
- * format at all: **re-running the cascade over a restored session must award nothing.**
- *
- * ### What is actually at stake
- *
- * Four of the cascade's six steps are idempotent by construction — PR detection compares
- * strictly better, an already-counted day leaves the streak alone, an unlock and a quest
- * completion are both `INSERT OR IGNORE` over a natural key. Two are not, and cannot be made
- * so: `addXp` banks whatever it is handed, and a drop-table roll is a decision taken from a
- * random source. What fences those two is a row each — `session_xp_claim` and
- * `session_loot_claim` — so an export that dropped them would restore a history every one of
- * whose sessions could be paid a second time and rolled a second time, silently, the next time
- * anything touched it.
- *
- * That is not something the format tests can see: they can assert the rows are in the JSON.
- * Only running the real pipeline over the restored database says whether the fence still
- * *holds*, which is what this does — the same pipeline `SessionCompletionCascadeTest` builds,
- * over the same real repositories, with an export and an import in the middle.
- */
+/** The completion cascade re-run over a restored session. */
 class BackupIdempotencyTest : RoomTestBase() {
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
@@ -93,9 +74,6 @@ class BackupIdempotencyTest : RoomTestBase() {
         )
     }
 
-    // The cascade as `GamificationUseCaseModule` composes it, over the real repositories — the
-    // wiring `SessionCompletionCascadeTest` sets out, with the roll pinned to *always* drop so
-    // that a second roll would be visible as a second row rather than as four-in-five nothing.
     private val sessions by lazy {
         SessionRepositoryImpl(
             database = db,
@@ -132,7 +110,6 @@ class BackupIdempotencyTest : RoomTestBase() {
         SessionCompletionPipeline(
             detectPersonalRecords = PrDetectionUseCase(
                 sessionRepository = sessions,
-                // The real catalogue, so a set is judged by its exercise's own logging mode.
                 exerciseRepository = ExerciseRepositoryImpl(
                     exerciseDao = db.exerciseDao(),
                     muscleGroupDao = db.muscleGroupDao(),
@@ -189,10 +166,6 @@ class BackupIdempotencyTest : RoomTestBase() {
         )
     }
 
-    /**
-     * The criterion itself. Run the cascade, export, wipe, import, run the cascade again over
-     * the same session: no XP, no second drop, no second unlock.
-     */
     @Test
     fun `re-running the cascade over a restored session awards nothing`() =
         runBlocking {
@@ -210,7 +183,6 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertEquals(first.recordsBroken.size, db.personalRecordDao().count())
         }
 
-    /** The fence is a row, and the row is what has to have come back. */
     @Test
     fun `the claim rows are what the restored database is fenced by`() =
         runBlocking {
@@ -224,11 +196,6 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertEquals(sessionId.toString(), db.dumpTable(BackupTable.SESSION_XP_CLAIM).single()["session_id"])
         }
 
-    /**
-     * The inverse, and the reason the test above is not vacuous: a restore that *dropped* the
-     * claims would pay twice. Nothing in the app can do that — the export carries them — so it
-     * is forced here by deleting them after the restore.
-     */
     @Test
     fun `a restore that lost the claims would pay the session twice`() =
         runBlocking {
@@ -243,7 +210,6 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertTrue("without the claims the cascade pays again — which is what they prevent", second.xpAwarded > 0)
         }
 
-    /** One drop before the round trip, and still one after: the inventory is not re-rolled. */
     @Test
     fun `the collectible the session dropped is not dropped again`() =
         runBlocking {
@@ -257,7 +223,6 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertEquals(1, db.dumpTable(BackupTable.COLLECTED_ITEM).size)
         }
 
-    /** The pet's fence is the third claim, and it has to travel with the other two. */
     @Test
     fun `a restored session grows the pet nothing, and losing its claim would grow it again`() =
         runBlocking {
@@ -277,7 +242,6 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertEquals(grown, pets.observeActive().first()!!.xp)
             assertEquals(1, db.dumpTable(BackupTable.SESSION_PET_CLAIM).size)
 
-            // The control: without the claim, the same run grows it a second time.
             db.backupDao().deletePetClaims()
             val third = pipeline(sessionId, FINISHED_AT)
             assertTrue("without the claim the pet grows again — which is what it prevents", third.pet != null)
@@ -291,7 +255,7 @@ class BackupIdempotencyTest : RoomTestBase() {
         pets.hatch(egg, "iron_cub", java.time.Instant.EPOCH)
     }
 
-    /** Exports the database, empties it, and imports the file back — a device move, in one call. */
+    /** Exports the database, empties it, and imports the file back. */
     private suspend fun restoreThroughAnExport() {
         val text = StringBuilder()
         export(ExportSink { text.append(it) }, APP_VERSION).toList()
@@ -299,10 +263,9 @@ class BackupIdempotencyTest : RoomTestBase() {
     }
 
     /**
-     * A finished session with two exercises and three completed sets each — the shape
-     * `SessionCompletionCascadeTest` uses, trimmed to what this suite reads: enough records to
-     * break, enough sets to be paid for, and every timestamp inside the session's own hour so
-     * the quest periods line up.
+     * A finished session with two exercises and three completed sets each — the shape `SessionCompletionCascadeTest`
+     * uses, trimmed to what this suite reads: enough records to break, enough sets to be paid for, and every timestamp
+     * inside the session's own hour.
      */
     private suspend fun seedFinishedSession(): Long {
         val sessionId = db.workoutSessionDao().insert(
@@ -336,7 +299,7 @@ class BackupIdempotencyTest : RoomTestBase() {
 
     private companion object {
 
-        /** A Wednesday evening, as in `SessionCompletionCascadeTest` — the periods differ from the day. */
+        /** A Wednesday evening, as in `SessionCompletionCascadeTest`. */
         val FINISHED_AT: Instant = Instant.parse("2026-03-04T19:00:00Z")
 
         const val EXPORTED_AT = 1_788_686_970_491L
@@ -352,10 +315,7 @@ class BackupIdempotencyTest : RoomTestBase() {
             10 to 50 * MILLIGRAMS_PER_KILOGRAM,
         )
 
-        /**
-         * The one entry the roll can hand out, so a second roll would be a second row rather
-         * than the four-in-five nothing the shipped rates give.
-         */
+        /** The one entry the roll can hand out. */
         val ONLY_DROP = Collectible(
             id = "backup_test_drop",
             rarity = Rarity.COMMON,

@@ -7,38 +7,16 @@ import com.titan.core.domain.model.Unlockable
 import com.titan.core.domain.model.UnlockedAchievement
 import kotlin.random.Random
 
-/**
- * What a level-up or an achievement drops: gear or a habitat, at random, the same every time.
- *
- * ### The roll
- *
- * One roll per [DropEvent], seeded by the event's own key ([seedOf]) and nothing else, so the
- * same event with the same things owned always drops the same thing. It drops something one time
- * in [DROP_ONE_IN]. When it does, it draws among the droppables the user does not own yet, each
- * weighted by its [com.titan.core.domain.model.Rarity]: a common piece is six times as likely as
- * an epic one. Once everything is owned, no event drops anything.
- *
- * ### Once per event
- *
- * The roll is pure; what makes it happen once is the store, which keeps a claim per event key and
- * rolls an event it has not claimed (`UnlockRepository.claimDrop`). A replayed session, a re-run
- * cascade or a restore that carries the claims rolls nothing a second time.
- */
+/** What a level-up or an achievement drops: gear or a habitat, at random, the same every time. */
 object Drops {
 
     /** One event in this many drops something. */
     const val DROP_ONE_IN = 2
 
-    /**
-     * The last level that is a drop event. Everything is owned hundreds of levels before it, so no
-     * drop is lost; it bounds the events of a restored level no training reaches.
-     */
+    /** The last level that is a drop event. */
     const val LAST_DROP_LEVEL = 1_000
 
-    /**
-     * How often a droppable of each band is picked, against the others still to find. A band not
-     * listed is never picked; no titan drop uses one.
-     */
+    /** How often a droppable of each band is picked, against the others still to find. */
     val WEIGHTS: Map<Rarity, Int> = mapOf(Rarity.COMMON to 6, Rarity.RARE to 3, Rarity.EPIC to 1)
 
     /** Every droppable, in catalogue order: what is not owned from hatch. */
@@ -63,10 +41,8 @@ object Drops {
     }
 
     /**
-     * Every event the user has reached at [level] holding [achievements], in the order they are
-     * rolled: the levels upwards from the second to [LAST_DROP_LEVEL] at most, then the achievements
-     * oldest first. The order only matters for events not yet claimed, which a catch-up rolls one
-     * after another.
+     * Every event the user has reached at [level] holding [achievements], in the order they are rolled: the levels
+     * upwards from the second to [LAST_DROP_LEVEL] at most, then the achievements oldest first.
      */
     fun eventsReached(
         level: Int,
@@ -77,10 +53,7 @@ object Drops {
                 .sortedWith(compareBy({ it.unlockedAt }, { it.achievementId }))
                 .map { DropEvent.AchievementUnlocked(it.achievementId) }
 
-    /**
-     * The seed of [event]'s roll: FNV-1a over its key's UTF-16 units. Spelled out rather than
-     * `hashCode`, so the seed is this file's to keep.
-     */
+    /** The seed of [event]'s roll: FNV-1a over its key's UTF-16 units. */
     fun seedOf(event: DropEvent): Long =
         event.key.fold(FNV_OFFSET) { hash, char -> (hash xor char.code.toLong()) * FNV_PRIME }
 

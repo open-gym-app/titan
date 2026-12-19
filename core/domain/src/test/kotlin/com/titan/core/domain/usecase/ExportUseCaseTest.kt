@@ -25,8 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What an export produces, how it reports itself, and — the part that matters on a phone — that
- * it never holds the history it is writing.
+ * What an export produces, how it reports itself, and — the part that matters on a phone — that it never holds the
+ * history it is writing.
  */
 class ExportUseCaseTest {
 
@@ -35,7 +35,7 @@ class ExportUseCaseTest {
     private val preferences = FakeUserPreferencesRepository()
     private val clock = MutableClock(now = EXPORTED_AT)
 
-    /** This class's own lock, so a test holding it blocks only the exporter it built. */
+    /** This class's own lock. */
     private val lock = BackupLock()
 
     @Test
@@ -111,7 +111,6 @@ class ExportUseCaseTest {
             assertTrue(emissions.all { it.rowsWritten <= stored.rowCount })
         }
 
-    /** So a screen naming the table it is on never silently skips one. */
     @Test
     fun `every table is named by at least one emission, empty ones included`() =
         runTest {
@@ -134,10 +133,6 @@ class ExportUseCaseTest {
             assertEquals(0L, document.rowCount)
         }
 
-    /**
-     * The memory guarantee, asserted the only way it can be from outside: the repository is
-     * never asked for more than a page, so nothing bigger than a page can be held.
-     */
     @Test
     fun `no read asks for more rows than the page size`() =
         runTest {
@@ -153,12 +148,9 @@ class ExportUseCaseTest {
             exporter(pageSize = 1).invoke(ExportSink { }, APP_VERSION).toList()
 
             val offsets = backup.pageRequests.filter { it.table == BackupTable.EXERCISE }.map { it.offset }
-            // Two exercises in the fixture: offsets 0 and 1 return a row each, and 2 the empty
-            // page that ends the table.
             assertEquals(listOf(0, 1, 2), offsets)
         }
 
-    /** A short page is the last page, so a table shorter than one is read exactly once. */
     @Test
     fun `a table shorter than a page is read once`() =
         runTest {
@@ -167,7 +159,6 @@ class ExportUseCaseTest {
             assertEquals(1, backup.pageRequests.count { it.table == BackupTable.EXERCISE })
         }
 
-    /** The page size is a memory trade, not a format decision. */
     @Test
     fun `the page size does not change the file`() =
         runTest {
@@ -180,11 +171,6 @@ class ExportUseCaseTest {
             assertEquals(small.toString(), large.toString())
         }
 
-    /**
-     * Pages are separate queries; a write between two of them would be in some and not others.
-     * Every count and every page is read inside the one read transaction, so the file is one
-     * state of the database (#257).
-     */
     @Test
     fun `every read happens inside one read transaction`() =
         runTest {
@@ -194,11 +180,6 @@ class ExportUseCaseTest {
             assertEquals(0, backup.readsOutsideTransaction)
         }
 
-    /**
-     * A restore or a delete-all holding [BackupLock] keeps the export out until it has finished
-     * its rows *and* its settings — the weekly backup included, which runs this same use case
-     * (#257).
-     */
     @Test
     fun `an export waits for whatever holds the backup lock`() =
         runTest {

@@ -38,10 +38,7 @@ class GamificationRepositoryImpl @Inject constructor(
 
     override fun observeProgress(): Flow<UserProgress?> = userProgressDao.observe().map { entity -> entity?.toDomain() }
 
-    /**
-     * Both levels come from [levelForTotalXp], never from the stored column, which an older curve may have written. The
-     * row is [repaired] first and the total is capped at [XpCalculator.MAX_TOTAL_XP].
-     */
+    /** The [repaired] row with the event's XP added; both levels come from [levelForTotalXp]. */
     override suspend fun addXp(
         delta: Int,
         levelForTotalXp: (totalXp: Long) -> Int,

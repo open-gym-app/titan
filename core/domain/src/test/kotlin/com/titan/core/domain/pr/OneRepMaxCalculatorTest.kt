@@ -5,10 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** Weights are milligrams throughout, per the schema's convention — see [PersonalRecord]. */
+/** Weights are milligrams throughout, per the schema's convention. */
 class OneRepMaxCalculatorTest {
-
-    // ─── Epley: weight × (1 + reps / 30) ────────────────────────────────────────────────
 
     @Test
     fun `epley at 100 kg for 5 reps`() {
@@ -17,7 +15,6 @@ class OneRepMaxCalculatorTest {
 
     @Test
     fun `epley at 60 kg for 10 reps`() {
-        // 60 × (1 + 10/30) = 80 exactly.
         assertEstimate(80_000_000.0, weight = 60_000_000, reps = 10, formula = OneRepMaxFormula.EPLEY)
     }
 
@@ -26,27 +23,20 @@ class OneRepMaxCalculatorTest {
         assertEstimate(82_666_667.0, weight = 80_000_000, reps = 1, formula = OneRepMaxFormula.EPLEY)
     }
 
-    // ─── Brzycki: weight × 36 / (37 − reps) ─────────────────────────────────────────────
-
     @Test
     fun `brzycki at 100 kg for 5 reps`() {
-        // 100 × 36/32 = 112.5 exactly.
         assertEstimate(112_500_000.0, weight = 100_000_000, reps = 5, formula = OneRepMaxFormula.BRZYCKI)
     }
 
     @Test
     fun `brzycki at 60 kg for 10 reps`() {
-        // 60 × 36/27 = 80 exactly.
         assertEstimate(80_000_000.0, weight = 60_000_000, reps = 10, formula = OneRepMaxFormula.BRZYCKI)
     }
 
     @Test
     fun `brzycki at a single rep returns the weight itself`() {
-        // 80 × 36/36 = 80 exactly — the denominator's other well-known fixed point.
         assertEstimate(80_000_000.0, weight = 80_000_000, reps = 1, formula = OneRepMaxFormula.BRZYCKI)
     }
-
-    // ─── The clamp ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `brzycki falls back to epley at 37 reps, where its own denominator is zero`() {
@@ -66,12 +56,8 @@ class OneRepMaxCalculatorTest {
 
     @Test
     fun `brzycki at 36 reps still uses its own formula, one short of the clamp`() {
-        // 100 × 36/1 = 3600 — an absurd multiple, and exactly what the textbook formula
-        // says at the last rep count before this class stops trusting it.
         assertEstimate(3_600_000_000.0, weight = 100_000_000, reps = 36, formula = OneRepMaxFormula.BRZYCKI)
     }
-
-    // ─── Argument validation ─────────────────────────────────────────────────────────────
 
     @Test
     fun `a non-positive weight is refused`() {

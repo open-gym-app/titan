@@ -22,13 +22,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The sessions screen, driven from hand-built states.
- *
- * The stateless half only — no ViewModel, no Hilt, no Room. Every case is "given this state,
- * is *this* drawn and does tapping it report *that*"; whether a filter actually narrows the
- * list is [SessionsViewModelTest]'s question, not this one's.
- */
+/** The sessions screen, driven from hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class SessionsScreenTest {
 
@@ -41,8 +35,6 @@ class SessionsScreenTest {
     private var started = 0
     private var newTemplates = 0
 
-    // ─── The history tab ────────────────────────────────────────────────────────────────
-
     @Test
     fun `a populated history draws its months and its rows`() {
         setContent(populated())
@@ -52,7 +44,6 @@ class SessionsScreenTest {
             .assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Leg Day", substring = true)
             .assertIsDisplayed()
-        // `2 SESSIONS` in the header, unfiltered.
         composeTestRule.onNodeWithText("2 SESSIONS").assertIsDisplayed()
     }
 
@@ -131,8 +122,6 @@ class SessionsScreenTest {
 
     @Test
     fun `nothing is drawn while the read is still in flight`() {
-        // Not the empty state: flashing "no sessions yet" over a history that is merely still
-        // opening tells a user with four hundred of them that they have none.
         setContent(SessionsUiState(isLoading = true))
 
         composeTestRule.onNodeWithText("No sessions yet").assertDoesNotExist()
@@ -152,11 +141,8 @@ class SessionsScreenTest {
     fun `the header counts what survived the filters`() {
         setContent(populated().copy(query = "push", matchCount = 1))
 
-        // The only thing on screen saying the list is narrower than it looks.
         composeTestRule.onNodeWithText("1 OF 2").assertIsDisplayed()
     }
-
-    // ─── Search ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `typing in the search box reports every keystroke`() {
@@ -170,8 +156,6 @@ class SessionsScreenTest {
 
     @Test
     fun `closing the search box clears what was in it`() {
-        // The alternative strands the user: a list narrowed to four rows, nothing on screen
-        // saying by what, and the control that would say so now closed.
         setContent(populated().copy(query = "push", matchCount = 1))
 
         composeTestRule.onNodeWithContentDescription("Search").performClick()
@@ -180,8 +164,6 @@ class SessionsScreenTest {
         assertEquals(listOf(SessionsEvent.QueryChanged("")), events)
     }
 
-    // ─── The date window ────────────────────────────────────────────────────────────────
-
     @Test
     fun `the dates button opens the sheet on the window that is set`() {
         setContent(populated().copy(dateFilter = DateFilter.LastDays(7), matchCount = 1))
@@ -189,15 +171,10 @@ class SessionsScreenTest {
         composeTestRule.onNodeWithContentDescription("Dates").performClick()
 
         composeTestRule.onNodeWithText("LAST 7 DAYS").assertIsDisplayed()
-        // What *choosing* one reports is [DateFilterPanelTest]'s question: the panel is split
-        // out of the sheet precisely so a test can drive it without a sheet's animation and
-        // window behaviour in the way, the same split `LibraryFilterSheet` makes.
     }
 
     @Test
     fun `a search and a window together still draw one list`() {
-        // The screen's half of the intersection: both controls are on, the list is what the
-        // ViewModel handed over, and neither control has hidden the other.
         setContent(
             populated().copy(
                 query = "push",
@@ -211,8 +188,6 @@ class SessionsScreenTest {
         composeTestRule.onNodeWithContentDescription("Push Day · Upper", substring = true)
             .assertIsDisplayed()
     }
-
-    // ─── The tabs ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `choosing a tab reports it`() {
@@ -228,8 +203,6 @@ class SessionsScreenTest {
         setContent(populated(tab = SessionsTab.TEMPLATES))
 
         composeTestRule.onNodeWithText("1 TEMPLATE").assertIsDisplayed()
-        // The row's own sentence, not a substring: the overflow button beside it also names the
-        // template, and matching loosely would find both.
         composeTestRule.onNodeWithContentDescription("Push Day, 8 ex · ~55m")
             .assertIsDisplayed()
     }
@@ -316,7 +289,6 @@ class SessionsScreenTest {
         composeTestRule.onNodeWithText("Rename template").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Template name").performTextInput("!")
 
-        // The caret opens at the start of the field, so the character lands there.
         assertEquals(listOf(SessionsEvent.TemplateNameChanged("!Push Day")), events)
     }
 
@@ -345,15 +317,11 @@ class SessionsScreenTest {
         composeTestRule.onNodeWithText("CREATE A TEMPLATE").performClick()
 
         assertEquals(1, newTemplates)
-        // Not the session flow: the tab is a list of templates, and the button on it makes one.
         assertEquals(0, started)
     }
 
     @Test
     fun `the header's new action makes a template on the templates tab`() {
-        // The same three characters as on the other two tabs and a different thing behind them,
-        // because it makes whatever the tab is a list of. Without this the editor could only be
-        // reached by tapping a template that already existed.
         setContent(populated(tab = SessionsTab.TEMPLATES))
 
         composeTestRule.onNodeWithContentDescription("New template").performClick()
@@ -364,13 +332,10 @@ class SessionsScreenTest {
 
     @Test
     fun `the search box is not drawn over the calendar`() {
-        // A search box over a month grid narrows nothing, so it is absent rather than inert.
         setContent(populated(tab = SessionsTab.CALENDAR))
 
         composeTestRule.onNodeWithContentDescription("Search").assertDoesNotExist()
     }
-
-    // ─── The calendar ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `the calendar heads itself with the month and its count`() {
@@ -417,13 +382,8 @@ class SessionsScreenTest {
         composeTestRule.onNodeWithText("Nothing logged this month").assertIsDisplayed()
     }
 
-    // ─── The header's way into a workout ────────────────────────────────────────────────
-
     @Test
     fun `the new-session action is offered on a tab that is not the history`() {
-        // Search and dates belong to the history and are drawn only there; starting a workout
-        // is not, and a user reading last month's calendar should not have to go back to the
-        // history tab to begin one.
         setContent(populated(tab = SessionsTab.CALENDAR))
 
         composeTestRule.onNodeWithText("+ NEW").performClick()

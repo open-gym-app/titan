@@ -25,9 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The delete of a finished session over the real schema: what the row's foreign keys take with
- * it, what they leave, the record ids an imported session leaves behind, and records derived
- * again by SQL rather than by a fake's rules.
+ * The delete of a finished session over the real schema: what the row's foreign keys take with it, what they leave, the
+ * record ids an imported session leaves behind, and records derived again by SQL.
  */
 class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
@@ -159,7 +158,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
             deleteSession(deleted).getOrThrow()
 
-            // What a history without the deleted session would hold.
             assertEquals(listOf(80_000_000L, 90_000_000L), maxWeights(bench))
             assertEquals(listOf(150_000_000L, 160_000_000L), maxWeights(squat))
         }
@@ -208,7 +206,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a record id already kept is kept once`() =
         runBlocking {
-            // A restore can bring back a session and the deletion of its record both.
             repeat(2) {
                 val id = db.workoutSessionDao().insert(
                     session(
@@ -259,7 +256,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
                 seenByReplay += maxWeights(bench)
             }
 
-            // While the stretch is judged, the latest record on file is the one before it.
             assertEquals(listOf(listOf(80_000_000L)), seenByReplay)
             assertEquals(listOf(80_000_000L, 120_000_000L), maxWeights(bench))
             assertEquals(pastRecords, db.sessionDeletionDao().getBySessionOnce(past))
@@ -274,7 +270,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             val heavierStill = finishedSession(3_000L, 4_000L, bench to 110_000_000L)
             listOf(first, heavier, heavierStill).forEach { detect(it) }
 
-            // Sets of five every time: only the first session holds the reps record.
             val strength = setOf(PrType.MAX_WEIGHT, PrType.MAX_VOLUME, PrType.ESTIMATED_1RM)
             assertEquals(
                 mapOf(bench to strength, squat to strength + PrType.MAX_REPS),
@@ -300,7 +295,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             deleteSession(deleted).getOrThrow()
 
             assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(bench))
-            // Past the stretch the deleted session shaped, the very rows that were there.
             assertEquals(untouched, db.sessionDeletionDao().getBySessionOnce(afterThat))
         }
 

@@ -11,16 +11,7 @@ import com.titan.feature.settings.R
 import com.titan.feature.settings.healthconnect.HealthConnectEvent
 import com.titan.feature.settings.healthconnect.HealthConnectUiState
 
-/**
- * The body measurements' half, in [WorkoutsGroup]'s shape. Weight and body fat are two switches
- * in Health Connect's dialog, so the line about writing says which of them is shared when only
- * one is, and what to allow for the other.
- *
- * With neither figure allowed either way, that line is where they are asked for — through the
- * rationale and the dialog, as "Connect" does, and after a refusal through Health Connect's
- * settings as well, as the screen's "Connect" group does. A user who connected for workouts alone
- * would otherwise have no way to it on this screen but "Manage access".
- */
+/** The body measurements' half, in [WorkoutsGroup]'s shape. */
 @Composable
 internal fun BodyGroup(
     state: HealthConnectUiState,
@@ -48,12 +39,8 @@ internal fun BodyGroup(
 }
 
 /**
- * The body figures asked for from a screen already connected without them: the rationale and the
- * dialog, and after a refusal the way to Health Connect's settings above them.
- *
- * Both after a refusal rather than one in place of the other, for the "Connect" group's reason: an
- * empty answer is also what a dialog the user only backed out of returns, and that dialog will
- * still show.
+ * The body figures asked for from a screen already connected without them: the rationale and the dialog, and after a
+ * refusal the way to Health Connect's settings above them.
  */
 @Composable
 private fun BodyAccessRow(

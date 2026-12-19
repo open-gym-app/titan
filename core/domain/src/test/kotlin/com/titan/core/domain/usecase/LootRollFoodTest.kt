@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/** The food half of the roll. The trophy half's own suite, `LootRollUseCaseTest`, is untouched. */
+/** The food half of the roll. */
 class LootRollFoodTest {
 
     private val gamification = FakeGamificationRepository()

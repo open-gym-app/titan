@@ -21,15 +21,8 @@ import com.titan.core.ui.R as CoreR
 /**
  * One exercise while the workout is being reordered: its place, its name, and what is on it.
  *
- * The row itself is [CollapsedReorderRow], which the template editor's plan collapses to as well
- * — this is the workout's own reading of it, and all it adds is what a `SessionExerciseRow` puts
- * in the two slots: how many sets have been logged, and which superset it is in.
- *
- * @param position where it sits in the order **as currently dragged**, from 0. Not the stored
- *   position: while a drag is in flight the two differ, and the number a lifter is looking at has
- *   to be the one they are creating.
- * @param isHeld whether this is the exercise under the finger. What that looks like belongs to
- *   [CollapsedReorderRow], which draws it the same way for a workout and for a template's plan.
+ * @param position where it sits in the order as currently dragged, from 0.
+ * @param isHeld whether this is the exercise under the finger.
  */
 @Composable
 internal fun CollapsedExerciseRow(
@@ -43,8 +36,6 @@ internal fun CollapsedExerciseRow(
         name = row.exercise?.name ?: stringResource(R.string.active_exercise_removed),
         modifier = modifier,
         isHeld = isHeld,
-        // Only where there is something to say. "0 sets" against every exercise nobody has
-        // reached yet is a column of noise down a list whose subject is the order.
         meta = if (row.setCount > 0) {
             pluralStringResource(CoreR.plurals.session_set_count, row.setCount, row.setCount)
         } else {
@@ -54,7 +45,7 @@ internal fun CollapsedExerciseRow(
     )
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Reordering a workout", showBackground = true, widthDp = 360)
 @Composable
@@ -72,7 +63,7 @@ fun CollapsedExerciseRowDarkPreview() {
     }
 }
 
-/** A push day with its third exercise picked up, which is what the whole list looks like. */
+/** A push day with its third exercise picked up. */
 @Composable
 private fun CollapsedWorkoutCatalogue() {
     Column(

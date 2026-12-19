@@ -21,24 +21,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 import com.titan.feature.session.summary.SummaryRecord
 
-/**
- * What the session beat — the one thing on this screen that is a *result* rather than a fact.
- *
- * ### Why it is a bordered card and not a filled one
- *
- * The wireframe fills this card with the accent and sets it in white. `TitanCard` will not
- * do that, on purpose: its own documentation is that an accented card takes the border and
- * never the fill, because a block of accent is what the primary button on the same screen is
- * made of, and two of them means neither reads as the thing to look at. So the record gets the
- * accent three times over — the border, the `PR` badge, the figure — against a screen where
- * everything else is a grey rule, and DONE keeps the only filled accent on the page.
- *
- * There is never a second accented card here, which is the rule that keeps this one working.
- *
- * The caller draws nothing at all when there are no records; a "no records" card is a section
- * telling the user they failed to achieve something, on the screen that exists to show them
- * what they did.
- */
+/** What the session beat. */
 @Composable
 internal fun NewRecordsCard(
     records: List<SummaryRecord>,
@@ -52,18 +35,9 @@ internal fun NewRecordsCard(
     }
 }
 
-/**
- * `PR · 1RM` over the exercise, with the record's own figure beside it.
- *
- * The badge names the *kind* of record and the figure is the record, which is the pair
- * `PrBadge` and `PrValue` were built as. `PrValue` itself is not used because it stacks its
- * own `PR` eyebrow over the number, and next to a badge already saying `PR` that is the same
- * word twice on one row.
- */
+/** `PR · 1RM` over the exercise, with the record's own figure beside it. */
 @Composable
 private fun RecordRow(record: SummaryRecord) {
-    // Null for a record whose own figure is missing — the type says which of the five columns
-    // carries the value, and a row where those disagree is one nothing can honestly draw.
     val value = record.record.formattedValue()
 
     Row(

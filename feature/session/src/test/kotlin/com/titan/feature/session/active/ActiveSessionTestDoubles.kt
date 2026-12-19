@@ -36,18 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-/**
- * The stores the active session reads and writes, in memory.
- *
- * Hand-written rather than mocked for the reason the domain's own doubles give: this screen is
- * a sequence of writes over one session, and asserting on what the store ends up holding is
- * both shorter and stricter than stubbing each read in turn. It also means the set the screen
- * logs comes back out of the *read* flow, which is what the "stats update immediately" criterion
- * actually asks for — a stubbed read would pass while the two disagreed.
- *
- * @param others rows that are not the session being logged — a workout finished last week — for
- *   the tests of a page opened on one of them. Read by id and never written.
- */
+/** The stores the active session reads and writes, in memory. */
 class FakeActiveSessionStore(
     session: WorkoutSession? = null,
     exercises: List<SessionExercise> = emptyList(),
@@ -66,35 +55,16 @@ class FakeActiveSessionStore(
     /** Every set written through [insertSet], oldest first. */
     val logged = mutableListOf<WorkoutSet>()
 
-    /**
-     * The `workout_set` rows as they now stand.
-     *
-     * The screen reads a set as the row it is drawn in — a set number is its place in the table,
-     * and the weight is text in the user's unit — so the stored numbering is a thing only the
-     * store can be asked about. That is what a renumbering after a deletion is asserted against.
-     */
+    /** The `workout_set` rows as they now stand. */
     val stored: List<WorkoutSet> get() = sets.value
 
-    /** Thrown by [insertSet] instead of storing, when set. */
+    /** Thrown by [insertSet]. */
     var insertFailure: Throwable? = null
 
-    /**
-     * Runs inside [insertSet], before the row is stored, with the set being written.
-     *
-     * Lets a test hold one write open while another starts — which is not a contrivance on this
-     * screen but the ordinary way a superset is logged: its members are alternated set for set,
-     * so two ticks land within a second of each other and both writes are genuinely in flight.
-     */
+    /** Runs inside [insertSet], before the row is stored, with the set being written. */
     var beforeInsert: (suspend (WorkoutSet) -> Unit)? = null
 
-    /**
-     * Thrown by [update] instead of storing, when set.
-     *
-     * The session row is what every lifecycle transition writes, so this is how a test says
-     * "the disk is full" to a pause, a resume or a finish. It throws rather than returning a
-     * refusal because that is what Room does, and the difference is the whole point of the
-     * tests that use it.
-     */
+    /** Thrown by [update]. */
     var updateFailure: Throwable? = null
 
     override fun getById(id: Long): Flow<WorkoutSession?> =
@@ -115,24 +85,11 @@ class FakeActiveSessionStore(
             setRows.filter { it.sessionExerciseId in ids }
         }
 
-    /**
-     * How many times the previous-performance read has been asked for.
-     *
-     * Held rather than derived because it is the assertion itself: the contract is one query
-     * for the whole workout, and the failure it exists to catch — a lookup per exercise — is
-     * invisible in the *values* and obvious in the count. Sessions are laid out with ten
-     * exercises in the test that reads this.
-     */
+    /** How many times the previous-performance read has been asked for. */
     var previousSetsReads = 0
         private set
 
-    /**
-     * Held rather than derived from what this fake stores, which is the one read here that
-     * cannot honestly be: "last time" is a query over sessions this store does not hold — it
-     * holds the one being logged. What a test supplies is therefore the answer, and the rules
-     * behind it (warm-ups out, most recent slot, absence means never) are asserted where they
-     * live, against a real database, in `PreviousPerformanceDaoTest`.
-     */
+    /** Set by the test, not derived from what this fake stores. */
     override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> {
         previousSetsReads++
         return previousSets
@@ -157,15 +114,10 @@ class FakeActiveSessionStore(
     /** Every set rewritten through [updateSet] or [updateSets], oldest first. */
     val updated = mutableListOf<WorkoutSet>()
 
-    /** Thrown by [updateSet], [updateSets] and [deleteSet] instead of writing, when set. */
+    /** Thrown by [updateSet], [updateSets] and [deleteSet]. */
     var editFailure: Throwable? = null
 
-    /**
-     * Runs inside [updateSet], before the row is written, with the set being written.
-     *
-     * Lets a test hold a correction open while the user reopens another row — the window in
-     * which a write coming back could close an editor it is not about.
-     */
+    /** Runs inside [updateSet], before the row is written, with the set being written. */
     var beforeUpdate: (suspend (WorkoutSet) -> Unit)? = null
 
     override suspend fun updateSet(set: WorkoutSet) {
@@ -175,22 +127,7 @@ class FakeActiveSessionStore(
         sets.value = sets.value.map { if (it.id == set.id) set else it }
     }
 
-    /*
-     * Writes several sets at once, and checks the invariant the schema does not.
-     *
-     * `workout_set` has no unique index on `(session_exercise_id, set_number)` — the numbers are
-     * kept contiguous by the use cases — so a fake that simply applied the list would let a
-     * renumbering that leaves two sets on one number pass here and be read as "set 2" twice on a
-     * device.
-     */
-
-    /**
-     * Thrown by [updateSets] alone, when set.
-     *
-     * The second write of a delete or a restore — the renumbering — which is the one that can
-     * fail *after* the row has already gone or already come back. [editFailure] fails every
-     * write and so only ever reaches the first one; this reaches the window between them.
-     */
+    /** Thrown by [updateSets] alone, when set. */
     var renumberFailure: Throwable? = null
 
     override suspend fun updateSets(sets: List<WorkoutSet>) {
@@ -208,12 +145,7 @@ class FakeActiveSessionStore(
         }
     }
 
-    /**
-     * Runs inside [deleteSet], before the row goes, with the id being removed.
-     *
-     * Lets a test hold a deletion open across another write to the same table — a swipe and the
-     * undo of an earlier swipe are seconds apart on this screen, and both renumber the exercise.
-     */
+    /** Runs inside [deleteSet], before the row goes, with the id being removed. */
     var beforeDelete: (suspend (Long) -> Unit)? = null
 
     override suspend fun deleteSet(setId: Long) {
@@ -226,15 +158,7 @@ class FakeActiveSessionStore(
         exercises.value = exercises.value.map { if (it.id == exercise.id) exercise else it }
     }
 
-    /**
-     * Writes several rows at once, refusing what the unique `(session_id, position)` index
-     * would refuse.
-     *
-     * The check is why this is not a loop over [updateExercise]: the real store parks the rows
-     * out of the way before writing them back — `SessionExerciseDao.rewriteLayout` — and a fake
-     * that simply applied the list would let a reorder leaving two exercises on one position
-     * pass here and abort on a device.
-     */
+    /** Writes several rows at once, refusing what the unique `(session_id, position)` index would refuse. */
     override suspend fun updateExercises(exercises: List<SessionExercise>) {
         val written = exercises.associateBy(SessionExercise::id)
         this.exercises.value = this.exercises.value.map { written[it.id] ?: it }
@@ -262,7 +186,7 @@ class FakeActiveSessionStore(
         sets.value = sets.value.filterNot { it.sessionExerciseId in orphaned }
     }
 
-    /** Just the block — no rollback; see the domain `FakeSessionRepository` for why. */
+    /** Just the block — no rollback. */
     override suspend fun <T> atomically(block: suspend () -> T): T = block()
 
     override fun getAll(): Flow<List<WorkoutSession>> = session.map { listOfNotNull(it) + others }
@@ -277,13 +201,7 @@ class FakeActiveSessionStore(
 
     override suspend fun insert(session: WorkoutSession): Long = unsupported()
 
-    /**
-     * Appends past the highest position in use, matching `SessionExerciseDao.appendAll`.
-     *
-     * Past the *highest* rather than the count, because a removal leaves a gap and numbering
-     * from the count would land on a row that is still there — the exact collision the real
-     * unique index would abort on, and one a fake that counted would hide.
-     */
+    /** Appends past the highest position in use, matching `SessionExerciseDao.appendAll`. */
     override suspend fun insertExercises(
         sessionId: Long,
         exercises: List<SessionExerciseDraft>,
@@ -309,25 +227,18 @@ class FakeActiveSessionStore(
         throw UnsupportedOperationException("the active session does not lay a workout out")
 }
 
-/**
- * The in-progress draft, held as the object rather than as its encoded document.
- *
- * `:core:domain`'s own fake stores the JSON, so that every test using it exercises
- * `ActiveSessionFormat` for free. That is the right trade there and the wrong one here: what
- * these tests assert is *when* the screen saves and what it saved, and a round trip through a
- * serializer between the two would put a second thing in the failure message.
- */
+/** The in-progress draft, held as the object. */
 class FakeDraftStore(initial: ActiveSession? = null) : InProgressSessionRepository {
 
     private var draft: ActiveSession? = initial
 
-    /** Every draft written, oldest first, so a test can assert on when a save happened. */
+    /** Every draft written, oldest first. */
     val saves = mutableListOf<ActiveSession>()
 
     var clearCount = 0
         private set
 
-    /** Thrown by [save] instead of storing, when set. */
+    /** Thrown by [save]. */
     var saveFailure: Throwable? = null
 
     override suspend fun save(session: ActiveSession) {
@@ -336,11 +247,7 @@ class FakeDraftStore(initial: ActiveSession? = null) : InProgressSessionReposito
         saves += session
     }
 
-    /**
-     * Held closed by [holdLoad] until [releaseLoad], so a test can act on the screen while the
-     * draft read is still in flight. That window is real: the screen goes interactive on the
-     * session store's first emission, which lands well before a disk read comes back.
-     */
+    /** Held closed by [holdLoad] until [releaseLoad]. */
     private var loadGate: CompletableDeferred<Unit>? = null
 
     /** Makes the next [load] wait for [releaseLoad]. */
@@ -354,9 +261,6 @@ class FakeDraftStore(initial: ActiveSession? = null) : InProgressSessionReposito
     }
 
     override suspend fun load(): ActiveSession? {
-        // The value as it was when the read was *issued*, not as it is when the read comes
-        // back. That is what a held read models: a disk read in flight does not pick up a save
-        // that lands behind it, and the point of holding one is what the screen does meanwhile.
         val issued = draft
         loadGate?.await()
         return issued
@@ -381,15 +285,7 @@ class FixedClock(var now: Long = STARTED_AT) : Clock {
     }
 }
 
-/**
- * The history the next-load engine reads (#M7-16), in memory.
- *
- * Only [getRecentPerformances] answers, and it answers with what a test seeded, newest first —
- * the query's own rules (warm-ups out, the session being logged left out, the newest slots) are
- * asserted against a real database in `RecentPerformanceDaoTest`. What this fake is *for* is the
- * count: the contract is one read per exercise for the session's life, and a re-read on every
- * keystroke is invisible in the values and obvious in [reads].
- */
+/** The history the next-load engine reads, in memory. */
 class FakeProgressionStore : ProgressionRepository {
 
     private val performances = MutableStateFlow<Map<Long, List<PastPerformance>>>(emptyMap())
@@ -434,8 +330,6 @@ class FakeProgressionStore : ProgressionRepository {
         throw UnsupportedOperationException("the workout reads recent performances only")
 }
 
-// ─── Fixtures ───────────────────────────────────────────────────────────────────────────
-
 const val ACTIVE_SESSION_ID = 7L
 const val STARTED_AT = 1_700_000_000_000L
 
@@ -471,13 +365,7 @@ fun activeExercise(
     updatedAt = STARTED_AT,
 )
 
-/**
- * One logged set as the screen draws it: the values already in the fields.
- *
- * The row a screen test works with, as against [loggedSet], which is the row a *store* holds. The
- * two are different shapes on purpose — every row of the table is live, so what reaches the screen
- * is text in the user's own unit rather than milligrams. See `LoggedSet`.
- */
+/** One logged set as the screen draws it: the values already in the fields. */
 fun loggedRow(
     id: Long,
     weight: String = "60",
@@ -491,13 +379,7 @@ fun loggedRow(
     isCompleted = isCompleted,
 )
 
-/**
- * One row of `workout_set`, completed unless a test says otherwise.
- *
- * @param isCompleted false is a set that is persisted but not performed — what #99's editing
- *   makes ordinary, and the one case where "how many sets are under this exercise" and "how many
- *   did the lifter do" are different numbers.
- */
+/** One row of `workout_set`, completed unless a test says otherwise. */
 fun loggedSet(
     id: Long,
     sessionExerciseId: Long,
@@ -517,17 +399,10 @@ fun loggedSet(
     updatedAt = STARTED_AT,
 )
 
-/**
- * The rest as the operating system would keep it, recorded rather than posted.
- *
- * Every publication in order, because what these tests assert is *when* the screen tells the OS
- * about a rest and what it told it — a fake that only kept the latest could not tell a rest that
- * was published once from one republished on every tick, which is the property the chronometer
- * design depends on.
- */
+/** The rest as the operating system would keep it, recorded. */
 class FakeBackgroundRestTimer : BackgroundRestTimer {
 
-    /** Every call, oldest first. Null is "there is no rest". */
+    /** Every call, oldest first. */
     val published = mutableListOf<BackgroundRest?>()
 
     /** The last thing published: a rest, or null for "there is no rest" and for nothing yet. */
@@ -538,13 +413,7 @@ class FakeBackgroundRestTimer : BackgroundRestTimer {
     }
 }
 
-/**
- * "Skip rest" presses, driven by the test rather than by a notification.
- *
- * The real one is a `MutableSharedFlow` with no buffer, and this is the same thing: a press
- * emitted with nobody collecting is dropped, which is the behaviour the ViewModel's subscription
- * has to be tested against.
- */
+/** "Skip rest" presses, driven by the test. */
 class FakeRestSkipRequests : RestSkipRequests {
 
     private val requests = MutableSharedFlow<Long>()
@@ -556,13 +425,7 @@ class FakeRestSkipRequests : RestSkipRequests {
     }
 }
 
-/**
- * The idle nudge, as a list of what it was told.
- *
- * Ordered rather than a pair of counters, because what these tests assert is the *sequence*: an
- * arm that lands after a disarm is an alarm pending over a workout that is over, and two
- * counters cannot tell that from the right way round.
- */
+/** The idle nudge, as a list of what it was told. */
 class FakeIdleSessionMonitor : IdleSessionMonitor {
 
     /** Every call, oldest first. */
@@ -582,8 +445,6 @@ class FakeIdleSessionMonitor : IdleSessionMonitor {
     enum class Call { ARMED, DISARMED }
 }
 
-// ─── The warm-up and the cool-down (#214) ───────────────────────────────────────────────
-
 val CHEST = MuscleGroup(id = 1L, name = "CHEST")
 val SHOULDERS = MuscleGroup(id = 2L, name = "SHOULDERS")
 val TRICEPS = MuscleGroup(id = 3L, name = "TRICEPS")
@@ -596,13 +457,7 @@ fun links(
     listOf(ExerciseMuscleGroupLink(muscleGroup = primary, isPrimary = true)) +
         secondary.map { ExerciseMuscleGroupLink(muscleGroup = it, isPrimary = false) }
 
-/**
- * A mobility catalogue with two of everything, so the planner has a choice to make.
- *
- * `:core:domain` has a fixture of the same shape for the planner's own tests. It is not shared,
- * because a test source set is not published: what is being checked here is that the *screen*
- * draws whatever the planner picked, not which rows those were.
- */
+/** A mobility catalogue with two of everything. */
 val MOBILITY_CATALOGUE: List<MobilityExercise> = buildList {
     var id = 100L
     listOf(CHEST, SHOULDERS, TRICEPS).forEach { muscle ->
@@ -630,13 +485,7 @@ private fun mobility(
     isDynamic = isDynamic,
 )
 
-/**
- * Whether the system would carry a notification, as a switch the test flips.
- *
- * Allowed by default, so a test about anything else never sees the prompt go up over its first
- * rest. A `var` because the point of the prompt is that the answer changes while the screen is
- * on it.
- */
+/** Whether the system would carry a notification, as a switch the test flips. */
 class FakeNotificationPermission(
     var allowed: Boolean = true,
     override val isRuntimePermissionRequired: Boolean = true,

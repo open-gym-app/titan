@@ -1,13 +1,8 @@
 package com.titan.core.domain.model
 
 /**
- * Canonical storage units (see docs/db-schema): [weight] in milligrams,
- * [distance] and [elevationGain] in centimeters, [duration] and [restAfter] in seconds,
- * [steps] as a count, [rpe] as RPE x 10 (65 = RPE 6.5). Unit conversions happen in the UI
- * layer.
- *
- * [elevationGain] and [steps] describe a piece of cardio — the climb of a hill run, the steps
- * of a walk — and stay null on every other set, the way [distance] does on a bench press.
+ * Canonical storage units (see docs/db-schema): [weight] in milligrams, [distance] and [elevationGain] in centimeters,
+ * [duration] and [restAfter] in seconds, [steps] as a count, [rpe] as RPE x 10 (65 = RPE 6.5).
  */
 data class WorkoutSet(
     val id: Long = 0,

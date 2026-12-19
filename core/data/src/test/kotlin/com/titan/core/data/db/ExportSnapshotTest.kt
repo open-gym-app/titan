@@ -19,17 +19,7 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/**
- * An export is one state of the database, however long it takes to write (#257).
- *
- * It pages through twenty tables, parents before children, and a write landing between two
- * of those pages used to be in some of them and not in others — a session added after
- * `session_exercise` was read and before `workout_set` was is a file whose sets name a parent
- * it does not hold, which the next restore refuses. `BackupRepository.readConsistently` holds
- * one transaction across the whole document, so a write made meanwhile waits for it.
- *
- * Over a real (Robolectric) SQLite, because a fake could only assert that the block was called.
- */
+/** An export is one state of the database, however long it takes to write. */
 class ExportSnapshotTest : RoomTestBase() {
 
     @Test
@@ -40,8 +30,6 @@ class ExportSnapshotTest : RoomTestBase() {
                 backupRepository = BackupRepositoryImpl(db, Dispatchers.IO),
                 userPreferencesRepository = InMemoryUserPreferencesRepository(),
                 clock = { EXPORTED_AT },
-                // A page a row, so the export is many queries long and a write has every chance
-                // to land between two of them.
                 pageSize = 1,
                 lock = BackupLock(),
             )
@@ -51,8 +39,6 @@ class ExportSnapshotTest : RoomTestBase() {
             var landedDuringExport: Boolean? = null
             val sink = ExportSink { chunk ->
                 text.append(chunk)
-                // The second chunk is the first page: the export is mid-document. Write from
-                // another thread and give the write every chance to land before going on.
                 if (++chunks == 2) {
                     val landed = CountDownLatch(1)
                     writer = launch(Dispatchers.IO) {

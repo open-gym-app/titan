@@ -32,13 +32,7 @@ import java.io.File
 import java.io.IOException
 import java.time.ZoneOffset
 
-/**
- * The photo store over a real database and real files, with real images.
- *
- * [GraphicsMode.Mode.NATIVE], because the whole point of the store is what it does to the pixels —
- * the scaling, the turning, the re-encode that drops the metadata — and the legacy shadows decode
- * nothing.
- */
+/** The photo store over a real database and real files, with real images. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -138,7 +132,6 @@ class ProgressPhotoRepositoryImplTest {
     @Test
     fun `nothing the camera recorded about the photo survives the re-encode`() =
         runBlocking {
-            // A photo carrying a GPS position — the case the re-encode exists for.
             val original = File(context.cacheDir, "with-gps.jpg").apply { writeBytes(jpeg(200, 200)) }
             ExifInterface(original.absolutePath).apply {
                 setAttribute(ExifInterface.TAG_GPS_LATITUDE, "48/1,51/1,0/1")

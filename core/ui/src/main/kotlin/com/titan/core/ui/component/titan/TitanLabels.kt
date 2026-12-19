@@ -15,12 +15,6 @@ import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.Unlockable
 import com.titan.core.ui.R
 
-/*
- * The titan's vocabulary, labelled once in `:core:ui` because the tab, the dock, the sheet, the
- * inventory and the spar screen all draw it — the rule DomainLabels.kt states. Each id this
- * build cannot name has an "unknown" answer rather than a throw.
- */
-
 @Composable
 @ReadOnlyComposable
 fun TitanActivity.label(): String =
@@ -38,7 +32,7 @@ fun TitanActivity.label(): String =
 
 @Composable
 @ReadOnlyComposable
-@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
+@Suppress("CyclomaticComplexMethod")
 fun Gear.label(): String =
     stringResource(
         when (this) {
@@ -77,7 +71,7 @@ fun Gear.label(): String =
 /** What [this] piece is, in a line, for the gear list. */
 @Composable
 @ReadOnlyComposable
-@Suppress("CyclomaticComplexMethod") // One branch per piece of gear.
+@Suppress("CyclomaticComplexMethod")
 fun Gear.description(): String =
     stringResource(
         when (this) {
@@ -194,8 +188,8 @@ fun petSpeciesLabel(id: String): String =
     )
 
 /**
- * What a titan is called: its [nickname], else the name of the [form] it has taken, else — for a
- * species or form this build has no name for — its species' name.
+ * What a titan is called: its [nickname], else the name of the [form] it has taken, else — for a species or form this
+ * build has no name for — its species' name.
  */
 @Composable
 @ReadOnlyComposable

@@ -38,7 +38,6 @@ class TimedWorkCalculatorTest {
 
     @Test
     fun `a set with neither counts as zero rather than dropping the sets around it`() {
-        // A hold has a time and no distance; a set of curls has neither. Mirrors the DAO's COALESCE.
         val sets = listOf(set(duration = 45), set(), set(duration = 60, distance = 10_000))
 
         assertEquals(105L, TimedWorkCalculator.totalDuration(sets))

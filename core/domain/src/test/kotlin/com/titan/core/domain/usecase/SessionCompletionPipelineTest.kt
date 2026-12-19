@@ -41,15 +41,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * The cascade's three contracts — the order, the failure contract and the re-entry contract —
- * against the real use cases over in-memory stores.
- *
- * Nothing inside `:core:domain` is mocked: the ordering constraints under test are constraints
- * between *what the steps wrote*, and a stubbed detection or a stubbed award would let an
- * ordering that never touched the store pass. The fakes are the repository interfaces the
- * module declares and does not implement, and each enforces the part of its contract the
- * cascade leans on — see [FakeGamificationRepository] in particular, whose streak write keeps
- * the anchor that makes a session count once.
+ * The cascade's three contracts — the order, the failure contract and the re-entry contract — against the real use
+ * cases over in-memory stores.
  */
 class SessionCompletionPipelineTest {
 
@@ -62,8 +55,6 @@ class SessionCompletionPipelineTest {
     private val pets get() = rig.pets
     private val pipeline get() = rig.pipeline
 
-    // ---------------------------------------------------------------- the order
-
     @Test
     fun `the steps run in the order records, xp, streak, achievements, loot`() =
         runTest {
@@ -73,10 +64,6 @@ class SessionCompletionPipelineTest {
 
             journalled.pipeline(sessionId, FINISHED_AT)
 
-            // Every store is touched more than once — four awards, four records, two unlocks
-            // and the achievement XP behind them — so it is the order they are *first* reached
-            // in that is the ordering constraint. Loot is the exception: at most one row, and
-            // it is last.
             assertEquals(listOf("record", "xp", "streak", "achievement", "loot"), journal.distinct())
         }
 
@@ -125,8 +112,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `the first-record achievement unlocks on the session that broke the record`() =
         runTest {
-            // Only reachable if detection wrote before the catalogue was evaluated: the metric
-            // is a lifetime count of rows, and there were none before this session.
             val sessionId = rig.finishSession()
 
             val progression = pipeline(sessionId, FINISHED_AT)
@@ -140,9 +125,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `sessions that finished after this one do not count towards its achievements`() =
         runTest {
-            // The shape an import replays: nine sessions already on file, all newer than the
-            // workout being judged. Counting every row would make that workout the tenth and
-            // date `ten_sessions` to a moment when the user had trained once.
             repeat(Achievements.TEN_SESSIONS.threshold - 1) { day ->
                 rig.finishSession(completedAt = FINISHED_AT.plusSeconds((day + 1) * DAY_SECONDS))
             }
@@ -158,9 +140,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `a streak achievement is evaluated against the streak this session produced`() =
         runTest {
-            // Three weeks in, the last of them the week before, so the session under test meets
-            // the fourth and the milestone is only reachable by a catalogue evaluated after the
-            // streak step, not before it.
             val threshold = Achievements.FOUR_WEEK_STREAK.threshold
             gamification.seedStreak(weeks = threshold - 1, lastCountedAt = FINISHED_AT.minusSeconds(WEEK_SECONDS))
             val sessionId = rig.finishSession()
@@ -174,8 +153,6 @@ class SessionCompletionPipelineTest {
             )
         }
 
-    // ---------------------------------------------------- the value it hands back
-
     @Test
     fun `the result carries every award, the session's and its achievements'`() =
         runTest {
@@ -183,8 +160,6 @@ class SessionCompletionPipelineTest {
 
             val progression = pipeline(sessionId, FINISHED_AT)
 
-            // The session, each working set (the warm-up pays nothing), and the two
-            // achievements it unlocks. Its records are the first of their kind, so they are free.
             val expected = XpCalculator.XP_PER_SESSION +
                 XpCalculator.XP_PER_SET * PAID_SETS +
                 XpCalculator.XP_PER_ACHIEVEMENT * 2
@@ -196,7 +171,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `the result reports the level-ups the awards observed, without a second read`() =
         runTest {
-            // A point short of level 2, so the session's first award is the crossing.
             gamification.addXp(XpCalculator.xpRequiredForLevel(2).toInt() - 1, XpCalculator::levelForTotalXp)
             val sessionId = rig.finishSession()
 
@@ -236,13 +210,9 @@ class SessionCompletionPipelineTest {
             assertEquals(sessionId, progression.sessionId)
             assertTrue(progression.recordsBroken.isEmpty())
             assertTrue(progression.isComplete)
-            // A session with no work in it pays nothing for itself, but still counts as a day and
-            // still unlocks the milestone for having finished one.
             assertEquals(XpCalculator.XP_PER_ACHIEVEMENT, progression.xpAwarded)
             assertEquals(StreakResult.Incremented(1), progression.streak?.result)
         }
-
-    // ------------------------------------------------------- the failure contract
 
     @Test
     fun `a store that refuses the records leaves the rest of the cascade running`() =
@@ -254,7 +224,6 @@ class SessionCompletionPipelineTest {
 
             assertEquals(listOf(SessionProgressionStep.PR_DETECTION), progression.failures.map { it.step })
             assertTrue(progression.recordsBroken.isEmpty())
-            // Paid for the session and its sets, and for no record, because none was detected.
             assertEquals(
                 XpCalculator.XP_PER_SESSION + XpCalculator.XP_PER_SET * PAID_SETS +
                     XpCalculator.XP_PER_ACHIEVEMENT,
@@ -275,9 +244,6 @@ class SessionCompletionPipelineTest {
 
             val progression = pipeline(sessionId, FINISHED_AT)
 
-            // The achievements step pays its own XP, so it fails for the same reason the XP
-            // step did — but the unlocks themselves are written, which is what stops the
-            // milestone being re-earned later.
             assertEquals(
                 listOf(SessionProgressionStep.XP, SessionProgressionStep.ACHIEVEMENTS),
                 progression.failures.map { it.step },
@@ -290,10 +256,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `awards banked before the store refused are still reported`() =
         runTest {
-            // Every award is on file the moment it returns, so a step that failed half way
-            // through has still moved the total. A result that reported nothing over it would
-            // show "no XP" for a level the user actually crossed — and the claim is spent, so
-            // no later run would correct it.
             val paid = 3
             val torn = Rig(decorateGamification = { FailsAfter(it, awards = paid) })
             val sessionId = torn.finishSession()
@@ -304,7 +266,6 @@ class SessionCompletionPipelineTest {
                 listOf(SessionProgressionStep.XP, SessionProgressionStep.ACHIEVEMENTS),
                 progression.failures.map { it.step },
             )
-            // The session and the first two of its three sets — the third set's award is refused.
             assertEquals(paid, progression.xp.size)
             assertEquals(XpCalculator.XP_PER_SESSION + XpCalculator.XP_PER_SET * 2, progression.xpAwarded)
             assertEquals(torn.gamification.totalXp, progression.totalXp)
@@ -313,9 +274,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `records written before the store refused are still reported`() =
         runTest {
-            // Detection writes a row per candidate, and a re-entry beats the ones it already
-            // wrote rather than re-detecting them. A result that dropped them would leave
-            // records the app never mentions, on any run.
             val written = 2
             records.refuseWriteAfter = written
             val sessionId = rig.finishSession()
@@ -325,8 +283,6 @@ class SessionCompletionPipelineTest {
             assertEquals(listOf(SessionProgressionStep.PR_DETECTION), progression.failures.map { it.step })
             assertEquals(records.inserted, progression.recordsBroken)
             assertEquals(written, progression.recordsBroken.size)
-            // They are the first of their kind, so the XP step has nothing to pay for them, and
-            // they still count towards `first_record`.
             assertEquals(
                 XpCalculator.XP_PER_SESSION + XpCalculator.XP_PER_SET * PAID_SETS +
                     XpCalculator.XP_PER_ACHIEVEMENT * 2,
@@ -337,9 +293,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `achievements unlocked before the store refused are still reported`() =
         runTest {
-            // An unlock's insert is what makes it unrepeatable, so the first one is held for
-            // good by the time the second one's award is refused. Losing it here would leave a
-            // milestone the user owns and no screen ever shows.
             val sessionAwards = 1 + PAID_SETS
             val torn = Rig(decorateGamification = { FailsAfter(it, awards = sessionAwards + 1) })
             val sessionId = torn.finishSession()
@@ -351,8 +304,6 @@ class SessionCompletionPipelineTest {
                 listOf(Achievements.FIRST_SESSION.id),
                 progression.achievementsUnlocked.map { it.achievement.id },
             )
-            // The second milestone's row is written and unpaid — the gap the trigger's own doc
-            // names — so what it must not also be is unreported.
             assertTrue(Achievements.FIRST_RECORD.id in torn.gamification.unlockedAchievements)
             assertEquals(sessionAwards + 1, progression.xp.size)
         }
@@ -390,9 +341,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `cancellation is not a failure and is rethrown`() =
         runTest {
-            // A caller whose scope went away is not owed a report, and recording a cancelled
-            // step as one the store refused would make an ordinary screen teardown look like
-            // a database fault.
             gamification.streakFailure = CancellationException("the caller's scope went away")
             val sessionId = rig.finishSession()
 
@@ -400,8 +348,6 @@ class SessionCompletionPipelineTest {
 
             assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
         }
-
-    // ------------------------------------------------------ the re-entry contract
 
     @Test
     fun `running the cascade twice breaks no second record`() =
@@ -453,17 +399,12 @@ class SessionCompletionPipelineTest {
 
             assertEquals(2, first.achievementsUnlocked.size)
             assertTrue(second.achievementsUnlocked.isEmpty())
-            // Including the timestamps: a re-run must not re-date a milestone to the retry.
             assertEquals(unlockedAfterFirst, gamification.unlockedAchievements)
         }
 
     @Test
     fun `a cascade torn between detection and the awards completes what had not run`() =
         runTest {
-            // The state a process death after PR detection leaves: the rows are written and
-            // nothing was paid. Re-entering must finish the job without repeating the part
-            // that had — see the pipeline's re-entry contract for what it deliberately does
-            // not recover, which is the records' own XP.
             val sessionId = rig.finishSession()
             rig.detectPersonalRecords(sessionId)
             val recordsWritten = records.inserted
@@ -473,9 +414,6 @@ class SessionCompletionPipelineTest {
             assertEquals(recordsWritten, records.inserted)
             assertEquals(1, gamification.streakWeeks)
             assertEquals(
-                // The records survive and still count towards `first_record`, because the
-                // catalogue is evaluated against what the store holds rather than against what
-                // this run happened to do.
                 listOf(Achievements.FIRST_SESSION.id, Achievements.FIRST_RECORD.id),
                 progression.achievementsUnlocked.map { it.achievement.id },
             )
@@ -489,13 +427,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `xp lost to a torn award run is not re-paid on re-entry`() =
         runTest {
-            // The claim is taken before the awards, so a store that fails half way through
-            // them leaves the rest owed forever. Under-paying one session is the deliberate
-            // half of the trade against re-paying every session on every crash-recovery boot.
-            //
-            // Every milestone is already held so that the only XP in play is the session's
-            // own: the achievements step pays behind its own fence, and a first unlock landing
-            // on the re-entry would otherwise be read as the session being re-paid.
             Achievements.ALL.forEach { gamification.unlockAchievement(it.id, FINISHED_AT) }
             gamification.addXpFailure = IllegalStateException("the progress row is locked")
             val sessionId = rig.finishSession()
@@ -513,20 +444,15 @@ class SessionCompletionPipelineTest {
         runTest {
             val morning = rig.finishSession(exerciseId = 10L)
             pipeline(morning, FINISHED_AT)
-            // Two hours later, still the same UTC week — which is the zone the rule is read in.
             val laterThatDay = FINISHED_AT.plusSeconds(HOUR_SECONDS * 2)
             val evening = rig.finishSession(exerciseId = 20L, completedAt = laterThatDay)
 
             val progression = pipeline(evening, laterThatDay)
 
-            // A different session, so its own XP is paid and it counts towards the week — but
-            // the week is worth one to the streak however many sessions it holds.
             assertTrue(progression.xpAwarded > 0)
             assertEquals(StreakResult.Counted, progression.streak?.result)
             assertEquals(1, gamification.streakWeeks)
         }
-
-    // ─── The quest step ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `a quest the session completes is reported and paid`() =
@@ -538,7 +464,6 @@ class SessionCompletionPipelineTest {
             val progression = rig.pipeline(sessionId, FINISHED_AT)
 
             assertEquals(listOf(ONE_SESSION_QUEST), progression.questsCompleted.map { it.quest })
-            // The completion's award joins the ledger, so `xp` is the whole breakdown.
             assertTrue(
                 "the quest's award is missing from the ledger",
                 progression.xp.any { it.event == XpEvent.QuestCompleted(ONE_SESSION_QUEST.id, QUEST_XP) },
@@ -549,9 +474,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `a quest that completes on a record sees the record this session broke`() =
         runTest {
-            // The ordering that matters: quests run after PR detection, so a quest counting
-            // records is evaluated against rows the same cascade has just written. Nothing is
-            // seeded here — the records come from detection.
             val rig = Rig(questCatalogue = listOf(ONE_RECORD_QUEST))
             val sessionId = rig.finishSession()
 
@@ -577,8 +499,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `a quest store that refuses leaves the workout and every earlier step intact`() =
         runTest {
-            // The failure contract, at the last step: the session is closed out and its records,
-            // XP and achievements are on file. A quest write that fails is recorded, not thrown.
             val rig = Rig(questCatalogue = listOf(ONE_SESSION_QUEST))
             rig.progression.setSessionsOn(FINISHED_AT.atZone(ZoneOffset.UTC).toLocalDate(), 1)
             val sessionId = rig.finishSession()
@@ -595,8 +515,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `a streak that could not be read does not stop the quests`() =
         runTest {
-            // Unlike achievements, which are fenced by the streak because their snapshot needs
-            // it. No quest counts streak weeks, so the board is entirely intact without one.
             val rig = Rig(
                 questCatalogue = listOf(ONE_SESSION_QUEST),
                 decorateGamification = { FailingStreak(it) },
@@ -621,8 +539,6 @@ class SessionCompletionPipelineTest {
             error("the progress row is not writable")
     }
 
-    // ─── The pet step ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `with no pet the session grows nothing and that is not a failure`() =
         runTest {
@@ -641,7 +557,6 @@ class SessionCompletionPipelineTest {
             val first = pipeline(sessionId, FINISHED_AT)
             val again = pipeline(sessionId, FINISHED_AT)
 
-            // Three working sets; the warm-up pays the pet nothing, as it pays the user nothing.
             assertEquals(65L, first.pet?.xpGained)
             assertNull(again.pet)
             assertEquals(65L, pets.held.single().xp)
@@ -752,8 +667,6 @@ class SessionCompletionPipelineTest {
         }
     }
 
-    // ─── The loot step ──────────────────────────────────────────────────────────────────
-
     @Test
     fun `a finished session's drop is reported and stored against the workout's moment`() =
         runTest {
@@ -762,8 +675,6 @@ class SessionCompletionPipelineTest {
             val progression = pipeline(sessionId, FINISHED_AT)
 
             assertEquals(DROPPED_COLLECTIBLE, progression.lootDropped)
-            // Dated to the workout rather than to the roll, so a cascade re-entered an hour
-            // later would still file the drop under the session that earned it.
             assertEquals(
                 listOf(
                     CollectedItem(1L, DROPPED_COLLECTIBLE.id, DropSource.SESSION_FINISHED.key, FINISHED_AT),
@@ -782,8 +693,6 @@ class SessionCompletionPipelineTest {
 
             assertNull(progression.lootDropped)
             assertTrue(rig.inventory.recorded.isEmpty())
-            // The common answer on the shipped rates, and an ordinary one: nothing dropped is
-            // not a step that failed.
             assertTrue(progression.isComplete)
         }
 
@@ -795,8 +704,6 @@ class SessionCompletionPipelineTest {
 
             val second = pipeline(sessionId, FINISHED_AT)
 
-            // The table would drop again given the chance — it always does — so the empty
-            // second result is the claim doing its job rather than an unlucky roll.
             assertEquals(DROPPED_COLLECTIBLE, first.lootDropped)
             assertNull(second.lootDropped)
             assertEquals(1, inventory.recorded.size)
@@ -812,8 +719,6 @@ class SessionCompletionPipelineTest {
 
             val progression = pipeline(evening, laterThatDay)
 
-            // A claim is per session, not per day: the streak counts days shown up, the roll
-            // does not.
             assertEquals(DROPPED_COLLECTIBLE, progression.lootDropped)
             assertEquals(2, inventory.recorded.size)
         }
@@ -821,9 +726,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `an inventory that refuses leaves the workout and every earlier step intact`() =
         runTest {
-            // The failure contract at the last step of all: the session is closed out and its
-            // records, XP, streak and achievements are on file. A drop that cannot be written
-            // is recorded, not thrown.
             val sessionId = rig.finishSession()
             inventory.failNext = IllegalStateException("the inventory is not writable")
 
@@ -840,9 +742,6 @@ class SessionCompletionPipelineTest {
     @Test
     fun `a drop lost to a refused write is not rolled again on re-entry`() =
         runTest {
-            // The tear this deliberately does not recover from, and the same trade the XP claim
-            // names: the claim is taken before the write, so a refused row costs that session
-            // its collectible outright rather than risking one on every crash-recovery boot.
             val sessionId = rig.finishSession()
             inventory.failNext = IllegalStateException("the inventory is not writable")
             pipeline(sessionId, FINISHED_AT)
@@ -854,19 +753,7 @@ class SessionCompletionPipelineTest {
             assertTrue(second.isComplete)
         }
 
-    /**
-     * The stores and the composition under test, bundled so a test that needs a second,
-     * independent history — the torn-cascade comparison, the ordering journal — can have one
-     * without the fields being rebuilt by hand.
-     *
-     * @param journal when given, records which store each step reached first; see the ordering
-     *   test. The decorators only observe, so the composition under test is the same one every
-     *   other test runs.
-     * @param decorateGamification wraps the progress store the composition is built over, for
-     *   the one test that needs it to fail part way through rather than at the first write.
-     *   [gamification] stays the store underneath, so an assertion can still read what was
-     *   actually banked.
-     */
+    /** The stores and the composition under test, bundled. */
     private class Rig(
         journal: MutableList<String>? = null,
         decorateGamification: (GamificationRepository) -> GamificationRepository = { it },
@@ -883,8 +770,6 @@ class SessionCompletionPipelineTest {
         val pets = FakePetRepository()
         val unlocks = FakeUnlockRepository()
 
-        // A goal of one, so every session that counts is a week that met its goal, and the
-        // streak moves on each one. The weekly rule itself is `StreakCalculatorTest`'s.
         val preferences = FakeUserPreferencesRepository(UserPreferences(weeklyWorkoutGoal = 1))
 
         private val observedRecords: PersonalRecordRepository =
@@ -896,8 +781,6 @@ class SessionCompletionPipelineTest {
 
         val detectPersonalRecords = PrDetectionUseCase(
             sessionRepository = sessions,
-            // Empty: an exercise the catalogue does not hold is judged as a lift, which is what
-            // every set in this suite is.
             exerciseRepository = FakeExerciseRepository(),
             personalRecordRepository = observedRecords,
             userPreferencesRepository = preferences,
@@ -905,17 +788,7 @@ class SessionCompletionPipelineTest {
 
         private val awardXp = AwardXpUseCase(observedGamification)
 
-        /**
-         * The quest step, over an **empty catalogue** unless a test asks for one.
-         *
-         * Not over [Quests.ALL], deliberately. The quest board reads the same record store PR
-         * detection writes to, so the real catalogue would complete `weekly_record` on every
-         * session in this suite that breaks one — and every XP total asserted here, in tests
-         * about the XP step and the failure contract, would silently become a statement about
-         * what a quest costs. An empty catalogue makes the step run and find nothing, which
-         * keeps each test about the one thing it is named for; the tests that *are* about
-         * quests pass a catalogue in.
-         */
+        /** The quest step, over an empty catalogue unless a test asks for one. */
         private val completeQuests = QuestCompletionUseCase(
             questProgress = QuestProgressUseCase(
                 progressionRepository = progression,
@@ -927,23 +800,13 @@ class SessionCompletionPipelineTest {
             awardXp = awardXp,
         )
 
-        /**
-         * The loot step, over a **one-entry catalogue that always drops** unless a test says
-         * otherwise.
-         *
-         * The shipped rates would make this suite's assertions about drops flaky by design —
-         * four sessions in five roll nothing — and the shipped catalogue would make them
-         * statements about whatever it stocks this month. A table that always pays out the same
-         * collectible keeps every loot assertion here about the cascade: that the drop is
-         * reported, dated and stored, and that a re-entry produces none.
-         */
+        /** The loot step, over a one-entry catalogue that always drops unless a test says otherwise. */
         private val rollLoot = LootRollUseCase(
             dropTable = dropTable,
             collectedItemRepository = observedInventory,
             gamificationRepository = observedGamification,
             petRepository = pets,
             sessionRepository = sessions,
-            // Always the first food: what is drawn is `FoodDropTest`'s.
             foodDrop = FoodDrop(RandomSource { 0 }),
         )
 
@@ -967,12 +830,8 @@ class SessionCompletionPipelineTest {
         )
 
         /**
-         * A session already closed out, as [FinishSessionUseCase] leaves one: the row stamped
-         * and out of progress, holding [warmUpSets] warm-ups and [workingSets] working sets on
-         * one exercise.
-         *
-         * Warm-ups are lighter than the working sets on purpose, so that detection and the XP
-         * step can be seen to leave them both out.
+         * A session already closed out, as [FinishSessionUseCase] leaves one: the row stamped and out of progress,
+         * holding [warmUpSets] warm-ups and [workingSets] working sets on one exercise.
          */
         suspend fun finishSession(
             exerciseId: Long = 10L,
@@ -1082,11 +941,7 @@ class SessionCompletionPipelineTest {
         }
     }
 
-    /**
-     * Banks [awards] awards and refuses every one after them — the store failing part way
-     * through a run, which [FakeGamificationRepository.addXpFailure] cannot express because it
-     * refuses from the first write.
-     */
+    /** Banks [awards] awards and refuses every one after them. */
     private class FailsAfter(
         private val delegate: GamificationRepository,
         private val awards: Int,
@@ -1105,25 +960,22 @@ class SessionCompletionPipelineTest {
 
     private companion object {
 
-        /** When the fixture's session finished. A fixed instant, so the streak arithmetic is exact. */
+        /** When the fixture's session finished. */
         val FINISHED_AT: Instant = Instant.parse("2026-03-02T18:00:00Z")
 
         const val QUEST_XP = 60
 
-        /**
-         * The whole catalogue this suite rolls against — one common, dropped by a finished
-         * session, so no assertion here is a statement about what the shipped table stocks.
-         */
+        /** The whole catalogue this suite rolls against. */
         val DROPPED_COLLECTIBLE = Collectible(
             id = "test_chalk",
             rarity = Rarity.COMMON,
             source = DropSource.SESSION_FINISHED,
         )
 
-        /** Lowest roll there is: the first band, and its first entry. See `DropRates`. */
+        /** Lowest roll there is: the first band, and its first entry. */
         val ALWAYS_DROPS = DropTableEvaluator(RandomSource { 0 }, listOf(DROPPED_COLLECTIBLE))
 
-        /** Past the last band, which is the table's no-drop remainder. */
+        /** Past the last band. */
         val NEVER_DROPS = DropTableEvaluator(
             RandomSource { DropRates.TOTAL_WEIGHT - 1 },
             listOf(DROPPED_COLLECTIBLE),
@@ -1159,10 +1011,7 @@ class SessionCompletionPipelineTest {
         /** The fixture's working sets: the warm-up before them pays nothing. */
         const val PAID_SETS = 3
 
-        /**
-         * What the fixture beats on a fresh install. No distance and no duration are logged, so
-         * the two cardio types have no candidate and no row.
-         */
+        /** What the fixture beats on a fresh install. */
         val BROKEN_TYPES = setOf(
             PrType.MAX_WEIGHT,
             PrType.MAX_REPS,

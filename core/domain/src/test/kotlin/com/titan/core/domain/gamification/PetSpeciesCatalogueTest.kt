@@ -13,8 +13,6 @@ class PetSpeciesCatalogueTest {
 
     @Test
     fun `the ids are the ones a pet row holds`() {
-        // Pinned: an id is written to the pet table, and a rename orphans every pet already
-        // hatched under the old spelling. A failure here means the change needs a migration.
         assertEquals(
             setOf(
                 "iron_cub",
@@ -67,8 +65,6 @@ class PetSpeciesCatalogueTest {
 
     @Test
     fun `every band a hatch can land in holds at least one species`() {
-        // A hatch always produces something, so a priced band with nothing in it is an egg with
-        // no answer.
         HatchRates.WEIGHTS.keys.forEach { rarity ->
             assertTrue("$rarity is priced and unstocked", PetSpeciesCatalogue.inBand(rarity).isNotEmpty())
         }
@@ -89,8 +85,6 @@ class PetSpeciesCatalogueTest {
 
     @Test
     fun `the bands hold four, three, two, two and one species`() {
-        // Within a band every species is as likely as the next, so a species' own odds are its
-        // band's over this count: 12.5% a common, 9.3% an uncommon, 7.5% a rare, 3% an epic, 1%.
         assertEquals(
             mapOf(Rarity.COMMON to 4, Rarity.UNCOMMON to 3, Rarity.RARE to 2, Rarity.EPIC to 2, Rarity.LEGENDARY to 1),
             Rarity.entries.associateWith { PetSpeciesCatalogue.inBand(it).size },

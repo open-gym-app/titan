@@ -40,19 +40,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * In-memory stores behind the four repositories the new-session flow reads and writes.
- *
- * Hand-written rather than mocked, because what is under test is *what ends up stored*: half
- * the assertions are "backing out wrote nothing" and "starting laid the exercises out in
- * order", and a mock verifying calls would assert that the ViewModel made a request rather
- * than that the session came out right.
- *
- * They honour the parts of the contract the flow leans on — position numbering from list
- * order, templates ordered by name, one session at a time — so a test that passes here is
- * testing the flow and not the fake. Methods the flow never reaches are left unsupported
- * rather than given a plausible body nobody has checked.
- */
+/** In-memory stores behind the four repositories the new-session flow reads and writes. */
 class FakeTemplateStore : TemplateRepository {
 
     private val templates = MutableStateFlow<Map<Long, WorkoutTemplate>>(emptyMap())
@@ -133,10 +121,10 @@ class FakeSessionStore : SessionRepository {
     private var nextSessionId = 1L
     private var nextExerciseId = 1L
 
-    /** When set, laying a session out throws it — the store that cannot be written. */
+    /** When set, laying a session out throws it. */
     var layoutFailure: Throwable? = null
 
-    /** When set, deleting a session throws it — the workout that cannot be thrown away. */
+    /** When set, deleting a session throws it. */
     var deleteFailure: Throwable? = null
 
     override fun getAll(): Flow<List<WorkoutSession>> = sessions.map { it.values.toList() }
@@ -153,8 +141,6 @@ class FakeSessionStore : SessionRepository {
     override fun getSets(sessionExerciseId: Long): Flow<List<WorkoutSet>> =
         throw UnsupportedOperationException("the new-session flow logs nothing")
 
-    // Read, not written: the flow logs nothing, but the offer to pick a running workout back
-    // up shows how much is in it — see `NewSessionUiState.RunningWorkout`.
     override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> = sets.map { it[sessionId].orEmpty() }
 
     override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> =
@@ -201,10 +187,7 @@ class FakeSessionStore : SessionRepository {
     override suspend fun insertSet(set: WorkoutSet): Long =
         throw UnsupportedOperationException("the new-session flow logs nothing")
 
-    /**
-     * Kept, not refused: starting a session from a template lays its plan down as sets, so this
-     * is on the path the flow's own START takes.
-     */
+    /** Kept, not refused: starting a session from a template lays its plan down as sets. */
     override suspend fun insertSets(sets: List<WorkoutSet>): List<Long> {
         val stored = sets.map { it.copy(id = nextSetId++) }
         plannedSets += stored
@@ -297,13 +280,7 @@ class FakeSessionStateStore(initial: SessionState = SessionState.Idle) : Session
 class FakeExerciseCatalogue(
     private val exercises: List<Exercise> = emptyList(),
     private val links: Map<Long, List<ExerciseMuscleGroupLink>> = emptyMap(),
-    /**
-     * The mobility half of the catalogue, for the warm-up suggestion (#214).
-     *
-     * Empty by default and read rather than [unsupported], unlike the rest of the interface: the
-     * active session subscribes to it on open whether or not the test is about the cards, and an
-     * empty catalogue is what "this session has nothing to warm up with" looks like.
-     */
+    /** The mobility half of the catalogue, for the warm-up suggestion. */
     private val mobility: List<MobilityExercise> = emptyList(),
 ) : ExerciseRepository {
 
@@ -367,7 +344,7 @@ class FakeSettings(initial: UserPreferences = UserPreferences()) : UserPreferenc
 
     override suspend fun setPlateInventory(inventory: PlateInventory?) = write { it.copy(plateInventory = inventory) }
 
-    /** Present to satisfy the interface. No screen in this flow reaches a rack. */
+    /** Present to satisfy the interface. */
     override suspend fun setPlatePairs(
         weight: Long,
         pairs: Int,

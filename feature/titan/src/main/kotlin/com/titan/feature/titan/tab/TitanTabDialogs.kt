@@ -30,10 +30,7 @@ import com.titan.core.ui.component.titan.titanName
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.titan.R
 
-/**
- * The light question a hatch beside a titan asks: does the newcomer take over? It joins the
- * roster either way, so nothing is given up — "Later" leaves it waiting, paused, for the roster.
- */
+/** The light question a hatch beside a titan asks: does the newcomer take over? */
 @Composable
 internal fun OfferDialog(
     newcomer: TitanTabUiState.TitanCard,
@@ -70,14 +67,10 @@ internal fun OfferDialog(
 }
 
 /**
- * The evolution moment: the form the titan has taken, shown once — after the growth that reached
- * it, or for a titan that evolved at launch, the next time the app opens — so a titan never
- * changes silently. From adult on it says the branch its training shaped, and on a steadfast
- * titan, the gold trim's reason.
+ * The evolution moment: the form the titan has taken, shown once.
  *
  * @param nickname the titan's nickname, or null to name it by the form it was.
- * @param from the form the user last saw it as, or null for one this build cannot name: its
- *   species' name stands in.
+ * @param from the form the user last saw it as, or null for one this build cannot name: its species' name stands in.
  * @param form the form it has taken, drawn in the gear [look] wears.
  * @param look the titan as it looks now: its gear and its steadfast trim, which the new form wears.
  */
@@ -99,7 +92,6 @@ internal fun EvolutionDialog(
         title = { Text(stringResource(R.string.titan_evolved_title)) },
         text = {
             BoxWithConstraints {
-                // Scrolls in a window too short for it (split screen, large text), so the button stays in reach.
                 val room = (maxHeight - EVOLUTION_BUTTON_ROOM.dp).coerceAtLeast(0.dp)
                 Column(
                     modifier = Modifier.heightIn(max = room).verticalScroll(rememberScrollState()),

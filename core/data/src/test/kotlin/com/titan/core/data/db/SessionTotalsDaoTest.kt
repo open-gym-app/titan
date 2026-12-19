@@ -6,17 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * `WorkoutSetDao.getTotalsBySession` — the one grouped query behind the history list.
- *
- * Worth its own class rather than a case in [AnalyticsDaoTest]: that one covers the
- * progression aggregates, which bucket by *time*, and this one buckets by session across the
- * join into `session_exercise`. The two get the same arithmetic wrong in different ways.
- *
- * The sums are written out as literals with the working in a comment, for the reason the
- * analytics test does it: recomputing them with the query's own formula would assert that the
- * formula equals itself.
- */
+/** `WorkoutSetDao.getTotalsBySession` — the one grouped query behind the history list. */
 class SessionTotalsDaoTest : RoomTestBase() {
 
     private companion object {
@@ -36,7 +26,6 @@ class SessionTotalsDaoTest : RoomTestBase() {
             val squatId = db.sessionExerciseDao()
                 .insert(sessionExercise(sessionId, otherExerciseId, position = 1))
 
-            // 100kg x 10 = 1_000_000_000, 80kg x 5 = 400_000_000, 60kg x 8 = 480_000_000
             logSet(benchId, 1, reps = 10, weight = kg(100))
             logSet(benchId, 2, reps = 5, weight = kg(80))
             logSet(squatId, 1, reps = 8, weight = kg(60))
@@ -82,8 +71,6 @@ class SessionTotalsDaoTest : RoomTestBase() {
                 .insert(sessionExercise(sessionId, exerciseId, position = 0))
 
             logSet(sessionExerciseId, 1, reps = 10, weight = kg(100))
-            // A planned set the lifter never performed. Counting it would inflate both figures
-            // against the recap, which filters the same way in memory.
             logSet(sessionExerciseId, 2, reps = 10, weight = kg(100), isCompleted = false)
 
             val totals = db.workoutSetDao().getTotalsBySession().first().single()
@@ -104,8 +91,6 @@ class SessionTotalsDaoTest : RoomTestBase() {
 
             val totals = db.workoutSetDao().getTotalsBySession().first().single()
 
-            // A session of nothing but cardio is a real session with a real set count, and its
-            // volume is genuinely zero — dropping it would lose the row from the history list.
             assertEquals(1, totals.totalSets)
             assertEquals(0L, totals.totalVolume)
         }
@@ -122,8 +107,6 @@ class SessionTotalsDaoTest : RoomTestBase() {
 
             val totals = db.workoutSetDao().getTotalsBySession().first()
 
-            // The absence is the contract: a caller drawing a list reads it as zeroes, and the
-            // outer join that would manufacture them is a scan of every session to no end.
             assertNull(totals.firstOrNull { it.sessionId == sessionId })
         }
 
@@ -151,8 +134,6 @@ class SessionTotalsDaoTest : RoomTestBase() {
             val run = db.sessionExerciseDao().insert(sessionExercise(sessionId, runId, position = 0))
             val plank = db.sessionExerciseDao().insert(sessionExercise(sessionId, plankId, position = 1))
 
-            // 1_634 s + 90 s + 75 s = 1_799 s, and 5 km = 500_000 cm. The unticked hold counts for
-            // nothing, as every other aggregate here has it.
             logSet(run, 1, duration = 1_634, distance = 500_000)
             logSet(plank, 1, duration = 90)
             logSet(plank, 2, duration = 75)

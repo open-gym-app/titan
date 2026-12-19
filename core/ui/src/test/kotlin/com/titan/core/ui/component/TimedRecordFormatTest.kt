@@ -18,11 +18,8 @@ import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
 /**
- * The records a timed exercise earns (#225), as every screen that draws a record writes them:
- * the name, the figure, and what it beat.
- *
- * Read out of a composition rather than off a screen, because these are `@Composable` for their
- * string resources and their ambient unit system, and the assertion is about the string.
+ * The records a timed exercise earns, as every screen that draws a record writes them: the name, the figure, and what
+ * it beat.
  */
 @RunWith(RobolectricTestRunner::class)
 class TimedRecordFormatTest {
@@ -72,7 +69,6 @@ class TimedRecordFormatTest {
         }.single()
 
         assertEquals("1:30 · +20 kg", line)
-        // A tile sets the time large and the load under it.
         assertEquals("1:30" to "+20 kg", tile)
     }
 
@@ -97,7 +93,6 @@ class TimedRecordFormatTest {
 
     @Test
     fun `a faster run improved by its pace, with a minus, whatever its distance`() {
-        // 5:10 /km over 10 km, after 5:27 /km over 5 km.
         val entry = PersonalRecordEntry(
             record = record(PrType.BEST_PACE, distance = 1_000_000, duration = 3_100),
             exerciseName = "Running, Outdoor",
@@ -137,10 +132,7 @@ class TimedRecordFormatTest {
         assertEquals(listOf("Fastest"), read(UnitSystem.METRIC) { PrType.BEST_PACE.label() })
     }
 
-    /**
-     * [block]'s answer in each of [unitSystems], in the UK locale — composed side by side in one
-     * composition, since a test rule takes one `setContent`.
-     */
+    /** [block]'s answer in each of [unitSystems], in the UK locale. */
     private fun <T> read(
         vararg unitSystems: UnitSystem,
         block: @Composable () -> T,

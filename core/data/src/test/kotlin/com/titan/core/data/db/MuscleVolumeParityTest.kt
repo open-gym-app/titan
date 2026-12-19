@@ -10,17 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Pins the claim both implementations document: `WorkoutSetDao.getVolumeByMuscleGroup`'s
- * `weighted_volume` and the domain's [MuscleVolumeCalculator] attribute identically.
- *
- * The two exist because they answer at different scales - the SQL aggregate sums a
- * multi-year range inside SQLite, the calculator attributes a window already in
- * memory - and nothing but a test stops them drifting once someone edits one of them.
- * The truncation cases matter most: both must halve *each set* before summing.
- *
- * Rows are mapped to domain models here rather than through a repository because the
- * repository implementations do not exist yet (#68). When they land, this test should
- * read through them instead of mapping by hand.
+ * Pins the claim both implementations document: `WorkoutSetDao.getVolumeByMuscleGroup`'s `weighted_volume` and the
+ * domain's [MuscleVolumeCalculator] attribute identically.
  */
 class MuscleVolumeParityTest : RoomTestBase() {
 
@@ -50,7 +41,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
 
             val (sql, _) = assertParity(mapOf(sessionExerciseId to bench))
 
-            // 1000 + 720 lifted; each secondary takes half of each set: 500 + 360.
             assertEquals(kg(1_720), sql.getValue("CHEST"))
             assertEquals(kg(860), sql.getValue("TRICEPS"))
             assertEquals(kg(860), sql.getValue("SHOULDERS"))
@@ -59,7 +49,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
     @Test
     fun `a deeply compound exercise agrees across all five of its links`() =
         runBlocking {
-            // Mirrors the seed's Barbell Squat: one primary, four secondary.
             val muscles = seedMuscleGroups(
                 "QUADRICEPS",
                 "CALVES",
@@ -77,8 +66,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
 
             val (sql, _) = assertParity(mapOf(sessionExerciseId to squat))
 
-            // 700 kg lifted, attributed as 700 + 4 x 350 = 2100. Both paths overshoot
-            // the real total by the same factor - that is the documented rule, not drift.
             assertEquals(kg(700), sql.getValue("QUADRICEPS"))
             assertEquals(kg(350), sql.getValue("GLUTES"))
             assertEquals(kg(2_100), sql.values.sum())
@@ -87,8 +74,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
     @Test
     fun `odd volumes truncate the same way in both implementations`() =
         runBlocking {
-            // Three sets of 3 mg-reps: each secondary share truncates 1.5 to 1, so the
-            // secondary lands on 3 and not on 4 (which halving the 9 mg total would give).
             val muscles = seedMuscleGroups("CHEST", "TRICEPS")
             val exerciseId = db.exerciseDao().insert(exercise())
             link(exerciseId, muscles.getValue("CHEST"), isPrimary = true)
@@ -116,8 +101,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
 
             val (sql, _) = assertParity(mapOf(sessionExerciseId to exerciseId))
 
-            // The planned-but-unperformed set is excluded; the loadless one contributes 0
-            // without dropping its muscle groups.
             assertEquals(kg(1_000), sql.getValue("CHEST"))
         }
 
@@ -139,7 +122,6 @@ class MuscleVolumeParityTest : RoomTestBase() {
 
             val (sql, _) = assertParity(mapOf(benchRow to bench, pushdownRow to pushdown))
 
-            // 500 as bench's secondary + 360 of its own.
             assertEquals(kg(860), sql.getValue("TRICEPS"))
         }
 
@@ -161,13 +143,8 @@ class MuscleVolumeParityTest : RoomTestBase() {
         }
 
     /**
-     * Runs both paths over the seeded range and asserts they agree muscle for muscle,
-     * returning the two results (keyed by muscle group name) so a caller can pin the
-     * absolute figures on top of the equality.
-     *
-     * [exerciseBySessionExercise] is the session-exercise-to-exercise mapping a
-     * repository would supply; the calculator needs it to key links the way a
-     * [WorkoutSet] is keyed.
+     * Runs both paths over the seeded range and asserts they agree muscle for muscle, returning the two results (keyed
+     * by muscle group name).
      */
     private suspend fun assertParity(
         exerciseBySessionExercise: Map<Long, Long>,
@@ -209,13 +186,7 @@ class MuscleVolumeParityTest : RoomTestBase() {
             updatedAt = entity.updatedAt,
         )
 
-    // --- fixture helpers --------------------------------------------------
-
-    /**
-     * Puts [exerciseId] into a session finished on [DAY_1] — finished because the SQL
-     * aggregate reads closed-out sessions only, and an in-progress fixture would compare an
-     * empty SQL result against a populated in-memory one and call that parity.
-     */
+    /** Puts [exerciseId] into a session finished on [DAY_1]. */
     private suspend fun seedSessionExerciseFor(exerciseId: Long): Long {
         val sessionId = db.workoutSessionDao().insert(
             session(

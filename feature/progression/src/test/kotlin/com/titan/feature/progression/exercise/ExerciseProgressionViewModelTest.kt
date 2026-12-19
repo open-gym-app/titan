@@ -31,20 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
-/**
- * What the drill-down makes of the stores behind it.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow never starts and the state stays at its initial value,
- * which would make every assertion here pass for the wrong reason.
- *
- * Under Robolectric because the lift's id is read off the destination the way the app reads it
- * — `SavedStateHandle.toRoute` decodes through a real `Bundle`, which the plain JVM stubs
- * refuse to write a `Long` into. A constructor parameter would test a seam that does not exist.
- *
- * The clock is pinned to a fixed Tuesday, which is what makes "the last ninety days" a range
- * the assertions can be written against.
- */
+/** What the drill-down makes of the stores behind it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ExerciseProgressionViewModelTest {
@@ -64,8 +51,6 @@ class ExerciseProgressionViewModelTest {
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
 
-    // ─── Which lift, and how it is chosen ───────────────────────────────────────────────
-
     @Test
     fun `opened without a lift it draws the chooser rather than guessing at one`() =
         runTest {
@@ -76,7 +61,6 @@ class ExerciseProgressionViewModelTest {
             assertNull(state().exercise)
             assertNull(state().progression)
             assertEquals(listOf(BENCH_ID, SQUAT_ID), state().choices.map(TrainedExercise::exerciseId))
-            // Nothing was read for a lift nobody named.
             assertTrue(progression.requestedExercises.isEmpty())
         }
 
@@ -114,7 +98,6 @@ class ExerciseProgressionViewModelTest {
 
             assertNull(state().exercise)
             assertNull(state().progression)
-            // The chooser is still there to pick from — it is not a function of the selection.
             assertEquals(listOf(BENCH_ID), state().choices.map(TrainedExercise::exerciseId))
         }
 
@@ -135,12 +118,10 @@ class ExerciseProgressionViewModelTest {
             seedBench()
             progression.setAttempts(SQUAT_ID, attemptOn(TODAY, sessionId = 9, volume = kg(4_000)))
             val state = collect(BENCH_ID)
-            // A season of squats does not come back in the frame the tap happened in.
             progression.readLatencyMillis = SLOW_READ_MILLIS
 
             state.viewModel.onEvent(ExerciseProgressionEvent.ExerciseSelected(SQUAT_ID))
 
-            // Relabelling one lift's records with another's name is worse than a blank frame.
             assertTrue(state().isLoading)
             assertNull(state().exercise)
             assertNull(state().progression)
@@ -150,8 +131,6 @@ class ExerciseProgressionViewModelTest {
             assertEquals(SQUAT, state().exercise)
             assertEquals(listOf(9L), requireNotNull(state().progression).attempts.map(ExerciseAttempt::sessionId))
         }
-
-    // ─── The window ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `it opens on the window the hub is already showing`() =
@@ -170,8 +149,6 @@ class ExerciseProgressionViewModelTest {
             seedBench()
             collect(BENCH_ID)
 
-            // An attempt is a session on a date rather than a weekly bucket, so there is no
-            // partial bucket to round out — the ninety days asked for are the ninety read.
             assertEquals(StatsTimeframe.QUARTER.period(TODAY), progression.requestedRanges.last())
         }
 
@@ -185,7 +162,6 @@ class ExerciseProgressionViewModelTest {
 
             assertEquals(StatsTimeframe.MONTH, state().timeframe)
             assertEquals(StatsTimeframe.MONTH.period(TODAY), progression.requestedRanges.last())
-            // The hub reads this same object; a copy here is the copy that goes stale.
             assertEquals(StatsTimeframe.MONTH, timeframe.selected.value)
         }
 
@@ -210,8 +186,6 @@ class ExerciseProgressionViewModelTest {
 
             state.viewModel.onEvent(ExerciseProgressionEvent.TimeframeSelected(StatsTimeframe.YEAR))
 
-            // The segment lights on the tap, and the figures under it are not the previous
-            // window's relabelled — a wrong answer where the loading state is a slow one.
             assertEquals(StatsTimeframe.YEAR, state().timeframe)
             assertTrue(state().isLoading)
             assertNull(state().progression)
@@ -221,8 +195,6 @@ class ExerciseProgressionViewModelTest {
             assertEquals(StatsTimeframe.YEAR, state().timeframe)
             assertFalse(state().isLoading)
         }
-
-    // ─── The readings ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `the window's attempts come back oldest first and the table reads them the other way`() =
@@ -238,7 +210,6 @@ class ExerciseProgressionViewModelTest {
     @Test
     fun `the records and the set count are all-time, not the window's`() =
         runTest {
-            // A month ago, so the seven-day window below holds none of it.
             progression.setAttempts(
                 BENCH_ID,
                 attemptOn(TODAY.minusWeeks(4), sessionId = 1),
@@ -247,7 +218,6 @@ class ExerciseProgressionViewModelTest {
             progression.setSetCount(BENCH_ID, 142)
             records.setRecords(
                 BENCH_ID,
-                // Achieved long before any window this screen asks for.
                 recordOf(PrType.MAX_WEIGHT, achievedAt = middayOn(FIRST_TRAINING_DAY), weight = kg(85)),
             )
             val state = collect(BENCH_ID)
@@ -255,7 +225,6 @@ class ExerciseProgressionViewModelTest {
             state.viewModel.onEvent(ExerciseProgressionEvent.TimeframeSelected(StatsTimeframe.WEEK))
 
             val progression = requireNotNull(state().progression)
-            // The window holds nothing, and the lift's best is still its best.
             assertTrue(progression.isEmpty)
             assertEquals(142, progression.totalSets)
             assertEquals(kg(85), progression.records.getValue(PrType.MAX_WEIGHT).weight)
@@ -291,8 +260,6 @@ class ExerciseProgressionViewModelTest {
             assertEquals(2, requireNotNull(state().progression).estimates.size)
         }
 
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
-
     /** Two bench sessions a fortnight apart, both inside the default window. */
     private fun seedBench() {
         progression.setAttempts(
@@ -312,15 +279,6 @@ class ExerciseProgressionViewModelTest {
         sets = 42,
         lastPerformedAt = middayOn(TODAY),
     )
-
-    /**
-     * The ViewModel with its state already flowing.
-     *
-     * The id arrives the way it does in the app — decoded off the destination's arguments in
-     * the `SavedStateHandle` — rather than as a constructor parameter, so a rename of the
-     * route's field is a failure here rather than a blank screen at runtime.
-     */
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `the lift chosen from the chooser comes back after process death`() =
@@ -351,14 +309,13 @@ class ExerciseProgressionViewModelTest {
             exerciseRepository = catalogue,
             clock = clock,
         )
-        // Unconfined, so the first assembled value has arrived by the time the test reads it.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
         return StateHandle(viewModel)
     }
 
-    /** The ViewModel and the current state, so a test reads `state()` rather than re-collecting. */
+    /** The ViewModel and the current state. */
     private class StateHandle(val viewModel: ExerciseProgressionViewModel) {
         operator fun invoke(): ExerciseProgressionUiState = viewModel.uiState.value
     }
@@ -367,7 +324,7 @@ class ExerciseProgressionViewModelTest {
         /** Long enough that a test can look at the screen while the reads are still in flight. */
         const val SLOW_READ_MILLIS = 500L
 
-        /** A Tuesday, so a seven-day window crosses a Monday. */
+        /** A Tuesday. */
         val TODAY: LocalDate = LocalDate.of(2026, 4, 28)
 
         /** Long before any window this screen asks for. */

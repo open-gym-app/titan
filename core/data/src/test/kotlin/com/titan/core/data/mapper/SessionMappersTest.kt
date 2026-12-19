@@ -17,9 +17,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The mappers with no decisions to make: a field-for-field copy either survives a
- * round trip or a column has been added on one side only, which is the whole of
- * what these assert.
+ * The mappers with no decisions to make: a field-for-field copy either survives a round trip or a column has been added
+ * on one side.
  */
 class SessionMappersTest {
 
@@ -53,7 +52,6 @@ class SessionMappersTest {
 
     @Test
     fun `calories with no source, or a source this build does not know, read back as unknown`() {
-        // A row from before the marker, and one written by a newer build. Neither is an estimate.
         val mapper = SessionMapper()
         val row = WorkoutSessionEntity(calories = 640, lastActiveAt = 0, createdAt = 0, updatedAt = 0)
 
@@ -64,8 +62,6 @@ class SessionMappersTest {
 
     @Test
     fun `an unnamed session round trips as unnamed`() {
-        // The null carries meaning of its own — see WorkoutSession.name — so a mapper
-        // that defaulted it to "" would be losing a field, not normalising one.
         val session = WorkoutSession(
             id = 6,
             name = null,
@@ -99,9 +95,6 @@ class SessionMappersTest {
 
     @Test
     fun `a standalone session exercise round trips outside any superset`() {
-        // NULL is what "not part of a superset" is stored as, so a mapper that turned
-        // it into a group id — or a group id into NULL — would silently regroup a
-        // workout. See Supersets for what a group means.
         val sessionExercise = SessionExercise(
             id = 10,
             sessionId = 5,
@@ -152,8 +145,6 @@ class SessionMappersTest {
         assertEquals(1, entity.supersetGroup)
         assertEquals(12L, entity.templateExerciseId)
         assertEquals("swapped for the safety bar", entity.notes)
-        // One reading stamped on both, because the row was created and last touched by
-        // the same action — see SessionRepository.insertExercises.
         assertEquals(1_700_000_000_000, entity.createdAt)
         assertEquals(1_700_000_000_000, entity.updatedAt)
     }

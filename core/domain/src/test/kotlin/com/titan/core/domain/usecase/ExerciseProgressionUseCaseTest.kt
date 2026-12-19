@@ -16,9 +16,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * One exercise's progression, against a fixture whose figures are written out as literals with
- * the arithmetic beside them — a test that recomputed an estimate with `OneRepMaxCalculator`
- * would agree with whatever that formula became.
+ * One exercise's progression, against a fixture whose figures are written out as literals with the arithmetic beside
+ * them — a test that recomputed an estimate with `OneRepMaxCalculator` would agree with whatever that formula became.
  */
 class ExerciseProgressionUseCaseTest {
 
@@ -62,7 +61,6 @@ class ExerciseProgressionUseCaseTest {
             val progression = useCase(BENCH, PERIOD).first()
 
             assertEquals(listOf(1L, 2L), progression.attempts.map(ExerciseAttempt::sessionId))
-            // All-time, not the nine sets the two attempts in the window hold.
             assertEquals(142, progression.totalSets)
             assertTrue(progression.hasTrend)
             assertFalse(progression.isEmpty)
@@ -76,7 +74,6 @@ class ExerciseProgressionUseCaseTest {
                 attempt(sessionId = 1, day = 0, weight = kg(100), reps = 5),
             )
 
-            // Epley: 100 kg x (1 + 5/30) = 116.666... kg, rounded to the stored milligram.
             assertEquals(
                 listOf(ExerciseEstimate(finishedAt = at(0), estimate = 116_666_664L)),
                 useCase(BENCH, PERIOD).first().estimates,
@@ -84,7 +81,6 @@ class ExerciseProgressionUseCaseTest {
 
             preferences.setOneRepMaxFormula(OneRepMaxFormula.BRZYCKI)
 
-            // Brzycki: 100 kg x 36 / (37 - 5) = 112.5 kg.
             assertEquals(
                 listOf(ExerciseEstimate(finishedAt = at(0), estimate = 112_500_000L)),
                 useCase(BENCH, PERIOD).first().estimates,
@@ -96,17 +92,14 @@ class ExerciseProgressionUseCaseTest {
         runTest {
             progressionRepository.setAttempts(
                 BENCH,
-                // A timed hold: sets, but no weight and no reps to project from.
                 attempt(sessionId = 1, day = 0, volume = 0, weight = null, reps = null),
                 attempt(sessionId = 2, day = 7, weight = kg(60), reps = 10),
-                // Bodyweight: reps but no weight, which is not a one-rep max either.
                 attempt(sessionId = 3, day = 14, weight = null, reps = 12),
             )
 
             val progression = useCase(BENCH, PERIOD).first()
 
             assertEquals(3, progression.attempts.size)
-            // 60 kg x (1 + 10/30) = 80 kg, and the other two project nothing.
             assertEquals(listOf(at(7)), progression.estimates.map(ExerciseEstimate::finishedAt))
             assertEquals(listOf(80_000_000L), progression.estimates.map(ExerciseEstimate::estimate))
         }
@@ -134,9 +127,7 @@ class ExerciseProgressionUseCaseTest {
                 attempt(sessionId = 1, day = 0, weight = kg(80), reps = 5),
                 attempt(sessionId = 2, day = 7, weight = kg(85), reps = 5),
             )
-            // Broken during the second attempt, which opened an hour before it was closed out.
             write(BENCH, PrType.MAX_WEIGHT, achievedAt = at(7) - 1_800_000L, weight = kg(85))
-            // Broken during the first, and still the best of its kind.
             write(BENCH, PrType.MAX_VOLUME, achievedAt = at(0), weight = kg(1_200))
 
             assertEquals(setOf(PrType.MAX_WEIGHT), useCase(BENCH, PERIOD).first().newRecords)
@@ -212,10 +203,7 @@ class ExerciseProgressionUseCaseTest {
         firstSetAt = at(day) - SESSION_LENGTH,
     )
 
-    /**
-     * Writes a record through the store's own seam, so the rows this reads back are rows the
-     * PR engine could actually have produced.
-     */
+    /** Writes a record through the store's own seam. */
     private suspend fun write(
         exerciseId: Long,
         type: PrType,

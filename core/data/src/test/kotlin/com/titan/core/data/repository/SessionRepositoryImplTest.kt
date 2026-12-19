@@ -188,10 +188,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a layout that violates a constraint writes none of its rows`() =
         runBlocking {
-            // The transaction is the point. `session_exercise.exercise_id` is a foreign key, so a
-            // list whose *second* draft names an exercise that does not exist fails part way
-            // through — and a per-row loop would leave the first of its rows behind, in a session
-            // the user is looking at, with nothing saying which of the others are missing.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
 
@@ -214,9 +210,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a second layout appends rather than colliding with the first`() =
         runBlocking {
-            // What makes an exercise addable to a running session: positions continue past the
-            // highest in use, so `session_exercise`'s unique (session_id, position) index is never
-            // asked to hold two rows at position 0.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
             val bench = db.exerciseDao().insert(exercise(name = "Bench"))
@@ -232,8 +225,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `an exercise added after a removal does not reuse the gap's position`() =
         runBlocking {
-            // One past the *highest* position, not the count: after a cut the two disagree, and
-            // numbering from the count would land on a row that is still there.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
             val bench = db.exerciseDao().insert(exercise(name = "Bench"))
@@ -255,8 +246,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `removing an exercise takes its sets with it`() =
         runBlocking {
-            // The cascade `RemoveSessionExerciseUseCase` refuses to trigger, proven here rather
-            // than assumed: it is the reason that use case checks for logged sets at all.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
             val exerciseRowId = repository
@@ -311,8 +300,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
                 ),
             )
 
-            // Two rows changing places is the write `(session_id, position)` would abort halfway
-            // through; the store parks them first — see `SessionExerciseDao.rewriteLayout`.
             assertEquals(
                 listOf(bench, squat),
                 repository.getExercises(sessionId).first().map { it.exerciseId },
@@ -322,8 +309,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `atomically commits every write in the block as one`() =
         runBlocking {
-            // The shape `AddSessionExercisesUseCase` writes — an append, its sets, then a reorder
-            // read back through a Flow *inside* the transaction — landing together.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
             val bench = db.exerciseDao().insert(exercise(name = "Bench"))
@@ -354,9 +339,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `atomically rolls every write in the block back when it throws`() =
         runBlocking {
-            // The failure `atomically` exists for: the exercises have landed and the sets have
-            // not, and what is left must be the workout exactly as it was — not a bare exercise
-            // at the end of it.
             val sessionId = db.workoutSessionDao().insert(session())
             val squat = db.exerciseDao().insert(exercise(name = "Squat"))
             val bench = db.exerciseDao().insert(exercise(name = "Bench"))
@@ -459,12 +441,8 @@ class SessionRepositoryImplTest : RoomTestBase() {
 
             val previous = repository.getPreviousSets(today).first()
 
-            // Keyed by the catalogue id, because the `session_exercise` id on those rows belongs
-            // to a workout the caller is holding nothing about — see the contract.
             assertEquals(setOf(bench), previous.keys)
             assertEquals(listOf(80_000_000L, 85_000_000L), previous.getValue(bench).map { it.weight })
-            // And absent, not empty, for an exercise with nothing behind it: the screen draws a
-            // "first time" state off exactly that difference.
             assertNull(previous[fly])
         }
 
@@ -482,7 +460,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
 
             val sets = repository.getSetsForSession(sessionId).first()
 
-            // Exercise position first, then set number: the order the session is shown in.
             assertEquals(listOf(first to 1, first to 2, second to 1), sets.map { it.sessionExerciseId to it.setNumber })
         }
 
@@ -519,7 +496,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
             val secondExercise = db.sessionExerciseDao()
                 .insert(sessionExercise(second, exerciseId, position = 0))
 
-            // 100kg x 10 = 1_000_000_000; 50kg x 4 twice = 400_000_000
             db.workoutSetDao().insert(
                 workoutSet(firstExercise, setNumber = 1, reps = 10, weight = 100_000_000),
             )
@@ -543,7 +519,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val sessionId = db.workoutSessionDao().insert(session())
 
-            // The contract's absence rather than a zeroed entry — see SessionRepository.getTotals.
             assertNull(repository.getTotals().first()[sessionId])
         }
 
@@ -561,8 +536,6 @@ class SessionRepositoryImplTest : RoomTestBase() {
                 db.sessionExerciseDao().insert(sessionExercise(it, exerciseId, position = 0))
             }
 
-            // 5 km and 3 km run; a lift with no distance; a planned 10 km that never happened;
-            // and 2 km in a session still open, which nothing has finished yet.
             db.workoutSetDao().insert(workoutSet(first, setNumber = 1).copy(distance = 500_000))
             db.workoutSetDao().insert(workoutSet(second, setNumber = 1).copy(distance = 300_000))
             db.workoutSetDao().insert(workoutSet(second, setNumber = 2, reps = 5, weight = 60_000_000))
@@ -607,17 +580,9 @@ class SessionRepositoryImplTest : RoomTestBase() {
             assertNull(repository.getById(sessionId).first())
             assertEquals(0, countRows("session_exercise"))
             assertEquals(0, countRows("workout_set"))
-            // The catalogue entry is not the session's to delete.
             assertEquals(1, countRows("exercise"))
         }
 
-    /**
-     * The resume path, end to end: a session left `is_in_progress = 1` by a process
-     * that died has to come back with the same exercises in the same order and the
-     * same sets against each. Restarting the process is not something a JVM test can
-     * do, but everything the restore reads is on disk, so re-reading it through a
-     * repository built over a fresh handle is the same question.
-     */
     @Test
     fun `an in-progress session restores its exercises and sets exactly`() =
         runBlocking {
@@ -644,7 +609,7 @@ class SessionRepositoryImplTest : RoomTestBase() {
         }
 
     private companion object {
-        /** An `exercise` id nothing was ever inserted under, so a row naming it breaks the key. */
+        /** An `exercise` id nothing was ever inserted under. */
         const val NO_SUCH_EXERCISE = 9_999L
     }
 }

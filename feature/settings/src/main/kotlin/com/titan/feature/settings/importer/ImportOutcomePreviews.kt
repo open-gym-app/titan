@@ -8,8 +8,6 @@ import com.titan.core.domain.importer.HistoryImportSource
 import com.titan.core.domain.importer.ImportSkips
 import com.titan.core.domain.model.ThemePreference
 
-/* How an import ends: the report, with and without skips, every refusal, an interrupted and a stopped import. */
-
 @Preview(name = "Import - report", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun ImportReportPreview() {

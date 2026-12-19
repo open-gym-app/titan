@@ -17,14 +17,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * The settings store, in memory.
- *
- * Only one use case here reads it — [GetTemplateSummariesUseCase], for the rest that
- * prices a template's estimate — and what that test needs from the store is that it
- * *re-emits*: the whole point of deriving the estimate is that changing the default rest
- * changes every row without a write to any template. A stubbed flow cannot express that.
- */
+/** The settings store, in memory. */
 class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)
@@ -41,7 +34,7 @@ class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()
 
     override suspend fun setPlateInventory(inventory: PlateInventory?) = write { it.copy(plateInventory = inventory) }
 
-    /** Present to satisfy the interface. No use case here reads a rack. */
+    /** Present to satisfy the interface. */
     override suspend fun setPlatePairs(
         weight: Long,
         pairs: Int,

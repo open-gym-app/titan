@@ -13,22 +13,10 @@ import com.titan.core.ui.theme.HAIRLINE_SOFT_ALPHA
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 
 /**
- * The wireframes' box: a surface a step above the page, bounded by a hairline rather than by
- * a shadow.
+ * A surface a step above the page, bounded by a hairline.
  *
- * Not Material's `Card`, which is elevation-first — its default is a tonal surface with a
- * shadow and no border, and reaching the look below through `CardDefaults` means every call
- * site restating four arguments and one of them eventually differing. This design separates
- * surfaces with a line everywhere (see `Hairline.kt`), so the line is the default and there
- * is nothing to restate.
- *
- * @param shape defaults to `shapes.medium`, the radius the wireframes give a surface holding
- *   other content. Pass `shapes.small` for a card that is a single control.
- * @param accented draws the border in the accent instead of the hairline shade, for the one
- *   card on a screen that is *live* — the exercise being worked, the session that can be
- *   resumed. The fill does not change: an accent-filled card would take the accent away from
- *   the button inside it, which is the thing the user is meant to press. There should never
- *   be two of these on one screen; a second one makes both of them ordinary.
+ * @param shape defaults to `shapes.medium`, the radius the wireframes give a surface holding other content.
+ * @param accented draws the border in the accent.
  */
 @Composable
 fun TitanCard(
@@ -53,13 +41,7 @@ fun TitanCard(
     )
 }
 
-/**
- * The separator *between two rows inside* an [TitanCard] — the softer of the two hairline
- * shades, so a card's own border still reads as the stronger line.
- *
- * Full-bleed rather than inset. An inset divider implies the rows either side are grouped
- * under something, and in a settings list or a session's set list they are simply peers.
- */
+/** The separator between two rows inside an [TitanCard]. */
 @Composable
 fun HairlineDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(

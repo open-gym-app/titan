@@ -26,16 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * What the body screen makes of the store behind it.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background first:
- * without a collector the flow never starts and the state stays at its initial value, which
- * would make every assertion here pass for the wrong reason.
- *
- * The clock is pinned to a fixed Tuesday, which is what makes "the last ninety days" a window
- * the assertions can be written against.
- */
+/** What the body screen makes of the store behind it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BodyMeasurementsViewModelTest {
 
@@ -54,15 +45,12 @@ class BodyMeasurementsViewModelTest {
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
 
-    // ─── The window ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `it opens on ninety days, shared with the hub`() =
         runTest {
             timeframe.select(StatsTimeframe.YEAR)
             val state = collect()
 
-            // Arriving from a hub set to a year, not the enum's own default.
             assertEquals(StatsTimeframe.YEAR, state().timeframe)
         }
 
@@ -76,7 +64,6 @@ class BodyMeasurementsViewModelTest {
                 listOf(TODAY.minusDays(60), TODAY.minusDays(30), TODAY).map(::middayMillis),
                 state().window.map(BodyMeasurement::createdAt),
             )
-            // And the history is the same rows the other way up, as the store hands them over.
             assertEquals(state().window.asReversed(), state().history)
         }
 
@@ -90,8 +77,6 @@ class BodyMeasurementsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(1, state().window.size)
-            // The history is not a function of the window: it is every entry, always, because
-            // the list underneath is a record rather than a reading of a period.
             assertEquals(3, state().history.size)
         }
 
@@ -105,12 +90,8 @@ class BodyMeasurementsViewModelTest {
             viewModel.onEvent(BodyMeasurementsEvent.TimeframeSelected(StatsTimeframe.ALL))
             advanceUntilIdle()
 
-            // A three-year-old weigh-in is outside every bounded window and inside this one,
-            // which is the whole of what `ALL` is for.
             assertEquals(2, state().window.size)
         }
-
-    // ─── The readings ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `each figure is carried down from wherever it was last measured`() =
@@ -121,9 +102,6 @@ class BodyMeasurementsViewModelTest {
             val state = collect()
 
             val readings = state().readings
-            // The newest entry holds a weight and nothing else. Reading the tiles off it would
-            // blank a chest measurement the user took three weeks ago and has not been asked to
-            // retake.
             assertEquals(bodyKg(78, 4), readings.weight)
             assertEquals(bodyCm(82), readings[BodySite.WAIST])
             assertEquals(bodyCm(102), readings[BodySite.CHEST])
@@ -152,9 +130,6 @@ class BodyMeasurementsViewModelTest {
             store.insert(measurementOn(TODAY, weight = bodyKg(78)))
             val state = collect()
 
-            // Both inputs are on screen — this month's weight and March's body fat — and pairing
-            // them would report a lean mass the user has never had. The figure is the last one a
-            // single entry carried both halves of.
             assertEquals(bodyKg(80) * 840 / 1_000, state().readings.leanMass)
         }
 
@@ -166,8 +141,6 @@ class BodyMeasurementsViewModelTest {
             store.insert(measurementOn(TODAY, weight = bodyKg(78)))
             val state = collect()
 
-            // A tape session is not a day the user weighed nothing, and a line dropping to the
-            // floor on it would be the chart inventing a crash diet.
             assertEquals(2, state().weights.size)
             assertEquals(bodyKg(-1), state().weightChange)
         }
@@ -193,8 +166,6 @@ class BodyMeasurementsViewModelTest {
             assertTrue(state().isEmpty)
         }
 
-    // ─── The form ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a new entry is pre-filled with the last value of every figure, and no note`() =
         runTest {
@@ -211,8 +182,6 @@ class BodyMeasurementsViewModelTest {
             assertEquals(bodyCm(102), form.chest)
             assertEquals(bodyCm(38), form.neck)
             assertEquals(bodyCm(39), form.calf)
-            // A note annotates the measurement it was written about; carrying it forward would
-            // turn one remark into a history of them.
             assertNull(form.notes)
             assertEquals(middayMillis(TODAY), form.createdAt)
         }
@@ -251,22 +220,17 @@ class BodyMeasurementsViewModelTest {
             viewModel.onEvent(BodyMeasurementsEvent.LogRequested)
             val entry = requireNotNull(viewModel.uiState.value.form).copy(weight = bodyKg(78, 4))
 
-            // The store still answering — the window a real one opens by suspending onto its IO
-            // dispatcher, and the whole of the window the sheet is up for, since the form is
-            // closed on success only.
             val write = CompletableDeferred<Unit>()
             store.gate = write
 
             viewModel.onEvent(BodyMeasurementsEvent.Saved(entry))
             assertTrue(state().isSaving)
 
-            // The second half of a double tap, on a button the sheet is still drawing.
             viewModel.onEvent(BodyMeasurementsEvent.Saved(entry))
 
             write.complete(Unit)
             advanceUntilIdle()
 
-            // One row, not two identical ones both dated now for the user to prune.
             assertEquals(1, store.writes.size)
             assertEquals(1, state().history.size)
             assertNull(state().form)
@@ -297,9 +261,6 @@ class BodyMeasurementsViewModelTest {
             viewModel.onEvent(BodyMeasurementsEvent.Saved(form))
             advanceUntilIdle()
 
-            // `BodyMeasurementValidator` refuses a dated row with no measurement in it. The form
-            // will not offer to save one either — this is the last line rather than the one the
-            // user meets — and dropping it silently must not also drop what they typed.
             assertTrue(store.writes.isEmpty())
             assertEquals(form, viewModel.uiState.value.form)
         }
@@ -311,8 +272,6 @@ class BodyMeasurementsViewModelTest {
             viewModel.onEvent(BodyMeasurementsEvent.LogRequested)
             val form = requireNotNull(viewModel.uiState.value.form)
 
-            // A stray digit on a waist typed in millimetres: past the five-metre ceiling the
-            // validator holds circumferences to.
             viewModel.onEvent(BodyMeasurementsEvent.Saved(form.copy(waist = 82_000)))
             advanceUntilIdle()
 
@@ -395,8 +354,6 @@ class BodyMeasurementsViewModelTest {
             assertTrue(state().history.isEmpty())
         }
 
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
-
     @Test
     fun `an open form with typed figures in it comes back after process death`() =
         runTest {
@@ -404,7 +361,6 @@ class BodyMeasurementsViewModelTest {
             collect(savedState = handle)
             viewModel.onEvent(BodyMeasurementsEvent.LogRequested)
             val typed = viewModel.uiState.value.form!!.copy(weight = 82_400_000, waist = 810)
-            // What the sheet reports back on every keystroke, not just on save.
             viewModel.onEvent(BodyMeasurementsEvent.EditRequested(typed))
 
             val state = collect(savedState = handle.afterProcessDeath())()
@@ -420,8 +376,6 @@ class BodyMeasurementsViewModelTest {
 
             assertNull(collect(savedState = handle.afterProcessDeath())().form)
         }
-
-    // ─── Health Connect ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `a new entry asks for a Health Connect pass under the id it was given`() =
@@ -462,7 +416,6 @@ class BodyMeasurementsViewModelTest {
             viewModel.onEvent(BodyMeasurementsEvent.DeleteUndone)
             advanceUntilIdle()
 
-            // The date travels with the request: once the row is gone, nothing else knows it.
             assertEquals(listOf(id to entry.createdAt, id to entry.createdAt), healthConnectSync.requested)
         }
 
@@ -500,14 +453,11 @@ class BodyMeasurementsViewModelTest {
             val state = collect()
             assertFalse(state().healthConnectAvailable)
 
-            // Installed from the Play Store while the user was away.
             healthConnect.availability = HealthConnectAvailability.AVAILABLE
             viewModel.onEvent(BodyMeasurementsEvent.HealthConnectRechecked)
 
             assertTrue(state().healthConnectAvailable)
         }
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun TestScope.collect(savedState: SavedStateHandle = SavedStateHandle()): () -> BodyMeasurementsUiState {
         viewModel = BodyMeasurementsViewModel(
@@ -518,9 +468,6 @@ class BodyMeasurementsViewModelTest {
             healthConnect = healthConnect,
             healthConnectSync = healthConnectSync,
         )
-        // Unconfined, so the first assembled value has arrived by the time the test reads it:
-        // `stateIn(WhileSubscribed)` never starts without a collector, and a queued one would
-        // leave every assertion below passing against the initial state.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
@@ -535,7 +482,7 @@ class BodyMeasurementsViewModelTest {
     }
 
     private companion object {
-        /** A Tuesday, so a seven-day window crosses a Monday. */
+        /** A Tuesday. */
         val TODAY: LocalDate = LocalDate.of(2026, 4, 28)
     }
 }

@@ -1,8 +1,8 @@
 package com.titan.core.ui.component.titan
 
 /**
- * Which colour a sprite pixel takes: one of [com.titan.core.ui.theme.TitanSpriteColors], or — from
- * [BODY] on — one of a species form's own fixed palette ([TitanFormArt.palette]).
+ * Which colour a sprite pixel takes: one of [com.titan.core.ui.theme.TitanSpriteColors], or — from [BODY] on — one of a
+ * species form's own fixed palette ([TitanFormArt.palette]).
  */
 internal enum class SpriteInk {
     K,
@@ -43,10 +43,7 @@ internal enum class SpriteInk {
     MARK,
 }
 
-/**
- * The drawing's named groups. A pose moves, hides or fades whole groups, never single pixels,
- * which is what keeps seven poses one sprite.
- */
+/** The drawing's named groups. */
 internal enum class SpritePart {
     ROOT,
     SHADOW,

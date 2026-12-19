@@ -57,7 +57,6 @@ class RosterScreenTest {
             },
         )
         atlas.performClick()
-        // The active titan is already the one: tapping it does nothing.
         composeTestRule.onNodeWithContentDescription("Brick, active titan", substring = true).performClick()
 
         assertEquals(listOf<RosterEvent>(RosterEvent.Select(3)), events)

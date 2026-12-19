@@ -57,9 +57,7 @@ import com.titan.core.ui.R as CoreR
 /**
  * Backup and restore, wired to its ViewModel and to the two system pickers it needs.
  *
- * @param appVersion the running build's version name, stamped into the export's envelope for
- *   diagnostics. It comes from `:app` down through navigation, as the About row's does: a
- *   feature module's own `BuildConfig` carries the *library's* version.
+ * @param appVersion the running build's version name, stamped into the export's envelope for diagnostics.
  */
 @Composable
 fun BackupRoute(
@@ -71,20 +69,10 @@ fun BackupRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Filtered to [RESTORE_MIME_TYPES] rather than to the one type the exporter writes, because
-    // a backup that has been off the device comes back declaring something else. A cancelled
-    // picker calls back with null and sends no event at all — which is what leaves the database
-    // untouched, and is the whole of what "a cancelled picker changes nothing" needs.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onEvent(BackupEvent.RestoreFileChosen(uri.toString()))
     }
 
-    // Where a copy of the finished export goes. `CreateDocument` is the *only* way an app can
-    // put a file somewhere the user can find it: the export is written to internal storage below
-    // Android 11, which no file manager can browse, and to `Android/data/…` from it, which is off
-    // limits to file managers there. No permission exists that would change that
-    // — `WRITE_EXTERNAL_STORAGE` has done nothing since Android 10. The picker seeds the name
-    // field with the export's, so the file keeps its timestamp.
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { uri ->
         if (uri != null) viewModel.onEvent(BackupEvent.SaveDestinationChosen(uri.toString()))
     }
@@ -96,11 +84,6 @@ fun BackupRoute(
         onBack = onBack,
         onPickFile = { picker.launch(RESTORE_MIME_TYPES) },
         onSaveCopy = saver::launch,
-        // Straight to the platform, with no event through the ViewModel: a share sheet leaves
-        // no state behind, changes nothing, and the file it needs is already named on the
-        // screen. The ViewModel only says where that name is, so the directory is resolved in
-        // one place. `FileProvider` rather than a `file://` URI, which has thrown
-        // `FileUriExposedException` since Android 7 — see `shareBackup`.
         onShare = { fileName -> context.shareBackup(viewModel.exportedFile(fileName)) },
         modifier = modifier,
     )
@@ -109,21 +92,9 @@ fun BackupRoute(
 /**
  * The whole screen, stateless: it renders [state] and reports [BackupEvent]s.
  *
- * Four parts, top to bottom, in the order the wireframe puts them and the order a user needs
- * them: what is on the device, how to take a copy of it, how to have copies taken for you, and
- * how to put one back. The footprint card is above the actions because it is the sentence they
- * are all about — "184 sessions, 2,140 sets" is what is being exported and what a restore would
- * replace — and the restore is last because it is the only control here that destroys anything.
- *
- * @param onPickFile opens the system document picker. Hoisted out of the screen because
- *   launching an `ActivityResultContract` needs a launcher remembered in a composition that
- *   is *not* under test in a screen test — the route owns it, and a test drives the same
- *   button by passing its own lambda.
- * @param onSaveCopy opens the "create document" picker, seeded with the export's file name, so
- *   the user can put a copy somewhere they can actually reach. Hoisted for [onPickFile]'s
- *   reason; the copy itself is the ViewModel's, reported back as [BackupUiState.lastSave].
- * @param onShare hands the named export to the system share sheet. Hoisted rather than sent as
- *   an event because it is pure platform: nothing about the app changes when a sheet opens.
+ * @param onPickFile opens the system document picker.
+ * @param onSaveCopy opens the "create document" picker, seeded with the export's file name.
+ * @param onShare hands the named export to the system share sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,14 +148,7 @@ fun BackupScreen(
     }
 }
 
-/**
- * What is on the device: two counts, when it started, and roughly how much space it takes.
- *
- * Two tiles rather than six. Templates, records, custom exercises and body measurements are in
- * the confirmation dialog's list instead — a card of six tiles is a dashboard, and this is a
- * caption for the two buttons under it. Two also happens to be what fits: `numericLarge` at a
- * third of the measure truncates a five-glyph figure, and `2,1…` sets is worse than no tile.
- */
+/** What is on the device: two counts, when it started, and roughly how much space it takes. */
 @Composable
 private fun FootprintCard(footprint: DataFootprint) {
     val context = LocalContext.current
@@ -205,8 +169,6 @@ private fun FootprintCard(footprint: DataFootprint) {
             )
         }
 
-        // The platform's own formatter for the size, so `2.4 MB` follows the device's locale
-        // and the same unit convention the system storage screen uses.
         val size = stringResource(
             R.string.backup_footprint_size,
             Formatter.formatShortFileSize(context, footprint.databaseBytes),
@@ -220,14 +182,7 @@ private fun FootprintCard(footprint: DataFootprint) {
     }
 }
 
-/**
- * The export button, what it is doing, and what came of it.
- *
- * The outcome of a successful export is where the two things a user can *do* with the file
- * live, because until it exists there is nothing to do them to. "Save a copy" is first and
- * named first in the description: the file the export writes is in app-specific storage that
- * no file manager can browse, so a user who never presses it has a backup they cannot reach.
- */
+/** The export button, what it is doing, and what came of it. */
 @Composable
 private fun ExportSection(
     state: BackupUiState,
@@ -259,8 +214,6 @@ private fun ExportSection(
                 total = phase.rowsTotal,
             )
 
-            // Indeterminate, and honestly so: a copy has no row count of its own, and the
-            // bytes it moves are not the number the export just finished reporting.
             BackupPhase.Saving -> ProgressRow(label = stringResource(R.string.backup_saving))
 
             else -> Unit
@@ -361,21 +314,7 @@ private fun RestoreSection(
     }
 }
 
-/**
- * A determinate bar and the count under it, or an indeterminate one while the total is not yet
- * known.
- *
- * Determinate is the point — both use cases count their rows before writing any, precisely so
- * this can be a bar rather than a spinner on a 50,000-set history. The indeterminate form is
- * for the validation step alone, which is over in well under a second.
- *
- * The whole row speaks as one node: a progress bar and a pair of numbers read separately are
- * three announcements for one fact.
- *
- * And it speaks *as the run goes*: the row is a polite live region, which is the only way a
- * value that changes without a tap reaches a screen reader at all. Ten times a run, not once a
- * page — see [progressPercent] for the cadence and why.
- */
+/** A determinate bar and the count under it, or an indeterminate one while the total is not yet known. */
 @Composable
 private fun ProgressRow(
     label: String,
@@ -416,19 +355,7 @@ private fun ProgressRow(
 /**
  * The successful export: what it wrote, and the two things that can be done with it.
  *
- * Its own composable rather than an `actions` slot on [OutcomeCard], because it is a different
- * shape and not a variant of one. Every other outcome is a sentence with a way to dismiss it,
- * and fits on one line beside its button; this one is a sentence over a row of three, and
- * folding both into one function would be a conditional layout pretending to be a parameter.
- *
- * All three are text buttons, of equal weight, in the order they are wanted. "Save a copy" is
- * not emphasised into a filled button even though it is the one that matters most: three
- * controls at three weights inside a card that is itself a footnote is more hierarchy than a
- * card deserves, and a filled button next to `Share` would read as a commitment rather than a
- * choice between two ways of keeping the file.
- *
- * @param isBusy whether the copy is already running — the buttons go inert while it is, since
- *   a second destination picked mid-write would have two copies reading one file.
+ * @param isBusy whether the copy is already running.
  */
 @Composable
 private fun ExportedCard(
@@ -469,11 +396,8 @@ private fun ExportedCard(
 }
 
 /**
- * The sentence left behind by the last export or restore, with a way to put it away.
- *
- * A card that stays rather than a snackbar that goes: a successful export names a file the
- * user may want to find again, and a failed restore has to keep saying which failure it was
- * and that the data is intact. Four seconds is not long enough for either.
+ * The sentence left behind by the last export or restore, with a way to put it away. Four seconds is not long enough
+ * for either.
  */
 @Composable
 private fun OutcomeCard(
@@ -538,7 +462,7 @@ private fun BackupTopBar(onBack: () -> Unit) {
     }
 }
 
-// --- platform edges -------------------------------------------------------------------
+// platform edges
 
 /** Whether the phase is one the restore confirmation should stay up and inert for. */
 private val BackupPhase.isRestoring: Boolean
@@ -546,18 +470,11 @@ private val BackupPhase.isRestoring: Boolean
 
 private const val SUMMARY_SEPARATOR = " · "
 
-// --- previews -------------------------------------------------------------------------
+// previews
 
 private const val PREVIEW_APP_VERSION = "1.0"
 
-/**
- * Tall enough to capture the screen whole.
- *
- * The outcome cards sit under the restore section, which is already past the fold on a phone,
- * so a preview at the device height would record a reference that says nothing about the state
- * it is named for. The dialog previews keep the default height: a dialog is centred and the
- * page behind it is not what they are about.
- */
+/** Tall enough to capture the screen whole. */
 private const val FULL_SCREEN_HEIGHT_DP = 1000
 
 private val SAMPLE_FOOTPRINT = DataFootprint(
@@ -587,14 +504,7 @@ fun BackupScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(name = "Backup - twice the font", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP * 2, fontScale = 2f)
 @Composable
 fun BackupScreenLargeFontPreview() {
@@ -668,13 +578,7 @@ fun BackupScreenExportedPreview() {
     }
 }
 
-/**
- * The copy in flight: an indeterminate bar, and the card's own buttons inert behind it.
- *
- * Worth a reference of its own because it is the one state where a card that is *finished*
- * has to look unavailable — a user who taps "Save a copy" twice would otherwise have two
- * writes reading one file.
- */
+/** The copy in flight: an indeterminate bar, and the card's own buttons inert behind it. */
 @Preview(name = "Backup - saving a copy", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun BackupScreenSavingPreview() {

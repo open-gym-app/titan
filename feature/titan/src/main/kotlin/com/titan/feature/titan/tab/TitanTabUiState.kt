@@ -21,18 +21,14 @@ sealed interface TitanTabUiState {
 
     data object Loading : TitanTabUiState
 
-    /**
-     * No titan yet: what a titan is, and — when the user holds any — the eggs waiting to hatch.
-     */
+    /** No titan yet: what a titan is, and — when the user holds any — the eggs waiting to hatch. */
     data class NoTitan(
         val eggs: List<CollectedItem>,
         val hatching: Boolean = false,
     ) : TitanTabUiState
 
     /**
-     * The active titan, living its life: what it is doing, since when, what it did before, and its
-     * fuel. Nothing here is chosen by the user but what it eats, what it wears and what is drawn
-     * behind it.
+     * The active titan, living its life: what it is doing, since when, what it did before, and its fuel.
      *
      * @property name the nickname, or null to show the form's name.
      * @property form the form the titan has taken, or null for a species this build cannot draw.
@@ -42,7 +38,7 @@ sealed interface TitanTabUiState {
      * @property evolvedFrom the form the user last saw it as, which [evolution] grew from.
      * @property since when it started what it is doing, epoch millis UTC.
      * @property recent what it did before that, newest first.
-     * @property hungry whether its fuel is low, so it only rests, idles and walks.
+     * @property hungry whether its fuel is low.
      * @property lastEffect what the last feed did, shown as a chip while the titan eats it.
      * @property worn the keys of the gear it wears, one per body slot, drawn on it.
      * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, if any.
@@ -50,8 +46,8 @@ sealed interface TitanTabUiState {
      * @property habitats every habitat, owned first, the backdrop marked.
      * @property drops the drops not yet revealed, oldest first: the reveal plays the first.
      * @property eggs the eggs waiting to hatch: each one a chance at a rarer titan.
-     * @property offer a titan just hatched beside this one, offered as the active titan until the
-     *   user answers; it joins the roster whatever the answer.
+     * @property offer a titan just hatched beside this one, offered as the active titan until the user answers; it
+     *   joins the roster whatever the answer.
      * @property titans how many titans the user keeps, this one included.
      */
     data class Titan(

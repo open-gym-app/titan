@@ -33,34 +33,10 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * The user's own remarks on something, read and written in the same place.
  *
- * Two things carry a note the user writes — an exercise, and a session — and the control is
- * the same one in both: a line of prose with a pencil on it, which becomes a field when it is
- * asked for. Only the sentence shown when there is no note yet differs, because "a seat
- * setting, a cue, which machine at your gym" is advice about an exercise and says nothing
- * useful under a workout.
- *
- * ### Why it is not simply a text field
- *
- * A permanently open field on a screen the user is mostly *reading* turns a note into a form:
- * an outlined box with a caret in it, and a keyboard one stray tap away, above the content
- * they actually came for. Read mode is a line of prose; the field appears when asked for and
- * closes when the write lands.
- *
- * The empty state is the same control, saying what it is for. Something with no note draws a
- * prompt rather than an empty card, which is the difference between "nothing here" and
- * "nothing here *yet*".
- *
  * @param notes what is stored, or null for nothing yet.
- * @param draft what is in the field, or **null** when the note is not being edited. Null is
- *   the read state, so a caller asking "is the field open" asks one question. Hoisted rather
- *   than held here because the ViewModel is what decides when the field closes — on a write
- *   that landed, and not before.
- * @param isSaving a write is in flight. The field stays up and inert rather than snapping back
- *   to read mode, so a failure has somewhere to be reported and the text is still there to
- *   retry with.
- * @param emptyPrompt the sentence shown in place of a note that has not been written. The one
- *   thing a caller must supply, because it is the one thing that is not the same for an
- *   exercise and a session.
+ * @param draft what is in the field, or null when the note is not being edited.
+ * @param isSaving a write is in flight.
+ * @param emptyPrompt the sentence shown in place of a note that has not been written.
  * @param fieldLabel the label on the open field.
  */
 @Composable
@@ -92,13 +68,7 @@ fun NotesCard(
     }
 }
 
-/**
- * The note as written, with a pencil.
- *
- * The whole row is the target, not just the icon: a 24dp glyph at the end of a card is a worse
- * thing to hit in a gym than the card itself, and the icon stays because it is what says the
- * row is editable at all.
- */
+/** The note as written, with a pencil. */
 @Composable
 private fun NotesReadRow(
     notes: String?,
@@ -132,8 +102,6 @@ private fun NotesReadRow(
         )
         Icon(
             imageVector = Icons.Outlined.Edit,
-            // On the icon rather than the row, so the row announces the note and the control
-            // announces what pressing it does — which is not the same for an empty note.
             contentDescription = action,
             tint = MaterialTheme.colorScheme.primary,
         )
@@ -152,8 +120,6 @@ private fun NotesEditor(
 ) {
     val focus = remember { FocusRequester() }
 
-    // Opening the editor puts the caret in it. A field that takes a second tap to type into is
-    // one the user stops reaching for, and the tap that opened it was already the ask.
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     Column(
@@ -188,8 +154,6 @@ private fun NotesEditor(
             }
             Button(
                 onClick = onSave,
-                // Enabled on an empty field on purpose: clearing the box is how a note is
-                // deleted, so a disabled save would leave no way to take one back.
                 enabled = !isSaving,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.weight(1f),
@@ -203,10 +167,10 @@ private fun NotesEditor(
     }
 }
 
-/** How far the field grows before it scrolls: enough for a gym's worth of quirks. */
+/** How many lines the field grows to before it scrolls. */
 private const val NOTES_MAX_LINES = 6
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Notes card", widthDp = 360)
 @Composable

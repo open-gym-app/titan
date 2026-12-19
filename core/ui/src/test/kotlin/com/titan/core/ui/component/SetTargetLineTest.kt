@@ -31,10 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The target line: what it says for each rule, what it says of itself to a screen reader, and
- * what a tap on it does — which is to ask, not to log.
- */
+/** The target line: what it says for each rule, what it says of itself to a screen reader, and what a tap on it does. */
 @RunWith(RobolectricTestRunner::class)
 class SetTargetLineTest {
 
@@ -42,8 +39,6 @@ class SetTargetLineTest {
     val composeTestRule = createComposeRule()
 
     private var fills = 0
-
-    // ─── What it says ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `an increase quotes the step, on the line and in the reason`() {
@@ -60,7 +55,6 @@ class SetTargetLineTest {
     fun `an add-rep at the same weight shows no change`() {
         setLine(target(weight = 80_000_000, reps = 7, reason = SuggestionReason.ADD_REP, previousWeight = 80_000_000))
 
-        // `+0 kg` would read as a step of nothing; the line is the figures alone.
         composeTestRule
             .onNodeWithContentDescription("Target 80 kg × 7. Inside the range last time — one more rep")
             .assertIsDisplayed()
@@ -118,15 +112,10 @@ class SetTargetLineTest {
             .assertIsDisplayed()
     }
 
-    // ─── What it is ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `it is one button, read once, with its action named`() {
         setLine(target(weight = 82_500_000, reps = 3, reason = SuggestionReason.INCREASE, previousWeight = 80_000_000))
 
-        // One node for the whole line — the two texts are not separately reachable — with the
-        // button role and a click label saying what a tap does, so a reader hears the target,
-        // the reason and "double-tap to fill in the target" in that order.
         composeTestRule.onAllNodes(hasContentDescription("Target", substring = true)).assertCountEquals(1)
         composeTestRule.onAllNodes(hasText("Target", substring = true)).assertCountEquals(0)
         line()
@@ -160,8 +149,6 @@ class SetTargetLineTest {
 
         assertEquals(0, fills)
     }
-
-    // ─── Support ────────────────────────────────────────────────────────────────────────
 
     private fun line() = composeTestRule.onNodeWithContentDescription("Target", substring = true)
 

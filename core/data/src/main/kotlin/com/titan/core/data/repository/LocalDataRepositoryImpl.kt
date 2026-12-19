@@ -123,6 +123,7 @@ class LocalDataRepositoryImpl @Inject constructor(
         database.clearAllTables()
         database.withTransaction {
             val writable = database.openHelper.writableDatabase
+            // Runs before the seed, whose explicit ids set the counters again.
             writable.execSQL(RESET_ID_COUNTERS)
             DatabaseSeed.insertInto(writable, context)
         }

@@ -104,7 +104,6 @@ class RestoreDefaultTemplatesUseCaseTest {
     @Test
     fun `a default seeded in another language is still present`() =
         runTest {
-            // Seeded on an English phone, looked for on a French one.
             templates.seed("Legs")
             templates.seed("Push")
             templates.seed("Arms")
@@ -148,8 +147,6 @@ class RestoreDefaultTemplatesUseCaseTest {
     @Test
     fun `a missing default the catalogue cannot resolve is a failure, after the others are added`() =
         runTest {
-            // After an import whose catalogue lacks an exercise Arms names: listed as missing,
-            // and left out of what can be written.
             val defaults = listOf(default("Push", exerciseId = 1L), default("Arms", exerciseId = 3L))
             val partial = RestoreDefaultTemplatesUseCase(
                 FakeDefaultTemplateCatalogue(defaults, resolved = defaults.take(1)),

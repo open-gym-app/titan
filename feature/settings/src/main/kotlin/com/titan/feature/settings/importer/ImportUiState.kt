@@ -10,11 +10,10 @@ import com.titan.core.domain.importer.HistoryImportSource
 /**
  * Everything the import screen draws, as one value.
  *
- * @param stage where the user is: choosing an app, reading its guide, or watching an import
- *   that is running or has ended. One field, because they are one screen at a time.
+ * @param stage where the user is: choosing an app, reading its guide, or watching an import that is running or has
+ *   ended.
  * @param pendingRequest a picked file waiting on the "a workout is in progress" question.
- *   Non-null exactly while that dialog is up.
- * @param confirmingCancel whether the "stop the import?" question is up.
+ * @param confirmingCancel whether the "stop the import?".
  */
 @Immutable
 data class ImportUiState(
@@ -23,23 +22,13 @@ data class ImportUiState(
     val confirmingCancel: Boolean = false,
 )
 
-/**
- * Where the import screen is.
- *
- * The first three are the screen's own; every other one is what the worker running the import
- * says, through [com.titan.core.domain.importer.HistoryImportRunner] — so leaving the screen
- * and coming back, or opening it from the notification in a new process, lands on the same
- * stage.
- */
+/** Where the import screen is. */
 sealed interface ImportStage {
 
-    /**
-     * The worker has not answered yet. Drawn as nothing rather than as the list of apps, which
-     * would flash a choice over an import that is already running.
-     */
+    /** The worker has not answered yet. */
     data object Loading : ImportStage
 
-    /** Which app is the history in? */
+    /** The list of apps to import from. */
     data object ChooseSource : ImportStage
 
     /** How to get the file out of [source], and the button that picks it. */
@@ -49,7 +38,7 @@ sealed interface ImportStage {
      * An import is running.
      *
      * @property progress [HistoryImportProgress.Reading], [HistoryImportProgress.Writing] or
-     *   [HistoryImportProgress.StoringPhotos]. Its counts only ever move forward.
+     *   [HistoryImportProgress.StoringPhotos].
      */
     data class Running(
         val source: HistoryImportSource,
@@ -62,16 +51,13 @@ sealed interface ImportStage {
         val report: HistoryImportReport,
     ) : ImportStage
 
-    /** Nothing was imported, for [error]'s reason. */
+    /** Nothing was imported. */
     data class Failed(
         val source: HistoryImportSource,
         val error: HistoryImportError,
     ) : ImportStage
 
-    /**
-     * The system stopped the last import before it finished — the app was closed part way.
-     * What it had not saved was left out, and [request] can be run again as it was.
-     */
+    /** The system stopped the last import before it finished. */
     data class Interrupted(val request: HistoryImportRequest) : ImportStage
 
     /** The user stopped the import; [stop] says what that cost. */
@@ -90,9 +76,6 @@ enum class ImportStop {
     /** Stopped while storing photos: the history had already committed; only photos were skipped. */
     PHOTOS_SKIPPED,
 
-    /**
-     * Stopped from the notification, or by a screen that is gone, so when is not known. The
-     * sentence for it is true in both cases above.
-     */
+    /** Stopped from the notification, or by a screen that is gone. */
     UNKNOWN,
 }

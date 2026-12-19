@@ -11,57 +11,7 @@ import kotlinx.coroutines.CancellationException
 /**
  * Sets — or clears — what a workout burned and how the user rates it.
  *
- * Written from the recap, which is both the screen a workout ends on and the screen a past one is
- * reopened on, so like [RenameSessionUseCase] it makes no state check: a rating given to last
- * Tuesday's session is as much the point as one given a minute after finishing.
- *
- * Both figures are written together because they are edited together, on one card; either may be
- * null, and null clears it. A figure written here replaces the estimate [FinishSessionUseCase]
- * left, and clearing it does not bring the estimate back: an empty field is the user saying the
- * workout was not measured. They are bounded by [SessionEffortValidator] first, and a refusal is
- * [SessionError.EffortRejected] with nothing written.
- *
- * Only a figure that changes is bounded. The recap hands back the stored one alongside the one
- * being edited, and a restore writes rows without validating them, so checking both would let an
- * out-of-bounds calorie count from a backup refuse every star the user tapped afterwards.
- *
- * ### A changed figure is the user's
- *
- * Calories that change are stored as [CalorieSource.USER], so the recap stops calling them an
- * estimate and a figure read from Health Connect never replaces them. Cleared calories keep
- * [CalorieSource.USER] too, with no figure beside it: the user has said the workout was not
- * measured, and without the marker the next visit to the recap would fill the empty field from
- * Health Connect again (see [com.titan.core.domain.model.WorkoutSession.acceptsMeasuredCalories]).
- * Calories handed back unchanged — a star tapped, or the field saved as it was opened — keep the
- * source they had: an estimate the user did not touch is still an estimate.
- *
- * A star tapped says so (`keepCalories`) rather than handing back the figure on screen. The recap
- * reads Health Connect as it opens and can store a watch's figure a moment before the tap, while
- * the screen still shows the estimate: compared with the row, the estimate handed back with the
- * star would read as a figure the user typed, replace the measurement and, as
- * [CalorieSource.USER], keep every later measurement out. Kept, the calories stay as the row holds
- * them now.
- *
- * ### Read and written as one
- *
- * The row is read, compared and written back whole, in one [SessionRepository.atomically]: the
- * store is single-writer, so nothing lands between the read and the write. Without it, a
- * measurement the recap's read of Health Connect stores in that gap would be written over with
- * the row as it was read — the estimate again, under its old source — however carefully
- * `keepCalories` kept the figure.
- *
- * ### And goes to Health Connect
- *
- * A finished session's calories are written to Health Connect beside its session record, so a
- * change to them asks [healthConnectSync] to write the records again — which replaces the figure,
- * or removes it when it was cleared. A change to the rating alone asks for nothing: Health Connect
- * holds no rating. A session still running is left alone, as [RenameSessionUseCase] leaves it.
- *
- * `updatedAt` is left where it is, for the reason [RenameSessionUseCase] gives: neither figure is
- * a change to what was performed.
- *
- * @param healthConnectSync what queues the rewrite, or **null** to queue nothing. The app always
- *   passes one; null is for the tests of the figures themselves.
+ * @param healthConnectSync what queues the rewrite, or null to queue nothing.
  */
 class RecordSessionEffortUseCase(
     private val sessionRepository: SessionRepository,
@@ -72,9 +22,7 @@ class RecordSessionEffortUseCase(
      * Fails with [SessionError.SessionNotFound] for an id that no longer resolves, and with
      * [SessionError.EffortRejected] for a figure out of bounds.
      *
-     * @param keepCalories whether the user left the calories alone — a star tapped — so that
-     *   [calories] is ignored and the row keeps the figure it holds now, whatever that has become
-     *   since the caller read it. See "A changed figure is the user's".
+     * @param keepCalories whether the user left the calories alone.
      */
     suspend operator fun invoke(
         sessionId: Long,
@@ -85,18 +33,13 @@ class RecordSessionEffortUseCase(
         runCatching {
             sessionRepository.atomically { write(sessionId, calories, rating, keepCalories) }
         }.onFailure { failure ->
-            // A cancellation is not a failed save: a caller whose scope has gone must not be told
-            // the call came back.
             if (failure is CancellationException) throw failure
         }.map { needsSync ->
-            // Best-effort: the figure is saved, and a queue that refused the request leaves the old
-            // one in Health Connect rather than a save that did not happen.
             if (needsSync) runCatching { healthConnectSync?.requestSync(sessionId) }
         }
 
     /**
-     * The read and the write, as one transaction — see "Read and written as one". Throws what the
-     * caller fails with, before anything is written.
+     * The read and the write, as one transaction. Throws what the caller fails with, before anything is written.
      *
      * @return whether the calories of a finished session changed, which Health Connect is told of.
      */

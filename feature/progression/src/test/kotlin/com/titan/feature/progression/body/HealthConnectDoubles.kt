@@ -16,10 +16,7 @@ import com.titan.core.domain.healthconnect.HealthConnectSession
 import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
-/**
- * Health Connect as far as the body screen asks it anything: whether it is there. Every call
- * that would reach the provider fails the test — the screen hands those to the queued sync.
- */
+/** Health Connect as far as the body screen asks it anything: whether it is there. */
 class AvailabilityOnlyHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
 ) : HealthConnect {

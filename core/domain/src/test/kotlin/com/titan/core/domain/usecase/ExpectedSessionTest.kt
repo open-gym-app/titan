@@ -13,15 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The four lifecycle transitions, handed the session the caller means (#255).
- *
- * Each of them acts on whichever session the state machine has open, so a caller that only
- * *names* a session — a workout page opened from a link, a notification button pressed late —
- * has to say which one, and be refused when it is not the one open. The states are the ones the
- * report reproduced the damage in: the running workout paused, active, and forgotten by a process
- * restart, against a page for a session that does not exist and one for a session that is over.
- */
+/** The four lifecycle transitions, handed the session the caller means. */
 class ExpectedSessionTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -33,8 +25,6 @@ class ExpectedSessionTest {
     private val resumeSession = ResumeSessionUseCase(sessions, state, clock)
     private val finishSession = FinishSessionUseCase(sessions, state, drafts, clock)
     private val discardSession = DiscardSessionUseCase(sessions, state, drafts)
-
-    // --- the workout screen's half: the id alone ------------------------------
 
     @Test
     fun `a paused workout is not resumed for a session that does not exist`() =
@@ -117,13 +107,9 @@ class ExpectedSessionTest {
             assertEquals(running, finishSession(expected = named).getOrThrow().summary.sessionId)
         }
 
-    // --- the out-of-process half: the creation time ---------------------------
-
     @Test
     fun `a reused id with another creation time is not the session that was named`() =
         runTest {
-            // A notification built for session 1 as it was, pressed after a restore wrote a
-            // different workout back under the same number.
             val running = startWithASet()
             val stale = SessionRef(running, createdAt = STARTED_AT - 60_000L)
 
@@ -146,8 +132,6 @@ class ExpectedSessionTest {
             assertEquals(running, resumed.sessionId)
         }
 
-    // --- a discard offered only for an empty workout --------------------------
-
     @Test
     fun `a discard offered for an empty workout is refused once a set is logged`() =
         runTest {
@@ -169,8 +153,6 @@ class ExpectedSessionTest {
 
             assertNull(sessions.stored(running))
         }
-
-    // --- helpers ----------------------------------------------------------------
 
     /** Starts a workout with one completed set, the way a lifter mid-session has one. */
     private suspend fun startWithASet(): Long {

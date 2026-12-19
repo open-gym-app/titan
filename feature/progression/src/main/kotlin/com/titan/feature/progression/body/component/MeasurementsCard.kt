@@ -22,7 +22,6 @@ import com.titan.core.ui.component.BodyFigure
 import com.titan.core.ui.component.BodyRegion
 import com.titan.core.ui.component.BodyView
 import com.titan.core.ui.component.HairlineDivider
-import com.titan.core.ui.component.MuscleEmphasis
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.format.formatLength
 import com.titan.core.ui.theme.TitanTheme
@@ -31,52 +30,7 @@ import com.titan.feature.progression.body.BodyReadings
 import com.titan.feature.progression.body.BodySite
 import com.titan.feature.progression.body.latestReadings
 
-/**
- * The parts: a figure with what the user tracks picked out on it, and the latest tape reading
- * beside each.
- *
- * ### The diagram is a readout, not decoration
- *
- * The wireframes draw a plain body here. What is drawn instead is the same figure with the
- * measured regions marked — each [BodySite], lit only once there is a reading for it — so the
- * illustration says *what you track* rather than being a picture of a person beside a list. A
- * user who has only ever measured their waist sees one region lit and one row filled, which is
- * the list and the drawing agreeing.
- *
- * They are marked in [MuscleEmphasis.PRIMARY] — the accent, at full strength — rather than in
- * the container tone. The one-accent rule asks that the accent mean "this is the thing", and
- * on this card it is: the regions *are* the card's subject, the way the worked muscles are on
- * the hub's map. The container tone was the obvious alternative and is worse in the light
- * scheme, where `primaryContainer` sits a shade off the card and leaves the measured parts as
- * hairline outlines — a mark so quiet it stops saying anything.
- *
- * The mapping is the honest one available in the drawing vocabulary: a waist is the abdominal
- * region, a thigh the quadriceps and a hip the abductors, because [BodyRegion] names muscles —
- * it was built for #28's muscles-worked diagram — and a tape does not go round a muscle. That is
- * a small lie in the drawing and a smaller one than adding regions no exercise will ever
- * reference. The hip is the abductors rather than the glutes because the glutes have no shape on
- * the front figure, and the abductors are the outer hip the tape actually passes over.
- *
- * ### The core four, and the rest once measured
- *
- * Chest, waist, arm and thigh always have a row — they are what the screen first offered to
- * track, and a card that grew a row with each one would reflow on the first measurement of each.
- * The other five ([BodySite.isCore] false) are sites most users never tape, mostly reaching the
- * app from another tracker's import, so each gets its row once it has a reading. Nine rows of
- * dashes for somebody who measures their waist would bury the one figure they track.
- *
- * ### Front only
- *
- * Every site is measured from the front, so the back figure would be an unlit body
- * taking half the card's width. `BodyDiagram` draws both by default for a muscle set, which
- * usually spans them; a tape measure does not.
- *
- * ### The figure is silent
- *
- * It carries no content description, so a screen reader walks straight to the rows — which are
- * the same information in words, each announced as one phrase rather than as a label and a
- * figure two swipes apart.
- */
+/** The parts: a figure with what the user tracks picked out on it, and the latest tape reading beside each. */
 @Composable
 fun MeasurementsCard(
     readings: BodyReadings,
@@ -108,13 +62,7 @@ fun MeasurementsCard(
     }
 }
 
-/**
- * One part and what it last measured: the name on the left, the figure on the right.
- *
- * A core part's row is drawn whether or not it has a reading — see [MeasurementsCard]. An
- * unmeasured part carries the dash the rest of the app uses for "no reading
- * yet" rather than a zero, which is a measurement somebody took.
- */
+/** One part and what it last measured: the name on the left, the figure on the right. */
 @Composable
 private fun MeasurementRow(
     label: String,
@@ -126,8 +74,6 @@ private fun MeasurementRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // One node, so TalkBack says "Chest, 102 cm" rather than stopping twice on two
-            // fragments — the rule `StatTile` states for a label over a figure.
             .clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,10 +94,10 @@ private fun MeasurementRow(
     }
 }
 
-/** The regions to light: the ones a reading exists for. See [MeasurementsCard]. */
+/** The regions to light: the ones a reading exists for. */
 private fun BodyReadings.measuredRegions(): Set<BodyRegion> = circumferences.keys.mapTo(HashSet()) { it.region }
 
-/** Where the figure marks this site. See [MeasurementsCard] for why a muscle stands in for it. */
+/** Where the figure marks this site. */
 private val BodySite.region: BodyRegion
     get() = when (this) {
         BodySite.NECK -> BodyRegion.NECK
@@ -165,7 +111,7 @@ private val BodySite.region: BodyRegion
         BodySite.CALF -> BodyRegion.CALVES
     }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Measurements card", showBackground = true, widthDp = 360)
 @Composable

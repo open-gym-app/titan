@@ -110,14 +110,12 @@ class ExerciseDaoTest : RoomTestBase() {
             val chest = db.muscleGroupDao().insertAll(listOf(muscleGroup("CHEST"))).first()
             val triceps = db.muscleGroupDao().insertAll(listOf(muscleGroup("TRICEPS"))).first()
             val shoulders = db.muscleGroupDao().insertAll(listOf(muscleGroup("SHOULDERS"))).first()
-            // triceps + shoulders are secondary, chest primary
             dao.addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, triceps, isPrimary = false))
             dao.addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, shoulders, isPrimary = false))
             dao.addMuscleGroup(ExerciseMuscleGroupEntity(exerciseId, chest, isPrimary = true))
 
             val links = dao.getMuscleGroupLinks(exerciseId).first()
             assertEquals(listOf("CHEST", "SHOULDERS", "TRICEPS"), links.map { it.muscleGroupName })
-            // The flag rides along with the row rather than needing a second query.
             assertEquals(listOf(true, false, false), links.map { it.isPrimary })
         }
 

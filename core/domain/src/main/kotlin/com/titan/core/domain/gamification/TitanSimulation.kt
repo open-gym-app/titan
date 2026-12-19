@@ -9,34 +9,8 @@ import com.titan.core.domain.model.TitanMeal
 import kotlin.random.Random
 
 /**
- * The titan's life, as one pure function of time: [live].
- *
- * ### A day in slots
- *
- * Time is cut into half-hour slots on the clock ([SLOT_MILLIS] since the epoch). At the start of
- * each slot the titan picks what to do with it, at random among the activities its fuel allows,
- * weighted by [TitanActivity.weight]; at its end it has burned that activity's
- * [TitanActivity.fuelPerSlot]. A meal adds its fuel the moment it is eaten, up to a full tank,
- * and the titan is drawn eating for [EAT_MILLIS] after it; what it does with the rest of the slot
- * was decided at the slot's start, so a feed never re-rolls it.
- *
- * ### The draw is seeded, so nothing is stored but the inputs
- *
- * Each slot's draw comes from a generator seeded by the pet ([live]'s `seed`) and the slot's
- * number, so the same pet in the same slot with the same fuel always picks the same thing. There
- * is no background job and no alarm: the titan's whole life between two moments follows from a
- * [TitanCheckpoint] and the meals eaten since, and is worked out when something looks.
- * Working it out in one go after a week away and working it out every thirty seconds while the
- * screen is open give the same answer — [TitanLife.checkpoint] is the proof's other half: starting
- * again from it changes nothing.
- *
- * ### An empty tank
- *
- * Under [TitanFuel.LOW_BELOW] the titan only does what costs little: it rests, idles or walks. At
- * zero it only rests, and resting on empty burns nothing — no death, no guilt — so it rests until
- * it is fed. That is also what bounds the work: every slot with fuel in the tank burns at least
- * one, so a meal is spent within [TitanFuel.MAX] slots, and an empty stretch is skipped whole, so
- * a read costs at most that many steps a meal however long the titan was left alone.
+ * The titan's life, as one pure function of time: [live]. Time is cut into half-hour slots on the clock ([SLOT_MILLIS]
+ * since the epoch).
  */
 object TitanSimulation {
 
@@ -53,10 +27,8 @@ object TitanSimulation {
      * The titan as of [now].
      *
      * @param seed what the titan's picks are drawn from; the pet id.
-     * @param from where to start. A fuel out of range is pulled into it, and a moment after
-     *   [now] — a clock set back — is taken as [now]: time does not run backwards here.
-     * @param meals the feeds since [from], in any order. Ones before [from] are already counted
-     *   in it and ones after [now] have not happened yet; both are passed over.
+     * @param from where to start.
+     * @param meals the feeds since [from], in any order.
      */
     fun live(
         seed: Long,
@@ -77,8 +49,6 @@ object TitanSimulation {
             if (start == checkpointAt) checkpoint = TitanCheckpoint(fuel, start)
             val wakes = eaten.getOrNull(nextMeal)?.let { slotOf(it.at) } ?: slotOf(now)
             if (fuel == 0 && wakes > slot) {
-                // Empty, with nothing to eat before a later slot: it rests on empty until then,
-                // burning nothing, so the whole stretch is one step.
                 val until = slotStart(wakes)
                 timeline.add(TitanActivity.REST, start, until)
                 if (checkpointAt > start && checkpointAt < until) checkpoint = TitanCheckpoint(0, checkpointAt)
@@ -122,7 +92,7 @@ object TitanSimulation {
 
     private fun slotStart(slot: Long): Long = slot * SLOT_MILLIS
 
-    /** An odd constant, so that consecutive slots seed far-apart generators. */
+    /** An odd constant. */
     private const val SEED_MIX = -0x61c8864680b583ebL
 
     /** The bouts a run lays down, cut to what [TitanLife.recent] looks back on. */
@@ -131,9 +101,8 @@ object TitanSimulation {
         private val bouts = ArrayList<TitanBout>()
 
         /**
-         * Records [activity] from [start] to [end], as much of it as falls in the window, joined
-         * to the bout before it when that was the same activity. The [current] one is recorded
-         * even when it has only just begun, so [life] always has a bout to read the present from.
+         * Records [activity] from [start] to [end], as much of it as falls in the window, joined to the bout before it
+         * when that was the same activity.
          */
         fun add(
             activity: TitanActivity,

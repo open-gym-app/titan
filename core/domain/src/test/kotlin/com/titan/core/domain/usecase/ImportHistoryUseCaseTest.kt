@@ -65,13 +65,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * The import engine's sequencing, over the domain's own fakes: what is written, through which
- * repository, in which order, and what every refusal comes back as.
- *
- * The store-level guarantees — one transaction a cancelled collector rolls back, records
- * forgotten by a real `DELETE` — need a real database and are `HistoryImportCascadeTest`'s, in
- * `:core:data`. This suite is what holds the use case's own logic to the domain's coverage floor
- * and runs in milliseconds.
+ * The import engine's sequencing, over the domain's own fakes: what is written, through which repository, in which
+ * order, and what every refusal comes back as.
  */
 class ImportHistoryUseCaseTest {
 
@@ -80,7 +75,6 @@ class ImportHistoryUseCaseTest {
 
     private val sessions = FakeSessionRepository()
     private val exercises = FakeExerciseRepository(listOf(benchPress)).apply {
-        // The fake derives its taxonomy from its links, so linking one is how CHEST exists.
         linkMuscles(benchPress.id, ExerciseMuscleGroupLink(chest, isPrimary = true))
     }
     private val templates = FakeTemplateRepository()
@@ -168,8 +162,6 @@ class ImportHistoryUseCaseTest {
     private fun List<HistoryImportProgress>.report(): HistoryImportReport =
         (last() as HistoryImportProgress.Complete).report
 
-    // ------------------------------------------------------------------ writing
-
     @Test
     fun `workouts are written as finished sessions and replayed, reporting each one as it lands`() =
         runBlocking {
@@ -187,8 +179,6 @@ class ImportHistoryUseCaseTest {
             val stored = sessions.getAll().first().sortedBy(WorkoutSession::createdAt)
             assertEquals(listOf(DAY, 2 * DAY), stored.map(WorkoutSession::createdAt))
             assertTrue(stored.all { !it.isInProgress && it.completedAt == it.createdAt + 1_800_000 })
-            // Marked as from a file, for sharing past workouts with Health Connect, and not as an
-            // import from Health Connect, which earns nothing.
             assertTrue(stored.all { it.importedFromFile && !it.isImported })
             assertEquals(4, stored.sumOf { sessions.getSetsForSession(it.id).first().size })
             assertEquals(1, store.transactions)
@@ -310,8 +300,6 @@ class ImportHistoryUseCaseTest {
     @Test
     fun `an import that does not land asks for no Health Connect pass`() =
         runBlocking {
-            // The measurement is written before the replay that fails, so a pass asked for at
-            // the write would name a row the rollback takes away.
             gamification.streakFailure = IllegalStateException("streak refused")
 
             val progress = import(
@@ -343,8 +331,6 @@ class ImportHistoryUseCaseTest {
             import(ImportedHistory(workouts = listOf(workout(day = 5), workout(day = 20))))
 
             assertEquals(5 * DAY + 1_800_000, store.forgottenFrom)
-            // Replayed in order: the session already on the device was detected again, between the
-            // two imported ones — so it set a record of its own against the day-5 baseline.
             val bySession = records.inserted.map { record -> sessions.sessionOfSet(record.workoutSetId) }.distinct()
             assertTrue(existing in bySession)
         }
@@ -366,7 +352,6 @@ class ImportHistoryUseCaseTest {
     @Test
     fun `a session imported from Health Connect is not replayed, so it still earns nothing`() =
         runBlocking {
-            // No sets, as Health Connect's sessions have none, and finished among the imported workouts.
             val fromHealthConnect = sessions.insert(finished(day = 10).copy(healthConnectId = "run-1"))
 
             import(ImportedHistory(workouts = listOf(workout(day = 5), workout(day = 20))))
@@ -408,7 +393,6 @@ class ImportHistoryUseCaseTest {
 
             val session = sessions.getAll().first().single()
             assertEquals(520 to 4, session.calories to session.rating)
-            // The other app's figure, not an estimate the recap should label as Titan's.
             assertEquals(CalorieSource.IMPORT, session.caloriesSource)
         }
 
@@ -442,7 +426,6 @@ class ImportHistoryUseCaseTest {
                 ),
                 progress.filterIsInstance<HistoryImportProgress.StoringPhotos>(),
             )
-            // Outside the transaction: none was stored while it was open.
             assertEquals(0, photos.storedInsideTransaction)
             assertEquals(listOf(DAY, 2 * DAY), photos.stored.map { it.second })
             assertEquals(2, progress.report().photosImported)
@@ -512,12 +495,9 @@ class ImportHistoryUseCaseTest {
             assertEquals(1, report.skipped.duplicatePhotos)
         }
 
-    // ------------------------------------------------------------------ refusals
-
     @Test
     fun `a history at the set limit imports, and one set over it is refused with nothing written`() =
         runBlocking {
-            // Two workouts of two sets each: four sets.
             val history = ImportedHistory(workouts = listOf(workout(day = 1), workout(day = 2)))
 
             assertEquals(4, useCase(maxSets = 4)(history).toList().report().setsImported)
@@ -565,8 +545,6 @@ class ImportHistoryUseCaseTest {
     @Test
     fun `a collector that stops taking updates does not hold the transaction open`() =
         runBlocking {
-            // No buffer at all, and a collector that takes the first update and then stops: the
-            // screen gone to the background. Every update the replay sends is one nobody takes.
             val stalled = CompletableDeferred<Unit>()
             val seen = mutableListOf<HistoryImportProgress>()
             val collecting = launch {
@@ -691,7 +669,7 @@ class ImportHistoryUseCaseTest {
             updatedAt = day * DAY + 60_000,
         )
 
-    /** Seeds [finished]'s session with one bench set, so detection has something to judge. */
+    /** Seeds [finished]'s session with one bench set. */
     private suspend fun FakeSessionRepository.seedFinished(session: WorkoutSession): Long {
         val id = insert(session)
         val exercise = insertExercises(id, listOf(SessionExerciseDraft(benchPress.id)), session.createdAt).single()

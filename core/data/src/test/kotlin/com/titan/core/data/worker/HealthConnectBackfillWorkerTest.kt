@@ -46,13 +46,7 @@ import org.junit.Test
 import java.io.IOException
 import java.util.UUID
 
-/**
- * The run sharing past data, from the worker down to a real SQLite and a Health Connect that keeps
- * one record per client record id, as the provider does — so "no duplicates" is checked on what
- * Health Connect would hold, not on what was asked of it.
- *
- * Batches are two rows here, so a handful of sessions crosses several of them.
- */
+/** The run sharing past data, from the worker down to a real SQLite and a fake Health Connect. */
 class HealthConnectBackfillWorkerTest : RoomTestBase() {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -139,7 +133,6 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             run(request = everything.copy(includeFileImports = true))
 
             assertEquals(4, healthConnect.sessions.size)
-            // The session imported from Health Connect started on day 90.
             assertTrue(healthConnect.sessions.none { it.endsWith("-${90 * DAY}") })
         }
 
@@ -160,14 +153,12 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
     fun `a rate limit is waited out, not a failure, and the next attempt carries on from where it stopped`() =
         runBlocking {
             seed(sessions = 5)
-            // The fourth session write is refused: two full batches of two are in, then the limit.
             healthConnect.failOnSessionWrite(4, IllegalStateException("Rate limited request"))
 
             assertEquals(ListenableWorker.Result.retry(), run())
             val stored = journal.read(RUN)
             assertNotNull(stored)
             assertEquals(3, stored!!.position.done)
-            // The screen says the run is waiting on Health Connect until the next attempt starts.
             assertTrue(stored.waiting)
 
             healthConnect.sessionWrites = 0
@@ -175,7 +166,6 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
                 ListenableWorker.Result.success(HealthConnectBackfillWork.completedOutput(5)),
                 run(attempt = 1),
             )
-            // Resumed: only the two left were written by the second attempt.
             assertEquals(2, healthConnect.sessionWrites)
             assertEquals(5, healthConnect.sessions.size)
         }
@@ -207,7 +197,6 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             healthConnect.failOnSessionWrite(3, CancellationException("stopped"))
             runCatching { run() }
 
-            // A new run is a new piece of work, with nothing to resume: it starts at the top.
             run(id = UUID.randomUUID())
 
             assertEquals(5, healthConnect.sessions.size)
@@ -223,11 +212,6 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             assertNull(journal.read(RUN))
         }
 
-    /**
-     * On Android 13 and below a provider being updated reads as missing while the update lasts, so
-     * the run waits for it rather than ending; one that stays missing is given up as any provider
-     * that keeps failing is.
-     */
     @Test
     fun `Health Connect reported missing is retried, not a refusal`() =
         runBlocking {
@@ -272,12 +256,10 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
     fun `an attempt that wrote a row before failing is not counted as one that stalled`() =
         runBlocking {
             seed(sessions = 5)
-            // The first attempt gets one session in, then the provider fails.
             healthConnect.failOnSessionWrite(2, IOException("the provider restarted"))
             assertEquals(ListenableWorker.Result.retry(), run())
             assertEquals(0, journal.read(RUN)!!.stalled)
 
-            // From here it writes nothing: three attempts in a row that stalled, then given up.
             healthConnect.failure = IOException("the provider went away")
             assertEquals(ListenableWorker.Result.retry(), run(attempt = 1))
             assertEquals(ListenableWorker.Result.retry(), run(attempt = 2))
@@ -356,11 +338,7 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
         return worker.doWork()
     }
 
-    /**
-     * Health Connect as the records it holds, one per client record id: a write under a key already
-     * held replaces it. Session records are keyed by session id and start, as the adapter's client
-     * record id is; weights by measurement id and time.
-     */
+    /** Health Connect as the records it holds, one per client record id: a write under a key already held replaces it. */
     private class UpsertingHealthConnect : HealthConnect {
 
         var granted: Set<HealthConnectAccess> = setOf(
@@ -416,7 +394,6 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             sessions += "session-$sessionId-${session.startedAt}"
         }
 
-        // No figure on these sessions, so the calories write is a removal of nothing.
         override suspend fun deleteCalories(
             sessionId: Long,
             startedAt: Long,

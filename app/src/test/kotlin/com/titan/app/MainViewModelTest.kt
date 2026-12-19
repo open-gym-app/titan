@@ -36,14 +36,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * The root state: the preferences the whole app renders against, and the one field that must
- * *not* follow them.
- *
- * The theme and the unit system are live — a write has to repaint the app, which is the whole
- * reason this ViewModel exists. [MainUiState.Ready.startsOnOnboarding] is the exception, and
- * the two tests below are the pair that make the distinction real rather than incidental.
- */
+/** The root state: the preferences the whole app renders against, and the one field that must not follow them. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
 
@@ -88,12 +81,7 @@ class MainViewModelTest {
 
             store.setOnboardingCompleted(true)
 
-            // The field is the `NavHost`'s start destination, and Navigation Compose rebuilds the
-            // graph — emptying the back stack — when it changes. Following the flag here would
-            // therefore tear the graph down underneath the navigation onboarding makes as it
-            // records its own completion.
             assertTrue(ready(viewModel).startsOnOnboarding)
-            // The preferences themselves *do* follow, which is the distinction under test.
             assertTrue(ready(viewModel).preferences.onboardingCompleted)
         }
 
@@ -112,8 +100,6 @@ class MainViewModelTest {
     @Test
     fun `the reminders are re-armed at launch`() =
         runTest {
-            // On Android 12 revoking the exact-alarm permission cancels every exact alarm and
-            // says nothing; opening the app is the first chance to put the week back.
             val scheduler = RecordingScheduler()
             MainViewModel(FakePreferences(UserPreferences(onboardingCompleted = true)), scheduler, noEvolution)
 
@@ -146,8 +132,6 @@ class MainViewModelTest {
             assertTrue(ready(viewModel).startsOnOnboarding)
         }
 
-    // --- helpers ----------------------------------------------------------
-
     /** For the tests that do not look at titans: nothing to settle. */
     private val noEvolution: SettlePetEvolutionUseCase = mockk { coEvery { this@mockk() } returns 0 }
 
@@ -179,14 +163,7 @@ class MainViewModelTest {
         }
     }
 
-    /**
-     * The store as a `MutableStateFlow`: every setter writes, and the flow re-emits.
-     *
-     * Every setter is implemented rather than only the two these tests call. A `TODO()` in the
-     * rest would be a landmine for the next test added here, and this ViewModel's whole
-     * subject is what the *flow* does after a write — so a fake that could not be written to
-     * would be a fake that cannot express the thing under test.
-     */
+    /** The store as a `MutableStateFlow`: every setter writes, and the flow re-emits. */
     private class FakePreferences(initial: UserPreferences) : UserPreferencesRepository {
 
         private val preferences = MutableStateFlow(initial)

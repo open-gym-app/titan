@@ -4,15 +4,7 @@ import com.titan.core.domain.model.TemplateDraft
 import com.titan.core.domain.model.TemplateDraftFormat
 import com.titan.core.domain.repository.TemplateDraftRepository
 
-/**
- * The template draft slot, in memory.
- *
- * It holds the **encoded document** rather than the object, which is the one thing about it
- * worth explaining: keeping the object would make every test here pass whether or not the draft
- * can actually be written down, and a field that cannot survive a round trip is precisely the
- * bug this store exists to prevent. Storing the JSON means every save and load in every test
- * exercises [TemplateDraftFormat] for free.
- */
+/** The template draft slot, in memory. */
 internal class FakeTemplateDraftRepository(initial: TemplateDraft? = null) : TemplateDraftRepository {
 
     private var document: String? = initial?.let(TemplateDraftFormat::encode)

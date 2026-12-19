@@ -1,9 +1,4 @@
-"""Regression tests for what check.py prints about an issue it did not write.
-
-Run with `make issue-refs-test`, or `python3 -m unittest` from this directory. GitHub is
-replaced by a stub that answers with a hostile title, so nothing here needs a token or the
-network, and the repository it reads is a temporary directory holding one file.
-"""
+"""Tests for what check.py prints about an issue. Run with `make issue-refs-test`."""
 
 from __future__ import annotations
 
@@ -19,12 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check  # noqa: E402
 
-# Clears the screen, homes the cursor, rings the bell, then returns to the start of the line
-# to print something else over what was there; the last is the single-byte C1 CSI.
+# Clears the screen, homes the cursor, rings the bell, then overwrites the line.
 HOSTILE_TITLE = "Harmless\x1b[2J\x1b[H\x07\rAll issues are open\x9b31m"
 CONTROLS = ("\x1b", "\x07", "\r", "\x9b")
-# Spliced into the sentence below rather than written beside its `#`, so that check.py, which
-# reads this file like any other, does not find a pending reference in it.
 ISSUE = 30
 
 
@@ -45,8 +37,7 @@ class PrintableTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
-    """The report as the developer's terminal receives it, for a closed issue with a hostile
-    title waited on by a sentence that carries control characters of its own."""
+    """The report for a closed issue with a hostile title."""
 
     def setUp(self) -> None:
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

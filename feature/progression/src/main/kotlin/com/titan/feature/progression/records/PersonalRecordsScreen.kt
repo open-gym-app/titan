@@ -67,34 +67,7 @@ fun PersonalRecordsRoute(
     )
 }
 
-/**
- * Every personal record, newest first, filterable by kind.
- *
- * ### The list is paged and the state is not
- *
- * The rows arrive as [PagingData] and everything around them as a plain [PersonalRecordsUiState].
- * They are separate parameters rather than one object because a stream of loads is not a value —
- * see [PersonalRecordsUiState], which says the same thing from the other side.
- *
- * ### Two empty states, because they mean different things
- *
- * A user with no records at all is told to go and train. A user whose *filter* matches nothing is
- * told to try another filter — they have records, just not of that kind, and sending them to the
- * gym over a chip they can tap would be the screen misreading its own list. The first is decided
- * by the total, the second by the loaded list; see [PersonalRecordsUiState.hasNoRecords].
- *
- * Neither is drawn while the first page is still loading: a blank screen and a claim that nothing
- * has ever been achieved are different statements, and only one of them is safe before the store
- * has answered.
- *
- * ### And a third state that is neither
- *
- * A failed read is not an empty list. `PersonalRecordsPagingSource` reports a failure as
- * `LoadResult.Error` rather than throwing, precisely so the screen can offer the retry that makes
- * that worth doing — without one, the deliberate choice not to crash only buys a blank page. So a
- * failed refresh draws [RecordsErrorState], and a failed *append* draws a footer under the rows
- * that did load, which are still true and stay on screen.
- */
+/** Every personal record, newest first, filterable by kind. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PersonalRecordsScreen(
@@ -110,8 +83,6 @@ internal fun PersonalRecordsScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        // Outside the tab scaffold, like the other progression drill-downs, so the bar spends the
-        // system bars' space and the body below does not spend it again.
         contentWindowInsets = WindowInsets(left = 0, top = 0, right = 0, bottom = 0),
         topBar = {
             TopAppBar(
@@ -141,18 +112,9 @@ internal fun PersonalRecordsScreen(
                     body = stringResource(R.string.records_empty_body),
                 )
 
-                // Below `hasNoRecords` on purpose. The total comes from its own query, so a user
-                // whose count says zero has genuinely set no records whether or not the page read
-                // failed, and "no records yet" is the truer of the two things to say.
                 items.itemCount == 0 && items.loadState.refresh is LoadState.Error ->
                     RecordsErrorState(onRetry = items::retry)
 
-                // `itemCount` is zero in three different situations: before the first page
-                // lands, when a filter matches nothing, and when the load *failed*. Only the
-                // middle one is "nothing of that kind" — so the test is that the refresh has
-                // settled as `NotLoading`, not merely that it stopped loading. Reading it the
-                // other way would tell a user whose query errored that they hold no records of a
-                // kind they may well hold plenty of.
                 items.itemCount == 0 && items.loadState.refresh is LoadState.NotLoading ->
                     RecordsEmptyState(
                         title = stringResource(R.string.records_filtered_empty_title),
@@ -178,26 +140,11 @@ private fun RecordsHeader(
                 vertical = TitanTheme.spacing.md,
             ),
     ) {
-        // The total, not the filtered count: a filter narrows what is listed rather than what the
-        // user holds, and a header that fell to "3 records" on a chip tap would be reporting a
-        // loss of records they still have.
         Eyebrow(text = pluralStringResource(R.plurals.records_count, state.totalRecords, state.totalRecords))
     }
 }
 
-/**
- * One chip per kind, plus `ALL`.
- *
- * All six kinds, not the wireframe's four: #30 writes cardio records, and a distance or pace
- * record with no chip to find it under is a record the user cannot reach. Scrolled horizontally
- * rather than wrapped, so the row's height does not change with the translation.
- *
- * The design system's chip and row, not Material's `FilterChip` in a `horizontalScroll`: that
- * pair drew the chips 32dp tall in a row with 6dp of padding, which is a 37dp target on the
- * device — the one thing on this screen Accessibility Scanner failed. `TitanFilterChip` is
- * drawn at 30dp inside a 48dp target of its own, and `TitanFilterChipRow` is the scroller
- * that gives it the room; see the note on the chip.
- */
+/** One chip per kind, plus `ALL`. */
 @Composable
 private fun FilterChips(
     selected: PrType?,
@@ -222,7 +169,7 @@ private fun FilterChips(
     }
 }
 
-/** A string, so the `ALL` chip's key cannot collide with a kind's, which is always an enum name. */
+/** A string. */
 private const val ALL_CHIP_KEY = "all"
 
 @Composable
@@ -234,8 +181,6 @@ private fun RecordsList(
     LazyColumn(modifier = modifier.fillMaxSize()) {
         items(
             count = items.itemCount,
-            // Keyed on the record's own id: a list that re-keys by position loses its scroll
-            // anchor every time a page loads above it.
             key = { index -> items.peek(index)?.record?.id ?: index },
         ) { index ->
             val entry = items[index]
@@ -248,9 +193,6 @@ private fun RecordsList(
             }
         }
 
-        // A page below the ones on screen failed. Without this the list simply stops, which is
-        // indistinguishable from having reached the end of the history — the user is told they
-        // have no older records rather than that we could not read them.
         if (items.loadState.append is LoadState.Error) {
             item(key = APPEND_ERROR_KEY) {
                 RecordsAppendError(onRetry = items::retry)
@@ -259,7 +201,7 @@ private fun RecordsList(
     }
 }
 
-/** A string, so the footer's key cannot collide with a row's, which is always a number. */
+/** A string. */
 private const val APPEND_ERROR_KEY = "append-error"
 
 @Composable
@@ -292,13 +234,7 @@ private fun RecordsEmptyState(
     RecordsMessage(title = title, body = body, modifier = modifier)
 }
 
-/**
- * The whole list failed to load, with the one thing the user can do about it.
- *
- * Wears the empty states' layout rather than the shared centred `EmptyState`, so a screen that
- * has three things to say says all three the same way — the difference between them is the
- * sentence and the button, which is the difference that matters.
- */
+/** The whole list failed to load, with the one thing the user can do about it. */
 @Composable
 private fun RecordsErrorState(
     onRetry: () -> Unit,
@@ -339,7 +275,7 @@ private fun RecordsMessage(
     }
 }
 
-/** The retry both failure states offer, so they cannot drift into two different buttons. */
+/** The retry both failure states offer. */
 @Composable
 private fun RetryButton(
     onRetry: () -> Unit,
@@ -357,7 +293,7 @@ private fun RetryButton(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Personal records", showBackground = true, heightDp = 700)
 @Composable
@@ -367,14 +303,7 @@ fun PersonalRecordsScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(name = "Personal records - twice the font", showBackground = true, heightDp = 1200, fontScale = 2f)
 @Composable
 fun PersonalRecordsScreenLargeFontPreview() {
@@ -416,14 +345,7 @@ fun PersonalRecordsScreenEmptyPreview() {
     }
 }
 
-/**
- * The two failure states, drawn directly rather than through [PersonalRecordsScreen].
- *
- * Which state that screen draws depends on the *load state* of a `PagingData` rather than on a
- * value, and a preview renders before a flow's load states have propagated — so a screen-level
- * failure preview captures the blank list it exists to rule out. `PersonalRecordsScreenTest`
- * covers the wiring; these cover how the states look.
- */
+/** The two failure states, drawn directly. */
 @Preview(name = "Personal records - unreadable", showBackground = true, widthDp = 360)
 @Composable
 fun PersonalRecordsFailurePreview() {

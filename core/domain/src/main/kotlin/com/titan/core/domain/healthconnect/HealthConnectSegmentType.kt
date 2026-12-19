@@ -3,20 +3,7 @@ package com.titan.core.domain.healthconnect
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
 
-/**
- * The Health Connect segment types a set can be written as, named as Health Connect names them.
- *
- * ### Told from the exercise's name
- *
- * The catalogue has no column for this and needs none: a segment's type is a label on the set,
- * worked out each time it is written, so nothing has to be migrated or backed up, and an exercise
- * the user created is matched like any other. An exercise renamed beyond recognition, and every
- * exercise with no match, is [OTHER_WORKOUT]. A cardio exercise is told by
- * [com.titan.core.domain.model.Exercise.workoutActivity] first, which survives a rename.
- *
- * The rules are tried in order and are strict on purpose: the generic type says less, a wrong one
- * says something false.
- */
+/** The Health Connect segment types a set can be written as, named as Health Connect names them. */
 enum class HealthConnectSegmentType {
     ARM_CURL,
     BACK_EXTENSION,
@@ -91,10 +78,7 @@ enum class HealthConnectSegmentType {
         private val STATIONARY = Regex("stationary|recumbent|spin")
 
         private val NAME_RULES: List<Pair<HealthConnectSegmentType, Regex>> = listOf(
-            // First, because each names another movement inside its own: an upright row is a
-            // shoulder lift, a rear lateral raise a rear-delt fly, a calf press on the leg press
-            // machine a calf raise, a squat jerk an overhead lift, and a Turkish get-up or a
-            // step-up with a knee raise neither a lunge, a squat nor a leg raise.
+            // The first match wins: these names contain another rule's movement.
             OTHER_WORKOUT to
                 "\\bupright rows?\\b|\\brear lateral\\b|\\bcalf\\b|\\bjerk\\b|\\bturkish get-up|\\bstep-ups?\\b",
             LEG_CURL to "\\b(leg|hamstring) curls?\\b",
@@ -114,7 +98,6 @@ enum class HealthConnectSegmentType {
             DUMBBELL_FRONT_RAISE to "\\bfront dumbbell raises?\\b|\\bdumbbell\\b.*\\bfront raises?\\b",
             FRONT_RAISE to "\\bfront\\b.*\\braises?\\b",
             DUMBBELL_ROW to "\\bdumbbell\\b.*\\brows?\\b",
-            // After the leg curls; a wrist curl is not an arm curl.
             ARM_CURL to "\\b(bicep|biceps|barbell|dumbbell|hammer|preacher|concentration|cable) curls?\\b",
             BACK_EXTENSION to "\\b(back extensions?|hyperextensions?)\\b",
             SIT_UP to "\\bsit[- ]?ups?\\b",

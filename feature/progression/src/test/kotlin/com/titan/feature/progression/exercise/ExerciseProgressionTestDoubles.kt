@@ -43,18 +43,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * The stores behind the per-exercise drill-down, in memory.
- *
- * Separate from the hub's doubles in `StatsTestDoubles.kt` rather than shared with them: the
- * two screens read different halves of the same interfaces, and a fake that answered both
- * would let a test pass while the screen under it quietly started reading something it has no
- * business reading. Each stubs what its own screen does not take, loudly.
- *
- * The attempt store behaves the way the SQL does — rows outside the requested range are not
- * returned, and what comes back is ascending by session — because the ordering is a contract
- * the charts and the table both lean on.
- */
+/** The stores behind the per-exercise drill-down, in memory. */
 class FakeExerciseProgressionStore : ProgressionRepository {
 
     private val attempts = MutableStateFlow<Map<Long, List<ExerciseAttempt>>>(emptyMap())
@@ -68,7 +57,7 @@ class FakeExerciseProgressionStore : ProgressionRepository {
     /** Every exercise an attempt read was taken for, in call order. */
     val requestedExercises = mutableListOf<Long>()
 
-    /** How long an attempt read takes to answer. Zero — the default — answers at once. */
+    /** How long an attempt read takes to answer. */
     var readLatencyMillis: Long = 0
 
     fun setAttempts(
@@ -122,11 +111,6 @@ class FakeExerciseProgressionStore : ProgressionRepository {
 
     override fun getFirstTrainingDay(): Flow<LocalDate?> = firstDay
 
-    /*
-     * The hub's five reads. This screen takes none of them, so they fail loudly rather than
-     * answering with an empty list a drifting ViewModel could quietly start relying on.
-     */
-
     override fun getWeeklyVolume(days: ClosedRange<LocalDate>): Flow<List<WeeklyVolume>> = unsupported()
 
     override fun getWeeklyTraining(days: ClosedRange<LocalDate>): Flow<List<WeeklyTraining>> = unsupported()
@@ -150,7 +134,7 @@ class FakeExerciseRecordStore : PersonalRecordRepository {
 
     private val records = MutableStateFlow<Map<Long, List<PersonalRecord>>>(emptyMap())
 
-    /** Seeds one exercise's records. Stored as given; the read sorts them newest first. */
+    /** Seeds one exercise's records. */
     fun setRecords(
         exerciseId: Long,
         vararg written: PersonalRecord,
@@ -158,11 +142,7 @@ class FakeExerciseRecordStore : PersonalRecordRepository {
         records.value += exerciseId to written.toList()
     }
 
-    /**
-     * Newest first, which is the ordering the interface promises and the ordering the use case
-     * takes "the best of this kind" off — a fake that returned insertion order would let a
-     * caller that stopped relying on it still pass.
-     */
+    /** Newest first. */
     override fun getRecordsForExercise(exerciseId: Long): Flow<List<PersonalRecord>> =
         records.map { byExercise ->
             byExercise[exerciseId].orEmpty().sortedByDescending(PersonalRecord::achievedAt)
@@ -243,10 +223,7 @@ class FakeExerciseCatalogue(private val exercises: List<Exercise>) : ExerciseRep
         throw UnsupportedOperationException("the drill-down only looks one exercise up by id")
 }
 
-/**
- * The settings store, for the one field this screen reads: which formula projects a one-rep
- * max. The rest is present to satisfy the interface.
- */
+/** The settings store, for the one field this screen reads: which formula projects a one-rep max. */
 class FakeSettings(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)
@@ -309,8 +286,6 @@ class FakeSettings(initial: UserPreferences = UserPreferences()) : UserPreferenc
 
     private fun write(transform: (UserPreferences) -> UserPreferences) = preferences.update(transform)
 }
-
-// ─── Fixtures ───────────────────────────────────────────────────────────────────────────
 
 const val BENCH_ID = 1L
 const val SQUAT_ID = 2L

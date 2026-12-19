@@ -20,20 +20,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/*
- * Home as the previews render it.
- *
- * In `main` rather than in `test`, because the previews it backs are in `main` — Roborazzi
- * scans a module's previews and generates a screenshot test per preview, so a fixture in the
- * test source set would not be on the classpath when the preview is composed. The same place
- * and the same reason as `SessionsFixtures`.
- *
- * **Every value here is fixed.** A preview built off a clock produces a different reference
- * image every day, and one built off `LocalDate.now()` would draw its today ring on a
- * different cell every morning — so the week below is a Monday in April 2026 and stays there.
- */
-
-/** 2026-04-27, a Monday, so the strip below reads the same in every locale that starts there. */
+/** 2026-04-27, a Monday. */
 private val PREVIEW_WEEK_START: LocalDate = LocalDate.of(2026, 4, 27)
 
 /** 2026-04-29, 10:14 UTC — the day the previewed workout was opened. */
@@ -42,12 +29,7 @@ private const val PREVIEW_STARTED_AT = 1_777_803_240_000L
 /** 2026-04-27, midday UTC — the Monday of the previewed week, when the record below was set. */
 private const val PREVIEW_RECORD_AT = 1_777_291_200_000L
 
-/**
- * Trained Monday and Tuesday, twice on Wednesday, which is also today.
- *
- * Thursday onwards is therefore *ahead* of the week, and drawn as an outline rather than as
- * four rest days the user has already failed to train on — see [WeekDay.isFuture].
- */
+/** Trained Monday and Tuesday, twice on Wednesday, which is also today. */
 private val PREVIEW_DAYS: List<WeekDay> = List(7) { offset ->
     WeekDay(
         date = PREVIEW_WEEK_START.plusDays(offset.toLong()),
@@ -71,12 +53,7 @@ internal val PREVIEW_RESUME = ResumeState(
     position = SessionPosition(exerciseName = "Bench press", setNumber = 3),
 )
 
-/**
- * The other banner worth looking at: suspended, unnamed, and with nothing logged in it.
- *
- * Unnamed exercises the date fallback, and an empty workout is what the discard question looks
- * like when it costs nothing — both of which are easier to get wrong than the case above.
- */
+/** A paused, unnamed workout with nothing logged. */
 internal val PREVIEW_PAUSED = ResumeState(
     sessionId = 2L,
     startedAt = PREVIEW_STARTED_AT,
@@ -84,13 +61,12 @@ internal val PREVIEW_PAUSED = ResumeState(
     isPaused = true,
 )
 
-/** Part way through level 14 — the header's ordinary case, neither empty nor about to tip. */
+/** Part way through level 14. */
 internal val PREVIEW_LEVEL = LevelState(level = 14, xpIntoLevel = 240, xpForLevel = 331)
 
 /**
- * A one-rep-max estimate on the deadlift, set in the last session and up 7 kg on the one it
- * beat — the card with everything on it: a kind, a name, a figure, a `NEW` badge and an
- * improvement.
+ * A one-rep-max estimate on the deadlift, set in the last session and up 7 kg on the one it beat — the card with
+ * everything on it: a kind, a name, a figure, a `NEW` badge and an improvement.
  */
 internal val PREVIEW_RECORD = PersonalRecordEntry(
     record = PersonalRecord(
@@ -106,12 +82,7 @@ internal val PREVIEW_RECORD = PersonalRecordEntry(
     isRecent = true,
 )
 
-/**
- * Eight weeks of volume with one week clearly the heaviest and a week off in the middle of it.
- *
- * The rest week is the case worth having in a reference image: it is drawn as the zero it is
- * rather than as a gap, which is the whole reason the series carries untrained weeks at all.
- */
+/** Eight weeks of volume with one week clearly the heaviest and a week off in the middle of it. */
 internal val PREVIEW_VOLUME: List<WeeklyVolume> = listOf(
     18_400,
     21_200,
@@ -128,7 +99,7 @@ internal val PREVIEW_VOLUME: List<WeeklyVolume> = listOf(
     )
 }
 
-/** How many weeks [PREVIEW_VOLUME] covers — the same eight the card asks for. */
+/** How many weeks [PREVIEW_VOLUME] covers. */
 private const val PREVIEW_VOLUME_WEEKS = 8
 
 /** Three saved templates — as many as the list holds — in the order it draws them. */
@@ -138,7 +109,7 @@ private val PREVIEW_TEMPLATES: List<TemplateSummary> = listOf(
     previewTemplate(3L, "Leg Day · Heavy", 6, 60.minutes, TemplateCategory.HYPERTROPHY),
 )
 
-/** A settled Home with every card on it — the state #110 asks the tests to cover first. */
+/** A settled Home with every card on it. */
 internal fun previewHome(resume: ResumeState? = PREVIEW_RESUME) =
     HomeUiState(
         level = PREVIEW_LEVEL,
@@ -151,14 +122,7 @@ internal fun previewHome(resume: ResumeState? = PREVIEW_RESUME) =
         isLoading = false,
     )
 
-/**
- * A week in: a level, a week and a streak, and nothing the progression engines can answer yet.
- *
- * The state a user is in for their first fortnight — they have trained, so the week is real,
- * but they have broken no record and their eight weeks hold too little to chart. Each card is
- * absent rather than empty, which is the rule the screen is built on and the reason this state
- * has a reference image of its own.
- */
+/** A week in: a level, a week and a streak, and nothing the progression engines can answer yet. */
 internal fun previewPartialHome() =
     HomeUiState(
         level = LevelState(level = 12, xpIntoLevel = 200, xpForLevel = 305),
@@ -179,17 +143,10 @@ private fun previewTemplate(
     estimatedDuration = duration,
 )
 
-/** Wednesday 3 September 2025, so a preview's periods are stable across runs. */
+/** Wednesday 3 September 2025. */
 private val PREVIEW_DAY: LocalDate = LocalDate.of(2025, Month.SEPTEMBER, 3)
 
-/**
- * A mid-week board: one weekly quest banked, three still open.
- *
- * Built from the real catalogue rather than from invented quests, so a preview shows what ships —
- * the call `populatedQuestLog()` makes in `:feature:progression`. The three open ones are ordered
- * nearest-first, which is the order the card is given by [HomeViewModel] rather than one it sorts
- * for itself.
- */
+/** A mid-week board: one weekly quest banked, three still open. */
 private val PREVIEW_QUESTS = QuestSummary(
     clearedThisPeriod = 1,
     totalThisPeriod = 4,

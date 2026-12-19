@@ -14,13 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The allowance row.
- *
- * Its marks are `Icon`s, so what matters here is almost entirely what a screen reader is left
- * with: three shields announced one by one is the failure this component exists to prevent, and
- * it is invisible to anybody reviewing the screenshot.
- */
+/** The allowance row. */
 @RunWith(RobolectricTestRunner::class)
 class StreakShieldsTest {
 
@@ -39,7 +33,6 @@ class StreakShieldsTest {
 
         composeTestRule.onNodeWithContentDescription("2 of 3 streak protections left this month")
             .assertIsDisplayed()
-        // One node, not one per mark: the icons' own semantics are replaced, not added to.
         composeTestRule.onAllNodes(spoken).assertCountEquals(1)
     }
 
@@ -47,15 +40,11 @@ class StreakShieldsTest {
     fun `a row whose caller speaks for it says nothing at all`() {
         setContent { StreakShields(remaining = 1, allowance = 3, contentDescription = null) }
 
-        // Silent by request — the card drawing this puts the same sentence in visible text
-        // beside it, and a reader must not hear it twice.
         composeTestRule.onAllNodes(spoken).assertCountEquals(0)
     }
 
     @Test
     fun `a stale count draws the allowance rather than overshooting it`() {
-        // Nothing crashes and nothing extra is drawn: the row is always `allowance` marks wide,
-        // whatever a caller hands it.
         setContent { StreakShields(remaining = 9, allowance = 3, contentDescription = "full") }
 
         composeTestRule.onNodeWithContentDescription("full").assertIsDisplayed()

@@ -13,14 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Correcting a set, deleting one, and putting one back.
- *
- * One class for the three because they are one feature: a table that can be corrected is a table
- * whose numbers have to close up when a row leaves and open again when it comes back, and the
- * three use cases are only right *together*. Testing the delete without the undo would leave the
- * one property that matters — that a set survives a mistake — asserted nowhere.
- */
+/** Correcting a set, deleting one, and putting one back. */
 class SetEditingTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -49,8 +42,6 @@ class SetEditingTest {
     private suspend fun numbersOf(exerciseId: Long): List<Int> =
         sessions.getSets(exerciseId).first().sortedBy(WorkoutSet::setNumber).map(WorkoutSet::setNumber)
 
-    // ─── Editing ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `an edit writes the new values over the set`() =
         runTest {
@@ -77,9 +68,6 @@ class SetEditingTest {
             val logged = logSets(exerciseId, count = 3)[1]
             clock.advance(600_000L)
 
-            // The draft names an id, a number and a completion of its own. All three are ignored:
-            // this is a correction to one row, not a way to renumber the table or to claim the set
-            // was performed ten minutes later than it was.
             val edited = editSet(
                 sessionExerciseId = exerciseId,
                 setId = logged.id,
@@ -103,9 +91,6 @@ class SetEditingTest {
                 ActiveSet(reps = 5, weight = 60_000_000L, restAfter = 120L, notes = "left elbow"),
             ).getOrThrow()
 
-            // The screen builds its draft from the stored row and lays the four edited fields over
-            // it, which is what this asserts is *possible*: the use case writes what it is given, so
-            // a caller that built a draft from nothing would silently clear the rest of the set.
             val edited = editSet(
                 sessionExerciseId = exerciseId,
                 setId = logged.id,
@@ -171,8 +156,6 @@ class SetEditingTest {
                 draft = ActiveSet(reps = 8, weight = 60_000_000L),
             ).exceptionOrNull()
 
-            // Refused as an exercise that is not in the session, which is the outer of the two
-            // checks: the row it names is real, and it belongs to a workout nobody is looking at.
             assertTrue("expected a refusal, was $failure", failure is SessionError.ExerciseNotInSession)
             assertEquals(listOf(logged), sessions.getSets(exerciseId).first())
         }
@@ -208,8 +191,6 @@ class SetEditingTest {
             assertTrue("expected a refusal, was $failure", failure is SessionError.SessionNotActive)
             assertEquals(listOf(logged), sessions.getSets(exerciseId).first())
         }
-
-    // ─── Deleting ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `deleting takes the set out of the table`() =
@@ -312,8 +293,6 @@ class SetEditingTest {
             assertEquals(2, sessions.getSets(exerciseId).first().size)
         }
 
-    // ─── Undoing ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `undoing a deletion puts the set back where it was`() =
         runTest {
@@ -387,9 +366,6 @@ class SetEditingTest {
             val sets = logSets(exerciseId, count = 2)
             val deleted = deleteSet(exerciseId, sets[0].id).getOrThrow()
 
-            // The user kept lifting while the offer to undo was up. The restored set was still
-            // performed before all of them, so it goes back to the front and the rest move down —
-            // an undo puts the table back the way it was, plus whatever happened since.
             logSets(exerciseId, count = 2)
             val restored = restoreSet(exerciseId, deleted).getOrThrow()
 
@@ -408,9 +384,6 @@ class SetEditingTest {
             val sets = logSets(exerciseId, count = 4)
             val deleted = deleteSet(exerciseId, sets[3].id).getOrThrow()
 
-            // Two more deletions, so the number the restored set is asking for — 4 — is past the end
-            // of a table that now has one row in it. There is nowhere else for it to go, and
-            // refusing the undo over an arithmetic detail would lose a set to defend a number.
             deleteSet(exerciseId, sets[0].id).getOrThrow()
             deleteSet(exerciseId, sets[1].id).getOrThrow()
             val restored = restoreSet(exerciseId, deleted).getOrThrow()
@@ -455,10 +428,6 @@ class SetEditingTest {
 
             val failure = deleteSet(exerciseId, sets[0].id).exceptionOrNull()
 
-            // Reported rather than swallowed: a table with a gap in it is the state the renumbering
-            // exists to prevent, so it is not a detail the caller can be left unaware of. Reported
-            // as its own refusal rather than as a failed deletion, because the set has in fact gone
-            // — and the row it carries is the only copy of it there is left to offer back.
             assertTrue("expected a refusal, was $failure", failure is SessionError.SetTableNotRenumbered)
             val partial = failure as SessionError.SetTableNotRenumbered
             assertEquals(sets[0].id, partial.set.id)
@@ -476,9 +445,6 @@ class SetEditingTest {
 
             val failure = deleteSet(exerciseId, sets[0].id).exceptionOrNull()
 
-            // The other half of the pair above: nothing was written, so this is *not* a
-            // `SetTableNotRenumbered` — a caller that offered the set back here would restore a set
-            // that never went, and end up with it twice.
             assertFalse(
                 "nothing was written, so nothing is half done",
                 failure is SessionError.SetTableNotRenumbered,
@@ -497,9 +463,6 @@ class SetEditingTest {
 
             val failure = restoreSet(exerciseId, deleted).exceptionOrNull()
 
-            // The set is back — at the end of the table, which is what inserting before renumbering
-            // buys — so the refusal has to say so rather than read as a restore that did not happen.
-            // A caller told nothing was written would have the user log the set a second time.
             assertTrue("expected a refusal, was $failure", failure is SessionError.SetTableNotRenumbered)
             val partial = failure as SessionError.SetTableNotRenumbered
             assertEquals(3, partial.set.setNumber)
@@ -526,10 +489,7 @@ class SetEditingTest {
         }
 
     private companion object {
-        /**
-         * A session id nothing started, used to hang an exercise off a workout that is not the
-         * running one. `FakeSessionRepository` numbers sessions from 1, so this cannot be one.
-         */
+        /** A session id nothing started, used to hang an exercise off a workout that is not the running one. */
         const val ACTIVE_SESSION_ID_UNUSED_SESSION = 99L
     }
 }

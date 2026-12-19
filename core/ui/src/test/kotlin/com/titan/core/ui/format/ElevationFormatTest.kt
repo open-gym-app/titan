@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
-/** The climb formatter, in a pinned locale for [LengthFormatTest]'s reason. */
+/** The climb formatter, in a pinned locale. */
 @RunWith(RobolectricTestRunner::class)
 class ElevationFormatTest {
 

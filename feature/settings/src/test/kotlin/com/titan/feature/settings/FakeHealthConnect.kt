@@ -16,8 +16,8 @@ import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 
 /**
- * Health Connect with the three things a screen test steers: whether it is there, what is
- * granted, and what other apps saved.
+ * Health Connect with the three things a screen test steers: whether it is there, what is granted, and what other apps
+ * saved.
  */
 class FakeHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,

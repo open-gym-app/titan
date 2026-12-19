@@ -7,8 +7,7 @@ sealed interface ProgressPhotosEvent {
     /**
      * An image arrived from the camera or the picker.
      *
-     * @param cleanup run once the image has been stored or refused — the camera's capture is a
-     *   scratch file in the cache, and a photo of the user's body should not outlive its copy.
+     * @param cleanup run once the image has been stored or refused.
      */
     data class PhotoPicked(
         val source: PhotoSource,

@@ -15,33 +15,11 @@ import com.titan.core.ui.R
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * "Delete this session?", for a finished session — asked by the history's row and by the recap.
- *
- * Shared rather than drawn by each screen, because the two have to say the same thing about
- * what goes and what stays, and a question worded two ways on two screens is two answers.
- *
- * ### What it says
- *
- * What goes with the session — its sets, and the personal records they set, with the records
- * after it worked out again — and what stays: the XP, the achievements and the quests it earned.
- * The second half is the one a lifter needs before deleting a mistaken workout: without it,
- * deleting looks like it costs a level.
- *
- * Then where Health Connect stands, which depends on where the session came from. One Titan
- * logged is deleted there too, if Titan wrote it there — the dialog does not know whether it
- * did, so it says "if". One imported from Health Connect is not touched there: it belongs to the
- * app that recorded it, and the import will not bring it back.
- *
- * ### Why it asks
- *
- * There is no undo — see `DeleteSessionUseCase` for why one does not fit — so the question is
- * asked first, and the confirm is the only `error`-coloured label in the dialog, so it does not
- * read as an ordinary choice between two buttons.
+ * "Delete this session?", for a finished session.
  *
  * @param title what the session is called, as the row or the recap draws it.
  * @param isImported whether the session came from Health Connect, which changes the last line.
- * @param isDeleting the delete is out. Both buttons go inert rather than the dialog closing, so a
- *   failure has somewhere to be reported.
+ * @param isDeleting the delete is out.
  */
 @Composable
 fun DeleteSessionDialog(
@@ -87,7 +65,7 @@ fun DeleteSessionDialog(
     )
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Delete session dialog", widthDp = 360)
 @Composable

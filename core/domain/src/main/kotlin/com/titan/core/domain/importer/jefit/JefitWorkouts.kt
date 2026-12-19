@@ -7,24 +7,7 @@ import com.titan.core.domain.importer.ImportedWorkoutExercise
 import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.checkSetCount
 
-/**
- * Turns EXERCISE LOGS into workouts, placing each log in the WORKOUT SESSIONS row it names.
- *
- * - **A session** is one workout: `starttime` and `endtime` in seconds since 1970, `total_time`
- *   its length in seconds, `calories` what it burned, and `day_id` the routine day it was
- *   started from, whose name becomes the workout's.
- * - **A log** is one exercise of its session (`belongsession`), in file order, which is the
- *   order JEFIT logged them in. An exercise done twice in one session is two logs, and two
- *   exercises of the workout, as JEFIT counts it.
- * - **A log whose session is not in the file, or has no start**, goes into the workout of its
- *   day (`mydate`), starting at noon in the user's zone, as [SourceValues.localDateAtNoon]
- *   explains. Older exports place none of their logs in a session.
- * - **An exercise note** from NOTES is the note of the first log of its exercise on its date.
- *
- * A session without a log recorded nothing — JEFIT keeps one for a workout opened and closed
- * again — and is left out, as is a log with no exercise, a log that is in neither a session nor
- * a day that reads, and a log whose sets record nothing.
- */
+/** Turns EXERCISE LOGS into workouts, placing each log in the WORKOUT SESSIONS row it names. */
 internal class JefitWorkouts(
     tables: JefitTables,
     private val context: ImportContext,
@@ -57,18 +40,13 @@ internal class JefitWorkouts(
     /** The shapes of the sets [read] found of each exercise. */
     private val shapes = HashMap<JefitExerciseKey, ImportPlanner.ShapeTally>()
 
-    /**
-     * Whether the sets [read] found of [key] are mostly timed rather than counted: a hold or a
-     * piece of cardio. The planner judges an exercise's type with the same tally, so a routine
-     * plans such an exercise in time rather than in reps; see [JefitRoutines].
-     */
+    /** Whether the sets [read] found of [key] are mostly timed. */
     fun isTimed(key: JefitExerciseKey): Boolean = shapes[key]?.isTimed ?: false
 
     /**
      * The workouts [logs] make, in the order their first log appears.
      *
-     * @throws com.titan.core.domain.importer.TooManySetsException once the sets read pass
-     *   [ImportContext.maxSets].
+     * @throws com.titan.core.domain.importer.TooManySetsException once the sets read pass [ImportContext.maxSets].
      */
     fun read(logs: List<JefitLog>): List<ImportedWorkout> {
         val drafts = LinkedHashMap<String, WorkoutDraft>()

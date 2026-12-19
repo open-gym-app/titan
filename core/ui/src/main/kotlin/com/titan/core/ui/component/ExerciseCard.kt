@@ -26,36 +26,13 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.TitanTheme
 
-/*
- * An exercise, as a row and as a card.
- *
- * The same four things either way — image, name, what it works, when it was last done — laid
- * out at two densities:
- *
- * - [ExerciseListItem] is a *row*, drawn with no surface of its own, for a list inside one
- *   `TitanCard`: the exercise library, a template's contents, the summary's breakdown.
- * - [ExerciseCard] is a row inside its own card, with a slot underneath. It is what the
- *   active session screen puts the set table in, and what a picker uses when the entries are
- *   far enough apart to each be a thing.
- *
- * Neither loads anything. `lastPerformed` arrives as a formatted string because *what* "last
- * performed" means differs per screen — a date on the library, a weight and rep count in a
- * session — and because a shared component that formatted a date would have to be told the
- * locale, the clock and the unit system to do it.
- */
-
 /**
  * One exercise as a list row.
  *
- * @param muscleGroups what the exercise works. Rendered as a single line, primary movers
- *   first: `Barbell · Chest, Triceps`. Passing the domain's own link type rather than two
- *   lists keeps the primary flag with the group it belongs to, which is the whole reason
- *   `ExerciseMuscleGroupLink` exists.
- * @param lastPerformed a formatted snippet — `Last Tue · 80 kg × 5` — or null for an
- *   exercise that has never been logged, which draws the "not logged yet" line instead. Pass
- *   an empty string to draw no line at all, for a caller that has not loaded history.
- * @param onClick null makes the row inert. A row in a summary is a record, not a control,
- *   and giving it a ripple and a click role would tell a screen reader otherwise.
+ * @param muscleGroups what the exercise works.
+ * @param lastPerformed a formatted snippet — `Last Tue · 80 kg × 5` — or null for an exercise that has never been
+ *   logged, which draws the "not logged yet" line instead.
+ * @param onClick null makes the row inert.
  * @param trailing drawn at the end of the row: a chevron, a badge, a drag handle.
  */
 @Composable
@@ -84,11 +61,8 @@ fun ExerciseListItem(
 /**
  * One exercise as a card, with room underneath for whatever the screen logs against it.
  *
- * @param active draws the card's border in the accent. Reserved for the exercise being
- *   worked right now — there is exactly one on a screen, and it is the thing a glance
- *   between sets has to find.
- * @param content the slot under the header: the set table on the active session screen, the
- *   logged sets on the summary. Empty by default, which is a plain exercise card.
+ * @param active draws the card's border in the accent.
+ * @param content the slot under the header: the set table on the active session screen, the logged sets on the summary.
  */
 @Composable
 fun ExerciseCard(
@@ -121,7 +95,7 @@ fun ExerciseCard(
     }
 }
 
-/** The shared body of both. Everything that differs between them is a parameter. */
+/** The shared body of both. */
 @Composable
 private fun ExerciseRow(
     exercise: Exercise,
@@ -169,15 +143,7 @@ private fun ExerciseRow(
     }
 }
 
-/**
- * `Last Tue · 80 kg × 5`, or `Not logged yet`, or nothing.
- *
- * Three outcomes from two inputs, and the distinction between the last two is why the
- * parameter is a nullable string rather than a boolean: null means "never done", an empty
- * string means "this screen does not know", and those must not look the same. A library
- * browsing screen that has not queried history should say nothing rather than tell the user
- * they have never benched.
- */
+/** `Last Tue · 80 kg × 5`, or `Not logged yet`, or nothing. */
 @Composable
 private fun LastPerformed(lastPerformed: String?) {
     val text = when {
@@ -194,14 +160,7 @@ private fun LastPerformed(lastPerformed: String?) {
     )
 }
 
-/**
- * `Barbell · Chest, Triceps` — the equipment, then the muscles, primary movers first.
- *
- * Primaries first rather than in the order the join returned them: the point of the line is
- * "what does this train", and the answer to that is the prime mover. Within each half the
- * caller's order is kept, because the seed's order is the upstream dataset's and re-sorting
- * it alphabetically would put `Abs` in front of `Chest` on a bench press.
- */
+/** `Barbell · Chest, Triceps` — the equipment, then the muscles, primary movers first. */
 @Composable
 private fun exerciseMeta(
     equipment: EquipmentType?,
@@ -215,7 +174,7 @@ private fun exerciseMeta(
     return listOfNotNull(equipment?.labelOrNull(), muscles.ifEmpty { null }).joinToString(separator)
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private fun previewLink(
     name: String,

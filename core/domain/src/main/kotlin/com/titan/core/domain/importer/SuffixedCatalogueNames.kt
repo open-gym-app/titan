@@ -1,35 +1,8 @@
 package com.titan.core.domain.importer
 
 /**
- * Exercise names that Strong's and Hevy's built-in libraries both use, mapped to the row of
- * Titan's seeded catalogue each one is — the part of their mapping tables the two apps share.
- *
- * Both apps name their built-in exercises "Movement (Equipment)", and most of their common lifts
- * carry the same string in both: Hevy's "Bench Press (Barbell)" is Strong's, and is the
- * catalogue's "Barbell Bench Press - Medium Grip" for the same reasons. Every entry here appears
- * in both libraries, so it is written once and each app's table adds only the names its library
- * spells its own way (`STRONG_CATALOGUE_NAMES`, `HEVY_CATALOGUE_NAMES`). A name that one of the
- * apps uses for a different movement would belong in that app's table instead; none here does.
- *
- * Every entry is a decision, checked against the catalogue row's instructions, that the two
- * names are one movement with the same equipment. Being left out is the safe failure: an
- * exercise no table lists is still matched when its name before the parenthesis is a catalogue
- * row with the same equipment (see [SuffixedExerciseNames]), or else created as a custom
- * exercise the user can see and rename. Being listed wrongly is the dangerous one, because it
- * files a lift's history and records under another movement without anybody noticing. So a name
- * stays out when the catalogue has only a near miss for it:
- *
- * - **A different variation.** "Overhead Press (Dumbbell)" is standing, and the catalogue's
- *   dumbbell shoulder press is seated; "Lateral Raise (Cable)" is not the catalogue's seated one.
- * - **Different equipment.** "Skullcrusher (Barbell)" is an EZ-bar row in the catalogue, and
- *   "Romanian Deadlift (Dumbbell)" has no dumbbell row to match.
- * - **A name that could be either of two.** "Triceps Extension (Cable)" is overhead or lying,
- *   and "Cable Kickback" is a triceps or a glute exercise.
- * - **Nothing at all.** "Pendlay Row (Barbell)", "Bulgarian Split Squat", "Running".
- *
- * `StrongCatalogueNamesTest` and `HevyCatalogueNamesTest` resolve every entry, through each
- * app's table, against the seed itself, so a target renamed or re-equipped by a catalogue update
- * fails a test rather than silently matching nothing.
+ * Exercise names that Strong's and Hevy's built-in libraries both use, mapped to the row of Titan's seeded catalogue
+ * each one is.
  */
 internal val SUFFIXED_CATALOGUE_NAMES: Map<String, String> = mapOf(
     // Barbell

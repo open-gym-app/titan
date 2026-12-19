@@ -4,12 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * The rank table: what it contains, and that every level maps into it.
- *
- * Walks [LevelTitles.ALL] rather than naming seven ranks, the same call [AchievementsTest] and
- * [QuestsTest] make.
- */
+/** The rank table: what it contains, and that every level maps into it. */
 class LevelTitlesTest {
 
     @Test
@@ -24,8 +19,6 @@ class LevelTitlesTest {
 
     @Test
     fun `no two ranks open on the same level`() {
-        // Two bands opening together would make one of them unreachable, and which one survives
-        // would be an accident of list order.
         assertEquals(LevelTitles.ALL.size, LevelTitles.ALL.map(LevelTitle::fromLevel).toSet().size)
     }
 
@@ -67,8 +60,6 @@ class LevelTitlesTest {
 
     @Test
     fun `a level past the end of the table keeps the last rank`() {
-        // #104 asks for exactly this. The alternative is a blank where a user who has
-        // out-levelled the table should see the highest rank there is.
         val last = LevelTitles.ALL.last()
 
         assertEquals(last, LevelTitles.forLevel(last.fromLevel + 1))
@@ -85,8 +76,6 @@ class LevelTitlesTest {
 
     @Test
     fun `a level below the first returns the opening rank rather than throwing`() {
-        // Not reachable from a valid row — the curve's floor is the table's floor — but a corrupt
-        // row should cost a user their rank and not their screen.
         assertEquals(LevelTitles.ALL.first(), LevelTitles.forLevel(0))
         assertEquals(LevelTitles.ALL.first(), LevelTitles.forLevel(-5))
     }

@@ -18,13 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The drag that deletes a row, and everything that is deliberately not it.
- *
- * The point of the component is the *threshold*, so that is what most of this is about: a
- * destructive action reached by a gesture is only safe if the gesture is one nobody performs by
- * accident, and a half-swipe let go is the accident.
- */
+/** The drag that deletes a row, and the gestures that don't. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class SwipeToDeleteTest {
@@ -52,8 +46,6 @@ class SwipeToDeleteTest {
     fun `a drag let go half way across deletes it`() {
         swipeToDelete()
 
-        // Not the whole row: on a phone the row is the screen, and a thumb holding the phone
-        // cannot reach across it.
         composeTestRule.onNodeWithTag(ROW).performTouchInput {
             down(centerRight)
             moveTo(center)
@@ -81,9 +73,6 @@ class SwipeToDeleteTest {
     fun `negative - a flick is not a drag across the row`() {
         swipeToDelete()
 
-        // Material's own `SwipeToDismissBox` settles on distance *or velocity*, which is why this
-        // does not use it: a fast flick a third of the way across is exactly the accident the
-        // gesture is supposed to be immune to.
         composeTestRule.onNodeWithTag(ROW).performTouchInput {
             swipeLeft(startX = right, endX = right - (right - left) / 3f, durationMillis = 50)
         }

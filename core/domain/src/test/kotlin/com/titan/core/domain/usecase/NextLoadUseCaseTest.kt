@@ -17,11 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * The reading half of the engine: what it asks the stores for, and when it re-answers. The
- * arithmetic is `NextLoadEngineTest`'s; here the fixtures are the simplest history that tells
- * one branch from another.
- */
+/** The reading half of the engine: what it asks the stores for, and when it re-answers. */
 class NextLoadUseCaseTest {
 
     private companion object {
@@ -73,7 +69,6 @@ class NextLoadUseCaseTest {
                 BENCH_PRESS.id,
                 performance(kg(100.0) to 6),
                 performance(kg(100.0) to 6),
-                // A third, which must not be asked for: it is not what the rule reads.
                 performance(kg(100.0) to 2),
             )
 
@@ -94,8 +89,6 @@ class NextLoadUseCaseTest {
             useCase(BENCH_PRESS.id, SESSION).first()
             useCase(BENCH_PRESS.id, sessionId = null).first()
 
-            // The exercise detail's call: no workout of its own, so nothing is excluded and the
-            // repository is asked exactly that rather than a sentinel it has to know about.
             assertEquals(listOf(SESSION, null), progressionRepository.requestedExclusions)
         }
 
@@ -118,15 +111,11 @@ class NextLoadUseCaseTest {
             progressionRepository.setPerformances(BENCH_PRESS.id, performance(kg(100.0) to 8))
 
             useCase(BENCH_PRESS.id, SESSION).test {
-                // Eight is over the top of the strength range.
                 assertSuggestion(awaitItem(), weight = kg(102.5), reps = 3, reason = SuggestionReason.INCREASE)
 
-                // The preferences flow emits, the engine re-runs, the answer is the same: the
-                // screen must not hear about it.
                 preferences.setTheme(ThemePreference.DARK)
                 expectNoEvents()
 
-                // And inside the hypertrophy range, so the answer moves.
                 preferences.setTrainingGoal(TrainingGoal.HYPERTROPHY)
                 assertSuggestion(awaitItem(), weight = kg(100.0), reps = 9, reason = SuggestionReason.ADD_REP)
             }

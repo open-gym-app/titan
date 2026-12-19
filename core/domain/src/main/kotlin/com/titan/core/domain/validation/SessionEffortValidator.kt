@@ -1,25 +1,20 @@
 package com.titan.core.domain.validation
 
 /**
- * Bounds on the two figures that describe a workout as a whole: the calories it burned and the
- * rating the user gave it.
- *
- * The session twin of [SetValidator], and it works the same way: rules Room has no `CHECK` to
- * express, run by a caller before it persists rather than forced by the write path. Both figures
- * are optional, so a null is never a violation.
+ * Bounds on the two figures that describe a workout as a whole: the calories it burned and the rating the user gave it.
  */
 object SessionEffortValidator {
 
     /** A workout that burned nothing was not measured; "not measured" is null. */
     const val CALORIES_MIN = 1
 
-    /** 50,000 kcal — a multi-day race, ten times a hard day's training. Past it is a typo. */
+    /** 50,000 kcal — a multi-day race, ten times a hard day's training. */
     const val CALORIES_MAX = 50_000
 
     /** The lowest rating: a rough session. */
     const val RATING_MIN = 1
 
-    /** The highest rating: a great one. Five stars, the scale every rating control reads in. */
+    /** The highest rating: a great one. */
     const val RATING_MAX = 5
 
     /** Checks both figures, reporting every violation at once, as [SetValidator] does. */

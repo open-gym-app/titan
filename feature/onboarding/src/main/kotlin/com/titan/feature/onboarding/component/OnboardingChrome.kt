@@ -31,18 +31,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.onboarding.OnboardingStep
 import com.titan.feature.onboarding.R
 
-/**
- * The flow's header: where you are, and the way past this question.
- *
- * `STEP 2 OF 5` on the left, `SKIP` on the right, the segmented rail under both — the
- * wireframes' treatment exactly. The counter is what a screen reader announces; the rail is
- * decorative and says so (see `StepProgress`), so the same fact is not read out twice.
- *
- * `SKIP` is a [TextButton] rather than the wireframe's plain text because it is a control and
- * needs the touch target, and it is drawn in the quiet role rather than the accent: the accent
- * belongs to the primary action at the bottom of the screen, and spending it up here would put
- * two equally loud ways forward on a screen with one question on it.
- */
+/** The flow's header: where you are, and the way past this question. */
 @Composable
 internal fun OnboardingHeader(
     step: OnboardingStep,
@@ -56,11 +45,6 @@ internal fun OnboardingHeader(
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),
     ) {
         Row(
-            // A *fixed* height, not a minimum, and the minimum touch target rather than
-            // `ButtonDefaults.MinHeight`: a `TextButton` is laid out at 48dp however small its
-            // own box is, so a row merely floored at 40dp is 48dp tall on the steps that have
-            // a `SKIP` and 40dp tall on the last one — which walked the counter and the rail
-            // eight pixels up the screen exactly when the user was looking at them.
             modifier = Modifier.fillMaxWidth().height(HEADER_ROW_HEIGHT),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -86,30 +70,7 @@ internal fun OnboardingHeader(
     }
 }
 
-/**
- * The way on, and the way back, pinned to the bottom.
- *
- * Pinned rather than at the end of the content for the reason every other committing bar in
- * this app is: the welcome step's list and the goal step's four options are both taller than a
- * small phone at a large font scale, and a first-run flow whose way forward is below the fold
- * is a first-run flow that looks broken.
- *
- * ## Back is a button, not only a gesture
- *
- * The system back gesture moves a step at a time (see `OnboardingRoute`), but a gesture is not
- * an affordance: nothing on the screen said the flow could be reversed, so a user who mistapped
- * the unit system had no visible way to fix it and every reason to think there was none. The
- * control sits beside `Continue` rather than as an arrow in the header because this is a
- * wizard — back and forward are the same kind of move, they belong in the same place, and that
- * place is the bottom of the screen where the thumb already is.
- *
- * It is absent rather than disabled on the first step. There is nothing behind it there, and a
- * greyed control on the very first screen of an app reads as something being broken.
- *
- * The navigation-bar inset is asked for rather than assumed. Under the app shell it resolves
- * to nothing, because `TitanApp` pads the graph for the system bars and consumes them; it is
- * the whole inset anywhere this is hosted without that — a preview, a screenshot test.
- */
+/** The way on, and the way back, pinned to the bottom. */
 @Composable
 internal fun OnboardingFooter(
     step: OnboardingStep,
@@ -119,8 +80,6 @@ internal fun OnboardingFooter(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.navigationBarsPadding()) {
-        // The wireframes rule off every bar rather than floating it on elevation. A hairline
-        // is legible in a gym; a 1dp shadow is not.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier.fillMaxWidth().padding(TitanTheme.spacing.screen),
@@ -135,8 +94,6 @@ internal fun OnboardingFooter(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        // The word beside it is the label; a description here would have a
-                        // screen reader announce the button twice.
                         contentDescription = null,
                         modifier = Modifier.size(BACK_ICON_SIZE),
                     )
@@ -152,15 +109,9 @@ internal fun OnboardingFooter(
                 onClick = onContinue,
                 enabled = enabled,
                 shape = MaterialTheme.shapes.small,
-                // The weight, so the primary action takes whatever `Back` leaves and fills the
-                // bar on its own on the first step. It is the wider of the two on every step,
-                // which is the hierarchy said in width as well as in colour.
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    // The label is the only thing that marks the last step as the last one. It
-                    // says what pressing it does — `Start training`, not `Done` — because what
-                    // happens next is opening the app, not closing a form.
                     text = stringResource(
                         if (step.isLast) R.string.onboarding_start else R.string.onboarding_continue,
                     ),
@@ -171,10 +122,7 @@ internal fun OnboardingFooter(
     }
 }
 
-/**
- * The header row's height: the minimum interactive size, which is what the `SKIP` inside it
- * is laid out at whatever else the row asks for.
- */
+/** The header row's height: the minimum interactive size. */
 private val HEADER_ROW_HEIGHT: Dp = 48.dp
 
 /** The arrow in `Back`, sized to sit on the cap height of the label beside it. */

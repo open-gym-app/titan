@@ -17,6 +17,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE,
         ),
     ],
+    // `is_completed` has no index: see docs/PERSISTENCE.md.
     indices = [
         Index("session_exercise_id"),
         Index("completed_at"),

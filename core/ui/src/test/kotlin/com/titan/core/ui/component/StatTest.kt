@@ -21,15 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The stat tile, chip and PR badge.
- *
- * Two things are being checked and they are easy to conflate: what is *drawn* (found with
- * `onNodeWithText`) and what is *announced* (found with `onNodeWithContentDescription`).
- * Both components deliberately replace their semantics with a single spoken phrase, so a
- * regression that split them back into two nodes fails here rather than being noticed by
- * somebody using TalkBack.
- */
+/** The stat tile, chip and PR badge. */
 @RunWith(RobolectricTestRunner::class)
 class StatTest {
 
@@ -63,8 +55,6 @@ class StatTest {
     fun `a chip announces its label after the figure it qualifies`() {
         setContent { StatChip(value = "12", label = "sets") }
 
-        // The drawn order, so the spoken chip is the one on the screen: a Voice Access user
-        // says "12 sets", and Accessibility Scanner holds the label to the visible text.
         composeTestRule.onNodeWithContentDescription("12 sets").assertIsDisplayed()
     }
 
@@ -117,9 +107,6 @@ class StatTest {
     fun `an announcing chip row is one live region saying the counter and the volume`() {
         setContent { SessionStatChips(stats = stats, showDuration = false, announces = true) }
 
-        // One node, not two chips: a set logged elsewhere on the screen moves both figures at
-        // once, and a polite live region says the sentence once when they do. TalkBack hears
-        // nothing of a value that changes without a tap unless something says it is live.
         composeTestRule
             .onNodeWithContentDescription("12 sets · 4,820 kg")
             .assertIsDisplayed()
@@ -131,8 +118,6 @@ class StatTest {
     fun `negative - a chip row in a list is not live`() {
         setContent { SessionStatChips(stats = stats) }
 
-        // Two separate chips, and neither announces changes: a finished session's figures do
-        // not change, and a list of forty rows each declaring a live region is forty regions.
         composeTestRule
             .onNodeWithContentDescription("12 sets")
             .assert(isNotLive())

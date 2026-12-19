@@ -5,25 +5,7 @@ import com.titan.core.domain.model.BodyMeasurement
 import java.time.ZoneId
 import kotlin.math.roundToLong
 
-/**
- * Turns the PROFILE section, JEFIT's body stats, into body measurements.
- *
- * One row is one day's stats: `mydate` the day, `weight` in the account's weight unit,
- * `fatpercent` in percent, and `chest`, `arms`, `waist`, `calves`, `hips`, `thighs`, `shoulders`,
- * `neck` and `forearms` in its length unit. JEFIT writes `0` for a figure not recorded, and
- * `height`, which Titan has no column for, is not imported.
- *
- * A row's `logTime` is not when the stats were taken: JEFIT has been seen writing one day's stats
- * twice, once at that day's midnight where the export was made and once when they were synced.
- * So a day's stats start at noon in the user's zone, as a workout with no time of day does (see
- * [SourceValues.localDateAtNoon]), and the rows of one day are one measurement, a later
- * `logTime`'s figure replacing an earlier one's.
- *
- * A row whose date does not read is left out. A figure that is not a number is left out of its
- * measurement; a day all of whose figures are unreadable is passed on as an empty measurement,
- * which the planner refuses and counts. A row that records nothing — the all-zero row JEFIT
- * creates with the account — is not a measurement.
- */
+/** Turns the PROFILE section, JEFIT's body stats, into body measurements. */
 internal class JefitMeasurements(
     tables: JefitTables,
     private val units: JefitUnits,
@@ -32,9 +14,8 @@ internal class JefitMeasurements(
     private val rows = tables.rows(JefitSection.PROFILE, JefitColumn.DATE)
 
     /**
-     * The measurements PROFILE holds, one a day, in the order of each day's earliest `logTime`:
-     * rows are read oldest first, a row without one before every other and file order breaking
-     * ties, so that a later row's figure replaces an earlier one's.
+     * The measurements PROFILE holds, one a day, in the order of each day's earliest `logTime`: rows are read oldest
+     * first, a row without one before every other and file order breaking ties.
      */
     fun read(): List<BodyMeasurement> {
         val days = LinkedHashMap<Long, DayDraft>()

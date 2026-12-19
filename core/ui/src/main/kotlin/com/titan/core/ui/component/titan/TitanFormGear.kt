@@ -3,30 +3,7 @@ package com.titan.core.ui.component.titan
 import com.titan.core.domain.model.GearSlot
 import kotlin.math.abs
 
-/**
- * The gear, fitted to one form's body.
- *
- * Every piece of gear is drawn for the dumbbell: [TITAN_GEAR_BEHIND], [TITAN_GEAR_FRONT], and the
- * headband, shades and crown of [TITAN_SPRITE]. A form is another body, smaller or larger, its
- * eyes and neck elsewhere, with ears or horns above its skull. So each piece is carried onto the
- * part of the form's body its slot ([GEAR_SLOT_OF_PART]) names, measured from the form's own pixels:
- *
- * - **Head**: onto the top of the skull, between any ears, horns or eyes standing over it; the
- *   headband spans the head above the face.
- * - **Eyes**: each lens (or patch, or monocle) onto its eye, the arms out to the face's edges.
- * - **Neck**: under the mouth, across the body there, what hangs at the middle kept whole; the
- *   scarf's tail kept at its right end.
- * - **Back**: behind the torso, from under the skull to the feet; what reaches past the body (a
- *   wing, a tank, a mat's end) as far past it, but never into the band above the skull, across
- *   the head ([hatBand]), where hats sit.
- * - **Hands**: onto the body's two sides, halfway down. Chalk and wraps go row by row, onto each
- *   row's own sides; what is held (gloves, a shaker, a kettlebell) is kept whole.
- *
- * A piece is carried by a [Warp] of its columns and one of its rows: each pixel's first and last
- * column (and row) go through it, so a piece keeps its drawing while its parts move apart or
- * together. The layers stay under the same groups as the head, so every pose still moves them
- * with the body.
- */
+/** The gear, fitted to one form's body. */
 internal class FormGear(art: TitanFormArt) {
 
     private val body = FormBody(
@@ -36,10 +13,7 @@ internal class FormGear(art: TitanFormArt) {
         smile = art.pixels(SpritePart.SMILE),
     )
 
-    /**
-     * Where hats sit: the rows above the skull's top, across the head's columns on that row. Ears
-     * and horns stand in it; a back piece, drawn behind the body, must show nothing there.
-     */
+    /** Where hats sit: the rows above the skull's top, across the head's columns on that row. */
     val hatBand: HatBand get() = HatBand(columns = body.row(body.skull), rows = 0 until body.skull)
 
     /** What is worn on the back, fitted: drawn under the form. */
@@ -49,15 +23,14 @@ internal class FormGear(art: TitanFormArt) {
     val front: SpriteNode by lazy { TITAN_GEAR_FRONT.fitted() }
 
     /**
-     * [part]'s pixels on this form, for a piece of gear; null for a part that is not gear, which
-     * the form moves by its own anchors.
+     * [part]'s pixels on this form, for a piece of gear; null for a part that is not gear, which the form moves by its
+     * own anchors.
      */
     fun fit(
         part: SpritePart,
         pixels: List<SpritePixel>,
     ): List<SpritePixel>? =
         if (part in ROW_BY_ROW) {
-            // A body's sides move from row to row: each pixel of chalk goes onto its own row's.
             val rows = Warp.shift(body.middle - MIDDLE)
             pixels.mapNotNull { it.warped(onTheSides(body.row(rows.map(it.y))), rows) }
         } else {
@@ -72,9 +45,8 @@ internal class FormGear(art: TitanFormArt) {
         }
 
     /**
-     * [pixel] of a back piece, cut out of the [hatBand]: carried onto a body narrower than its
-     * head, a wing's tip would rise over the skull beside the horns. What is beside the band, or
-     * under it, is kept.
+     * [pixel] of a back piece, cut out of the [hatBand]: carried onto a body narrower than its head, a wing's tip would
+     * rise over the skull beside the horns.
      */
     private fun offTheHead(pixel: SpritePixel): List<SpritePixel> {
         val band = hatBand
@@ -111,8 +83,6 @@ internal class FormGear(art: TitanFormArt) {
     private fun warps(part: SpritePart): Pair<Warp, Warp>? =
         when (part) {
             SpritePart.HEADBAND -> {
-                // Across the forehead; a head with none, its face on its top row, wears it on the
-                // first row there clear of the eyes.
                 val band = if (body.faceTop > body.skull + 1) {
                     minOf(body.skull + BAND_BELOW_SKULL, body.faceTop - 1)
                 } else {
@@ -161,8 +131,8 @@ internal class FormGear(art: TitanFormArt) {
         )
 
     /**
-     * A band across [row], inside its outline, what hangs at the dumbbell's middle (a point, a
-     * pendant, a whistle, a medal) kept whole at the row's.
+     * A band across [row], inside its outline, what hangs at the dumbbell's middle (a point, a pendant, a whistle, a
+     * medal) kept whole at the row's.
      */
     private fun hanging(row: IntRange): Warp {
         val middle = (row.first + row.last + 1) / 2 - HANGING.count() / 2
@@ -230,8 +200,8 @@ internal class FormGear(art: TitanFormArt) {
 }
 
 /**
- * A form's body, measured from its pixels: its [HEAD] part, the whole body bar the legs, with its
- * face's brows, eyes and smile drawn into it.
+ * A form's body, measured from its pixels: its [HEAD] part, the whole body bar the legs, with its face's brows, eyes
+ * and smile drawn into it.
  */
 private class FormBody(
     head: List<SpritePixel>,
@@ -254,12 +224,7 @@ private class FormBody(
     /** The face's top row: its brows', or its eyes'. */
     val faceTop: Int = (brows + eyes).minOf { it.y }
 
-    /**
-     * The skull's top: from the face up, the last row drawn right across the middle columns. Ears,
-     * horns, antennae and eyes standing over the head on either side leave the middle open, and
-     * what a titan holds over its head stands apart from it. A face not drawn across the middle
-     * has the first row that is.
-     */
+    /** The skull's top: from the face up, the last row drawn right across the middle columns. */
     val skull: Int =
         if (acrossTheMiddle(faceTop)) {
             generateSequence(faceTop) { it - 1 }.takeWhile(::acrossTheMiddle).last()
@@ -275,8 +240,8 @@ private class FormBody(
     val rightEye: IntRange = columns(eyes.filter { it.x >= CENTRE })
 
     /**
-     * The row under the mouth, kept inside the body with its band's two rows; but never over the
-     * eyes, for a face at the foot of its body.
+     * The row under the mouth, kept inside the body with its band's two rows; but never over the eyes, for a face at
+     * the foot of its body.
      */
     val neck: Int =
         maxOf(minOf(smile.maxOfOrNull { it.y + it.height } ?: (eye + EYE_TO_NECK), bottom - 1), eyesBottom + 1)
@@ -323,9 +288,8 @@ internal data class HatBand(
 )
 
 /**
- * A piecewise-linear map of columns (or rows): each point, the dumbbell's coordinate to the
- * form's, linear between them and shifted as the nearest one beyond. Targets never step back, so
- * a piece's parts never cross.
+ * A piecewise-linear map of columns (or rows): each point, the dumbbell's coordinate to the form's, linear between them
+ * and shifted as the nearest one beyond.
  */
 internal class Warp private constructor(private val points: List<Pair<Int, Int>>) {
 

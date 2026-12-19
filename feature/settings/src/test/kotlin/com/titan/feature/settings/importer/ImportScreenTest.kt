@@ -30,13 +30,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The import screen, driven through its stateless half with hand-built states: every stage
- * renders what it is for and sends the event its buttons stand for.
- *
- * What is held hardest is what the spec makes a promise of: the progress is a polite live region
- * that speaks in tens of a percent, the copy of the cancel question changes once the history is
- * saved, a refusal's English reason never reaches the screen, and what was left out is shown
- * plainly when there is any and not at all when there is none.
+ * The import screen, driven through its stateless half with hand-built states: every stage renders what it is for and
+ * sends the event its buttons stand for.
  */
 @RunWith(RobolectricTestRunner::class)
 class ImportScreenTest {
@@ -49,8 +44,6 @@ class ImportScreenTest {
     private var formatOpened = 0
     private var libraryOpened = 0
     private var backPressed = 0
-
-    // --- choosing ----------------------------------------------------------------
 
     @Test
     fun `every app with a parser is offered, and a tap opens its guide`() {
@@ -129,8 +122,6 @@ class ImportScreenTest {
         assertEquals(listOf(ImportEvent.StartConfirmed, ImportEvent.StartDismissed), events)
     }
 
-    // --- running -----------------------------------------------------------------
-
     @Test
     fun `writing is a determinate bar spoken in tens of a percent, as a polite live region`() {
         setContent(ImportStage.Running(HistoryImportSource.HEVY, HistoryImportProgress.Writing(1_204, 3_120)))
@@ -188,8 +179,6 @@ class ImportScreenTest {
 
         assertEquals(listOf<ImportEvent>(ImportEvent.CancelConfirmed), events)
     }
-
-    // --- the report --------------------------------------------------------------
 
     @Test
     fun `the report says what landed and what it earned, once`() {
@@ -262,8 +251,6 @@ class ImportScreenTest {
         assertEquals(listOf<ImportEvent>(ImportEvent.OutcomeDismissed), events)
     }
 
-    // --- failures and the rest ----------------------------------------------------
-
     @Test
     fun `every refusal has its own sentence, and none shows the engine's reason`() {
         val sentences = mapOf(
@@ -326,7 +313,6 @@ class ImportScreenTest {
         composeTestRule.onNodeWithText("before anything was saved", substring = true).assertIsDisplayed()
     }
 
-    /** A state no preview reaches: the report scrolled to its last button. */
     @Test
     fun `a long report scrolled to its end is accessible`() {
         setContent(

@@ -41,23 +41,9 @@ import java.time.Instant
 import kotlin.reflect.KClass
 
 /**
- * The write-then-read round trip against the real Health Connect provider: sessions (#54), weight
- * and body fat (#350), a session's total calories (#357), its cardio sets' distance, elevation and
- * steps (#365), and a deleted session's removal; and the heart rate aggregate (#363), which Titan
- * only reads, so it can only be read over a span.
- *
- * The one test in `:core:data` that needs a device: the provider is a system service on Android 14
- * and an app below it, and neither can be driven from Robolectric. What the mapping decides is
- * covered on the JVM by `HealthConnectRecordsTest`; this proves the provider stores what it
- * builds, hands it back as this app's own, and upserts a rewrite rather than adding a copy.
- *
- * Android 14 or later only, where Health Connect's permissions are ordinary runtime permissions
- * the instrumentation can grant. Below it they belong to the Health Connect app and can only be
- * granted through its dialog, so the test is skipped there rather than failed.
- *
- * ```sh
- * ./gradlew :core:data:connectedDebugAndroidTest
- * ```
+ * The write-then-read round trip against the real Health Connect provider: sessions, weight and body fat, a session's
+ * total calories, its cardio sets' distance, elevation and steps, and a deleted session's removal; and the heart rate
+ * aggregate, which Titan only reads.
  */
 @RunWith(AndroidJUnit4::class)
 class HealthConnectAdapterTest {
@@ -68,7 +54,7 @@ class HealthConnectAdapterTest {
     /** A session id no real history on a test device will hold. */
     private val sessionId = 900_000_000L + (System.nanoTime() % 1_000_000L)
 
-    /** An hour ago, to the millisecond, so the read-back can be compared exactly. */
+    /** An hour ago, to the millisecond. */
     private val start = (System.currentTimeMillis() - 3_600_000L) / 1_000L * 1_000L
 
     @Before
@@ -155,7 +141,6 @@ class HealthConnectAdapterTest {
             val weight = HealthConnectBodyReading(HealthConnectBodyMetric.WEIGHT, start, 80_512_000L)
             val bodyFat = HealthConnectBodyReading(HealthConnectBodyMetric.BODY_FAT, start, 155L)
 
-            // One call for both, as the sync makes it.
             adapter.writeBodyReadings(
                 listOf(HealthConnectBodyWrite(sessionId, 1L, weight), HealthConnectBodyWrite(sessionId, 1L, bodyFat)),
             )
@@ -204,7 +189,6 @@ class HealthConnectAdapterTest {
             )
 
             adapter.deleteBodyReading(sessionId, start, HealthConnectBodyMetric.WEIGHT)
-            // The sync removes a figure an entry does not hold whether or not it was ever written.
             adapter.deleteBodyReading(sessionId, start, HealthConnectBodyMetric.BODY_FAT)
 
             assertTrue(ownWeights().isEmpty())
@@ -232,7 +216,6 @@ class HealthConnectAdapterTest {
 
             adapter.deleteCalories(sessionId, start)
             assertTrue(ownCalories().isEmpty())
-            // A session whose calories were never written deletes without error.
             adapter.deleteCalories(sessionId, start)
         }
 
@@ -241,7 +224,6 @@ class HealthConnectAdapterTest {
         runBlocking {
             adapter.writeCalories(sessionId, version = 1L, calories = calories(kilocalories = 412))
 
-            // A range that starts inside the record still finds it: the read matches overlaps.
             val read = adapter.readCalories(start + 60_000L, start + 120_000L)
                 .filter { it.startedAt == start && it.writtenByThisApp }
 
@@ -254,9 +236,6 @@ class HealthConnectAdapterTest {
     @Test
     fun a_heart_rate_over_a_span_nobody_measured_reads_as_none() =
         runBlocking {
-            // A second, a year ago: no watch on a test device recorded a sample in it, so the
-            // provider answers the aggregate with neither figure, which is no heart rate rather
-            // than a zero one.
             val yearAgo = start - 365L * 86_400_000L
             assertNull(adapter.readHeartRate(yearAgo, yearAgo + 1_000L))
         }
@@ -273,10 +252,8 @@ class HealthConnectAdapterTest {
         }
 
     /**
-     * What `DeleteSessionFromHealthConnectUseCase` does not rely on: the calories are a record of
-     * their own, under a key of their own, so the use case deletes them explicitly. This records
-     * whether the provider ties them to the session anyway — it passes either way, and says
-     * which in the log, since Health Connect's documentation does not.
+     * What `DeleteSessionFromHealthConnectUseCase` does not rely on: the calories are a record of their own, under a
+     * key of their own.
      */
     @Test
     fun deleting_a_session_and_then_its_calories_leaves_neither() =
@@ -304,7 +281,6 @@ class HealthConnectAdapterTest {
 
             HealthConnectSetMetric.entries.forEach { metric ->
                 assertEquals(setOf(1L), adapter.readSetFigureIds(metric, sessionId, start, start + 3_000_000L))
-                // Another session's key over the same minutes finds nothing.
                 assertTrue(adapter.readSetFigureIds(metric, sessionId + 1, start, start + 3_000_000L).isEmpty())
             }
             val distance = ownSetRecords(DistanceRecord::class).single()

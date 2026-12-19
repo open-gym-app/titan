@@ -3,9 +3,7 @@ package com.titan.core.domain.model
 /**
  * One exercise of a logged session, in the order it was performed.
  *
- * @property supersetGroup which superset this exercise belongs to within its session,
- *   or null when it stands alone. See [com.titan.core.domain.superset.Supersets] for
- *   what a group means and the rules it has to satisfy.
+ * @property supersetGroup which superset this exercise belongs to within its session, or null when it stands alone.
  */
 data class SessionExercise(
     val id: Long = 0,

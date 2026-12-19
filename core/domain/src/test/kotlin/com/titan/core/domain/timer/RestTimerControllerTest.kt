@@ -12,15 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The state machine: which command lands in which state, and which ones do nothing.
- *
- * Sequences are asserted as whole lists rather than one `awaitItem` at a time, so a
- * transition that published an extra state — a stale tick from a countdown that was
- * meant to be dead, most of all — fails here instead of passing unnoticed.
- *
- * Timing behaviour lives in [RestTimerAccuracyTest]; the rig is in `RestTimerTestSupport`.
- */
+/** The state machine: which command lands in which state, and which ones do nothing. */
 class RestTimerControllerTest {
 
     @Test
@@ -50,7 +42,7 @@ class RestTimerControllerTest {
             timer.start(3.seconds)
             advanceTimeTo(1.seconds)
             timer.pause()
-            advanceTimeTo(5.seconds) // parked: the countdown must not consume any of this
+            advanceTimeTo(5.seconds)
             timer.resume()
             runOutTheClock()
 
@@ -225,10 +217,6 @@ class RestTimerControllerTest {
     @Test
     fun `resuming a rest with nothing left finishes it rather than running a zero countdown`() =
         runTest {
-            // The edge `resume` documents and nothing reached until now: a rest paused in the
-            // instant between its countdown expiring and `Finished` being published. There is
-            // no Running state that could express it — the type rejects a non-positive
-            // remainder — so resuming has to land straight on Finished.
             val timer = restTimer()
             timer.restore(RestTimerState.Paused(Duration.ZERO, 90.seconds))
             val recording = record(timer)
@@ -242,8 +230,6 @@ class RestTimerControllerTest {
             )
         }
 
-    // ─── Adjusting a rest in flight ─────────────────────────────────────────────────────
-
     @Test
     fun `extending adds the step to the remainder and to the total`() =
         runTest {
@@ -253,8 +239,6 @@ class RestTimerControllerTest {
             advanceTimeTo(30.seconds)
             timer.adjust(15.seconds)
 
-            // 60 left of 90 became 75 left of 105: the rest is now fifteen seconds longer, and the
-            // thirty already rested are still thirty.
             assertEquals(RestTimerState.Running(75.seconds, 105.seconds), timer.state.value)
         }
 
@@ -281,16 +265,12 @@ class RestTimerControllerTest {
             timer.adjust(15.seconds)
             runOutTheClock()
 
-            // 30s in, 75s left: 105s from the start rather than the 90s it was started with.
             assertEquals(105_000L, recording.instantOf(RestTimerState.Finished))
         }
 
     @Test
     fun `adjusting takes the fraction of a second since the last tick with it`() =
         runTest {
-            // The reason this is the controller's job rather than the screen's: half a second past
-            // the tick, the published state still says 60s and the truth is 59.5s. An adjustment
-            // computed from what was published would hand the user back the half second.
             val timer = restTimer()
 
             timer.start(90.seconds)
@@ -303,9 +283,6 @@ class RestTimerControllerTest {
     @Test
     fun `the total moves by whole steps however far into the rest they are pressed`() =
         runTest {
-            // The reported bug: pressed a fraction of a second into a rest, an extension used to
-            // grow the total to the live remainder, and a 1:30 rest read "of 1:44". Whatever the
-            // moment, the total is the length started with plus the steps pressed.
             val timer = restTimer()
 
             timer.start(90.seconds)
@@ -335,13 +312,9 @@ class RestTimerControllerTest {
             advanceTimeTo(80.seconds)
             timer.adjust((-15).seconds)
 
-            // Finished, not Idle: the user asked for the rest to be over, which is a rest that
-            // ran out early rather than one that was called off.
             assertEquals(RestTimerState.Finished, timer.state.value)
             assertEquals(80_000L, recording.instantOf(RestTimerState.Finished))
 
-            // And the countdown it cut short publishes nothing further, so the ten seconds it
-            // still had do not tick away underneath a finished rest.
             runOutTheClock()
             assertEquals(RestTimerState.Finished, recording.states.last())
             assertEquals(1, recording.instantsOf { it == RestTimerState.Finished }.size)
@@ -356,7 +329,7 @@ class RestTimerControllerTest {
             advanceTimeTo(30.seconds)
             timer.pause()
             timer.adjust(15.seconds)
-            advanceTimeTo(60.seconds) // parked: an adjustment is not a resume
+            advanceTimeTo(60.seconds)
 
             assertEquals(RestTimerState.Paused(75.seconds, 105.seconds), timer.state.value)
         }
@@ -372,16 +345,10 @@ class RestTimerControllerTest {
             assertEquals(RestTimerState.Finished, timer.state.value)
         }
 
-    /**
-     * A rest at the edge of what a [Duration] holds, as a draft written from a restored
-     * backup's rest can carry. Fifteen seconds more saturated both figures to infinity, and
-     * the sheet's progress bar threw subtracting one from the other.
-     */
     @Test
     fun `a step that would make the rest infinite is ignored`() =
         runTest {
             val timer = restTimer()
-            // `Long.MAX_VALUE / 2` milliseconds is where `Duration` stores infinity itself.
             val longest = (Long.MAX_VALUE / 2 - 1).milliseconds
             assertTrue(longest.isFinite())
             assertTrue((longest + 15.seconds).isInfinite())

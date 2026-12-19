@@ -11,16 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/**
- * The measurement history, in memory.
- *
- * It behaves the way the SQL does — **newest first**, ordered by when the measurement was
- * taken rather than by when the row was written — because that ordering is a contract the
- * chart, the history list and the "latest of each figure" readings all lean on. A fake that
- * returned insertion order would let a screen that stopped relying on it still pass.
- *
- * Ids are assigned from one, like the store's, so `NEW_ENTRY` stays impossible as a real id.
- */
+/** The measurement history, in memory. */
 class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : BodyMeasurementRepository {
 
     private val entries = MutableStateFlow(initial)
@@ -32,14 +23,7 @@ class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : B
     /** Every id passed to [delete], in call order. */
     val deletions = mutableListOf<Long>()
 
-    /**
-     * Held across a write, for a test that needs the store to still be answering.
-     *
-     * Null is the ordinary fake, where every write lands the moment it is called. Set it and
-     * [insert] and [update] park until it is completed — which is the only way to observe the
-     * window a real store opens by suspending onto its IO dispatcher, and the window the log
-     * sheet is up for, since the form is closed on success only.
-     */
+    /** Held across a write, for a test that needs the store to still be answering. */
     var gate: CompletableDeferred<Unit>? = null
 
     override fun getAll(): Flow<List<BodyMeasurement>> = entries.map { rows -> rows.sortedWith(NEWEST_FIRST) }
@@ -98,14 +82,7 @@ class FakeBodyMeasurementStore(initial: List<BodyMeasurement> = emptyList()) : B
     }
 
     private companion object {
-        /**
-         * `ORDER BY created_at DESC, id DESC`, the DAO's own clause.
-         *
-         * The id is not decoration: two entries taken in the same millisecond tie on the date,
-         * and a fake that left them in insertion order would hand them back the *opposite* way
-         * round from the store — which is the one arrangement a test asserting on
-         * `history.first()` could pass under and the app never produce.
-         */
+        /** `ORDER BY created_at DESC, id DESC`, the DAO's own clause. */
         val NEWEST_FIRST: Comparator<BodyMeasurement> =
             compareByDescending(BodyMeasurement::createdAt).thenByDescending(BodyMeasurement::id)
     }

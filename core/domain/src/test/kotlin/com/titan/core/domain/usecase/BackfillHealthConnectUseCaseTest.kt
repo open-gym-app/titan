@@ -99,8 +99,6 @@ class BackfillHealthConnectUseCaseTest {
         }
     }
 
-    // ------------------------------------------------------------------ counting
-
     @Test
     fun `the count splits logged workouts from file imports, and leaves out Health Connect's own`() =
         runTest {
@@ -127,8 +125,6 @@ class BackfillHealthConnectUseCaseTest {
                 backfill.count(18 * DAY),
             )
         }
-
-    // ------------------------------------------------------------------ beginning
 
     @Test
     fun `a run begins with the workouts and counts what may be written`() =
@@ -164,10 +160,6 @@ class BackfillHealthConnectUseCaseTest {
             )
         }
 
-    /**
-     * Each body figure's write is granted on its own: with only the weight's, an entry holding
-     * only a body fat has nothing to send, so it is neither counted nor visited.
-     */
     @Test
     fun `with one body figure granted, only the entries holding it are counted and sent`() =
         runTest {
@@ -251,8 +243,6 @@ class BackfillHealthConnectUseCaseTest {
         }
     }
 
-    // ------------------------------------------------------------------ writing
-
     @Test
     fun `workouts go newest first, a batch at a time, then the weigh-ins, and the run finishes`() =
         runTest {
@@ -274,7 +264,6 @@ class BackfillHealthConnectUseCaseTest {
                 healthConnect.bodyWrites.filter { it.reading.metric == HealthConnectBodyMetric.WEIGHT }
                     .map { it.measurementId },
             )
-            // Two full batches of two, then the short one that ends each pass.
             assertEquals(listOf(2, 2), sessions.shareReads)
         }
 
@@ -318,8 +307,6 @@ class BackfillHealthConnectUseCaseTest {
             healthConnect.bodyWrites.clear()
             runToEnd()
 
-            // The client record id is built from exactly these pairs (see HealthConnectRecords), so
-            // the provider replaces each record rather than adding one.
             assertEquals(first, healthConnect.written.map { it.sessionId to it.session.startedAt })
             assertEquals(firstBody, healthConnect.bodyWrites.map { it.measurementId to it.reading.measuredAt })
         }
@@ -393,7 +380,6 @@ class BackfillHealthConnectUseCaseTest {
         runTest {
             session(id = 1, createdAt = 10 * DAY)
             session(id = 2, createdAt = 20 * DAY)
-            // Both on the one page; the older is deleted once the newer has been written.
             healthConnect.afterWrite = { sessions.sessions.removeAll { it.session.id == 1L } }
 
             val end = runToEnd()

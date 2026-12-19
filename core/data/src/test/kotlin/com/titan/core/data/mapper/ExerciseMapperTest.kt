@@ -12,11 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Plain JVM tests, no Robolectric and no database: the mappers are pure functions
- * over data classes, and the point of extracting them is that the translation can be
- * pinned down without standing a Room instance up to produce a row.
- */
 class ExerciseMapperTest {
 
     private val mapper = ExerciseMapper()

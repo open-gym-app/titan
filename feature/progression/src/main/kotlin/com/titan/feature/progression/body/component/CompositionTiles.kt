@@ -18,24 +18,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 import com.titan.feature.progression.body.BodyReadings
 
-/**
- * Body fat and lean mass, side by side.
- *
- * ### One is measured and the other is arithmetic
- *
- * Body fat is whatever the user entered — a caliper reading, a scale's guess, a DEXA scan.
- * Lean mass is neither stored nor entered: it is weight times the rest, computed on read from
- * the *same entry*, which is why it can be missing on a screen where both of its inputs are
- * showing. `BodyMeasurement.leanMass` carries that argument in full, and
- * `BodyMeasurementsUiState.readings` carries the consequence — the last lean mass is the last
- * one that could be computed, not this month's weight paired with March's body fat.
- *
- * ### Neither tile is accented
- *
- * `StatTile` offers the accent for the one figure on a screen that is a *result* rather than a
- * fact. Neither of these is: the weight card above them is what this screen is about, and
- * spending the accent twice more here is how it stops meaning anything on any of the three.
- */
+/** Body fat and lean mass, side by side. */
 @Composable
 fun CompositionTiles(
     readings: BodyReadings,
@@ -51,8 +34,6 @@ fun CompositionTiles(
         StatTile(
             label = stringResource(R.string.body_fat_label),
             value = readings.bodyFat?.let(::formatPercentTenthsValue) ?: noReading,
-            // The unit goes with the figure. A tile reading `— %` claims a percentage of
-            // something was measured and rounded to nothing.
             unit = readings.bodyFat?.let { percentSuffix },
             modifier = Modifier.weight(1f),
         )
@@ -65,7 +46,7 @@ fun CompositionTiles(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Composition tiles", showBackground = true, widthDp = 360)
 @Composable

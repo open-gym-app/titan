@@ -26,8 +26,6 @@ import com.titan.feature.titan.tab.status
 /**
  * The dock as the scaffold places it: the active titan, or nothing at all when there is none.
  *
- * The scaffold decides where it may appear; this decides whether there is a titan to show.
- *
  * @param onOpen opens the Titan tab.
  */
 @Composable
@@ -38,7 +36,6 @@ fun TitanDockHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     AnimatedTitanDock(state, onOpen, modifier)
-    // A dialog, so it shows over whichever tab the dock is on; the Titan tab announces its own.
     (state as? TitanDockUiState.Shown)?.let { shown ->
         shown.evolution?.let { form ->
             EvolutionDialog(shown.name, shown.speciesId, shown.evolvedFrom, form, shown.look) {
@@ -48,16 +45,7 @@ fun TitanDockHost(
     }
 }
 
-/**
- * The dock for [state], rising out of the bottom bar when a titan appears and sinking back when
- * it goes.
- *
- * The view model starts [TitanDockUiState.Hidden] until the active titan is read, so on every cold
- * start the dock appears a moment after the tabs. It is part of the bar's slot, so the Scaffold
- * shrinks the tab above it as it grows: animated, the content slides up instead of jumping. With
- * [LocalReducedMotion] it appears and goes at once. A dock already shown when this enters
- * composition, as on leaving the Titan tab, is drawn straight away.
- */
+/** The dock for [state], rising out of the bottom bar when a titan appears and sinking back when it goes. */
 @Composable
 internal fun AnimatedTitanDock(
     state: TitanDockUiState,
@@ -65,7 +53,6 @@ internal fun AnimatedTitanDock(
     modifier: Modifier = Modifier,
 ) {
     val shown = state as? TitanDockUiState.Shown
-    // The last titan drawn, so the dock still has one to show while it sinks away.
     val last = remember { mutableStateOf(shown) }
     if (shown != null) last.value = shown
     val reducedMotion = LocalReducedMotion.current
@@ -88,8 +75,6 @@ fun TitanDockContent(
 ) {
     val name = titanName(state.name, state.speciesId, state.form)
     val status = stringResource(state.activity.status())
-    // One format string per shape rather than pieces joined in Kotlin: the order of the parts and
-    // what goes between them belong to the locale.
     val spoken = if (state.hungry) {
         stringResource(R.string.titan_dock_hungry_description, name, status)
     } else {

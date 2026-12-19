@@ -27,13 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The rest timer sheet across the four states of [RestTimerState].
- *
- * The states are the point: a countdown that renders `Running` correctly and `Paused` as a
- * running one is the failure this component is most likely to have, and it is invisible in a
- * screenshot of the happy path.
- */
+/** The rest timer sheet across the four states of [RestTimerState]. */
 @RunWith(RobolectricTestRunner::class)
 class RestTimerSheetTest {
 
@@ -137,14 +131,10 @@ class RestTimerSheetTest {
         composeTestRule.onNodeWithContentDescription("Pause the rest").assertDoesNotExist()
     }
 
-    // ─── The live region ────────────────────────────────────────────────────────────────
-
     @Test
     fun `the status line is a polite live region that rounds the remainder up to the quarter-minute`() {
         setSheet(RestTimerState.Running(remaining = 83.seconds, total = 120.seconds))
 
-        // "1:30", not "1:23": the region speaks every time its text changes, so the text changes
-        // four times a minute rather than sixty. The exact figure is still on the digits below.
         composeTestRule
             .onNodeWithContentDescription("Resting, 1:30 left")
             .assertIsDisplayed()
@@ -160,8 +150,6 @@ class RestTimerSheetTest {
 
     @Test
     fun `the final seconds announce as a quarter-minute rather than as nothing left`() {
-        // Rounded up: "0:00 left" with three seconds to go would be a lie the alert then
-        // contradicts. The next thing said after this is "Rest complete".
         setSheet(RestTimerState.Running(remaining = 3.seconds, total = 120.seconds))
         composeTestRule.onNodeWithContentDescription("Resting, 0:15 left").assertIsDisplayed()
     }
@@ -194,8 +182,6 @@ class RestTimerSheetTest {
             }
         }
 
-        // Announcing, the dock says the quarter-minute — the description is what the region
-        // speaks each time it changes — rather than the exact second it says when it is not.
         composeTestRule
             .onNodeWithContentDescription("Resting, 1:30 left")
             .assert(expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
@@ -212,8 +198,6 @@ class RestTimerSheetTest {
             }
         }
 
-        // And not live: with the sheet up, the sheet's own status line is the region, and two
-        // windows announcing the same quarter-minute would say it twice.
         composeTestRule
             .onNodeWithContentDescription("1:23 left")
             .assertIsDisplayed()
@@ -232,8 +216,6 @@ class RestTimerSheetTest {
             }
         }
 
-        // One stop in the traversal order, carrying the time and what a press is for. Four
-        // digits announced as "one twenty-three" name nothing at all.
         val countdown = composeTestRule.onNode(
             hasContentDescription("1:23 left") and
                 hasClickAction() and
@@ -245,10 +227,6 @@ class RestTimerSheetTest {
         countdown.performClick()
         assertEquals(1, reopens)
 
-        // And through the action itself, which is the one a screen reader invokes. It is
-        // asserted separately because it is separately breakable: the countdown sets its semantics
-        // with `clearAndSetSemantics`, so a label declared without an action leaves a node
-        // that a finger can press and TalkBack cannot.
         countdown.performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(2, reopens)
     }

@@ -10,11 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Pins the bounds the schema cannot express. Every case uses a fixed input and an
- * exact expected outcome — a rule that only asserts "some failure" would pass even
- * if the validator started refusing valid sets for the wrong reason.
- */
+/** Pins the bounds the schema cannot express. */
 class SetValidatorTest {
 
     private fun set(
@@ -93,7 +89,6 @@ class SetValidatorTest {
 
     @Test
     fun `null fields are not violations`() {
-        // A timed hold or a cardio interval carries no reps and no weight.
         assertEquals(
             ValidationResult.Valid,
             SetValidator.validate(
@@ -140,7 +135,6 @@ class SetValidatorTest {
 
     @Test
     fun `the weight ceiling is ten tonnes`() {
-        // Guards the unit: the bound is in milligrams.
         assertEquals(10_000_000_000L, SetValidator.WEIGHT_MAX_MG)
     }
 
@@ -174,15 +168,12 @@ class SetValidatorTest {
 
     @Test
     fun `a full distance ironman fits under the bounds`() {
-        // 226 km inside the 17-hour cutoff: the case a 24-hour ceiling would have
-        // been fine with, but which a tighter distance bound would have refused.
         val ironman = enduranceSet(duration = 17 * 60 * 60L, distance = 22_600_000L)
         assertEquals(ValidationResult.Valid, SetValidator.validate(ironman, ExerciseType.ENDURANCE))
     }
 
     @Test
     fun `a multi day ultra fits under the bounds`() {
-        // A 6-day race: the effort a 24-hour duration ceiling used to reject outright.
         val sixDayRace = enduranceSet(duration = 6 * 24 * 60 * 60L, distance = 100_000_000L)
         assertEquals(ValidationResult.Valid, SetValidator.validate(sixDayRace, ExerciseType.ENDURANCE))
     }
@@ -207,7 +198,6 @@ class SetValidatorTest {
 
     @Test
     fun `the distance ceiling is ten thousand kilometres`() {
-        // Guards the unit: the bound is in centimeters, so 10,000 km is 1e9, not 1e12.
         assertEquals(10_000L * 100_000L, SetValidator.DISTANCE_MAX_CM)
     }
 
@@ -246,8 +236,6 @@ class SetValidatorTest {
 
     @Test
     fun `a planned set may still be missing its dimension`() {
-        // Planned-but-unperformed work is stored with is_completed = 0 and empty
-        // dimensions; refusing it would make a workout impossible to plan ahead.
         assertEquals(
             ValidationResult.Valid,
             SetValidator.validate(
@@ -263,16 +251,12 @@ class SetValidatorTest {
 
     @Test
     fun `completeness is only checked when the exercise type is known`() {
-        // Without a type the validator cannot know which dimension is required,
-        // so it checks the bounds alone rather than guessing.
         assertEquals(ValidationResult.Valid, SetValidator.validate(set(reps = null)))
         assertEquals(ValidationResult.Valid, SetValidator.validate(enduranceSet(duration = null)))
     }
 
     @Test
     fun `a strength set may also carry a duration and a distance`() {
-        // Timing a set of squats or logging a loaded carry is legitimate; the type
-        // rule requires its own dimension, it does not forbid the others.
         val timedCarry = set(reps = 8, weight = 60_000_000L, duration = 45L, distance = 2_000L)
         assertEquals(ValidationResult.Valid, SetValidator.validate(timedCarry, ExerciseType.STRENGTH))
     }

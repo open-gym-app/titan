@@ -27,13 +27,8 @@ import org.robolectric.shadows.ShadowVibrator
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The buzz at the end of a rest, and — mostly — the four ways of reaching [RestTimerState.Finished]
- * that must not raise one.
- *
- * The transition rule is the whole of this component, and it is the kind of thing that is
- * silently wrong: an alert that fires on the *state* instead of on the transition rings once on
- * every recomposition and again every time a finished rest is restored, and nothing about the
- * screen looks any different when it does.
+ * The buzz at the end of a rest, and — mostly — the four ways of reaching [RestTimerState.Finished] that must not raise
+ * one.
  */
 @RunWith(RobolectricTestRunner::class)
 class RestTimerAlertTest {
@@ -70,11 +65,6 @@ class RestTimerAlertTest {
         state.value = RestTimerState.Finished
 
         composeTestRule.runOnIdle {
-            // The attributes the vibrator actually ran under, which is where the usage has
-            // to land: an alarm-usage buzz claims exemptions from Do Not Disturb that a rest
-            // between two sets has no business claiming. Robolectric runs at API 34, so this
-            // is the `VibrationAttributes` the alert passes directly; below API 33 the same
-            // usage arrives via the platform's own conversion from `AudioAttributes`.
             val attributes = vibrator.vibrationAttributesFromLastVibration as VibrationAttributes
             assertEquals(VibrationAttributes.USAGE_NOTIFICATION, attributes.usage)
         }
@@ -111,11 +101,7 @@ class RestTimerAlertTest {
     fun `a rest that ran out while the user was in another app is not announced on the way back`() {
         val state = alertOn(running())
 
-        // Away. The composition survives — the screen is still on the stack — but the state it
-        // reads stops being collected, so nothing is delivered until the user is back.
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-        // And back, with the rest twenty minutes over. This is the *first* the screen hears of
-        // it, which is exactly what makes it look like a fresh expiry.
         state.value = RestTimerState.Finished
 
         composeTestRule.runOnIdle { assertNothingHappened() }
@@ -127,8 +113,6 @@ class RestTimerAlertTest {
 
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        // Back before the rest was over, so the next tick arrives under the user's eyes and
-        // this expiry is one they are present for.
         state.value = RestTimerState.Running(remaining = 1.seconds, total = 60.seconds)
         composeTestRule.waitForIdle()
         state.value = RestTimerState.Finished
@@ -140,8 +124,6 @@ class RestTimerAlertTest {
     fun `a rest that was skipped is not an alert`() {
         val state = alertOn(running())
 
-        // What `RestTimerController.cancel` publishes, and the reason it does not publish
-        // `Finished`: dismissing a rest must be distinguishable from resting through it.
         state.value = RestTimerState.Idle
 
         composeTestRule.runOnIdle { assertNothingHappened() }
@@ -185,13 +167,7 @@ class RestTimerAlertTest {
     private fun Context.defaultVibrator(): Vibrator =
         (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
 
-    /**
-     * The screen's lifecycle, driven by hand.
-     *
-     * Provided over [LocalLifecycleOwner] rather than taken from the test rule, because the
-     * point of two of these tests is a trip away and back, and the rule's own owner is resumed
-     * for the whole run.
-     */
+    /** The screen's lifecycle, driven by hand. */
     private class ScreenLifecycle : LifecycleOwner {
         val registry = LifecycleRegistry.createUnsafe(this)
         override val lifecycle: Lifecycle get() = registry

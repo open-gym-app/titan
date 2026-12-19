@@ -7,17 +7,7 @@ import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.flow.first
 
-/**
- * Rolls the drop of every level-up and achievement the user has reached and not yet rolled.
- *
- * Runs after a finished session, as the cascade's last step — the XP and achievements steps above
- * it move the level and unlock the achievements it reads — and once after a backup restore. Each
- * event rolls once ([UnlockRepository.claimDrop]): a re-run rolls nothing new, and a step that
- * failed is caught up by the next run, the missed events rolled in [Drops.eventsReached]'s order.
- *
- * What it owns is never taken back, and nothing it writes is read by XP, records, the streak,
- * quests or the session's loot.
- */
+/** Rolls the drop of every level-up and achievement the user has reached and not yet rolled. */
 class RollDropsUseCase(
     private val gamificationRepository: GamificationRepository,
     private val unlockRepository: UnlockRepository,
@@ -25,8 +15,7 @@ class RollDropsUseCase(
 ) {
 
     /**
-     * @param at the moment the drops are stamped with: when the session just processed finished,
-     *   or now.
+     * @param at the moment the drops are stamped with: when the session just processed finished, or now.
      * @return the keys this call dropped, in the order they were rolled.
      */
     suspend operator fun invoke(at: Long = clock.nowMillis()): List<String> {

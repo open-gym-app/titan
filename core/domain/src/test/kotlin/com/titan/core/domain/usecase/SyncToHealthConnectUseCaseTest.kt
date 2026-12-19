@@ -102,8 +102,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a set edited while the write takes its version is what the segments carry`() =
         runTest {
-            // The segments are read with the rest of the second read, so a write that started
-            // before the edit sends the edit rather than the reps it would have read first.
             finished()
             healthConnect.setsSupported = true
             consent.given = true
@@ -238,7 +236,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session deleted while its records were being written has them removed again`() =
         runTest {
-            // The delete's own job can run before this write lands, find nothing and leave it.
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
 
@@ -256,7 +253,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session deleted before a failed calories write still has its session record removed`() =
         runTest {
-            // A retry would find no row, and could not name the record the first write made.
             val row = finished(calories = 300)
             healthConnect.afterWrite = { sessions.sessions -= row }
             healthConnect.caloriesFailure = IllegalStateException("quota exceeded")
@@ -282,7 +278,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a removal that fails after a session was deleted mid-write is handed to the delete queue`() =
         runTest {
-            // A retry of this job would find no row and could not name the record it wrote.
             val removals = RecordingHealthConnectSyncScheduler()
             val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
@@ -325,8 +320,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a run cancelled mid-write for a session deleted meanwhile hands the removal to the delete queue`() =
         runTest {
-            // The session record landed before the cancellation, and the retry, or the request
-            // that replaced this one, would find no row and could not name it.
             val removals = RecordingHealthConnectSyncScheduler()
             val sync = SyncToHealthConnectUseCase(healthConnect, sessions, versions, consent, clock, removals)
             val row = finished(calories = 300)
@@ -357,8 +350,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `the record is versioned by the time of the write so a later write wins`() =
         runTest {
-            // A rename or a note leaves `updated_at` alone, so the row's own stamp would give the
-            // rewrite the same version as the write it has to replace.
             finished()
 
             sync(7L)
@@ -371,8 +362,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a rename saved while the write takes its version is what the write sends`() =
         runTest {
-            // The rename's own job takes a version after this one: this write sending the name it
-            // read first would leave Health Connect with the old one until that job ran.
             val row = finished()
             versions.onNext = {
                 versions.onNext = {}
@@ -414,7 +403,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `the version is never below the row's updated_at`() =
         runTest {
-            // A clock that reads earlier than the row was last stamped.
             finished()
             clock.now = 1_000L
 
@@ -426,8 +414,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a clock set back between two writes still gives the second a higher version`() =
         runTest {
-            // Health Connect ignores a rewrite whose version is not above the record's, so a
-            // calories correction made after the clock was put back an hour would never land.
             finished(calories = 400)
             sync(7L)
             sessions.sessions.clear()
@@ -454,7 +440,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session stamped as finishing before it started is written a second long`() =
         runTest {
-            // A backwards clock adjustment mid-workout. Health Connect refuses an empty span.
             finished(createdAt = 10_000L, completedAt = 9_000L)
 
             sync(7L)
@@ -504,10 +489,6 @@ class SyncToHealthConnectUseCaseTest {
             assertTrue(healthConnect.written.isEmpty())
         }
 
-    /**
-     * The sync runs when such a session is renamed, noted, has its calories corrected or has a
-     * watch's calories read over it — none of them the user's answer to the backfill's question.
-     */
     @Test
     fun `a session imported from another app's file is never written by the sync, nor its calories`() =
         runTest {
@@ -566,8 +547,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a second sync rewrites the same records rather than adding any`() =
         runTest {
-            // Health Connect upserts on the client record id; the job only has to ask for the same
-            // two records again, under a version that wins.
             finished(calories = 412)
 
             sync(7L)
@@ -581,7 +560,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a session with no calories has its calories record removed`() =
         runTest {
-            // Cleared on the recap, or never estimated: whatever an earlier write left goes.
             finished(calories = null)
 
             assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
@@ -594,7 +572,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a figure read from Health Connect is not written back, and the estimate's record goes`() =
         runTest {
-            // The watch's record is in Health Connect already; a copy would count it twice.
             finished(calories = 512, caloriesSource = CalorieSource.HEALTH_CONNECT)
 
             assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
@@ -655,7 +632,6 @@ class SyncToHealthConnectUseCaseTest {
     @Test
     fun `a calories write that fails comes back as a failure, after the session was written`() =
         runTest {
-            // So the worker retries, and the retry writes both again.
             finished(calories = 412)
             val failure = IllegalStateException("quota exceeded")
             healthConnect.caloriesFailure = failure
@@ -684,8 +660,6 @@ class SyncToHealthConnectUseCaseTest {
 
             assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
         }
-
-    // --- cardio sets' distance, elevation and steps -----------------------------------------
 
     /** A completed cardio set of session 7, ticked at [completedAt] after [duration] seconds. */
     private fun cardioSet(
@@ -721,7 +695,6 @@ class SyncToHealthConnectUseCaseTest {
 
             assertEquals(HealthConnectSyncOutcome.WRITTEN, sync(7L).getOrThrow())
 
-            // Ticked at 2,800,000 after 1,500 s: it ran from 1,300,000.
             val write = healthConnect.setFigureWrites.single()
             assertEquals(7L, write.sessionId)
             assertEquals(1_000_000L, write.sessionStartedAt)
@@ -779,7 +752,6 @@ class SyncToHealthConnectUseCaseTest {
     fun `a rewrite removes the records of a set deleted, a figure cleared and a duration removed`() =
         runTest {
             finished()
-            // Ticked far enough apart that each keeps a span of its own.
             sessions.cardioSets[7L] = listOf(
                 cardioSet(id = 70L, completedAt = 1_600_000L),
                 cardioSet(id = 71L, completedAt = 3_200_000L),
@@ -787,7 +759,6 @@ class SyncToHealthConnectUseCaseTest {
             )
             sync(7L).getOrThrow()
 
-            // 70 is gone, 71 lost its steps, 72 its duration.
             sessions.cardioSets[7L] = listOf(
                 cardioSet(id = 71L, completedAt = 3_200_000L, steps = null),
                 cardioSet(id = 72L, completedAt = 4_600_000L, duration = null),
@@ -845,7 +816,6 @@ class SyncToHealthConnectUseCaseTest {
             sessions.cardioSets[7L] = listOf(cardioSet(id = 70L))
             sync(7L).getOrThrow()
 
-            // Health Connect asks for the write permission to delete, so there is no taking it back.
             healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_DISTANCE
             sessions.cardioSets[7L] = emptyList()
             sync(7L).getOrThrow()

@@ -3,15 +3,7 @@ package com.titan.core.domain.time
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The production [Clock].
- *
- * Every lifecycle test pins its own time by substituting this, which leaves the real
- * implementation — the one that actually stamps rows — as the single reading nothing
- * checks. It is one expression, but the wrong one would be silent: a monotonic source
- * such as `System.nanoTime()` also counts up and also compares sensibly against itself,
- * and would only surface as nonsense timestamps in the user's history.
- */
+/** The production [Clock]. */
 class ClockTest {
 
     @Test

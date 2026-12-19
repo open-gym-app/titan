@@ -15,8 +15,6 @@ class SourceValuesTest {
 
     private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
 
-    // ------------------------------------------------------------------ decimal
-
     @Test
     fun `a number reads with a decimal point or a decimal comma`() {
         assertEquals(62.5, SourceValues.decimal("62.5")!!, 0.0)
@@ -48,8 +46,6 @@ class SourceValuesTest {
             assertNull(text, SourceValues.decimal(text))
         }
     }
-
-    // ------------------------------------------------------------------ elapsedSeconds
 
     @Test
     fun `a bare number is seconds, rounded`() {
@@ -83,8 +79,6 @@ class SourceValuesTest {
         }
     }
 
-    // ------------------------------------------------------------------ localTimestamp
-
     @Test
     fun `wall-clock time is read in the zone the user is in`() {
         assertEquals(millis("2024-03-02T18:04:11Z"), SourceValues.localTimestamp("2024-03-02 18:04:11", ZoneOffset.UTC))
@@ -114,7 +108,6 @@ class SourceValuesTest {
         assertEquals(millis("2024-03-02T23:04:11Z"), SourceValues.localTimestamp("2024-03-02 18:04:11 -0500", newYork))
         assertEquals(millis("2024-03-02T17:04:00Z"), SourceValues.localTimestamp("2024-03-02 18:04+0100", newYork))
         assertEquals(millis("2024-03-02T17:04:11Z"), SourceValues.localTimestamp("2024-03-02 18:04:11 +01:00", newYork))
-        // Two offsets that disagree, or one that is no offset, are not a time.
         listOf("2024-03-02 18:04:11 +0100Z", "2024-03-02 18:04:11 +2500", "2024-03-02 18:04:11 +01").forEach { text ->
             assertNull(text, SourceValues.localTimestamp(text, newYork))
         }
@@ -122,7 +115,6 @@ class SourceValuesTest {
 
     @Test
     fun `a time a clock change skipped moves forward, and one it repeated is the earlier`() {
-        // 02:30 never happened in New York on 10 March 2024; 01:30 happened twice on 3 November.
         assertEquals(millis("2024-03-10T07:30:00Z"), SourceValues.localTimestamp("2024-03-10 02:30:00", newYork))
         assertEquals(millis("2024-11-03T05:30:00Z"), SourceValues.localTimestamp("2024-11-03 01:30:00", newYork))
     }
@@ -147,8 +139,6 @@ class SourceValuesTest {
         assertNull(SourceValues.localTimestamp("+999999999-12-31 23:59:59", ZoneOffset.UTC))
     }
 
-    // ------------------------------------------------------------------ epochSeconds
-
     @Test
     fun `seconds since 1970 are an instant, and zero or nonsense is no time at all`() {
         assertEquals(millis("2026-10-05T18:00:00Z"), SourceValues.epochSeconds("1791223200"))
@@ -157,8 +147,6 @@ class SourceValuesTest {
             assertNull(text, SourceValues.epochSeconds(text))
         }
     }
-
-    // ------------------------------------------------------------------ localDateAtNoon
 
     @Test
     fun `a date with no time is noon that day, in the zone the user is in`() {
@@ -173,7 +161,6 @@ class SourceValuesTest {
         val honolulu = ZoneId.of("Pacific/Honolulu")
         assertEquals(millis("2024-03-02T03:00:00Z"), SourceValues.localDateAtNoon("2024-03-02", tokyo))
         assertEquals(millis("2024-03-02T22:00:00Z"), SourceValues.localDateAtNoon("2024-03-02", honolulu))
-        // New York's clocks went forward on 10 March 2024 and back on 3 November.
         assertEquals(millis("2024-03-10T16:00:00Z"), SourceValues.localDateAtNoon("2024-03-10", newYork))
         assertEquals(millis("2024-11-03T17:00:00Z"), SourceValues.localDateAtNoon("2024-11-03", newYork))
     }
@@ -208,8 +195,6 @@ class SourceValuesTest {
         assertNull(SourceValues.localDateAtNoon("+999999999-12-31", ZoneOffset.UTC))
     }
 
-    // ------------------------------------------------------------------ calendarDate
-
     @Test
     fun `a calendar date is year first, or year last in the order given, with a two-digit year in the 2000s`() {
         assertEquals(LocalDate.of(2024, 3, 2), SourceValues.calendarDate("2024/03/02"))
@@ -228,8 +213,6 @@ class SourceValuesTest {
         assertNull(SourceValues.calendarDate("02/05/017", DayMonthOrder.DAY_FIRST))
         assertNull(SourceValues.calendarDate(null, DayMonthOrder.DAY_FIRST))
     }
-
-    // ------------------------------------------------------------------ dayMonthOrder
 
     @Test
     fun `a file's dates prove their order by a number only a day can be`() {
@@ -257,8 +240,6 @@ class SourceValuesTest {
         assertNull(SourceValues.dayMonthOrder(emptyList()))
     }
 
-    // ------------------------------------------------------------------ timeOfDay
-
     @Test
     fun `a time of day reads on a 24-hour clock or a 12-hour one with its word`() {
         assertEquals(LocalTime.of(18, 4), SourceValues.timeOfDay("18:04"))
@@ -285,8 +266,6 @@ class SourceValuesTest {
             .forEach { text -> assertNull(text, SourceValues.timeOfDay(text)) }
     }
 
-    // ------------------------------------------------------------------ localDateAt
-
     @Test
     fun `a date and a time of day apart are the instant they name together, in the zone given`() {
         assertEquals(
@@ -297,7 +276,6 @@ class SourceValuesTest {
             millis("2017-05-15T22:56:00Z"),
             SourceValues.localDateAt("15/05/17", "18:56", newYork, DayMonthOrder.DAY_FIRST),
         )
-        // 02:30 never happened in New York on 10 March 2024.
         assertEquals(millis("2024-03-10T07:30:00Z"), SourceValues.localDateAt("2024-03-10", "2:30 AM", newYork))
     }
 
@@ -308,8 +286,6 @@ class SourceValuesTest {
         assertNull(SourceValues.localDateAt("15/05/17", "18:56", ZoneOffset.UTC))
         assertNull(SourceValues.localDateAt("+999999999-12-31", "23:59", ZoneOffset.UTC))
     }
-
-    // ------------------------------------------------------------------ localDateTime
 
     @Test
     fun `a date and a time in one cell are an instant, however a spreadsheet wrote them`() {
@@ -333,8 +309,6 @@ class SourceValuesTest {
             assertNull(text, SourceValues.localDateTime(text, ZoneOffset.UTC))
         }
     }
-
-    // ------------------------------------------------------------------ note
 
     @Test
     fun `a note's escaped and quoted line breaks all become LF, and the note is trimmed`() {

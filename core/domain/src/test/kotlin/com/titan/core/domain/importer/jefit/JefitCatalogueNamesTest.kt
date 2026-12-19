@@ -11,11 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * JEFIT's mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry has to land, through the same names reader and matcher an import uses, on exactly the row
- * it names.
- */
+/** JEFIT's mapping table, held to the catalogue that ships. */
 class JefitCatalogueNamesTest {
 
     private val names = SuffixedExerciseNames(JEFIT_CATALOGUE_NAMES, leadingEquipment = true)
@@ -66,7 +62,6 @@ class JefitCatalogueNamesTest {
 
     @Test
     fun `the near misses stay custom`() {
-        // A standing raise the catalogue only has seated, a name that could be two lifts, a timed plank.
         assertNull(matcher.match(names.exercise("Cable Lateral Raise"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Dip"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Plank"), ExerciseType.ISOMETRIC))
@@ -75,8 +70,6 @@ class JefitCatalogueNamesTest {
 
     @Test
     fun `no catalogue name starts with one piece of equipment and is filed under another`() {
-        // What makes reading the equipment off the front of a JEFIT name safe: a JEFIT name the
-        // catalogue spells the same way can never be refused for the equipment its name says.
         val disagreements = ImporterFixtures.catalogue.filter { row ->
             SuffixedExerciseNames.leadingEquipmentOf(row.name)?.let { it != row.equipmentType } == true
         }

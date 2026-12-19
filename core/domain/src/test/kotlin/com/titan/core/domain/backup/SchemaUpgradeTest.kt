@@ -56,7 +56,6 @@ class SchemaUpgradeTest {
         )
     }
 
-    /** Finished before any pet existed, so a later re-entry must not bill the first one hatched. */
     @Test
     fun `the finished sessions of a version 1 document come back with their pet growth spent`() {
         val versionOne = sampleDocument().copy(schemaVersion = 1, sessionPetClaim = emptyList(), pet = emptyList())
@@ -74,7 +73,6 @@ class SchemaUpgradeTest {
         )
     }
 
-    /** Version 1 cleared a figure without a trace, so an empty one may be the user's. */
     @Test
     fun `a finished session of a version 1 document with no calories comes back as cleared`() {
         val sample = sampleDocument()
@@ -86,14 +84,11 @@ class SchemaUpgradeTest {
         val upgraded = SchemaUpgrade.toCurrent(versionOne).workoutSession
 
         assertEquals("USER", upgraded.single { it.id == empty.id }.caloriesSource)
-        // Version 1 never cleared an import's, so one put in by hand is left to take a measurement.
         assertEquals(imported, upgraded.single { it.id == imported.id })
-        // A figure keeps the source the file gave it, and a running session has nothing to clear.
         assertEquals(finished, upgraded.single { it.id == finished.id })
         assertEquals(sample.workoutSession.filter { it.isInProgress }, upgraded.filter { it.isInProgress })
     }
 
-    /** No cascade runs for an import from Health Connect, so a version 2 install never claims one. */
     @Test
     fun `a session imported from Health Connect comes back with no pet claim`() {
         val sample = sampleDocument()
@@ -112,7 +107,6 @@ class SchemaUpgradeTest {
         assertTrue(upgraded.sessionPetClaim.any { it.sessionId == finished.id })
     }
 
-    /** The file's catalogue replaces the seed's, so it must carry what `MIGRATION_1_2` would add. */
     @Test
     fun `the seeded cardio rows of a version 1 document come back with their activity`() {
         val treadmill = ExerciseRow(id = 50, name = "Running, Treadmill", equipmentType = "MACHINE")
@@ -129,7 +123,6 @@ class SchemaUpgradeTest {
         assertTrue(sample.exercise.all { upgraded.getValue(it.id) == null })
     }
 
-    /** The match is by name, which is safe only on a row the seed wrote and nobody renamed. */
     @Test
     fun `a version 1 row the seed did not write gets no activity, whatever the file claims`() {
         val custom = ExerciseRow(id = 50, name = "Running, Treadmill", equipmentType = "MACHINE", isCustom = true)
@@ -220,7 +213,6 @@ class SchemaUpgradeTest {
         )
     }
 
-    /** As `MIGRATION_1_2` leaves an upgraded install: the claims below mean nothing else would give them. */
     @Test
     fun `a version 1 document owns what version 2's milestones give its training`() {
         fun unlocksAt(level: Int) =
@@ -233,7 +225,6 @@ class SchemaUpgradeTest {
                 },
             ).petUnlock
 
-        // The sample's best streak is eleven weeks, and it covers far less than 100 km.
         assertEquals(
             versionTwoUnlocksOf(sampleDocument()),
             unlocksAt(level = 8),
@@ -261,7 +252,6 @@ class SchemaUpgradeTest {
         assertEquals(emptyList<String>(), unlocksWith(completed = false))
     }
 
-    /** A level no training reaches would otherwise claim an event per level, up to two billion of them. */
     @Test
     fun `a level off the curve claims the levels its total buys, and no level claims past the last drop`() {
         fun claimsAt(level: Int) =
@@ -281,7 +271,6 @@ class SchemaUpgradeTest {
         assertEquals(Drops.LAST_DROP_LEVEL - 1, claimsAt(XpCalculator.MAX_LEVEL))
     }
 
-    /** Version 2 paid those milestones with its own unlocks: the restore must not roll them again. */
     @Test
     fun `a version 2 document claims every level-up and achievement it reached, dropping nothing`() {
         val versionTwo = sampleDocument().copy(schemaVersion = 2)
@@ -302,7 +291,6 @@ class SchemaUpgradeTest {
         assertEquals(emptyList<UnlockDropRow>(), SchemaUpgrade.toCurrent(versionTwo).unlockDrop)
     }
 
-    /** A version 2 feed wrote the row and its meal in the same instant: the row already counts it. */
     @Test
     fun `a version 2 state becomes a checkpoint just after the meal it already counts`() {
         val versionTwo = sampleDocument().copy(
@@ -315,7 +303,6 @@ class SchemaUpgradeTest {
         assertEquals(listOf(PetStateRow(1, 62, 1_001), PetStateRow(2, 5, Long.MAX_VALUE)), upgraded.petState)
     }
 
-    /** Branches are decided from the restored history after it; the converter only marks what was seen. */
     @Test
     fun `a version 3 pet comes back with no branch, its juvenile form seen once it is one`() {
         val versionThree = sampleDocument().copy(schemaVersion = 3)

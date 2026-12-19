@@ -21,8 +21,8 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The Fitbod parser over sample exports from the app, a spreadsheet's re-save of one and the
- * extract Fitbod's support sends Android users, and over the files it has to turn away or survive.
+ * The Fitbod parser over sample exports from the app, a spreadsheet's re-save of one and the extract Fitbod's support
+ * sends Android users, and over the files it has to turn away or survive.
  */
 class FitbodParserTest {
 
@@ -57,7 +57,6 @@ class FitbodParserTest {
         context: ImportContext = ImporterFixtures.METRIC_UTC,
     ): List<ImportedSet> = parsedText(text, context).workouts.single().exercises.single().sets
 
-    // Fitbod's conversions of the pound figures the samples were logged in, as Titan stores them.
     private val lb17p5 = 7_937_866L
     private val lb25 = 11_339_809L
     private val lb45 = 20_411_657L
@@ -67,19 +66,15 @@ class FitbodParserTest {
     private val lb185 = 83_914_588L
     private val lb225 = 102_058_283L
 
-    // ------------------------------------------------------------------ recognising the file
-
     @Test
     fun `anything that is not a Fitbod export is not recognised`() {
         listOf(
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 251).nextBytes(4_096)),
-            // Fitbod's columns without the warm-up flag no other app writes, or without a weight.
             ImporterFixtures.text("Date,Exercise,Reps,Weight(kg)\n2026-10-24 18:24:59 +0000,Push Up,10,0\n"),
             ImporterFixtures.text("Date,Exercise,Reps,isWarmup\n2026-10-24 18:24:59 +0000,Push Up,10,false\n"),
             ImporterFixtures.text("date,Reps,weight_kg,isWarmup\n2026-10-24,10,0,false\n"),
-            // A first record that is not CSV at all.
             ImporterFixtures.text("\"$header\n"),
         ).forEachIndexed { index, source ->
             assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
@@ -150,8 +145,6 @@ class FitbodParserTest {
         assertEquals(ImportedHistory(), parsedText("$header\n\n"))
     }
 
-    // ------------------------------------------------------------------ workouts
-
     @Test
     fun `the rows sharing an instant are one workout, two the same day are two, in the file's order`() {
         val workouts = parsed("fitbod-export.csv").workouts
@@ -165,7 +158,6 @@ class FitbodParserTest {
             ),
             workouts.map { it.startedAt },
         )
-        // Fitbod exports no name, no end and no workout note: the planner estimates the length.
         workouts.forEach { workout ->
             assertNull(workout.name)
             assertNull(workout.durationSeconds)
@@ -234,15 +226,12 @@ class FitbodParserTest {
                 millis("2026-10-24T18:24:59Z"),
                 millis("2026-10-23T23:24:59Z"),
                 millis("2026-10-22T12:54:59Z"),
-                // Summer time in Paris until the 25th: two hours ahead.
                 millis("2026-10-21T16:24:59Z"),
                 millis("2026-10-20T10:00:00Z"),
             ),
             history.workouts.map { it.startedAt },
         )
     }
-
-    // ------------------------------------------------------------------ sets
 
     @Test
     fun `every set keeps its weight and reps in Titan's units, warm-ups marked, notes on the exercise`() {
@@ -258,12 +247,9 @@ class FitbodParserTest {
             ),
             bench.sets,
         )
-        // The same note on two sets is kept once, and each distinct one in order.
         assertEquals("felt heavy, stop at 8\nLast set grindy", bench.notes)
-        // A figure logged in kilograms stays in kilograms, beside the pound figures.
         assertEquals(listOf(22_500_000L), upper.exercises[4].sets.map { it.weight })
         assertEquals(listOf(4_000_000L), upper.exercises[5].sets.map { it.weight })
-        // A note spread over lines in quotes.
         assertEquals("Left knee\nfelt fine", parsed("fitbod-export.csv").workouts[2].exercises[1].notes)
         assertNull(upper.exercises[2].notes)
     }
@@ -272,11 +258,8 @@ class FitbodParserTest {
     fun `a dumbbell's weight is what one hand held, whatever the multiplier counts it as`() {
         val workouts = parsed("fitbod-export.csv").workouts
 
-        // multiplier 2: a pair of 17.5 lb dumbbells.
         assertEquals(listOf(lb17p5, lb17p5), workouts[0].exercises[2].sets.map { it.weight })
-        // multiplier 4: a 25 lb dumbbell in each hand, on each leg.
         assertEquals(listOf(lb25, lb25), workouts[2].exercises[1].sets.map { it.weight })
-        // multiplier 1: the bar.
         assertEquals(listOf(lb135, lb185, lb185), workouts[2].exercises[0].sets.map { it.weight })
     }
 
@@ -292,7 +275,6 @@ class FitbodParserTest {
             ),
             chinUps.sets,
         )
-        // The assistance is never recorded, so assistance that does not read costs nothing.
         assertEquals(
             listOf(ImportedSet(reps = 7, duration = 0, distance = 0)),
             onlySets(export("2026-10-01 18:00:00 +0000,Assisted Chin Up, 7,lots,0.0,0.0,0.0,0.0,false,, 0.0")),
@@ -312,7 +294,6 @@ class FitbodParserTest {
             workouts[1].exercises[0].sets,
         )
         assertEquals(listOf(45L, 40L), workouts[1].exercises[1].sets.map { it.duration })
-        // The treadmill's incline is not a figure Titan keeps.
         assertEquals(
             listOf(ImportedSet(reps = 0, weight = 0, duration = 1_380, distance = 321_869)),
             workouts[3].exercises[0].sets,
@@ -331,9 +312,7 @@ class FitbodParserTest {
             old.exercises[1].sets,
         )
         assertEquals(listOf(30L), old.exercises[2].sets.map { it.duration })
-        // A multiplier of 1 is an exercise Fitbod counts by reps.
         assertEquals(listOf(ImportedSet(reps = 20, weight = 0, duration = 0, distance = 0)), old.exercises[3].sets)
-        // A recorded time or distance wins: the reps are not read as seconds then.
         assertEquals(
             listOf(ImportedSet(reps = 5, weight = 0, duration = 40, distance = 0)),
             onlySets(export("2018-09-15 13:19:44 +0000,Plank, 5,0.0,40.0,0.0,0.0,0.0,false,, 0.0")),
@@ -343,20 +322,16 @@ class FitbodParserTest {
     @Test
     fun `each figure is the pound figure it was logged as, or the kilograms it was written in`() {
         mapOf(
-            // Kilogram figures, to the hundredth, and beyond it.
             20.0 to 20_000_000L,
             24.0 to 24_000_000L,
             1.125 to 1_125_000L,
             0.0 to 0L,
-            // Fitbod's conversions of 1, 17.5 and 45 lb, as the app and a spreadsheet write them.
             0.45359290943563974 to 453_592L,
             7.937875915123695 to lb17p5,
             20.41168092460379 to lb45,
             43.0913264 to lb95,
             102.0584046 to lb225,
-            // Half a tonne is a whole number of hundredths of both, and stays kilograms.
             500.0 to 500_000_000L,
-            // The true pound's conversion is exact in milligrams already.
             31.7514659 to 31_751_466L,
         ).forEach { (kilograms, milligrams) ->
             assertEquals("$kilograms", milligrams, FitbodParser.milligrams(kilograms))
@@ -379,11 +354,8 @@ class FitbodParserTest {
         assertEquals(ImportedExercise(name = "Back Squat", catalogueName = "Barbell Squat"), byName["Back Squat"])
         assertEquals(EquipmentType.CABLE, byName.getValue("Cable Shoulder Internal Rotation at 90°").equipment)
         assertEquals(ImportedExercise(name = "Walking"), byName["Walking"])
-        // The planner infers the type from the sets.
         assertTrue(byName.values.all { it.type == null })
     }
-
-    // ------------------------------------------------------------------ variants
 
     @Test
     fun `a spreadsheet's re-save reads the same, with its pounds cut short`() {
@@ -422,7 +394,6 @@ class FitbodParserTest {
             ),
             twelfth.exercises[0].sets,
         )
-        // 70 lb converted with the true pound, which is already exact in milligrams.
         assertEquals(listOf(31_751_466L), twelfth.exercises[1].sets.map { it.weight })
         assertEquals(listOf(ImportedSet(duration = 600, distance = 80_467)), twelfth.exercises[2].sets)
 
@@ -452,7 +423,6 @@ class FitbodParserTest {
             listOf(ImportedSet(reps = 10, weight = 17_500_000, distance = 100_000)),
             onlySets(unlabelled),
         )
-        // Kilograms in the user's setting are still read for the pounds they convert.
         assertEquals(
             listOf(lb17p5),
             onlySets("Date,Exercise,Reps,Weight,isWarmup\n2026-10-24 18:24:59 +0000,Curl,10,7.937875915123695,false")
@@ -472,8 +442,6 @@ class FitbodParserTest {
         }
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad figure costs its set, which the planner counts`() {
         val workout = parsed("fitbod-damaged.csv").workouts.single()
@@ -485,7 +453,6 @@ class FitbodParserTest {
                 ImportedSet(reps = 5, weight = 100_000_000, duration = 0, distance = 0),
                 ImportedSet(),
                 ImportedSet(),
-                // An unreadable warm-up flag or multiplier costs only what it would have said.
                 ImportedSet(reps = 3, weight = 110_000_000, duration = 0, distance = 0),
             ),
             squat.sets,
@@ -546,12 +513,9 @@ class FitbodParserTest {
         assertEquals("<script>\"x\"</script>", injection.notes)
         assertEquals(listOf(ImportedSet()), injection.sets)
         assertEquals("Bench Press‮\u0000", overflow.exercise.name)
-        // Read as written and clamped; the planner refuses what Titan's bounds do not allow.
         assertEquals(Int.MAX_VALUE, overflow.sets.single().reps)
         assertEquals(Long.MAX_VALUE, overflow.sets.single().weight)
     }
-
-    // ------------------------------------------------------------------ through the planner
 
     @Test
     fun `a parsed export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
@@ -562,7 +526,6 @@ class FitbodParserTest {
         assertTrue(plan.skipped.toString(), plan.skipped.isEmpty)
         assertEquals(4, plan.workouts.size)
         assertEquals(28, plan.setCount)
-        // The planner orders workouts by their start, oldest first.
         val (old, lower, morning) = plan.workouts
         val upper = plan.workouts[3]
         assertEquals(
@@ -575,7 +538,6 @@ class FitbodParserTest {
             lower.exercises.take(5).map { it.exercise },
         )
         assertEquals(existing("Running, Treadmill"), old.exercises[0].exercise)
-        // Every plank is timed, so the two workouts' planks are one exercise.
         assertEquals(morning.exercises[1].exercise, old.exercises[1].exercise)
 
         val created = plan.newExercises.associate {
@@ -590,7 +552,6 @@ class FitbodParserTest {
                 "Plank" to (ExerciseType.ISOMETRIC to EquipmentType.OTHER),
                 "Dumbbell Romanian Deadlift" to (ExerciseType.STRENGTH to EquipmentType.DUMBBELL),
                 "Side Bridge" to (ExerciseType.ISOMETRIC to EquipmentType.OTHER),
-                // The catalogue's Superman is a hold, and Fitbod's counts reps.
                 "Superman" to (ExerciseType.STRENGTH to EquipmentType.OTHER),
             ),
             created,
@@ -620,7 +581,6 @@ class FitbodParserTest {
         val support = ImportPlanner.plan(parsed("fitbod-support-export.csv"), ImporterFixtures.freshInstall(plannedNow))
         assertEquals(2, support.workouts.size)
         assertEquals(5, support.setCount)
-        // A loaded carry by distance alone is no shape of set Titan logs.
         assertEquals(1, support.skipped.invalidSets)
     }
 }

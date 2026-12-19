@@ -41,41 +41,14 @@ import com.titan.core.ui.theme.PillShape
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration.Companion.seconds
 
-/*
- * The two ways a figure is shown.
- *
- * A [StatTile] is a box: an eyebrow, a large mono figure, a unit. It is what a screen puts
- * up when the number is the point — the summary's four-up grid, the stats hub.
- *
- * A [StatChip] is a word: a small pill carrying a label and a figure inline. It is what a
- * *row* carries when the numbers are context for something else — the duration and set count
- * under a session's name in a list.
- *
- * Both announce as one node. A label and a figure that are separate nodes to a screen reader
- * are read as two unrelated fragments, and "Volume" then "4,820 kg" three swipes apart is
- * not the same information.
- */
-
 /**
  * One figure in a box: `VOLUME`, `4,820`, `kg`.
  *
- * The unit is a separate parameter rather than part of [value] because it is set in a
- * different type role — small, quiet, under the figure — and because a tile whose value
- * carried its own unit would be laid out by string length rather than by the grid.
- *
- * @param label the eyebrow. Sentence case; [Eyebrow] uppercases it.
- * @param value the figure. Always a numeric role — see CONTRIBUTING.md § Using the design
- *   system — so a grid of tiles lines up on the digit rather than on the glyph.
- * @param unit what the figure is measured in, or a qualifier where there is no unit:
- *   `kg`, `total`, `done`. Null draws nothing and the tile closes up.
- * @param accented paints the figure in the accent. For the one tile on a screen that is a
- *   result rather than a fact — a personal record, a streak still running. Spending it on
- *   the whole grid is what stops it meaning anything on any of them.
- * @param badge a tag beside the eyebrow: `NEW` on a record broken this session, `SOON` on one
- *   about to be. On the eyebrow's own line rather than floated over the corner, so it cannot
- *   sit on top of a five-digit figure on a narrow tile, and folded into the tile's spoken
- *   description — the tile speaks as one node, so a badge drawn as a child of it would be
- *   silent.
+ * @param label the eyebrow.
+ * @param value the figure.
+ * @param unit what the figure is measured in, or a qualifier where there is no unit: `kg`, `total`, `done`.
+ * @param accented paints the figure in the accent.
+ * @param badge a tag beside the eyebrow: `NEW` on a record broken this session, `SOON` on one about to be.
  */
 @Composable
 fun StatTile(
@@ -116,10 +89,6 @@ fun StatTile(
                 modifier = Modifier.padding(top = TitanTheme.spacing.xs),
             )
             if (unit != null) {
-                // Free to wrap. On a tile the unit is often a phrase rather than a word —
-                // "this week", "across 5 exercises" — and at twice the font size one line
-                // holds only its first word or two, which is a different sentence from the
-                // one the tile speaks.
                 Text(
                     text = unit,
                     style = TitanTheme.typography.numericSmall,
@@ -133,23 +102,7 @@ fun StatTile(
 /**
  * One figure inline, in a pill: `12 sets`, `52m`, `4,820 kg`.
  *
- * The label follows the figure rather than preceding it, which is the opposite of
- * [StatTile], because a chip is read left to right in a sentence of other chips and the
- * figures are what the eye is scanning for. What a screen reader hears keeps that order —
- * "12 sets", not "sets, 12" — so the spoken chip is the drawn one: Accessibility Scanner
- * holds a node's label to the text it can see on it, and a Voice Access user says what they
- * read.
- *
- * Not [TitanBadge]: a badge is a *tag* — a fixed word, uppercased, carrying no data — and
- * this carries a number in a numeric role. They look similar on purpose and are not the same
- * thing.
- *
- * @param description what a screen reader is given instead of the drawn text, for a chip whose
- *   figure carries a *glyph* the reader cannot make sense of. `↑ 18%` is announced as an arrow
- *   followed by a number, which says nothing; `Up 18 percent` says what the arrow means. The
- *   one caller is `ChangeChip`, and the parameter is here rather than a second pill in the
- *   chart package because a near-copy of this is how two chips on one screen end up different
- *   heights.
+ * @param description what a screen reader is given.
  */
 @Composable
 fun StatChip(
@@ -169,8 +122,6 @@ fun StatChip(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    // The label is quieter than the figure beside it, by role rather than by alpha: a
-    // translucent copy of the content colour is a pair `ColorSchemeContrastTest` never sees.
     val labelColor: Color = if (accented) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -202,12 +153,8 @@ fun StatChip(
 /**
  * A personal-record tag: `PR`, or `PR · 1RM` when the record's kind is worth naming.
  *
- * The accent, always. A PR is the one thing on a summary the user came back to see, and it
- * is why the rest of the screen is neutral.
- *
- * @param kind what the record is of — [PersonalRecord.label] for a record in hand, which names a
- *   ride's best `Top speed` where the bare [PrType.label] could only say `Fastest` — or null for
- *   the bare `PR`.
+ * @param kind what the record is of — [PersonalRecord.label] for a record in hand, which names a ride's best `Top
+ *   speed` where the bare [PrType.label] could only say `Fastest` — or null for the bare `PR`.
  */
 @Composable
 fun PrBadge(
@@ -216,10 +163,6 @@ fun PrBadge(
 ) {
     val badge = stringResource(R.string.pr_badge)
     val text = if (kind == null) badge else stringResource(R.string.badge_with_qualifier, badge, kind)
-    // "P R dot one R M" is what TalkBack makes of the drawn text. The description opens with
-    // the letters — "PR" is what a lifter says, and a label that starts with the drawn text is
-    // one Voice Access matches and Accessibility Scanner accepts — and then says the words the
-    // abbreviation stands for, which is the whole reason a badge may abbreviate.
     val spoken = if (kind == null) {
         stringResource(R.string.pr_description_short)
     } else {
@@ -234,25 +177,11 @@ fun PrBadge(
 }
 
 /**
- * The figures a session is summarised by, as a row of chips: duration, sets, volume — and the
- * time and the distance of its timed sets where it has any (#M7-17).
+ * The figures a session is summarised by, as a row of chips: duration, sets, volume — and the time and the distance of
+ * its timed sets where it has any.
  *
- * Takes [SessionStats] rather than strings because that is what the domain hands the caller and
- * because the order is a decision this component gets to make once instead of every list making
- * it again. The volume chip gives way to the timed ones on a session that lifted nothing — see
- * [showsVolume] — and a row that grows past its width wraps rather than clipping a figure.
- *
- * @param showDuration false drops the first chip. For a caller whose own chrome already carries
- *   the clock — the active session, whose header ticks one directly above this row — where the
- *   same number twice on one screen is one of them being ignored. A parameter rather than two
- *   components for the same reason [SessionStatGrid] takes `musclesWorked`: the decision is
- *   about what the *surrounding* screen already says, which is not a fact a row of chips has.
- * @param announces whether the row is a **live region** — the active session's set counter,
- *   which moves every time a set is ticked off somewhere else on the screen, and which TalkBack
- *   would otherwise never mention. Announcing, the row is one node saying "5 sets · 2,800 kg" —
- *   the chips' own words in the chips' own order, one sentence per set logged, rather than two
- *   chips changing at once and being read as two interruptions. A finished session's row in a
- *   list is not live: nothing about it changes.
+ * @param showDuration false drops the first chip.
+ * @param announces whether the row is a live region.
  */
 @Composable
 fun SessionStatChips(
@@ -302,23 +231,7 @@ private fun statChips(
 /**
  * The same figures as a grid of tiles, two to a row: the shape the session summary opens with.
  *
- * Two columns rather than four, because a 360dp screen minus its margins gives each tile
- * 160dp and a five-digit volume in `numericLarge` needs most of it.
- *
- * The timed sets' time and distance join the grid where the session has any (#M7-17), and the
- * volume tile gives way where it would read zero beside them — see [showsVolume]. A count of
- * tiles that comes out odd leaves the last one the whole row rather than a hole beside it,
- * because a grid with a hole in it reads as a figure that failed to load.
- *
- * @param musclesWorked how many muscle groups the session touched, or **null** to draw the
- *   duration in that slot instead. This chooses which of two figures the second tile carries.
- *
- *   The two callers differ in what their header already says. A session summary heads itself
- *   with `10:14 → 11:06 · 52:14`, so a duration tile under it is the same number twice and the
- *   muscle count is the figure with nowhere else to go; a stats hub or a live session has no
- *   such header and wants the clock. Passing the count rather than a flag is what keeps this
- *   from having to reach for the muscle data itself, which is a different query from the one
- *   that produced [stats].
+ * @param musclesWorked how many muscle groups the session touched, or null to draw the duration in that slot instead.
  */
 @Composable
 fun SessionStatGrid(
@@ -403,23 +316,14 @@ fun SessionStatGrid(
     }
 }
 
-/**
- * Whether a session's volume is worth quoting beside its other figures.
- *
- * Always, except for a session whose sets lifted nothing *and* that has a time or a distance to
- * quote instead: a run is not a session that moved 0 kg, and the zero beside its five
- * kilometres is noise (#M7-17). A session with none of the three keeps its zero, which is the
- * truth about a workout of unweighted, untimed sets. One rule for every surface that sums a
- * session — this grid, the chips, a history row — so none of them quotes a zero the others
- * leave out.
- */
+/** Whether a session's volume is worth quoting beside its other figures. */
 internal fun showsVolume(
     totalVolume: Long,
     timedSeconds: Long,
     totalDistance: Long,
 ): Boolean = totalVolume > 0 || (timedSeconds <= 0 && totalDistance <= 0)
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private val PREVIEW_STATS = SessionStats(
     totalSets = 12,
@@ -472,7 +376,7 @@ fun SessionStatGridDarkPreview() {
     }
 }
 
-/** A run: no volume to quote, and the distance and the time in its place (#M7-17). */
+/** A run: no volume to quote, and the distance and the time in its place. */
 private val PREVIEW_CARDIO_STATS = SessionStats(
     totalSets = 1,
     totalVolume = 0,

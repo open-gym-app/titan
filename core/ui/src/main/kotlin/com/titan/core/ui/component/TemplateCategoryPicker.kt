@@ -21,33 +21,9 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * What a template trains, as one choice out of six.
  *
- * ```text
- * CATEGORY
- * [ None ] [ Strength ] [ Hypertrophy ]
- * [ Endurance ] [ Mobility ] [ General ]
- * ```
- *
- * ### "None" is a chip, not the absence of one
- *
- * [TemplateCategory] is nullable and null is deliberately *not* [TemplateCategory.GENERAL] — a
- * template saved without being asked has no category, and "General" is an answer the user gave.
- * So the null has to be selectable: without it, categorising a template by mistake would be
- * permanent, and a row would wear a chip its owner never chose. It sits first because it is the
- * state every template starts in.
- *
- * ### Where it is used
- *
- * Both places a template is named: [TemplateNameDialog], where a workout is saved as one, and
- * the template editor, where the answer is changed later. One component because the vocabulary
- * is closed and small enough to show whole — see [ChipSection] for why it wraps rather than
- * scrolls — and because two copies is how a category offered in one place goes missing in the
- * other.
- *
  * @param selected the current category, or null for a template that has none.
- * @param onSelect the new category, or null for the `None` chip. Total: the picker never refuses,
- *   because every value it can produce is a value the column accepts.
- * @param label the eyebrow over the chips. Defaulted to `Category`, and worth overriding only
- *   where the surrounding screen has already said the word.
+ * @param onSelect the new category, or null for the `None` chip.
+ * @param label the eyebrow over the chips.
  */
 @Composable
 fun TemplateCategoryPicker(
@@ -75,7 +51,7 @@ fun TemplateCategoryPicker(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Template category picker", widthDp = 360)
 @Composable
@@ -95,8 +71,6 @@ fun TemplateCategoryPickerDarkPreview() {
 
 @Composable
 private fun TemplateCategoryPickerCatalogue() {
-    // Interactive rather than two frozen states: what this component *is* is which chip moves
-    // when another is tapped, and a screenshot of one selection cannot show that.
     var selected by remember { mutableStateOf<TemplateCategory?>(TemplateCategory.STRENGTH) }
 
     Column(

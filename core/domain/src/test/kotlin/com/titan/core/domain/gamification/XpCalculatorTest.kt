@@ -9,8 +9,6 @@ import org.junit.Test
 
 class XpCalculatorTest {
 
-    // ─── The curve: 60 × (n − 1)^1.5 to reach level n, level 1 free ───────────────────────
-
     @Test
     fun `a user with no xp is at level 1`() {
         assertEquals(1, XpCalculator.levelForTotalXp(0))
@@ -50,10 +48,6 @@ class XpCalculatorTest {
         assertEquals(1_001, XpCalculator.levelForTotalXp(XpCalculator.xpRequiredForLevel(1_001)))
     }
 
-    /**
-     * The ceiling readers clamp a stored total to (#256): the curve has to price it, and the
-     * level above it, without leaving an `Int`.
-     */
     @Test
     fun `the curve prices every total up to the ceiling`() {
         val level = XpCalculator.levelForTotalXp(XpCalculator.MAX_TOTAL_XP)
@@ -67,8 +61,6 @@ class XpCalculatorTest {
     fun `a negative total is a corrupt row, not a level`() {
         assertThrows(IllegalArgumentException::class.java) { XpCalculator.levelForTotalXp(-1) }
     }
-
-    // ─── The inverse ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `level 1 costs nothing`() {
@@ -105,8 +97,6 @@ class XpCalculatorTest {
     fun `there is no level below the first`() {
         assertThrows(IllegalArgumentException::class.java) { XpCalculator.xpRequiredForLevel(0) }
     }
-
-    // ─── Pricing: one named constant per source ─────────────────────────────────────────
 
     @Test
     fun `a logged set is worth its own constant`() {

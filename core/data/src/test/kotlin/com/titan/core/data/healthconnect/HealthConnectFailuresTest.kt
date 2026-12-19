@@ -14,8 +14,8 @@ import org.robolectric.annotation.Config
 import java.io.IOException
 
 /**
- * Which failures a queued Health Connect job stops on, which it waits out, and which it merely
- * retries — in the shapes the Jetpack client really throws them.
+ * Which failures a queued Health Connect job stops on, which it waits out, and which it merely retries — in the shapes
+ * the Jetpack client really throws them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -31,7 +31,6 @@ class HealthConnectFailuresTest {
         assertFalse(HealthConnectFailures.isRefusal(IOException("disk")))
     }
 
-    /** Android 14 and later: the client wraps the platform's exception, keeping it as the cause. */
     @Test
     fun `the platform's rate limit and its data sync in progress, wrapped as the client wraps them, are rate limits`() {
         listOf(
@@ -47,10 +46,8 @@ class HealthConnectFailuresTest {
         )
     }
 
-    /** Android 13 and below: the provider app's message is all there is to go on. */
     @Test
     fun `a provider message naming a rate limit or a quota is a rate limit, anywhere in the causes`() {
-        // The client's own shape for a provider code it has no exception for, which a rate limit is.
         assertTrue(HealthConnectFailures.isRateLimit(UnsupportedOperationException("API call quota exceeded")))
         assertFalse(HealthConnectFailures.isRateLimit(UnsupportedOperationException("Provider not installed")))
         assertTrue(HealthConnectFailures.isRateLimit(RemoteException("Rate limited request")))

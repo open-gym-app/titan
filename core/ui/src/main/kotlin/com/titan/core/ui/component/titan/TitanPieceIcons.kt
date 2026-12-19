@@ -4,13 +4,8 @@ import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.PetForm
 
 /**
- * How a piece of gear looks on its own, in the inventory's slot buttons, bag cells, silhouettes and
- * sheets: [piecePixels] cut from the sprite as [form] wears it, except for the pieces that drawing
- * does not show whole.
- *
- * On the titan a back piece hides behind the body and a pair of gloves sits on two hands, so their
- * layers come in several parts (a yoga mat is two ends). Those pieces have a drawing of their own
- * here, one shape on its own small grid, in the sprite's inks.
+ * How a piece of gear looks on its own, in the inventory's slot buttons, bag cells, silhouettes and sheets:
+ * [piecePixels] cut from the sprite as [form] wears it, except for the pieces that drawing does not show whole.
  */
 internal fun pieceIconPixels(
     gear: Gear,
@@ -19,7 +14,6 @@ internal fun pieceIconPixels(
 
 private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
     mapOf(
-        // A laurel wreath, its two branches tied with a ribbon.
         Gear.LAUREL to icon(
             "  f        f  ",
             " ff        ff ",
@@ -31,7 +25,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "    ffaaff    ",
             "     a  a     ",
         ),
-        // A backpack from the front: its handle, flap and pocket.
         Gear.BACKPACK to icon(
             "   ####   ",
             "  #    #  ",
@@ -45,7 +38,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "#aaaaaaaa#",
             " ######## ",
         ),
-        // A rolled yoga mat, its spiral end showing.
         Gear.YOGA_MAT to icon(
             " ############## ",
             "#aaa:aaa:aa#aaa#",
@@ -55,7 +47,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "#aaa:aaa:aa#aaa#",
             " ############## ",
         ),
-        // A cape hanging from its gold clasp.
         Gear.CAPE to icon(
             "    ######    ",
             "   #aaffaa#   ",
@@ -68,7 +59,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "#aaaaaaaaaaaa#",
             "##############",
         ),
-        // A pair of wings spread from one harness.
         Gear.WINGS to icon(
             "###          ###",
             "#..##      ##..#",
@@ -79,7 +69,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "  #.s.####.s.#  ",
             "   ###    ###   ",
         ),
-        // A jetpack: two tanks on one strap, both firing.
         Gear.JETPACK to icon(
             " ####  #### ",
             "#bbbb##bbbb#",
@@ -93,7 +82,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             " affa  affa ",
             "  aa    aa  ",
         ),
-        // A training glove and its cuff.
         Gear.GLOVES to icon(
             " # # # #   ",
             "#a#a#a#a#  ",
@@ -106,7 +94,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             " #.....#   ",
             " #######   ",
         ),
-        // A hand wrap, rolled, its tail unwound.
         Gear.WRAPS to icon(
             "  ####        ",
             " #....#       ",
@@ -116,7 +103,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             " #....####### ",
             "  ####        ",
         ),
-        // A boxing glove and its cuff.
         Gear.BOXING_GLOVES to icon(
             "  ####  ",
             " #aaaa# ",
@@ -128,7 +114,6 @@ private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
             "#......#",
             "########",
         ),
-        // A block of chalk.
         Gear.CHALK to icon(
             " ######## ",
             "#........#",

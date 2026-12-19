@@ -37,7 +37,6 @@ class PetEvolutionTest {
 
     @Test
     fun `the branch keys are what a pet row stores`() {
-        // Pinned: a key is written to the pet table and ends every adult and titan form key.
         assertEquals(listOf("power", "engine", "flow"), PetBranch.entries.map(PetBranch::key))
         assertEquals(PetBranch.FLOW, PetBranch.fromKey("flow"))
         assertNull(PetBranch.fromKey("aerial"))
@@ -77,7 +76,6 @@ class PetEvolutionTest {
             "atlas.titan.power",
             PetEvolution.revealOf(pet(PetStage.TITAN, PetBranch.POWER).copy(formSeen = "atlas.juvenile"))?.key,
         )
-        // A grown pet waiting for its branch has nothing new to show yet.
         assertNull(PetEvolution.revealOf(pet(PetStage.TITAN).copy(formSeen = "atlas.juvenile")))
         assertNull(PetEvolution.revealOf(pet(PetStage.TITAN, PetBranch.POWER).copy(speciesId = "from_the_future")))
     }

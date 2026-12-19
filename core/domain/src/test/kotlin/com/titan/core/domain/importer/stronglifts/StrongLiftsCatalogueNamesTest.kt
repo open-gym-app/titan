@@ -13,11 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * StrongLifts' mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry has to land, through the same exercises an import builds and the matcher it uses, on
- * exactly the row it names.
- */
+/** StrongLifts' mapping table, held to the catalogue that ships. */
 class StrongLiftsCatalogueNamesTest {
 
     private val history = StrongLiftsHistory(ImporterFixtures.METRIC_UTC)
@@ -42,7 +38,6 @@ class StrongLiftsCatalogueNamesTest {
             assertEquals(lift, EquipmentType.BARBELL, byName.getValue(checkNotNull(target) { lift }).equipmentType)
             assertEquals(lift, EquipmentType.BARBELL, history.exercise(lift).equipment)
         }
-        // The older layout's spelling is the same lift.
         assertEquals(EquipmentType.BARBELL, history.exercise("Overhead press").equipment)
         assertEquals("Standing Military Press", history.exercise("Overhead press").catalogueName)
     }
@@ -78,8 +73,6 @@ class StrongLiftsCatalogueNamesTest {
 
     @Test
     fun `the near misses stay custom`() {
-        // Chest or triceps dips, a held plank the catalogue counts in reps, and a knee raise that
-        // is not the catalogue's leg raise.
         assertNull(matcher.match(history.exercise("Dips"), ExerciseType.STRENGTH))
         assertNull(matcher.match(history.exercise("Planks"), ExerciseType.ISOMETRIC))
         assertNull(matcher.match(history.exercise("Hanging Knee Raises"), ExerciseType.STRENGTH))

@@ -67,26 +67,12 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * The reveal of one drop, over the Titan tab: a crate shakes and opens, the piece pops out with
- * its name, its rarity and its slot, and then the titan is shown wearing it — or, for a habitat,
- * the habitat fades in behind it.
+ * The reveal of one drop, over the Titan tab: a crate shakes and opens, the piece pops out with its name, its rarity
+ * and its slot, and then the titan is shown wearing it — or, for a habitat, the habitat fades in behind it.
  *
- * About two and a half seconds, and skippable: a tap while it plays jumps to the end, a tap at the
- * end dismisses it, and only then is the drop [onSeen], so a reveal cut short by the app closing
- * plays again next time. With reduced motion ([LocalReducedMotion]) it opens at the end, still.
- *
- * At its end, "See in inventory" sees the drop and opens the inventory on the piece's sheet
- * ([onSeeInInventory]).
- *
- * With more than one drop [waiting], as after a history import, "Skip all" sees every one of them
- * at once ([onSkipAll]); the pieces stay marked new in the inventory.
- *
- * Each action is its own node to a screen reader: the drop read aloud, whose action ("Continue")
- * dismisses it, the "See in inventory" button, there once it shows, and "Skip all".
- *
- * @param drop the drop to reveal. One whose item this build cannot name is seen at once, unshown.
- * @param look the titan as it looks now, its species form and its gear; the new piece is drawn
- *   in place of the one in its slot.
+ * @param drop the drop to reveal.
+ * @param look the titan as it looks now, its species form and its gear; the new piece is drawn in place of the one in
+ *   its slot.
  * @param waiting how many drops are not yet revealed, this one included.
  * @param habitat the backdrop shown now, drawn behind the titan when the drop is gear.
  */
@@ -121,7 +107,6 @@ internal fun DropReveal(
     val spoken = stringResource(R.string.titan_drop_spoken, name, detail)
     val dismiss = stringResource(R.string.titan_drop_dismiss)
     val ended by remember(drop.eventKey) { derivedStateOf { clock.value >= REVEAL_MILLIS } }
-    // A tap anywhere skips to the end, then dismisses. Touch only: a screen reader has the two nodes.
     val tap by rememberUpdatedState {
         if (clock.value >= REVEAL_MILLIS) onSeen() else scope.launch { clock.snapTo(REVEAL_MILLIS) }
     }
@@ -134,7 +119,6 @@ internal fun DropReveal(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            // Scrolls in a window too short for it (split screen, large text), so the button stays in reach.
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
@@ -191,14 +175,12 @@ internal fun DropReveal(
                 modifier = Modifier
                     .heightIn(min = MIN_TOUCH_TARGET)
                     .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) }
-                    // Out of a screen reader's way until it shows, so its action always opens the sheet.
                     .then(if (ended) Modifier else Modifier.clearAndSetSemantics { }),
             ) { Text(stringResource(R.string.titan_drop_see_inventory)) }
             Text(
                 stringResource(R.string.titan_drop_continue),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // The touch hint: a screen reader hears "Continue" on the reveal itself.
                 modifier = Modifier
                     .graphicsLayer { alpha = phase(clock.value, HINT_FROM, REVEAL_MILLIS) }
                     .clearAndSetSemantics { },
@@ -250,10 +232,7 @@ private fun Crate(
     }
 }
 
-/**
- * A pixel crate on a 16 x 16 grid: a body with slats, and a lid lifted by [lidLift] cells. Its
- * coordinates are the drawing, as in the sprite's own pixel art, so they are not named.
- */
+/** A pixel crate on a 16 x 16 grid: a body with slats, and a lid lifted by [lidLift] cells. */
 @Suppress("MagicNumber")
 private fun DrawScope.drawCrate(
     unit: Float,
@@ -271,7 +250,6 @@ private fun DrawScope.drawCrate(
         alpha: Float = 1f,
     ) = drawRect(color, Offset(x * unit, y * unit), Size(w * unit, h * unit), alpha)
 
-    // Body: outline, fill, two slats.
     cell(2, 7f, 12, 8, ink)
     cell(3, 8f, 10, 6, wood)
     cell(3, 10f, 10, 1, ink, alpha = SLAT_ALPHA)

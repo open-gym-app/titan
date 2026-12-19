@@ -18,14 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The settings rows, as a screen reader meets them.
- *
- * The distinction under test is between a row that *is* a control and one that merely states
- * something: the first announces its value as its state and can be tapped, the second reads
- * as text and cannot. The Settings screen's "Font scale" row is the second kind and used to
- * be the easy thing to get wrong — see the issue that opened this file.
- */
+/** The settings rows, as a screen reader meets them. */
 @RunWith(RobolectricTestRunner::class)
 class PreferenceRowTest {
 
@@ -39,8 +32,6 @@ class PreferenceRowTest {
             TitanTheme { PreferenceRow(label = "Theme", value = "Auto", onClick = { clicks++ }) }
         }
 
-        // "Auto, Theme, button": the value is the row's `stateDescription`, the way a switch
-        // announces "on", and it is *not* also in the tree as text — or it would be said twice.
         composeTestRule
             .onNodeWithText("Theme")
             .assertIsDisplayed()
@@ -82,7 +73,6 @@ class PreferenceRowTest {
             }
         }
 
-        // Disabled in the semantics tree, which is what TalkBack says — not merely dimmed.
         composeTestRule
             .onNodeWithText("Restore default templates")
             .assertIsNotEnabled()
@@ -98,7 +88,6 @@ class PreferenceRowTest {
             TitanTheme { PreferenceRow(label = "Units", value = "Metric", onClick = {}) }
         }
 
-        // 43dp on its padding alone, which Accessibility Scanner reports as an error.
         composeTestRule.onNodeWithText("Units").assertHeightIsAtLeast(MIN_TOUCH_TARGET)
     }
 }

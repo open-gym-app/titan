@@ -42,37 +42,11 @@ import com.titan.core.ui.component.label
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.onboarding.R
 
-/*
- * The five step bodies, and the heading every one of them opens with.
- *
- * Each is stateless and hoisted like any other screen half: it takes what is stored and emits
- * what was tapped. The step *dispatch* lives in `OnboardingScreen`, so this file is only ever
- * read as "what does step three look like".
- *
- * ## This screen is the one that is allowed to breathe
- *
- * Everything else in this app is dense on purpose — a set row carries four figures and a tick
- * on a 360dp screen, and the spacing scale tops out at 16dp because of it. A first-run screen
- * is the opposite problem: it holds one question, it is read once, and it is the only place
- * the user is deciding whether this app is worth keeping. So the blocks here are separated by
- * [STEP_GAP] rather than by the screen scale's largest step, and the two steps that ask nothing
- * open with a mark rather than with a paragraph. It is a deliberate exception, and it stops at
- * this feature.
- */
-
 /**
  * A step's opening: an optional mark, the question, and one line of context under it.
  *
- * `headlineLarge` is the wireframes' 28sp `h1`. It is the largest type in the app outside the
- * numeric roles, and it is spent here because a first-run screen has exactly one thing on it
- * and the question should be readable at arm's length before the options are.
- *
- * @param mark the picture over the title, on the two steps that are announcing something
- *   rather than asking. The steps that ask a question do not get one: an icon over "What are
- *   you training for?" is decoration competing with the four marks in the answer under it.
- * @param centred whether the block is centred. It follows the step: an announcement is centred
- *   under its mark, a question is set at the start of the line the options begin on, so the
- *   heading and the first option share an edge.
+ * @param mark the picture over the title, on the two steps that are announcing something.
+ * @param centred whether the block is centred.
  */
 @Composable
 private fun StepHeading(
@@ -111,16 +85,7 @@ private fun StepHeading(
     }
 }
 
-/**
- * Step one: what this app is.
- *
- * It asks for nothing, which is deliberate — the first screen of a first-run flow is where the
- * user decides whether to keep going, and a question asked before they know what they have
- * opened is one they answer by uninstalling. The three claims under the heading are the app's
- * actual ones, in the order they matter to somebody standing in a gym, and each is drawn with
- * the mark that stands for it: three lines of prose in a box is a paragraph, and a paragraph
- * is what a first screen gets skipped for.
- */
+/** Step one: what this app is. */
 @Composable
 internal fun WelcomeStep(modifier: Modifier = Modifier) {
     Column(
@@ -137,8 +102,6 @@ internal fun WelcomeStep(modifier: Modifier = Modifier) {
 
         TitanCard(modifier = Modifier.fillMaxWidth()) {
             HighlightRow(
-                // Not the barbell: that one is the hero above, standing for the app itself,
-                // and the same picture twice on one screen makes the second one furniture.
                 icon = Icons.Outlined.Checklist,
                 label = stringResource(R.string.onboarding_welcome_logging),
                 detail = stringResource(R.string.onboarding_welcome_logging_detail),
@@ -157,10 +120,6 @@ internal fun WelcomeStep(modifier: Modifier = Modifier) {
             )
         }
 
-        // How long this is going to take, said before it is asked. The commonest reason a
-        // first-run flow is abandoned is not knowing whether it ends. Allowed every line it
-        // needs: it is a sentence, and at twice the font size it is three lines wide, so one
-        // line would read "THREE QUESTIONS, THEN" and stop.
         Eyebrow(
             text = stringResource(R.string.onboarding_welcome_length),
             color = MaterialTheme.colorScheme.outline,
@@ -196,10 +155,6 @@ private fun HighlightRow(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                // Prose, in a prose face. This line used to be set in the mono numeric role
-                // like the meta line under an exercise name, but those lines are *figures* —
-                // `80 kg × 5`, `4 sets` — and a sentence typed out on a typewriter beside a
-                // proportional heading is the thing that made this card read as a debug dump.
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -208,13 +163,7 @@ private fun HighlightRow(
     }
 }
 
-/**
- * Step two: the training goal.
- *
- * Four options with a line each on what training that way looks like, because "strength or
- * hypertrophy?" is not a question somebody three weeks in can answer from the words alone —
- * and they are the reader this app is for.
- */
+/** Step two: the training goal. */
 @Composable
 internal fun GoalStep(
     selected: TrainingGoal,
@@ -234,14 +183,7 @@ internal fun GoalStep(
     )
 }
 
-/**
- * Step three: the fitness level.
- *
- * Asked as *how long*, not *how much*: the bands are years of training because that is a
- * question anybody can answer on a first-run screen, where a strength standard is one the
- * reader this app is for would have to guess at. The engine reads it for how fast to add load
- * (#M7-15), and the copy under the question says that and no more.
- */
+/** Step three: the fitness level. */
 @Composable
 internal fun LevelStep(
     selected: FitnessLevel,
@@ -261,13 +203,7 @@ internal fun LevelStep(
     )
 }
 
-/**
- * Step four: kilograms or pounds.
- *
- * The one answer here that changes every later screen, and the one worth asking before the
- * user has logged anything — a lifter who sees their first set written in the wrong unit
- * concludes the app is wrong about weight, not that a setting is.
- */
+/** Step four: kilograms or pounds. */
 @Composable
 internal fun UnitsStep(
     selected: UnitSystem,
@@ -287,14 +223,7 @@ internal fun UnitsStep(
     )
 }
 
-/**
- * The shape every question step shares: a heading, then one [SelectableOption] per value.
- *
- * One composable rather than three nearly identical ones, so the questions cannot drift into
- * different spacing or a different selection treatment. The whole list is a [selectableGroup]
- * so a screen reader announces it as one set of radio buttons rather than as four unrelated
- * controls.
- */
+/** The shape every question step shares: a heading, then one [SelectableOption] per value. */
 @Composable
 private fun <T> OptionStep(
     title: String,
@@ -333,19 +262,7 @@ private fun <T> OptionStep(
 /**
  * Step five: the answers, read back.
  *
- * A closing step that only said "all done" would be a tap for nothing. Showing the three stored
- * values is what makes the flow verifiable — a user who mistapped the unit system finds out
- * here, one press of `Back` from the screen that fixes it, rather than in the middle of their
- * first set. Each is shown with the same mark it was chosen under, so the recap is recognisable
- * as the answer given rather than as a word that has to be re-read.
- *
- * Under the recap, the one thing worth saying before the app opens to somebody who trained
- * somewhere else first: their history can come with them. A card rather than a second primary
- * button, because starting to train is still what this step is for — the import is offered, and
- * the footer's button stays the way forward.
- *
- * @param importEnabled whether the import button can be pressed: not while the completion flag
- *   is being written, for the reason the footer's button is disabled then.
+ * @param importEnabled whether the import button can be pressed: not while the completion flag is being written.
  * @param onImport finish onboarding and open the import from another app.
  */
 @Composable
@@ -365,8 +282,6 @@ internal fun ReadyStep(
         StepHeading(
             title = stringResource(R.string.onboarding_ready_title),
             body = stringResource(R.string.onboarding_ready_body),
-            // A circle rather than the rounded square the welcome mark gets: this one is an
-            // outcome, not a subject, and the shape is what says so before the tick is read.
             mark = Icons.Outlined.Check,
             markShape = CircleShape,
             centred = true,
@@ -431,13 +346,7 @@ private fun ImportOffer(
     }
 }
 
-/**
- * One answer, read back: its mark, what was asked, and what was stored.
- *
- * The row announces as a single node. A label and a value read as two fragments are
- * "Training goal", then "Hypertrophy" a swipe apart, which is not the same information — the
- * same rule `MetaGrid` follows for the metadata blocks elsewhere in the app.
- */
+/** One answer, read back: its mark, what was asked, and what was stored. */
 @Composable
 private fun RecapRow(
     icon: ImageVector,
@@ -470,12 +379,5 @@ private fun RecapRow(
     }
 }
 
-/**
- * The gap between two blocks of a step.
- *
- * Wider than `spacing.section`, which is this app's largest and is sized for screens that are
- * holding as much as they can. See the note at the top of this file: a first-run screen has
- * one thing on it, and 16dp between a heading and the box under it makes them read as one
- * crowded block rather than as a question and its answer.
- */
+/** The gap between two blocks of a step. */
 private val STEP_GAP: Dp = 24.dp

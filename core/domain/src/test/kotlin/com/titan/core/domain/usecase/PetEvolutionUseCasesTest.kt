@@ -19,10 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The growth, the backfill and the lean, over one training log: what each reads of the history
- * and what it stores.
- */
+/** The growth, the backfill and the lean, over one training log: what each reads of the history and what it stores. */
 class PetEvolutionUseCasesTest {
 
     private val sessions = FakeSessionRepository()
@@ -42,8 +39,6 @@ class PetEvolutionUseCasesTest {
     private var now = 0L
     private val settle = SettlePetEvolutionUseCase(pets, history, decide) { now }
 
-    // ─── The history ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the history is the sessions finished in the span, with their length, kind and pay`() =
         runTest {
@@ -60,13 +55,10 @@ class PetEvolutionUseCasesTest {
             assertEquals(listOf(days(3)), history.finishedAt(from = days(2), until = days(4)))
         }
 
-    // ─── The growth ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the growth that takes a pet to the adult stage stores the branch its last six weeks picked`() =
         runTest {
             pets.put(pet(xp = XpCalculator.xpRequiredForLevel(PetStage.ADULT.fromLevel) - 1, hatchedDay = 0))
-            // A month and a half before the crossing, outside the window: it does not count.
             log(day = 1, minutes = 120, WorkoutActivity.STRENGTH_TRAINING, SQUAT to 9)
             listOf(20L, 30L, 40L).forEach { log(day = it, minutes = 60, WorkoutActivity.ROWING, ROW to 3) }
             val crossing = log(day = 50, minutes = 30, WorkoutActivity.STRENGTH_TRAINING, SQUAT to 3)
@@ -76,7 +68,6 @@ class PetEvolutionUseCasesTest {
             assertEquals(PetStage.ADULT, growth.stageAfter)
             assertEquals(PetBranch.ENGINE, pets.held.single().branch)
 
-            // Lifting every day from now on changes nothing: the branch is the pet's.
             val later = log(day = 51, minutes = 120, WorkoutActivity.STRENGTH_TRAINING, SQUAT to 20)
             grow(later)
             assertEquals(PetBranch.ENGINE, pets.held.single().branch)
@@ -139,13 +130,10 @@ class PetEvolutionUseCasesTest {
             assertNull(pets.held.single().branch)
         }
 
-    // ─── The backfill ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `a pet grown before branches existed is settled from the window before it reached the stage`() =
         runTest {
             pets.put(pet(xp = XpCalculator.xpRequiredForLevel(PetStage.ADULT.fromLevel) + 10, hatchedDay = 0))
-            // Enough paid lifting to replay the pet to the adult stage, the last of it at day 60…
             val toAdult = XpCalculator.xpRequiredForLevel(PetStage.ADULT.fromLevel)
             val perSession = 150L
             val count = ((toAdult + perSession - 1) / perSession).toInt()
@@ -157,8 +145,6 @@ class PetEvolutionUseCasesTest {
                     SQUAT to 20,
                 )
             }
-            // …then weeks of running after it, more minutes than all that lifting: not what it
-            // trained for the stage, and what a read of the latest six weeks would pick.
             (0 until 20).forEach { log(day = 70L + it, minutes = 120, WorkoutActivity.RUNNING, ROW to 3) }
             now = days(90)
 
@@ -209,8 +195,6 @@ class PetEvolutionUseCasesTest {
 
             assertEquals(listOf(null, PetBranch.FLOW), pets.held.sortedBy { it.id }.map { it.branch })
         }
-
-    // ─── The lean ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the lean is the scores of the same six weeks the branch will read`() =

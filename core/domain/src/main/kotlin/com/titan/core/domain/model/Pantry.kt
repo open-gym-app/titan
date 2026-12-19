@@ -1,11 +1,11 @@
 package com.titan.core.domain.model
 
 /**
- * One food in the pantry, whether or not any is in stock — the canvas lists empty ones dashed.
+ * One food in the pantry, whether or not any is in stock.
  *
  * @property food the catalogue entry.
  * @property count how many are in stock: dropped and not yet eaten.
- * @property isNew whether one dropped since the user last looked at this food.
+ * @property isNew whether one dropped.
  * @property newestFrom the session the newest one in stock came from, if it is known.
  */
 data class PantryEntry(
@@ -37,7 +37,7 @@ data class FeedEffect(
     val change: Int get() = after - before
 }
 
-/** The answer to feeding the titan one food. Every answer is returned, none thrown. */
+/** The answer to feeding the titan one food. */
 sealed interface FeedResult {
 
     /** Eaten: one fewer in stock, and [effect] applied. */
@@ -46,12 +46,12 @@ sealed interface FeedResult {
     /** None of it in stock. */
     data object OutOfStock : FeedResult
 
-    /** The titan's fuel is already full. Nothing is eaten. */
+    /** The titan's fuel is already full. */
     data object Full : FeedResult
 
-    /** That id is not a food. */
+    /** The id does not name a food. */
     data object NotFood : FeedResult
 
-    /** There is no such pet, or it is paused because another is active. Nothing is eaten. */
+    /** There is no such pet, or it is paused. */
     data object NotFound : FeedResult
 }

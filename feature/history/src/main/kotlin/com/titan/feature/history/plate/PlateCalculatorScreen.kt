@@ -81,28 +81,7 @@ fun PlateCalculatorRoute(
     )
 }
 
-/**
- * What to hang on the bar to reach a weight.
- *
- * ### One number, and everything else is an answer to it
- *
- * The target is the largest thing on the screen because it is the only thing the user changes.
- * Below it, in order: how far off it the rack can get, the bar as it will look loaded, and the
- * plates to carry over. Nothing here is a control except the target's own steppers and the way
- * into the equipment editor.
- *
- * ### It never rounds the target to something loadable
- *
- * When the rack cannot make the weight, the big figure stays at what was asked for and a line
- * under it says what will actually be on the bar. Snapping the target to the nearest loadable
- * weight would be the more comfortable design and would be a lie — see `PlateCalculator`. The
- * same line covers the other honest failure, a target under the bar.
- *
- * ### The unit system is read here and nowhere deeper
- *
- * Every stepper, every preset and the typed field convert in this file, so the ViewModel and the
- * domain see milligrams only — which is what lets `+2.5 kg` and `+5 lb` be the same event.
- */
+/** What to hang on the bar to reach a weight. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlateCalculatorScreen(
@@ -114,16 +93,8 @@ fun PlateCalculatorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val message = state.message?.let { stringResource(it.textRes()) }
 
-    // Where a failure is said depends on what is on top of the screen. Every write that can fail
-    // is one of the equipment sheet's, and that sheet is its own window over this one: a snackbar
-    // raised while it is open is drawn *behind* it and timed out before the user closes it — the
-    // one case where the message is most needed is the one where it cannot be seen. So while the
-    // sheet is up the sheet carries the message inline, and the host below takes the rest.
     val sheetIsOpen = state.sheet == PlateCalculatorSheet.EQUIPMENT
 
-    // Marked shown before the snackbar is, and keyed on `Unit` — the settings screen documents
-    // both halves: clearing afterwards leaves the message for a recomposed screen to show twice,
-    // and re-keying on it cancels the `showSnackbar` it is in the middle of.
     val currentMessage by rememberUpdatedState(message.takeIf { !sheetIsOpen })
     LaunchedEffect(Unit) {
         snapshotFlow { currentMessage }
@@ -200,22 +171,11 @@ fun PlateCalculatorScreen(
     }
 }
 
-/**
- * What is loaded, or an empty list — the shape both `:core:ui` plate components take.
- *
- * A target under the bar has no loading at all, which is not the same as a bar with nothing on
- * it; [SolutionNotice] is what tells those two apart on screen.
- */
+/** What is loaded, or an empty list — the shape both `:core:ui` plate components take. */
 private val PlateCalculatorUiState.perSide
     get() = (solution as? PlateSolution.Loaded)?.perSide.orEmpty()
 
-/**
- * The number the screen is about, and the way to type one.
- *
- * Tapping it opens the field rather than turning it into one: a 56sp text field with a keyboard
- * over it is a different screen, and this one is meant to be read at arm's length with a bar in
- * your hands. The suffix is drawn separately and small, the way every big figure in the app is.
- */
+/** The number the screen is about, and the way to type one. */
 @Composable
 private fun TargetWeight(
     target: Long,
@@ -227,9 +187,6 @@ private fun TargetWeight(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            // The action is the click's own label, which TalkBack reads as "double-tap to ...".
-            // The description names only the figure: an action in it as well would be said
-            // twice, and is what Accessibility Scanner's item-type-label check flags.
             .clickable(
                 onClickLabel = stringResource(R.string.plate_target_edit_action),
                 onClick = onEdit,
@@ -259,13 +216,7 @@ private fun TargetWeight(
     }
 }
 
-/**
- * The four steps: a pair of change plates either way, and a pair of tens.
- *
- * Sized in the unit the plates are stamped in rather than converted from each other, which is
- * why a metric user gets ±2.5 / ±10 and an imperial one ±5 / ±20 — see `plateIncrement`. Both
- * are *pair* steps, so every press moves the bar by something that can actually be loaded.
- */
+/** The four steps: a pair of change plates either way, and a pair of tens. */
 @Composable
 private fun TargetSteppers(onStep: (Long) -> Unit) {
     val unitSystem = LocalUnitSystem.current
@@ -288,8 +239,6 @@ private fun TargetSteppers(onStep: (Long) -> Unit) {
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    // The minus in `plate_step_down` is a real minus sign, not a hyphen: it is
-                    // a number's sign, and it sits beside a `+` that is full width.
                     text = if (step < 0) {
                         stringResource(
                             R.string.plate_step_down,
@@ -306,13 +255,7 @@ private fun TargetSteppers(onStep: (Long) -> Unit) {
     }
 }
 
-/**
- * The line that keeps the big number honest.
- *
- * Drawn in the accent, directly under the target, because it contradicts it — anywhere else on
- * the screen and it is a caption somebody scrolls past on the way to the plates. Nothing is
- * drawn at all when the target is reachable, so its presence is the signal.
- */
+/** The line that says how far the loading is from the target. */
 @Composable
 private fun SolutionNotice(solution: PlateSolution) {
     val text = when {
@@ -352,7 +295,7 @@ private fun EquipmentButton(onClick: () -> Unit) {
     }
 }
 
-/** The screen's own bar. It sits outside the tab scaffold, so the shell has drawn nothing. */
+/** The screen's own bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlateCalculatorTopBar(onBack: () -> Unit) {
@@ -378,7 +321,6 @@ private fun PlateCalculatorTopBar(onBack: () -> Unit) {
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        // Ruled off rather than floated on elevation, like every other bar in the app.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -391,7 +333,7 @@ private fun PlateCalculatorMessage.textRes(): Int =
 /** The big step is four of the small one: 10 kg on a metric rack, 20 lb on an imperial one. */
 private const val LARGE_STEP_MULTIPLE = 4
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 /** Tall enough to capture the whole screen; a preview clips at the device height otherwise. */
 private const val FULL_SCREEN_HEIGHT_DP = 1000
@@ -405,7 +347,7 @@ private const val PREVIEW_OFF_GRID = 101_000_000L
 /** Under the bar. */
 private const val PREVIEW_UNDER_THE_BAR = 15_000_000L
 
-/** 45 lb and 225 lb, as milligrams — see `PlateInventory` for why these are not round. */
+/** 45 lb and 225 lb, as milligrams. */
 private const val PREVIEW_POUND_BAR = 20_411_657L
 private const val PREVIEW_TWO_TWENTY_FIVE = 102_058_283L
 
@@ -427,14 +369,7 @@ fun PlateCalculatorScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "Plate calculator - twice the font",
     showBackground = true,
@@ -460,7 +395,6 @@ fun PlateCalculatorScreenDarkPreview() {
 @Composable
 fun PlateCalculatorScreenShortPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
-        // 101 kg is half a kilo a side off the grid a metric rack steps in.
         PlateCalculatorScreen(state = previewState(PREVIEW_OFF_GRID), onEvent = {}, onBack = {})
     }
 }
@@ -481,7 +415,6 @@ fun PlateCalculatorScreenImperialPreview() {
         barWeight = PREVIEW_POUND_BAR,
     )
     TitanTheme(theme = ThemePreference.LIGHT, unitSystem = UnitSystem.IMPERIAL) {
-        // 225 lb, and the steppers relabel themselves to ±5 and ±20.
         PlateCalculatorScreen(state = previewState(PREVIEW_TWO_TWENTY_FIVE, imperial), onEvent = {}, onBack = {})
     }
 }

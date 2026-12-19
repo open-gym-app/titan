@@ -89,16 +89,7 @@ import java.util.concurrent.CountDownLatch
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The wipe behind settings' "delete all data", against all four real stores.
- *
- * Every collaborator here is the production implementation over a real file or a real
- * SQLite: a wipe is exactly the operation whose value is in what it *actually* removes, and
- * a test built on doubles would assert that five mocks were called and prove nothing about
- * whether a session survives. The database is built with the same seed callback the app
- * uses, so the catalogue-is-restored assertion runs the real asset through the real replay
- * rather than a stand-in for it.
- */
+/** The wipe behind settings' "delete all data", against all four real stores. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class LocalDataRepositoryImplTest {
@@ -121,11 +112,6 @@ class LocalDataRepositoryImplTest {
     private lateinit var reminderScheduler: RecordingReminderScheduler
     private lateinit var repository: LocalDataRepositoryImpl
 
-    /*
-     * The workout's state outside the app: the real rest timer and idle monitor over Robolectric's
-     * own `AlarmManager` and `NotificationManager`, so "nothing is left" is a question asked of the
-     * system rather than of a double that was or was not called.
-     */
     private val alarms: AlarmManager = context.getSystemService(AlarmManager::class.java)
     private val notifications: NotificationManager = context.getSystemService(NotificationManager::class.java)
     private lateinit var sessionRepository: SessionRepositoryImpl
@@ -188,14 +174,9 @@ class LocalDataRepositoryImplTest {
         ProgressPhotoFiles.directory(context).deleteRecursively()
     }
 
-    // --- footprint --------------------------------------------------------
-
     @Test
     fun `a fresh install counts the default templates and nothing of the catalogue`() =
         runBlocking {
-            // The catalogue is thousands of rows and none of them are the user's. The default
-            // templates are counted: from the moment they are seeded they are ordinary
-            // templates, the user's to edit and delete, and the wipe takes them like any other.
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
         }
 
@@ -218,10 +199,6 @@ class LocalDataRepositoryImplTest {
             )
         }
 
-    /**
-     * The oldest session's *start*, which is what "training since March 2024" is drawn from —
-     * see #38's footprint card.
-     */
     @Test
     fun `the footprint dates the device to its oldest session`() =
         runBlocking {
@@ -231,26 +208,12 @@ class LocalDataRepositoryImplTest {
             assertEquals(FIRST_SESSION_AT, repository.observeFootprint().first().firstSessionAt)
         }
 
-    /**
-     * Null rather than zero on a device that has never logged one: `MIN` over no rows is NULL,
-     * and a count-shaped query would have dated a fresh install to 1970.
-     */
     @Test
     fun `a device with no sessions has no date rather than the epoch`() =
         runBlocking {
             assertNull(repository.observeFootprint().first().firstSessionAt)
         }
 
-    /**
-     * The database name the size is measured under is the one `DatabaseModule` opens.
-     *
-     * The size itself cannot be asserted here — every test builds an *in-memory* database, so
-     * there is no file to stat and the figure is legitimately zero. What can be pinned is the
-     * thing that would silently make it zero on a real device too: a rename of the file that
-     * `LocalDataRepositoryImpl` does not follow. It cannot, now — [DATABASE_NAME] is the
-     * production constant `DatabaseModule` opens Room with and the one the size is stat'd
-     * under — and this is the literal that says which file that is.
-     */
     @Test
     fun `the size is measured against the database the app actually opens`() {
         assertEquals("titan.db", DATABASE_NAME)
@@ -266,8 +229,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(1, repository.observeFootprint().first().customExercises)
         }
 
-    // --- the wipe ---------------------------------------------------------
-
     @Test
     fun `deleteAll leaves nothing of the user's behind`() =
         runBlocking {
@@ -275,11 +236,9 @@ class LocalDataRepositoryImplTest {
 
             repository.deleteAll()
 
-            // Only the defaults, put back by the re-seed, as on a fresh install.
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
         }
 
-    /** `pet` restricts the egg it hatched from, so the wipe has to take the pet first. */
     @Test
     fun `deleteAll leaves no pet and no egg behind`() =
         runBlocking {
@@ -299,7 +258,6 @@ class LocalDataRepositoryImplTest {
         runBlocking {
             val dao = db.workoutTemplateDao()
             val defaults = dao.getAll().first().map { it.name }
-            // A default deleted, another renamed, and one of the user's own.
             val all = dao.getAll().first()
             dao.delete(all.first { it.name == "Legs" }.id)
             dao.update(all.first { it.name == "Push" }.copy(name = "My push"))
@@ -319,11 +277,8 @@ class LocalDataRepositoryImplTest {
 
             repository.deleteAll()
 
-            // The catalogue is app content: an exercise library that empties itself when the
-            // user clears their history is a broken app, not a clean one.
             assertEquals(seededBefore, db.exerciseDao().getAll().first().size)
             assertEquals(muscleGroupsBefore, db.muscleGroupDao().getAll().first().size)
-            // The user's own exercise is not restored. It was theirs.
             assertTrue(db.exerciseDao().getAll().first().none { it.name == "Sandbag carry" })
         }
 
@@ -338,8 +293,6 @@ class LocalDataRepositoryImplTest {
 
             repository.deleteAll()
 
-            // Including `onboardingCompleted`, which is what makes the next launch ask the
-            // first-run questions again — the right behaviour for a device just emptied.
             assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
         }
 
@@ -350,9 +303,6 @@ class LocalDataRepositoryImplTest {
 
             repository.deleteAll()
 
-            // The switch goes back to off with everything else, so an alarm left standing would
-            // buzz at 18:00 on a Monday for a reminder the settings screen reports as off. The
-            // scheduler re-reads the store it has just been emptied and cancels what it finds.
             assertEquals(1, reminderScheduler.syncs)
         }
 
@@ -368,12 +318,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(SessionState.Idle, sessionStateRepository.observe().first())
         }
 
-    /**
-     * The weekly backup and a delete-all used to be free to interleave: the backup paging the
-     * history while the wipe cleared it under it (#257). They share `BackupLock` now — the
-     * export below is the one `BackupWorker` runs, with the lock it takes by default — so the
-     * wipe waits until the file is whole, and the file holds the history from before it.
-     */
     @Test
     fun `deleteAll waits for an export that is writing, which keeps the history from before it`() =
         runBlocking {
@@ -390,8 +334,6 @@ class LocalDataRepositoryImplTest {
             val exporting = launch(Dispatchers.IO) {
                 val sink = ExportSink { chunk ->
                     exportStarted.complete(Unit)
-                    // Blocking, on the thread holding the read transaction: the export is
-                    // mid-document and stays there until the test lets it go.
                     exportMayFinish.await()
                     text.append(chunk)
                 }
@@ -403,8 +345,6 @@ class LocalDataRepositoryImplTest {
                 delay(WAIT_FOR_A_WIPE_MS)
                 deleting.isActive to sessionStateRepository.observe().first()
             } finally {
-                // Released whatever the assertions below say, so a failure reports rather than
-                // leaving the export blocked and the test hanging on it.
                 exportMayFinish.countDown()
             }
             exporting.join()
@@ -422,7 +362,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
         }
 
-    /** The wait is the one part of a wipe that may be abandoned, and abandoning it deletes nothing. */
     @Test
     fun `a deleteAll cancelled while it waits for a backup deletes nothing`() =
         runBlocking {
@@ -458,17 +397,10 @@ class LocalDataRepositoryImplTest {
             repository.deleteAll()
             repository.deleteAll()
 
-            // The defaults once, not twice: the second wipe clears the first one's re-seed.
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
             assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
         }
 
-    // --- what the wipe leaves outside the stores ----------------------------
-
-    /**
-     * The rest's note and its exact alarm are the operating system's, and outlive the process.
-     * A wipe that left them would announce "Rest over" for a workout the user has just erased.
-     */
     @Test
     fun `deleteAll takes the rest's note and alarm down`() =
         runBlocking {
@@ -483,7 +415,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(emptyList<Any>(), shadowOf(alarms).scheduledAlarms)
         }
 
-    /** A paused rest has no alarm, and its note stays up until something takes it down. */
     @Test
     fun `deleteAll takes a paused rest's note down`() =
         runBlocking {
@@ -502,7 +433,6 @@ class LocalDataRepositoryImplTest {
             userPreferencesRepository.setNotificationEnabled(NotificationKind.SESSION, enabled = true)
             startWorkout()
             idleSessionMonitor.arm()
-            // The nudge as `IdleSessionBroadcasts` posts it once the alarm has gone off.
             AndroidNotifier(context, userPreferencesRepository, NotificationsAllowed).post(
                 AppNotification(kind = NotificationKind.SESSION, title = "Still training?", body = "Nothing since"),
             )
@@ -515,11 +445,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(emptyList<Any>(), shadowOf(alarms).scheduledAlarms)
         }
 
-    /**
-     * The alarm's own intent, delivered after the wipe — as it would be by an alarm that fired
-     * in the gap, or by one the wipe did not reach. It names a session that no longer exists, so
-     * nothing may be said about it.
-     */
     @Test
     fun `an expiry that arrives after deleteAll posts nothing`() =
         runBlocking {
@@ -533,12 +458,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(emptyList<String>(), showing())
         }
 
-    /**
-     * Every export and every automatic backup is the whole history in plain JSON. A wipe that
-     * left them would leave the very thing the user asked to erase, in a directory a file
-     * manager can open. The scratch files go too: a killed run leaves one the size of the
-     * history.
-     */
     @Test
     fun `deleteAll deletes every progress photo, its row and its file`() =
         runBlocking {
@@ -572,12 +491,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(emptyList<String>(), directory.listFiles().orEmpty().map { it.name })
         }
 
-    /**
-     * A backup that will not delete is reported, but not before the steps that do not depend on
-     * it: the settings, the record of past runs and the reminder alarms are reset anyway, so the
-     * phone ends as close to what the dialog promised as it can. The file is made undeletable by
-     * putting it in a directory nobody may write to.
-     */
     @Test
     fun `a backup that will not delete is reported after the settings and alarms are reset`() =
         runBlocking {
@@ -599,10 +512,6 @@ class LocalDataRepositoryImplTest {
             }
         }
 
-    /**
-     * A backup written while no external volume was mounted went to the internal fallback, and
-     * [AutoBackupFiles.directory] does not name that one while the external volume is back.
-     */
     @Test
     fun `deleteAll deletes a backup written to internal storage while the external volume was away`() =
         runBlocking {
@@ -615,11 +524,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(emptyList<String>(), internal.listFiles().orEmpty().map { it.name })
         }
 
-    /**
-     * The dates under the toggle describe files the wipe has just deleted, so they go. The toggle
-     * is the user's choice about the future and is left alone, and so is the schedule behind it:
-     * cancelling the work under a switch still drawn on would be a promise with nothing behind it.
-     */
     @Test
     fun `deleteAll forgets past automatic backups and keeps the toggle`() =
         runBlocking {
@@ -632,13 +536,6 @@ class LocalDataRepositoryImplTest {
             assertEquals(AutoBackupSchedule(enabled = true), autoBackupRepository.read())
         }
 
-    /**
-     * `AUTOINCREMENT` never hands out a number below the largest it has seen, and `sqlite_sequence`
-     * remembers that number through `DELETE FROM`. A row id near `Long.MAX_VALUE` — from a restore
-     * made before #256 refused them — leaves nothing to assign, and every later insert fails with
-     * `SQLITE_FULL`. A device emptied by the user is the one where nothing can still need the old
-     * numbers.
-     */
     @Test
     fun `a new session can be started after deleting data that held an id near the limit`() =
         runBlocking {
@@ -650,11 +547,9 @@ class LocalDataRepositoryImplTest {
             assertEquals(1L, next)
         }
 
-    // --- helpers ----------------------------------------------------------
-
     private companion object {
 
-        /** 2024-03-04, so the "training since" line has a month behind it. */
+        /** 2024-03-04. */
         const val FIRST_SESSION_AT = 1_709_510_400_000L
 
         const val LATER_SESSION_AT = 1_788_600_000_000L
@@ -663,16 +558,16 @@ class LocalDataRepositoryImplTest {
         val DEFAULT_TEMPLATES = DefaultTemplates.all.size
 
         /**
-         * How long a test gives a wipe that should be waiting to show it is not: long enough
-         * for one that was not held back to have reset the session state many times over.
+         * How long a test gives a wipe that should be waiting to show it is not: long enough for one that was not held
+         * back to have reset the session state many times over.
          */
         const val WAIT_FOR_A_WIPE_MS = 300L
 
-        /** The test's wall clock: the workout starts now, so its idle deadline is in the future. */
+        /** The test's wall clock: the workout starts now. */
         const val NOW = 1_762_000_000_000L
     }
 
-    /** The titles in the shade, which say *which* note was left when one was. */
+    /** The titles in the shade, which say which note was left when one was. */
     private fun showing(): List<String> =
         notifications.activeNotifications.map {
             it.notification.extras.getCharSequence(
@@ -693,11 +588,7 @@ class LocalDataRepositoryImplTest {
             sessionCreatedAt = NOW,
         )
 
-    /**
-     * The broadcast the rest's pending alarm would deliver, read off the scheduler.
-     *
-     * Robolectric 4.14 deprecates the field in favour of an accessor it does not ship yet.
-     */
+    /** The broadcast the rest's pending alarm would deliver, read off the scheduler. */
     @Suppress("DEPRECATION")
     private fun pendingExpiry(): Intent {
         val alarm = checkNotNull(shadowOf(alarms).peekNextScheduledAlarm()) { "no rest alarm is pending" }
@@ -750,7 +641,7 @@ class LocalDataRepositoryImplTest {
         )
 }
 
-/** A [ReminderScheduler] that counts syncs instead of touching an `AlarmManager`. */
+/** A [ReminderScheduler] that counts syncs. */
 private class RecordingReminderScheduler : ReminderScheduler {
     var syncs = 0
 
@@ -761,19 +652,19 @@ private class RecordingReminderScheduler : ReminderScheduler {
     override fun isExact(): Boolean = true
 }
 
-/** Notifications the system would deliver, so whether one is showing is the code's doing. */
+/** Notifications the system would deliver. */
 private object NotificationsAllowed : NotificationPermission {
     override fun areNotificationsAllowed(): Boolean = true
 
     override val isRuntimePermissionRequired: Boolean = true
 }
 
-/** The app away from the user, which is when the rest's expiry is a notification. */
+/** The app away from the user. */
 private object InBackground : AppForegroundState {
     override suspend fun isInForeground(): Boolean = false
 }
 
-/** Nobody listening for a skip; these tests never press one. */
+/** A [RestSkipRequests] that does nothing. */
 private object NoSkipRequests : RestSkipRequests {
     override val skipped: Flow<Long> = emptyFlow()
 

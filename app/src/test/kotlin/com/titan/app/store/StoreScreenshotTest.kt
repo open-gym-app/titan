@@ -63,29 +63,7 @@ import javax.inject.Inject
 import com.titan.core.data.R as DataR
 import com.titan.feature.session.R as SessionR
 
-/**
- * The Play listing's phone screenshots (#46), captured from the real app over the demo dataset.
- *
- * Run by `make store-screenshots`; skipped otherwise, because the output is a store asset rather
- * than a reference anything is compared against. See `tools/demo/README.md`.
- *
- * ### What a capture is
- *
- * The whole app — the real graph, the real database, every screen's own ViewModel — after the
- * locale's demo export has been restored through the same import a user runs from Backup &
- * restore. Nothing is faked but the clock, which is pinned to [StoreAssets.DEMO_NOW] through the
- * graph's [ClockModule] binding, so "today" on every dated screen is the day the demo was
- * written for however long after it the screenshots are retaken.
- *
- * ### The size
- *
- * 1080 × 1920: a 360 × 640 dp window at xxhdpi. #46 asked for 1080 × 2400, which Play refuses —
- * a screenshot's long side may be at most twice its short side, and 2400 is 2.2 times 1080.
- * 9:16 is also the shape Play needs for a listing to be eligible for its promotional surfaces.
- *
- * No status bar, no navigation bar and no device frame: the capture is the app's own window, and
- * the store's guidelines discourage frames and overlaid text alike.
- */
+/** The Play listing's phone screenshots, captured from the real app over the demo dataset. */
 @HiltAndroidTest
 @UninstallModules(ClockModule::class)
 @RunWith(RobolectricTestRunner::class)
@@ -93,11 +71,7 @@ import com.titan.feature.session.R as SessionR
 @Config(application = HiltTestApplication::class)
 class StoreScreenshotTest {
 
-    /**
-     * Skips the test before anything else starts. An assumption in `@Before` would run only
-     * after the compose rule had launched the activity and Hilt had built its graph, which
-     * every `make test` would then pay four times over for tests that do nothing.
-     */
+    /** Skips the test before anything else starts. */
     @get:Rule(order = 0)
     val onlyWhenRecording = TestRule { base, _ ->
         object : Statement() {
@@ -114,11 +88,7 @@ class StoreScreenshotTest {
     @get:Rule(order = 2)
     val composeTestRule = createAndroidComposeRule<HiltTestActivity>()
 
-    /**
-     * What the graph's clock reads: [StoreAssets.DEMO_NOW], wound back only while the workout in
-     * progress is started — see [startTheNextWorkout]. Volatile because the graph reads it from
-     * whichever thread a use case or a ViewModel happens to run on, not only the test's.
-     */
+    /** What the graph's clock reads: [StoreAssets.DEMO_NOW], wound back only while the workout in progress is started. */
     @Volatile
     private var now: Long = StoreAssets.DEMO_NOW
 
@@ -146,8 +116,6 @@ class StoreScreenshotTest {
 
     @Before
     fun setUp() {
-        // The demo's timestamps are UTC evenings; read in UTC, every screen shows the hour the
-        // generator meant, wherever the machine running this happens to be.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         hilt.inject()
     }
@@ -173,10 +141,7 @@ class StoreScreenshotTest {
     @Config(qualifiers = "pt-rBR-$WINDOW")
     fun `Portuguese listing`() = capture(StoreLocale.PT_BR)
 
-    /**
-     * Every screen #46 lists, numbered in the order the listing shows them. Captured in a
-     * different order — the workout last — because starting one puts a resume banner on Home.
-     */
+    /** Every screen of the store listing, numbered in its order. */
     private fun capture(locale: StoreLocale) {
         val restored = runBlocking { restore(ImportSource { StoreAssets.demoFile(locale).inputStream() }).last() }
         check(restored is ImportProgress.Complete) { "${StoreAssets.demoFile(locale)} did not restore: $restored" }
@@ -186,10 +151,6 @@ class StoreScreenshotTest {
         directory.mkdirs()
 
         composeTestRule.setContent {
-            // The same two switches `EndToEndJourneyTest` turns off, for the same reasons: an
-            // animation that never ends — the recap's ceremony, a caret — keeps Robolectric from
-            // ever reporting the screen idle. Reduced motion is also what lands every count-up
-            // on its final figure, which is the figure a screenshot should show.
             val window = LocalWindowInfo.current
             val unfocused = remember(window) {
                 object : WindowInfo by window {
@@ -222,9 +183,6 @@ class StoreScreenshotTest {
         val sessionId = runBlocking { startTheNextWorkout() }
         navigate { appState.navController.navigate(ActiveSessionDestination(sessionId)) }
         waitForText(DEADLIFT)
-        // The warm-up card leads a fresh workout and pushes the sets — and the next-target line
-        // under them, which is what this screenshot is for — below the fold. A lifter a quarter
-        // of an hour in has long since answered it.
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(SessionR.string.active_mobility_dismiss))
             .performClick()
         shoot(directory, "2_active_session")
@@ -234,18 +192,7 @@ class StoreScreenshotTest {
         composeTestRule.runOnUiThread(action)
     }
 
-    /**
-     * Waits for the screen to stop changing, then writes it as an opaque PNG.
-     *
-     * "Idle" is not enough on its own: every screen reads Room on a background dispatcher, which
-     * Compose's idling does not track, so a screen can be idle and still empty. The semantics
-     * tree is sampled until it reads the same several times running — the screen has drawn what
-     * its data says — and only then captured.
-     *
-     * @param waitFor text the screen draws only once its data has arrived, for a screen whose
-     *   loading state holds still long enough to pass for settled. Exercise names are the
-     *   catalogue's, in English in every locale, which is what makes them a handle here.
-     */
+    /** Waits for the screen to stop changing, then writes it as an opaque PNG. */
     @OptIn(ExperimentalRoborazziApi::class)
     private fun shoot(
         directory: File,
@@ -270,7 +217,6 @@ class StoreScreenshotTest {
             file = raw,
             roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
         )
-        // Play refuses a screenshot with an alpha channel, even a fully opaque one.
         val captured = ImageIO.read(raw)
         val opaque = BufferedImage(captured.width, captured.height, BufferedImage.TYPE_INT_RGB)
         opaque.createGraphics().apply {
@@ -294,14 +240,8 @@ class StoreScreenshotTest {
             .id
 
     /**
-     * Starts the workout that comes next in the demo's rotation — pull, on the Wednesday after
-     * the last push — a quarter of an hour in, with the deadlifts done at the load the app
-     * suggested for them. That is the state the screen is most itself in: work ticked off above,
-     * and the next-target line (#216) on the set the screen offers next.
-     *
-     * Started through the use cases the app runs, which stamp the session with the graph's
-     * clock: it is wound back by the time the workout has been under way for the start, and
-     * forward to the demo's "now" straight after, so the screen draws a clock that has run.
+     * Starts the workout that comes next in the demo's rotation — pull, on the Wednesday after the last push — a
+     * quarter of an hour in, with the deadlifts done at the load the app suggested for them.
      */
     private suspend fun startTheNextWorkout(): Long {
         val context = composeTestRule.activity
@@ -338,11 +278,9 @@ class StoreScreenshotTest {
 
     private companion object {
 
-        /** 1080 × 1920 px. See the class doc for why not 1080 × 2400. */
+        /** 1080 × 1920 px. */
         const val WINDOW = "w360dp-h640dp-xxhdpi"
 
-        // The progression screenshot's lift: the squat rather than the bench, whose catalogue
-        // name — "Barbell Bench Press - Medium Grip" — is too long for the title bar.
         const val SQUAT = "Barbell Squat"
         const val DEADLIFT = "Barbell Deadlift"
 

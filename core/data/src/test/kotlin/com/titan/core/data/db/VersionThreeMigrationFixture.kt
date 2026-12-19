@@ -4,14 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 /**
- * A version 3 install holding a titan: one grown well past the adult stage, wearing gear on its
- * head and eyes before the summit, and one fresh out of the egg, beside the eggs they hatched from
- * and the drops that paid for the gear, one of them already opened in the inventory.
- *
- * Every table the version 3 database had must come through whole, compared against a dump taken
- * before the upgrade; the pets gain their evolution columns with nothing decided, which is what
- * `SettlePetEvolutionUseCase` finds and settles when the app next opens, and the grown one is
- * marked as last shown as a juvenile, so its settled form is an evolution to show.
+ * A version 3 install holding a titan: one grown well past the adult stage, wearing gear on its head and eyes before
+ * the summit, and one fresh out of the egg, beside the eggs they hatched from and the drops that paid for the gear, one
+ * of them already opened in the inventory.
  */
 internal fun versionThreeFixture(): MigrationFixture {
     var before: Map<String, List<List<String?>>> = emptyMap()
@@ -28,7 +23,6 @@ internal fun versionThreeFixture(): MigrationFixture {
                     "(1, 'kettle_ram', 1, 3000, 90000, 40, 3, 1, 'Brick', 1, NULL), " +
                     "(2, 'iron_cub', 2, 4000, 0, 0, 0, 0, NULL, 0, NULL)",
             )
-            // One piece opened in the inventory, one still new: version 3's origin and seen_at.
             db.execSQL(
                 "INSERT INTO pet_unlock (key, unlocked_at, origin, seen_at) VALUES " +
                     "('shades', 2500, 'level:2', 2700), ('summit', 2600, 'level:4', NULL)",
@@ -51,8 +45,6 @@ internal fun versionThreeFixture(): MigrationFixture {
             before.forEach { (table, rows) ->
                 assertEquals("$table changed across the upgrade", rows, db.dump(table, columns.getValue(table)))
             }
-            // The grown pet was last shown as a juvenile, as far as evolution goes, so the form
-            // it is settled into is shown to the user; the hatchling has nothing to show.
             assertEquals(
                 listOf(listOf(null, "0", "kettle_ram.juvenile"), listOf<String?>(null, "0", null)),
                 db.dump("pet", listOf("branch", "steadfast", "form_seen")),

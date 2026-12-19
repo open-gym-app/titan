@@ -20,13 +20,11 @@ data class PetGain(
 }
 
 /**
- * What a finished session did to the active pet — produced **inside the write that persisted
- * it**, so nothing re-reads the pet to learn these figures and none of them can disagree with
- * what was stored.
+ * What a finished session did to the active pet — produced inside the write that persisted it.
  *
  * @property pet the pet as it stands after the session.
- * @property xpGained the XP actually added — less than the session paid only at the XP ceiling.
- * @property statsGained how much each stat actually grew — less than paid only at a stat's bound.
+ * @property xpGained the XP actually added.
+ * @property statsGained how much each stat actually grew.
  * @property levelBefore the pet's level going in.
  * @property levelAfter its level coming out.
  * @property stageBefore the pet's stage going in.
@@ -45,6 +43,6 @@ data class PetGrowth(
     /** True when the session carried the pet over at least one level threshold. */
     val leveledUp: Boolean get() = levelAfter > levelBefore
 
-    /** True when the session carried the pet into a new stage — what the drawing changes on. */
+    /** True when the session carried the pet into a new stage. */
     val stageChanged: Boolean get() = stageAfter != stageBefore
 }

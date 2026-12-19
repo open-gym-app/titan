@@ -11,25 +11,7 @@ import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
 import com.titan.core.ui.R
 
-/*
- * How an exercise describes itself: the kit, the tradition, the mechanic, the grading, and
- * what a set of it records.
- *
- * The same rule as `DomainLabels.kt`, which this was split out of — extension functions in
- * `:core:ui` rather than a `labelRes` on the enum, because `:core:domain` is a plain Kotlin
- * library with no Android on its classpath. Five enums describing one thing is enough to be
- * its own file; the split is by subject, not by size.
- *
- * Every `when` is exhaustive, so a value added to one of these enums is a compile error here
- * rather than a blank cell on the exercise detail screen.
- */
-
-/**
- * The equipment an exercise uses, or null for [EquipmentType.OTHER].
- *
- * Null rather than "Other": the label is drawn beside an exercise's name as a qualifier, and
- * `Push-up · Other` tells a reader nothing the name did not already say.
- */
+/** The equipment an exercise uses, or null for [EquipmentType.OTHER]. */
 @Composable
 @ReadOnlyComposable
 fun EquipmentType.labelOrNull(): String? = labelRes()?.let { stringResource(it) }
@@ -51,14 +33,7 @@ private fun EquipmentType.labelRes(): Int? =
         EquipmentType.OTHER -> null
     }
 
-/**
- * How an exercise is measured: `Weight & reps`, `Distance & time`, `Hold`.
- *
- * Named after what the user *logs* rather than after the constant, because that is the
- * question the label answers wherever it is drawn — a custom-exercise form choosing which set
- * row to show, a detail screen saying which one it will show. "Endurance" beside a treadmill
- * does not tell anybody they are about to be asked for a distance.
- */
+/** How an exercise is measured: `Weight & reps`, `Distance & time`, `Hold`. */
 @Composable
 @ReadOnlyComposable
 fun ExerciseType.label(): String = stringResource(labelRes())
@@ -71,17 +46,7 @@ internal fun ExerciseType.labelRes(): Int =
         ExerciseType.ISOMETRIC -> R.string.exercise_type_isometric
     }
 
-/**
- * The fields a set of this exercise is logged with: `Weight, reps, RPE`.
- *
- * The long form of [label], for the one place that has room to spell it out — the exercise
- * detail's "tracked" cell, which exists to answer "what am I about to be asked for" before
- * the user is in the middle of a set being asked for it. [label] is the same fact as a chip.
- *
- * RPE is in all three because it is optional on every set type
- * ([com.titan.core.domain.model.WorkoutSet.rpe] is nullable and the row always offers it),
- * not because a hold is graded the way a triple is.
- */
+/** The fields a set of this exercise is logged with: `Weight, reps, RPE`. */
 @Composable
 @ReadOnlyComposable
 fun ExerciseType.trackedLabel(): String = stringResource(trackedLabelRes())
@@ -94,13 +59,7 @@ internal fun ExerciseType.trackedLabelRes(): Int =
         ExerciseType.ISOMETRIC -> R.string.exercise_tracked_isometric
     }
 
-/**
- * Whether the movement is a compound or an isolation: `Compound`, `Isolation`.
- *
- * Nullable at the source — the seed leaves it unset for the stretches and the carries, where
- * the distinction does not apply — so callers hold a `MechanicType?` and this is an extension
- * on the non-null value they unwrap to.
- */
+/** Whether the movement is a compound or an isolation: `Compound`, `Isolation`. */
 @Composable
 @ReadOnlyComposable
 fun MechanicType.label(): String = stringResource(labelRes())
@@ -112,13 +71,7 @@ internal fun MechanicType.labelRes(): Int =
         MechanicType.ISOLATION -> R.string.mechanic_isolation
     }
 
-/**
- * How much practice the movement demands: `Beginner`, `Intermediate`, `Expert`.
- *
- * A grading of the *movement*, not of the reader — which is why it is drawn as a metadata
- * cell beside the equipment rather than as a badge on the exercise. Nobody needs their
- * library labelling half of itself above their level.
- */
+/** How much practice the movement demands: `Beginner`, `Intermediate`, `Expert`. */
 @Composable
 @ReadOnlyComposable
 fun DifficultyLevel.label(): String = stringResource(labelRes())
@@ -131,12 +84,7 @@ internal fun DifficultyLevel.labelRes(): Int =
         DifficultyLevel.EXPERT -> R.string.difficulty_expert
     }
 
-/**
- * The tradition the movement comes from: `Powerlifting`, `Stretching`, `Cardio`.
- *
- * Distinct from [ExerciseType.label], which says how a set is *recorded* — five of these are
- * all logged as weight and reps, so neither can be derived from the other. See [Discipline].
- */
+/** The tradition the movement comes from: `Powerlifting`, `Stretching`, `Cardio`. */
 @Composable
 @ReadOnlyComposable
 fun Discipline.label(): String = stringResource(labelRes())

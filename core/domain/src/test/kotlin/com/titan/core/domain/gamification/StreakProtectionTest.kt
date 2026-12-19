@@ -12,18 +12,8 @@ import org.junit.Test
 import java.time.Instant
 import java.time.YearMonth
 
-/**
- * The streak transition, allowance and all — [StreakCalculator.advance].
- *
- * `StreakCalculatorTest` pins the rule that decides *whether* a session broke a streak; this
- * pins what happens to the stored state once it has, which is where the protection mechanic
- * lives. Every case starts from a twelve-week streak whose last counted week — the one starting
- * Monday 2 March — held two of its three sessions, so the first session of any later week
- * reveals a short week.
- */
+/** The streak transition, allowance and all. */
 class StreakProtectionTest {
-
-    // ─── Spending one ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `a short week is paid for out of the allowance and the streak survives`() {
@@ -38,7 +28,6 @@ class StreakProtectionTest {
     fun `the covered week is carried over, not added`() {
         val update = advance(onFile(streak = 12), NEXT_MONDAY)
 
-        // Not 13: the covered week did not meet its goal, so it is not a week of the streak.
         assertEquals(12, update.weeks)
         assertEquals(1, update.state.weekSessions)
     }
@@ -68,8 +57,6 @@ class StreakProtectionTest {
         assertEquals(NEXT_MONDAY, update.state.protection.lastConsumedAt)
     }
 
-    // ─── Not spending one ───────────────────────────────────────────────────────────────
-
     @Test
     fun `with nothing left in the month the streak breaks as it always did`() {
         val update = advance(onFile(streak = 12, protection = spent()), NEXT_MONDAY)
@@ -83,13 +70,11 @@ class StreakProtectionTest {
         val update = advance(onFile(streak = StreakCalculator.MIN_PROTECTED_STREAK - 1), NEXT_MONDAY)
 
         assertEquals(StreakResult.Reset(newStreak = 0), update.result)
-        // And nothing was spent on it: the allowance is there for a streak worth losing.
         assertEquals(StreakProtection.MONTHLY_ALLOWANCE, update.protectionsRemaining)
     }
 
     @Test
     fun `two short weeks are a lapse, and nothing is spent on a break it cannot save`() {
-        // The short week of the 2nd, then nothing at all the week of the 9th.
         val update = advance(onFile(streak = 12), TWO_MONDAYS_ON)
 
         assertEquals(StreakResult.Reset(newStreak = 0), update.result)
@@ -104,8 +89,6 @@ class StreakProtectionTest {
         assertEquals(StreakProtection.MONTHLY_ALLOWANCE, update.protectionsRemaining)
     }
 
-    // ─── Re-running cannot spend twice ──────────────────────────────────────────────────
-
     @Test
     fun `re-applying the protected session spends nothing more`() {
         val first = advance(onFile(streak = 12), NEXT_MONDAY)
@@ -116,13 +99,10 @@ class StreakProtectionTest {
         assertEquals(first.state, again.state)
     }
 
-    // ─── The monthly boundary ───────────────────────────────────────────────────────────
-
     @Test
     fun `the allowance refills in the month the session lands in`() {
         val update = advance(onFile(streak = 12, protection = spent(FEBRUARY)), NEXT_MONDAY)
 
-        // March's session finds March's allowance, and pays for the break out of it.
         assertEquals(MARCH, update.state.protection.period)
         assertTrue(update.protectionConsumed)
     }
@@ -137,8 +117,6 @@ class StreakProtectionTest {
 
     @Test
     fun `a session that predates the anchor rolls nothing over`() {
-        // A phone set forward to April spent a protection there; the clock is corrected, and the
-        // next session finishes back in March. It counts nothing, and must refill nothing.
         val april = StreakProtection(remaining = 0, period = YearMonth.of(2026, 4), lastConsumedAt = APRIL)
         val ahead = onFile(streak = 12, protection = april).copy(lastCountedAt = APRIL)
 
@@ -157,7 +135,6 @@ class StreakProtectionTest {
 
     @Test
     fun `a count above the allowance in the same month is cut down to it`() {
-        // A row written when the allowance was three, read in the month it was stamped with.
         val protection = StreakProtection(remaining = 3, period = MARCH, lastConsumedAt = ANCHOR)
 
         assertEquals(
@@ -165,8 +142,6 @@ class StreakProtectionTest {
             protection.replenishedFor(MARCH),
         )
     }
-
-    // ─── The allowance's own invariants ─────────────────────────────────────────────────
 
     @Test
     fun `a fresh allowance is full and has no month yet`() {
@@ -200,8 +175,8 @@ class StreakProtectionTest {
     ) = StreakCalculator.advance(state, at, weeklyGoal = goal)
 
     /**
-     * A user [streak] weeks deep, last counted on Wednesday 4 March with two of the week's
-     * [GOAL] sessions done, and the month's allowance as given.
+     * A user [streak] weeks deep, last counted on Wednesday 4 March with two of the week's [GOAL] sessions done, and
+     * the month's allowance as given.
      */
     private fun onFile(
         streak: Int,
@@ -225,10 +200,10 @@ class StreakProtectionTest {
         val FEBRUARY: YearMonth = YearMonth.of(2026, 2)
         val MARCH: YearMonth = YearMonth.of(2026, 3)
 
-        /** Wednesday 4 March, 19:00 UTC — the second session of a week that needed three. */
+        /** Wednesday 4 March, 19:00 UTC. */
         val ANCHOR: Instant = Instant.parse("2026-03-04T19:00:00Z")
 
-        /** Friday of the same week: the week is not over, so nothing can have broken. */
+        /** Friday of the same week: the week is not over. */
         val SAME_WEEK: Instant = Instant.parse("2026-03-06T19:00:00Z")
 
         /** The Monday after: the week of the 2nd is over, and fell short. */
@@ -237,7 +212,7 @@ class StreakProtectionTest {
         /** A Monday two weeks on, with the whole week of the 9th untrained between. */
         val TWO_MONDAYS_ON: Instant = Instant.parse("2026-03-16T19:00:00Z")
 
-        /** A month ahead of every case above — a clock that ran forward and was corrected. */
+        /** A month ahead of every case above. */
         val APRIL: Instant = Instant.parse("2026-04-07T19:00:00Z")
     }
 }

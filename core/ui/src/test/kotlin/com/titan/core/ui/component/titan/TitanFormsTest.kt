@@ -23,10 +23,8 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 
 /**
- * The species forms against their source: `TitanFormPixels.kt` is generated from
- * `tools/titan-forms/forms.json`, and this is what fails when the two drift — regenerate with
- * `tools/titan-forms/forms2kt.py` rather than editing either by hand. Then the rig: what a form
- * replaces in the dumbbell's tree and how far it moves the rest.
+ * The species forms against their source: `TitanFormPixels.kt` is generated from `tools/titan-forms/forms.json`, and
+ * this is what fails when the two drift — regenerate with `tools/titan-forms/forms2kt.py`.
  */
 @RunWith(RobolectricTestRunner::class)
 class TitanFormsTest {
@@ -34,8 +32,6 @@ class TitanFormsTest {
     private val source: List<JsonObject> by lazy {
         Json.parseToJsonElement(File(FORMS_JSON).readText()).jsonArray.map { it.jsonObject }
     }
-
-    // ─── The generated file is the design's ─────────────────────────────────────────────
 
     @Test
     fun `every form of every species has art, keyed as the store keys it`() {
@@ -77,8 +73,6 @@ class TitanFormsTest {
             assertEquals(art.key, sentenceCase(form.string("name")), context.getString(art.name))
         }
     }
-
-    // ─── The rig ────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a form swaps the head, its face and the legs, and keeps every other part`() {
@@ -130,19 +124,14 @@ class TitanFormsTest {
         }
     }
 
-    // ─── The gear on a form ─────────────────────────────────────────────────────────────
-
     @Test
     fun `head gear rests on the skull, between ears and horns`() {
         TITAN_FORMS.forEach { art ->
             val body = Body(art)
             (partsIn(GearSlot.HEAD) - SpritePart.HEADBAND).forEach { part ->
-                // Its brim is on the head the face is on: every row from it down to the face is
-                // drawn right across the middle, not an ear, a horn or what the titan holds up.
                 val brim = gearOf(art, part).maxOf { it.y + it.height - 1 }
                 expect("${art.key} $part brim at $brim", (brim..body.faceTop).all(body::acrossTheMiddle))
             }
-            // The headband is across the head, clear of the eyes.
             val band = pixelsOf(art.sprite, SpritePart.HEADBAND).first { it.ink == SpriteInk.ACCENT }
             expect(
                 "${art.key} headband on the eyes",
@@ -153,7 +142,6 @@ class TitanFormsTest {
                 band.x > body.first(band.y) && band.x + band.width - 1 < body.last(band.y),
             )
         }
-        // The hare's ears stand nine rows above its skull: the crown is not on their tips.
         val hare = TITAN_FORM_ART.getValue("rope_hare.titan.power")
         expect("hare crown", pixelsOf(hare.sprite, SpritePart.CROWN).minOf { it.y } > Body(hare).top + EAR_ROWS)
     }
@@ -169,8 +157,6 @@ class TitanFormsTest {
                     expect("${art.key} eye at $x", shades.any { it.y == top && x in it.x until it.x + it.width })
                 }
             }
-            // Over the eyes, inside the face; a strap over the brow may lie on the head's outline, and
-            // what hangs below the eyes (a monocle's chain) may hang free.
             val bottom = art.pixels(SpritePart.EYE).maxOf { it.y + it.height - 1 }
             val worn = partsIn(GearSlot.EYES).flatMap { part -> gearOf(art, part).map { part to it } }
             worn.filter { (_, it) -> it.y <= bottom }.forEach { (part, it) ->
@@ -192,10 +178,7 @@ class TitanFormsTest {
             partsIn(GearSlot.NECK).forEach { part ->
                 val worn = gearOf(art, part)
                 expect("${art.key} $part under the eyes", worn.minOf { it.y } > eyes)
-                // A form with a mouth wears it under the mouth, unless its mouth is at its body's tapered end.
                 mouth?.let { expect("${art.key} $part under the mouth", worn.minOf { it.y } > it) }
-                // Its band is across the body, no wider than it, but for the body's tapered tip; what
-                // hangs from it, no wider than the band.
                 val band = worn.minOf { it.y }.let { it..it + 1 }
                 val (round, hanging) = worn.partition { it.y in band }
                 round.filter { it.y <= body.base }.forEach {
@@ -213,7 +196,6 @@ class TitanFormsTest {
                     )
                 }
             }
-            // The band is on the body, across it; only its tail may hang below.
             pixelsOf(art.gearFront, SpritePart.SCARF).filter { it.ink == SpriteInk.ACCENT && it.width > TAIL }.forEach {
                 expect("${art.key} scarf on row ${it.y}", it.y + it.height - 1 <= body.bottom)
                 expect(
@@ -233,7 +215,6 @@ class TitanFormsTest {
             expect(art.key, left.isNotEmpty() && right.isNotEmpty())
             left.forEach { expect("${art.key} chalk at ${it.x}", it.x - body.first(it.y) in 0..SIDE) }
             right.forEach { expect("${art.key} chalk at ${it.x}", body.last(it.y) - it.x in 0..SIDE) }
-            // The cape is behind the body, no wider than it.
             val cloth = pixelsOf(art.gearBehind, SpritePart.CAPE).filter { it.ink == SpriteInk.ACCENT }
             expect("${art.key} cape", cloth.minOf { it.x } >= body.rows.minOf(body::first) - SIDE)
             expect("${art.key} cape", cloth.maxOf { it.x + it.width - 1 } <= body.rows.maxOf(body::last) + SIDE)
@@ -266,7 +247,6 @@ class TitanFormsTest {
                 expect("${art.key} $part", pixelsOf(art.gearFront, part).isEmpty())
                 expect("${art.key} $part", pixelsOf(art.gearBehind, part).isNotEmpty())
                 val worn = gearOf(art, part)
-                // Reaching past the body either side, as far as it reaches past the dumbbell's.
                 expect("${art.key} $part", worn.minOf { it.x } < body.rows.minOf(body::first) + SIDE)
                 expect("${art.key} $part", worn.maxOf { it.x + it.width - 1 } > body.rows.maxOf(body::last) - SIDE)
             }
@@ -308,7 +288,7 @@ class TitanFormsTest {
         assertEquals(PetBranch.entries.associateWith { 0 }, shares(BranchScores.ZERO))
     }
 
-    /** Every gear check that failed, for every form, rather than only the first. */
+    /** Every gear check that failed, for every form. */
     private val faults = mutableListOf<String>()
 
     private fun expect(
@@ -402,7 +382,6 @@ class TitanFormsTest {
         /** How far the hare's ears stand over its skull, at the least. */
         const val EAR_ROWS = 6
 
-        // The species design's bounds, which every pose's clip and the dock's stage hold.
         const val MIN_X = 15
         const val MAX_X = 47
         const val MIN_Y = 2

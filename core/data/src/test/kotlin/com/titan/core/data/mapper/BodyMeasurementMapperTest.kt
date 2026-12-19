@@ -34,8 +34,6 @@ class BodyMeasurementMapperTest {
 
     @Test
     fun `round trips an entry that records weight alone`() {
-        // The optionality guarantee, through the mapper: five nulls stay five nulls rather
-        // than becoming the zeroes a non-null column would have forced.
         val measurement = BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100)
 
         val roundTripped = mapper.toDomain(mapper.toEntity(measurement))

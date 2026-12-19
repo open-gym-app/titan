@@ -100,8 +100,6 @@ class TemplateMappersTest {
 
     @Test
     fun `the sets are put back in set-number order, whatever order the relation returns`() {
-        // `@Relation` promises the rows and not their order — see `TemplateExerciseWithSets`.
-        // A plan read back with its warm-up in the middle is the wrong plan.
         val row = TemplateExerciseWithSets(
             exercise = TemplateExerciseEntity(id = 8, templateId = 3, exerciseId = 14, position = 0),
             sets = listOf(

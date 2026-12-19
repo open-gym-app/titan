@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
 """Fill the device rows of the accessibility pass record from the phone on adb.
 
-The record at the bottom of ``docs/ACCESSIBILITY.md`` has two kinds of row. Five are facts
-about the phone the pass ran on - which phone, which Android, which TalkBack and Scanner, and
-when - and this reads every one of them off the device so none is typed by hand or goes stale.
-The other four (Scanner errors, the TalkBack walk, the 2x walk, deviations found) are what the
-person holding the phone saw; nothing on the device holds them - Accessibility Scanner keeps
-its results in its own private storage, which adb cannot read on an unrooted phone - so they
-come in as flags, and a row whose flag is not given is left as it was.
+Reads the phone, the Android, TalkBack and Scanner versions and the date off the device. The other
+four rows come in as flags; a row whose flag is not given is left as it was.
 
 Usage:
     ./record.py                                      fill the device rows only
     ./record.py --scanner-errors 0 --talkback-walk "every action reached on all twenty" ...
-    ./record.py --adb /path/to/adb                   adb off PATH (the Makefile passes $(ADB))
+    ./record.py --adb /path/to/adb                   adb off PATH
 """
 
 from __future__ import annotations
@@ -28,9 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs" / "ACCESSIBILITY.md"
 RECORD_HEADING = "### Record"
 
-# TalkBack ships under two names: Google's, from the Play Store's Accessibility Suite, and the
-# rebrand One UI preloads on Samsung phones. A phone can carry both; the record names each one
-# it finds, since either can be the one the walk was done with.
+# TalkBack's two package names: Google's, and the one One UI preloads on Samsung phones.
 TALKBACK_PACKAGES = {
     "com.google.android.marvin.talkback": "TalkBack",
     "com.samsung.android.accessibility.talkback": "Samsung TalkBack",
@@ -62,7 +55,6 @@ class Device:
         if result.returncode != 0:
             detail = (result.stderr or result.stdout).strip()
             sys.exit(f"`{self.adb} shell {' '.join(args)}` failed: {detail or 'no device on adb?'}")
-        # adb on some hosts hands the phone's line endings back untouched.
         return result.stdout.replace("\r", "").strip()
 
     def prop(self, name: str) -> str:

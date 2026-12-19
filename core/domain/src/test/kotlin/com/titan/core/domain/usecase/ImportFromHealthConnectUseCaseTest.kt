@@ -147,14 +147,12 @@ class ImportFromHealthConnectUseCaseTest {
 
             assertEquals(HealthConnectImport(imported = 0, skipped = 2), second)
             assertEquals(2, sessions.imported.size)
-            // The second run inserts nothing at all, rather than leaning on the unique index.
             assertEquals(1, sessions.insertBatches.size)
         }
 
     @Test
     fun `a record whose session the user deleted is not brought back`() =
         runTest {
-            // Deleting it here leaves the other app's record in Health Connect.
             record(id = "run-1")
             record(id = "ride-1", startedAt = yesterday, activity = WorkoutActivity.BIKING)
             sessions.deletedImports["run-1"] = anHourAgo
@@ -169,8 +167,6 @@ class ImportFromHealthConnectUseCaseTest {
     @Test
     fun `another app's copy of a deleted import is not brought back in its place`() =
         runTest {
-            // The first import took the watch's record and passed over the phone's as its
-            // duplicate; the user then deleted the session the watch's record became.
             record(id = "watch", activity = WorkoutActivity.RUNNING)
             record(id = "phone", activity = WorkoutActivity.RUNNING)
             sessions.deletedImports["watch"] = anHourAgo
@@ -195,7 +191,6 @@ class ImportFromHealthConnectUseCaseTest {
     @Test
     fun `a record starting with a logged session is skipped whatever another app called it`() =
         runTest {
-            // Titan calls this STRENGTH_TRAINING; the app that wrote the record said WEIGHTLIFTING.
             logged(createdAt = anHourAgo)
             record(id = "hevy-1", activity = WorkoutActivity.WEIGHTLIFTING)
 
@@ -215,7 +210,6 @@ class ImportFromHealthConnectUseCaseTest {
     @Test
     fun `a record starting with a logged run is skipped whatever another app called it`() =
         runTest {
-            // A run then a walk-down is OTHER to Titan; the watch filed the whole of it as a run.
             logged(
                 createdAt = anHourAgo,
                 exercises = listOf(
@@ -304,23 +298,18 @@ class ImportFromHealthConnectUseCaseTest {
 
             import()
 
-            // Neither app recorded the session, so the fit decides — a tie, which the package
-            // name breaks — and the two are never summed.
             assertEquals(290, sessions.imported.single().calories)
         }
 
     @Test
     fun `the app that recorded the session gives its figure over one that fits the span better`() =
         runTest {
-            // The watch recorded the run, and its calories from a minute before it to a minute
-            // before its end; the phone's figure covers the run exactly.
             record(id = "run-1", origin = "com.watch")
             calories(startedAt = anHourAgo - 60_000L, kilocalories = 310.0, origin = "com.watch")
             calories(kilocalories = 290.0, origin = "com.phone")
 
             import()
 
-            // 310 kcal over 30 minutes, 29 of them the run's.
             assertEquals(300, sessions.imported.single().calories)
         }
 

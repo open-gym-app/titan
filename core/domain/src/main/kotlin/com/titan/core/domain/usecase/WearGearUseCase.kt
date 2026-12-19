@@ -7,13 +7,7 @@ import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.UnlockRepository
 import kotlinx.coroutines.flow.first
 
-/**
- * Puts a piece of gear on a pet, or takes it off.
- *
- * WEAR on an occupied slot replaces what was there; tapping WORN takes it off. A locked piece
- * cannot be worn and says what it needs. Gear is cosmetic: nothing here touches a stat, a vital
- * or power.
- */
+/** Puts a piece of gear on a pet, or takes it off. */
 class WearGearUseCase(
     private val petRepository: PetRepository,
     private val unlockRepository: UnlockRepository,
@@ -33,10 +27,7 @@ class WearGearUseCase(
         return WearResult.Worn(replaced = replaced?.takeIf { it != gear })
     }
 
-    /**
-     * Takes [gearKey] off [petId] wherever it is on; does nothing otherwise. A restored row can
-     * hold the same piece in more than one slot, and every one of them is emptied.
-     */
+    /** Takes [gearKey] off [petId] wherever it is on; does nothing otherwise. */
     suspend fun takeOff(
         petId: Long,
         gearKey: String,
