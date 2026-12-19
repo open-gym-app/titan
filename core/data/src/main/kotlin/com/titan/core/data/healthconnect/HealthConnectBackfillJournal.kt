@@ -9,37 +9,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Where the run sharing past data with Health Connect has got to, kept on disk so an attempt that
- * ends part way — the process killed, WorkManager stopping the job at its time limit, a rate limit
- * waited out — resumes after the last batch it finished instead of from the newest workout again.
- *
- * ### Why not WorkManager's own progress
- *
- * A worker cannot read the progress it published, and WorkManager drops it when an attempt ends.
- * Nor the work's input, which is fixed when the work is enqueued. So the position is written here
- * after every batch, under the id of the work it belongs to: a new run — the user starting again
- * after a cancel — has a new id and starts from the top, which rewrites what the first run sent
- * in place rather than adding to it.
- *
- * ### Why SharedPreferences
- *
- * One small record, written by one worker and read back by it and by the screen, never observed:
- * the screen hears of changes through WorkManager's own record and reads this only to say how far
- * a waiting run had got. `commit` rather than `apply`, so a position is on disk before the next
- * batch is written; the job calls it off the main thread.
- *
- * The keys are persisted, so they are literals; a renamed key strands one run's position, which
- * then starts from the top — harmless, since every write is keyed by its row.
+ * How far the run sharing past data with Health Connect has got, on disk, under the work's id. The keys are persisted.
  */
 @Singleton
 class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext private val context: Context) {
 
     private val preferences by lazy { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
 
-    /**
-     * The position the run [runId] last stored, with its count of stalled attempts and whether it
-     * is waiting on Health Connect, or null.
-     */
+    /** The state the run [runId] last stored, or null. */
     fun read(runId: UUID): Entry? {
         val stored = preferences
         if (stored.getString(KEY_RUN, null) != runId.toString()) return null
@@ -78,7 +55,6 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
             .commit()
     }
 
-    /** Forgets every position: a run that ended has nothing to resume. */
     fun clear() {
         preferences.edit().clear().commit()
     }
@@ -86,13 +62,8 @@ class HealthConnectBackfillJournal @Inject constructor(@param:ApplicationContext
     /**
      * One run's stored state.
      *
-     * @property stalled how many attempts in a row have ended without writing a row — what lets the
-     *   job give up on a provider that keeps failing, while a run that is getting somewhere between
-     *   failures carries on.
-     * @property waiting whether the last attempt ended on a failure from Health Connect — its rate
-     *   limit, or a call that failed — which the next one waits out. False for an attempt that
-     *   ended otherwise: WorkManager stopping it at its time limit, or the process dying, is not
-     *   Health Connect holding the run back, and the screen does not say it is.
+     * @property stalled how many attempts in a row have ended without writing a row.
+     * @property waiting whether the last attempt ended on a failure from Health Connect.
      */
     data class Entry(
         val position: HealthConnectBackfillPosition,

@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Binds the store-wide transaction an import from another app runs in. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class HistoryImportRepositoryModule {

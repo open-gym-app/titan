@@ -22,17 +22,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/**
- * The notification contracts, bound to the implementations that know about Android.
- *
- * `NotificationChannels` is deliberately absent: it has an `@Inject` constructor and no
- * interface, so the graph can build it without being told how, and giving it a binding here
- * would only be a second place to keep in step.
- *
- * Both bindings are `@Singleton` for the reason the class notes give rather than for speed —
- * `AndroidNotifier` holds the preference read every consumer's gate depends on, and one
- * instance of it is what makes "the single place that checks" literally true.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class NotificationModule {
@@ -61,11 +50,6 @@ abstract class NotificationModule {
     @Singleton
     abstract fun bindReminderScheduler(impl: AndroidReminderScheduler): ReminderScheduler
 
-    /**
-     * `@Singleton` and load-bearing: the skip channel is a rendezvous between a broadcast
-     * receiver and a ViewModel, and two instances of it are two channels neither of which the
-     * other is listening to.
-     */
     @Binds
     @Singleton
     abstract fun bindRestSkipRequests(impl: RestSkipRequestsImpl): RestSkipRequests

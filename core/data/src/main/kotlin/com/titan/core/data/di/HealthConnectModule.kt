@@ -42,25 +42,12 @@ import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
-/**
- * Marks the [DataStore] holding the last version written to Health Connect, for
- * [AutoBackupStore]'s reason: `DataStore<Preferences>` is one type over any number of files.
- */
+/** Marks the [DataStore] holding the last version written to Health Connect. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class HealthConnectVersionStore
 
-/**
- * Health Connect (#54, #350, #357, #361, #362, #366): the client, the local side it is compared
- * against, the use cases built from them — a sync and an import each for sessions and for body
- * measurements, the removal of a deleted session's records, the read the recap makes when it
- * opens, and the sharing of past data the user starts from the Health Connect screen — the versions
- * the two syncs write under, and the WorkManager queues they run from.
- *
- * The use cases are provided here rather than in `SessionUseCaseModule` beside the finish and
- * the rename that ask for a sync, because they are this integration's and nothing else's — those
- * two take the queue as an argument, and find it in the graph wherever it is bound.
- */
+/** Health Connect: the client, the use cases over it, the version store and the WorkManager queues. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class HealthConnectModule {
@@ -79,7 +66,6 @@ abstract class HealthConnectModule {
         impl: WorkManagerHealthConnectBodySyncScheduler,
     ): HealthConnectBodySyncScheduler
 
-    /** `@Singleton` for `HistoryImportRunnerModule`'s reason: it holds the lazily resolved `WorkManager`. */
     @Binds
     @Singleton
     abstract fun bindHealthConnectBackfillRunner(
@@ -97,16 +83,7 @@ abstract class HealthConnectModule {
 
     companion object {
 
-        /**
-         * The version store, under `no_backup/` beside the auto-backup schedule's, and for a
-         * reason of the same kind: the versions it has to beat are the ones in this phone's
-         * Health Connect, so a copy restored onto another phone would describe records that are
-         * not there. As persisted a path as the key inside it.
-         *
-         * `@Singleton` for the auto-backup store's reason, and built through the factory for
-         * `UserPreferencesModule`'s. A file that cannot be read starts over empty, which puts
-         * the next version back on the clock.
-         */
+        /** The version store, under `no_backup/`. An unreadable file starts the sequence over at the clock. */
         @Provides
         @Singleton
         @HealthConnectVersionStore
@@ -131,8 +108,6 @@ abstract class HealthConnectModule {
             versions: HealthConnectVersions,
             setsConsent: HealthConnectSetsConsent,
             clock: Clock,
-            // The removal of a deleted session's records, which a sync that wrote them while the
-            // session was being deleted hands over when it cannot remove them itself.
             removals: HealthConnectSyncScheduler,
         ): SyncToHealthConnectUseCase =
             SyncToHealthConnectUseCase(healthConnect, sessions, versions, setsConsent, clock, removals)

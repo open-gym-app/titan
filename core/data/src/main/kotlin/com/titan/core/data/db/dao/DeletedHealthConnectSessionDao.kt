@@ -6,21 +6,11 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 
-/**
- * The session import's memory of the imported sessions the user deleted — see
- * [DeletedHealthConnectSessionEntity] for why it keeps one.
- *
- * Written by `SessionDeletionRepositoryImpl`, in the transaction that deletes the session, and
- * read by `HealthConnectSessionRepositoryImpl` for the import.
- */
+/** Remembers the imported sessions the user deleted. */
 @Dao
 interface DeletedHealthConnectSessionDao {
 
-    /**
-     * Keeps a deleted import's record id. Ignored for an id already kept: a restored file can hold
-     * the same record as a session and as a deletion, and deleting that session again says nothing
-     * new.
-     */
+    /** Keeps a deleted import's record id; ignored for an id already kept. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun remember(row: DeletedHealthConnectSessionEntity)
 

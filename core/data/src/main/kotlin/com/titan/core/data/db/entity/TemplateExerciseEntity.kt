@@ -6,15 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * One exercise of a template. What it plans is in [TemplateSetEntity], one row per set:
- * the `default_sets`, `default_reps` and `default_weight` columns that used to live here
- * could only describe identical sets, which is not a plan anybody trains from.
- *
- * There is no rest column: the workout's timer runs the exercise's own `default_rest` or
- * the user's setting, whatever the template says — see
- * [com.titan.core.domain.timer.RestDurations].
- */
+/** One exercise of a template. What it plans is in [TemplateSetEntity]. */
 @Entity(
     tableName = "template_exercise",
     foreignKeys = [

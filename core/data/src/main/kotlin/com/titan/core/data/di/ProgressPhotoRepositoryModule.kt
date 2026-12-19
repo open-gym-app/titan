@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Binds the progress photo store. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ProgressPhotoRepositoryModule {

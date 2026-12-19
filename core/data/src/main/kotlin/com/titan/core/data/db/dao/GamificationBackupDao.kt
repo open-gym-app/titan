@@ -8,14 +8,8 @@ import com.titan.core.data.db.entity.QuestCompletionEntity
 import com.titan.core.data.db.entity.UserProgressEntity
 
 /**
- * Whole-table reads, inserts and deletes over the four gamification tables that point at
- * nothing. See [CatalogueBackupDao].
- *
- * `achievement` and `collected_item` carry ids from the domain's own catalogues rather than
- * from a table, and neither is validated against the running build: docs/PERSISTENCE.md is
- * explicit that a row naming a milestone or a collectible this version does not recognise is an
- * unlock from a newer one, not a corrupt row, and a restore must preserve it. These queries
- * read and write the column as it stands and have no opinion about its contents.
+ * Whole-table reads, inserts and deletes over the four gamification tables that point at nothing, for backup only. Ids
+ * this version does not know are preserved.
  */
 interface GamificationBackupDao {
 

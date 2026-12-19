@@ -25,10 +25,7 @@ interface PetStateDao {
     @Upsert
     suspend fun upsert(state: PetStateEntity)
 
-    /**
-     * What [petId] ate from [since] on, oldest first. Observed, so a feed moves the titan at once.
-     * Read through `pet_feed`'s `pet_id` index; a checkpoint leaves only the last half day's to replay.
-     */
+    /** What [petId] ate from [since] on, oldest first. */
     @Query(
         """
         SELECT ci.collectible_id, pf.fed_at FROM pet_feed pf
@@ -42,7 +39,7 @@ interface PetStateDao {
         since: Long,
     ): Flow<List<EatenFood>>
 
-    /** [observeMeals], once, for a write's own transaction. */
+    /** [observeMeals], once. */
     @Query(
         """
         SELECT ci.collectible_id, pf.fed_at FROM pet_feed pf
