@@ -34,12 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -147,18 +146,10 @@ private val PICKER_MIN_HEIGHT: Dp = 40.dp
 
 // Previews
 
-@Preview(name = "Set type picker", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SetTypePickerPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SetTypePickerCatalogue()
-    }
-}
-
-@Preview(name = "Set type picker, dark", widthDp = 360)
-@Composable
-fun SetTypePickerDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SetTypePickerCatalogue()
     }
 }

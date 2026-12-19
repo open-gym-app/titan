@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -19,7 +20,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanTheme
 
@@ -134,17 +134,10 @@ private const val WAIST = 0.55f
 // Previews
 
 @Preview(name = "Streak flame")
+@Preview(name = "Streak flame - dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun StreakFlamePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        StreakFlame(size = 64.dp)
-    }
-}
-
-@Preview(name = "Streak flame - dark")
-@Composable
-fun StreakFlameDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         StreakFlame(size = 64.dp)
     }
 }

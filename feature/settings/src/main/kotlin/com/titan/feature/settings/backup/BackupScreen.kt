@@ -1,5 +1,6 @@
 package com.titan.feature.settings.backup
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,7 +44,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.model.DataFootprint
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.component.StatTile
 import com.titan.core.ui.component.TitanCard
@@ -489,25 +489,9 @@ private val SAMPLE_FOOTPRINT = DataFootprint(
 )
 
 @Preview(name = "Backup - idle", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun BackupScreenPreview() {
-    TitanTheme {
-        BackupScreen(
-            appVersion = PREVIEW_APP_VERSION,
-            state = BackupUiState(footprint = SAMPLE_FOOTPRINT),
-            onEvent = {},
-            onBack = {},
-            onPickFile = {},
-            onSaveCopy = {},
-            onShare = {},
-        )
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(name = "Backup - twice the font", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP * 2, fontScale = 2f)
 @Composable
-fun BackupScreenLargeFontPreview() {
+fun BackupScreenPreview() {
     TitanTheme {
         BackupScreen(
             appVersion = PREVIEW_APP_VERSION,
@@ -681,10 +665,15 @@ fun BackupScreenUnsupportedVersionPreview() {
     }
 }
 
-@Preview(name = "Backup - malformed file", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Backup - malformed file",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun BackupScreenMalformedPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         BackupScreen(
             appVersion = PREVIEW_APP_VERSION,
             state = BackupUiState(

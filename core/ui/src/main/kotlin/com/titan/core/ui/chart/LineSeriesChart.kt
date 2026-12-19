@@ -17,9 +17,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 
@@ -135,18 +134,10 @@ private fun DrawScope.drawSelectedPoint(
 
 // Previews
 
-@Preview(name = "Line chart", widthDp = 360)
+@ThemePreviews
 @Composable
 fun LineSeriesChartPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        LineSeriesChartCatalogue()
-    }
-}
-
-@Preview(name = "Line chart, dark", widthDp = 360)
-@Composable
-fun LineSeriesChartDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         LineSeriesChartCatalogue()
     }
 }

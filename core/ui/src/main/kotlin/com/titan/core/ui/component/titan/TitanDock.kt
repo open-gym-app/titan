@@ -1,5 +1,6 @@
 package com.titan.core.ui.component.titan
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,7 +48,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.theme.LocalReducedMotion
@@ -255,20 +255,10 @@ private val LAP_MILLIS = mapOf(
 // Previews
 
 @Preview(name = "Titan dock states", widthDp = 390, heightDp = 700)
+@Preview(name = "Titan dock states, dark", widthDp = 390, heightDp = 700, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanDockStatesPreview() {
-    DockPreviews(ThemePreference.LIGHT)
-}
-
-@Preview(name = "Titan dock states, dark", widthDp = 390, heightDp = 700)
-@Composable
-fun TitanDockStatesDarkPreview() {
-    DockPreviews(ThemePreference.DARK)
-}
-
-@Composable
-private fun DockPreviews(theme: ThemePreference) {
-    TitanTheme(theme = theme, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.background),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),

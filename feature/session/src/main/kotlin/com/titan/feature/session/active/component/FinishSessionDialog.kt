@@ -1,5 +1,6 @@
 package com.titan.feature.session.active.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -11,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 
@@ -72,15 +72,15 @@ fun FinishSessionDialog(
 @Preview(name = "Finish - exercises still to go", widthDp = 360)
 @Composable
 fun FinishSessionDialogPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         FinishSessionDialog(loggedSets = 11, untouchedExercises = 2, onConfirm = {}, onDismiss = {})
     }
 }
 
-@Preview(name = "Finish - everything logged, dark", widthDp = 360)
+@Preview(name = "Finish - everything logged, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun FinishSessionDialogCompleteDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         FinishSessionDialog(loggedSets = 18, untouchedExercises = 0, onConfirm = {}, onDismiss = {})
     }
 }

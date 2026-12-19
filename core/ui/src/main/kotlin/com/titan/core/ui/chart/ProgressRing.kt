@@ -20,11 +20,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.component.Eyebrow
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.roundToInt
 
@@ -99,18 +98,10 @@ private const val PERCENT = 100f
 
 // Previews
 
-@Preview(name = "Progress ring", widthDp = 360)
+@ThemePreviews
 @Composable
 fun ProgressRingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ProgressRingCatalogue()
-    }
-}
-
-@Preview(name = "Progress ring, dark", widthDp = 360)
-@Composable
-fun ProgressRingDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ProgressRingCatalogue()
     }
 }

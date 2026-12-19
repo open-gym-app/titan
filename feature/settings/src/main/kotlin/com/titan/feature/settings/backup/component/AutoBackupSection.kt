@@ -1,5 +1,6 @@
 package com.titan.feature.settings.backup.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.backup.AutoBackupSchedule
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
@@ -105,17 +105,16 @@ internal fun AutoBackupSection(
 
 /** Every state the row has, one under the other. */
 @Preview(name = "Auto backup section", showBackground = true, widthDp = 360, heightDp = 700)
+@Preview(
+    name = "Auto backup section, dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 700,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun AutoBackupSectionPreview() {
     TitanTheme {
-        AutoBackupSectionCatalogue()
-    }
-}
-
-@Preview(name = "Auto backup section, dark", showBackground = true, widthDp = 360, heightDp = 700)
-@Composable
-fun AutoBackupSectionDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
         AutoBackupSectionCatalogue()
     }
 }

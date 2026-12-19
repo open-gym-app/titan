@@ -2,6 +2,7 @@
 
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,6 @@ import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.R
 import com.titan.core.ui.format.DistanceUnit
@@ -59,6 +59,7 @@ import com.titan.core.ui.format.formatSet
 import com.titan.core.ui.format.formatSetCompact
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.weightSuffix
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.LocalUnitSystem
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
@@ -625,18 +626,10 @@ private const val PENDING_ROW_ALPHA = 0.5f
 
 // Previews
 
-@Preview(name = "Set log - logging a set", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SetLogRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SetLogTable()
-    }
-}
-
-@Preview(name = "Set log - logging a set, dark", widthDp = 360)
-@Composable
-fun SetLogRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SetLogTable()
     }
 }
@@ -644,7 +637,7 @@ fun SetLogRowDarkPreview() {
 @Preview(name = "Set log - a refused set", widthDp = 360)
 @Composable
 fun SetLogRowInvalidPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TitanCard(modifier = Modifier.fillMaxWidth().padding(TitanTheme.spacing.screen)) {
             SetLogHeader()
             HairlineDivider()
@@ -665,18 +658,10 @@ fun SetLogRowInvalidPreview() {
     }
 }
 
-@Preview(name = "Set log - a table being corrected", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SetLogCorrectionPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        CorrectableTable()
-    }
-}
-
-@Preview(name = "Set log - a table being corrected, dark", widthDp = 360)
-@Composable
-fun SetLogCorrectionDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         CorrectableTable()
     }
 }
@@ -684,15 +669,15 @@ fun SetLogCorrectionDarkPreview() {
 @Preview(name = "Set log - a hold", widthDp = 360)
 @Composable
 fun SetLogHoldPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TimedTable(exerciseType = ExerciseType.ISOMETRIC)
     }
 }
 
-@Preview(name = "Set log - a run, dark", widthDp = 360)
+@Preview(name = "Set log - a run, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun SetLogRunDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TimedTable(exerciseType = ExerciseType.ENDURANCE)
     }
 }

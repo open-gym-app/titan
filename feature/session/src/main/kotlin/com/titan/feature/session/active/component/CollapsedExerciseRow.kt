@@ -1,5 +1,6 @@
 package com.titan.feature.session.active.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -9,7 +10,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.Exercise
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.CollapsedReorderRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
@@ -48,17 +48,10 @@ internal fun CollapsedExerciseRow(
 // Previews
 
 @Preview(name = "Reordering a workout", showBackground = true, widthDp = 360)
+@Preview(name = "Reordering a workout, dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun CollapsedExerciseRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        CollapsedWorkoutCatalogue()
-    }
-}
-
-@Preview(name = "Reordering a workout, dark", showBackground = true, widthDp = 360)
-@Composable
-fun CollapsedExerciseRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         CollapsedWorkoutCatalogue()
     }
 }

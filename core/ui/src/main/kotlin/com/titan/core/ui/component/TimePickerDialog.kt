@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.is24HourClock
 import com.titan.core.ui.theme.TitanTheme
@@ -90,7 +90,7 @@ private val EARLY_MORNING = LocalTime.of(6, 30)
 @Preview(name = "Time picker")
 @Composable
 fun TimePickerDialogPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TimePickerDialog(
             time = EVENING,
             title = "Reminder time",
@@ -101,10 +101,10 @@ fun TimePickerDialogPreview() {
     }
 }
 
-@Preview(name = "Time picker, dark")
+@Preview(name = "Time picker, dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TimePickerDialogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TimePickerDialog(
             time = EARLY_MORNING,
             title = "Reminder time",

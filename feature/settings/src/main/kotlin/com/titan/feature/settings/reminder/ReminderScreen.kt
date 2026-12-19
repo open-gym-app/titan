@@ -1,5 +1,6 @@
 package com.titan.feature.settings.reminder
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.notification.NotificationPermissionState
 import com.titan.core.domain.notification.ReminderPreferences
 import com.titan.core.ui.component.Eyebrow
@@ -279,6 +279,12 @@ private const val FULL_SCREEN_HEIGHT_DP = 900
 private val EARLY_MORNING = LocalTime.of(6, 30)
 
 @Preview(name = "Reminder", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Reminder - twice the font",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
+    fontScale = 2f,
+)
 @Composable
 fun ReminderScreenPreview() {
     TitanTheme {
@@ -295,33 +301,15 @@ fun ReminderScreenPreview() {
     }
 }
 
-/** Every label at twice its size. */
 @Preview(
-    name = "Reminder - twice the font",
+    name = "Reminder - off, dark",
     showBackground = true,
-    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
-    fontScale = 2f,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
 )
 @Composable
-fun ReminderScreenLargeFontPreview() {
-    TitanTheme {
-        ReminderScreen(
-            state = ReminderUiState(
-                enabled = true,
-                nextOccurrence = NEXT_MONDAY_MILLIS,
-            ),
-            onEvent = {},
-            onBack = {},
-            onOpenNotificationSettings = {},
-            onOpenExactAlarmSettings = {},
-        )
-    }
-}
-
-@Preview(name = "Reminder - off, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
 fun ReminderScreenOffPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ReminderScreen(
             state = ReminderUiState(
                 enabled = false,

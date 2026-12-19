@@ -159,6 +159,12 @@ private fun previewLibrary(
 )
 
 @Preview(name = "Open source licences", showBackground = true, heightDp = 900)
+@Preview(
+    name = "Open source licences - twice the font",
+    showBackground = true,
+    heightDp = 900 * 2,
+    fontScale = 2f,
+)
 @Composable
 fun OpenSourceLicencesScreenPreview() {
     TitanTheme {
@@ -171,19 +177,5 @@ fun OpenSourceLicencesScreenPreview() {
 fun OpenSourceLicencesScreenLoadingPreview() {
     TitanTheme {
         OpenSourceLicencesScreen(libraries = null, onBack = {})
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(
-    name = "Open source licences - twice the font",
-    showBackground = true,
-    heightDp = 900 * 2,
-    fontScale = 2f,
-)
-@Composable
-fun OpenSourceLicencesScreenLargeFontPreview() {
-    TitanTheme {
-        OpenSourceLicencesScreen(libraries = PREVIEW_LIBRARIES, onBack = {})
     }
 }

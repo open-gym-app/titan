@@ -1,5 +1,6 @@
 package com.titan.feature.history.template
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -45,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.CollapsedReorderRow
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.Eyebrow
@@ -57,6 +58,7 @@ import com.titan.core.ui.component.TemplateNameDialog
 import com.titan.core.ui.component.TemplateRow
 import com.titan.core.ui.component.rememberReorderState
 import com.titan.core.ui.component.reorderable
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.template.component.DiscardTemplateEditsDialog
@@ -444,31 +446,21 @@ private const val ADD_KEY = "add"
 private const val WHOLE_PLAN_HEIGHT_DP = 2400
 
 @Preview(name = "Template editor", showBackground = true, heightDp = WHOLE_PLAN_HEIGHT_DP)
-@Composable
-fun TemplateEditorScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(state = previewState(), onEvent = {}, onExit = {})
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Template editor - twice the font",
     showBackground = true,
     heightDp = WHOLE_PLAN_HEIGHT_DP * 2,
     fontScale = 2f,
 )
+@Preview(
+    name = "Template editor - dark",
+    showBackground = true,
+    heightDp = WHOLE_PLAN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun TemplateEditorScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(state = previewState(), onEvent = {}, onExit = {})
-    }
-}
-
-@Preview(name = "Template editor - dark", showBackground = true, heightDp = WHOLE_PLAN_HEIGHT_DP)
-@Composable
-fun TemplateEditorScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+fun TemplateEditorScreenPreview() {
+    TitanTheme {
         TemplateEditorScreen(state = previewState(), onEvent = {}, onExit = {})
     }
 }
@@ -476,7 +468,7 @@ fun TemplateEditorScreenDarkPreview() {
 @Preview(name = "Template editor - edited", showBackground = true, heightDp = WHOLE_PLAN_HEIGHT_DP)
 @Composable
 fun TemplateEditorScreenEditedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TemplateEditorScreen(
             state = previewState().copy(
                 isDirty = true,
@@ -499,57 +491,27 @@ fun TemplateEditorScreenEditedPreview() {
     }
 }
 
-@Preview(name = "Template editor - emptied out", showBackground = true, heightDp = 900)
-@Composable
-fun TemplateEditorScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(
-            state = previewState().copy(exercises = emptyList(), isDirty = true),
-            onEvent = {},
-            onExit = {},
-        )
-    }
-}
+internal class TemplateEditorScreenStates :
+    NamedStates<TemplateEditorUiState>(
+        "emptied out" to previewState().copy(exercises = emptyList(), isDirty = true),
+        // Opened on nothing, with the dialog that asks what it is called already up over it.
+        "new" to TemplateEditorUiState(
+            isNew = true,
+            isLoading = false,
+            naming = TemplateNamingDraft(name = ""),
+        ),
+        // The same, with the dialog dismissed unanswered.
+        "new, unnamed" to TemplateEditorUiState(isNew = true, isLoading = false),
+        "no such template" to TemplateEditorUiState(isLoading = false, isMissing = true),
+    )
 
-/** Opened on nothing, with the dialog that asks what it is called already up over it. */
-@Preview(name = "Template editor - new", showBackground = true, heightDp = 900)
+@Preview(name = "Template editor", showBackground = true, heightDp = 900)
 @Composable
-fun TemplateEditorScreenNewPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(
-            state = TemplateEditorUiState(
-                isNew = true,
-                isLoading = false,
-                naming = TemplateNamingDraft(name = ""),
-            ),
-            onEvent = {},
-            onExit = {},
-        )
-    }
-}
-
-/** The same, with the dialog dismissed unanswered. */
-@Preview(name = "Template editor - new, unnamed", showBackground = true, heightDp = 900)
-@Composable
-fun TemplateEditorScreenNewUnnamedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(
-            state = TemplateEditorUiState(isNew = true, isLoading = false),
-            onEvent = {},
-            onExit = {},
-        )
-    }
-}
-
-@Preview(name = "Template editor - no such template", showBackground = true, heightDp = 900)
-@Composable
-fun TemplateEditorScreenMissingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateEditorScreen(
-            state = TemplateEditorUiState(isLoading = false, isMissing = true),
-            onEvent = {},
-            onExit = {},
-        )
+fun TemplateEditorScreenStatesPreview(
+    @PreviewParameter(TemplateEditorScreenStates::class) state: TemplateEditorUiState,
+) {
+    TitanTheme {
+        TemplateEditorScreen(state = state, onEvent = {}, onExit = {})
     }
 }
 
