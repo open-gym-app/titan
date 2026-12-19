@@ -46,7 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The import engine over a real database, with the completion pipeline it shares with a finished workout — composed as
- * `HistoryImportUseCaseModule` and `GamificationUseCaseModule` compose it, for the suites that run a real import:
+ * `UseCaseModule` composes it, for the suites that run a real import:
  * `HistoryImportCascadeTest`, `HistoryImportWorkerTest` and `LargeHistoryBenchmarkTest`.
  */
 class HistoryImportStack(

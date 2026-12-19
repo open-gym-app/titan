@@ -3,27 +3,37 @@ package com.titan.core.data.di
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.notification.ProgressionAnnouncer
 import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.DefaultTemplateCatalogue
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.InProgressSessionRepository
+import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.SessionStateRepository
+import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AddPlannedSetsUseCase
 import com.titan.core.domain.usecase.AddSessionExercisesUseCase
+import com.titan.core.domain.usecase.ApplyTemplateUseCase
+import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteSetUseCase
+import com.titan.core.domain.usecase.DeleteTemplateUseCase
 import com.titan.core.domain.usecase.DiscardSessionUseCase
 import com.titan.core.domain.usecase.EditSetUseCase
 import com.titan.core.domain.usecase.EstimateSessionCaloriesUseCase
 import com.titan.core.domain.usecase.FinishSessionUseCase
+import com.titan.core.domain.usecase.GetTemplateSummariesUseCase
 import com.titan.core.domain.usecase.LinkSupersetUseCase
 import com.titan.core.domain.usecase.LogSetUseCase
 import com.titan.core.domain.usecase.MarkSetCompletedUseCase
 import com.titan.core.domain.usecase.PauseSessionUseCase
+import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RemoveSessionExerciseUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
 import com.titan.core.domain.usecase.ReorderSessionExercisesUseCase
+import com.titan.core.domain.usecase.RestoreDefaultTemplatesUseCase
 import com.titan.core.domain.usecase.RestoreSetUseCase
 import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
@@ -32,12 +42,13 @@ import com.titan.core.domain.usecase.StartPlannedSessionUseCase
 import com.titan.core.domain.usecase.StartSessionUseCase
 import com.titan.core.domain.usecase.SwapSessionExerciseUseCase
 import com.titan.core.domain.usecase.UnlinkSupersetUseCase
+import com.titan.core.domain.usecase.UpdateTemplateUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** The session lifecycle use cases. */
+/** The session and template use cases. Those that change a session's lifecycle or layout take its process-wide lock. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SessionUseCaseModule {
@@ -135,8 +146,6 @@ object SessionUseCaseModule {
             inProgressSessionRepository = inProgressSessionRepository,
             lock = SessionLifecycleLock.SHARED,
         )
-
-    /* The use cases below that rewrite the session's layout take the lifecycle lock. */
 
     @Provides
     fun provideAddSessionExercisesUseCase(
@@ -299,5 +308,61 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+        )
+
+    /** Runs under the lifecycle lock. */
+    @Provides
+    fun provideDeleteSessionUseCase(
+        sessionRepository: SessionRepository,
+        deletions: SessionDeletionRepository,
+        detectPersonalRecords: PrDetectionUseCase,
+        healthConnectSync: HealthConnectSyncScheduler,
+    ): DeleteSessionUseCase =
+        DeleteSessionUseCase(
+            sessionRepository = sessionRepository,
+            deletions = deletions,
+            detectPersonalRecords = detectPersonalRecords,
+            healthConnectSync = healthConnectSync,
+            lock = SessionLifecycleLock.SHARED,
+        )
+
+    @Provides
+    fun provideApplyTemplateUseCase(templateRepository: TemplateRepository): ApplyTemplateUseCase =
+        ApplyTemplateUseCase(templateRepository)
+
+    @Provides
+    fun provideCreateTemplateUseCase(templateRepository: TemplateRepository): CreateTemplateUseCase =
+        CreateTemplateUseCase(templateRepository)
+
+    @Provides
+    fun provideUpdateTemplateUseCase(templateRepository: TemplateRepository): UpdateTemplateUseCase =
+        UpdateTemplateUseCase(templateRepository)
+
+    @Provides
+    fun provideDeleteTemplateUseCase(templateRepository: TemplateRepository): DeleteTemplateUseCase =
+        DeleteTemplateUseCase(templateRepository)
+
+    @Provides
+    fun provideGetTemplateSummariesUseCase(
+        templateRepository: TemplateRepository,
+        userPreferencesRepository: UserPreferencesRepository,
+        exerciseRepository: ExerciseRepository,
+    ): GetTemplateSummariesUseCase =
+        GetTemplateSummariesUseCase(
+            templateRepository = templateRepository,
+            userPreferencesRepository = userPreferencesRepository,
+            exerciseRepository = exerciseRepository,
+        )
+
+    @Provides
+    fun provideRestoreDefaultTemplatesUseCase(
+        catalogue: DefaultTemplateCatalogue,
+        templateRepository: TemplateRepository,
+        createTemplate: CreateTemplateUseCase,
+    ): RestoreDefaultTemplatesUseCase =
+        RestoreDefaultTemplatesUseCase(
+            catalogue = catalogue,
+            templateRepository = templateRepository,
+            createTemplate = createTemplate,
         )
 }
