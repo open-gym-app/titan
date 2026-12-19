@@ -25,8 +25,8 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The JEFIT parser over sample exports in the layout JEFIT writes now and the one it wrote in
- * 2024, and over the files it has to turn away or survive.
+ * The JEFIT parser over sample exports in the layout JEFIT writes now and the one it wrote in 2024, and over the files
+ * it has to turn away or survive.
  */
 class JefitParserTest {
 
@@ -66,19 +66,14 @@ class JefitParserTest {
     /** The sets of the only exercise of the only workout [text] holds. */
     private fun onlySets(text: String): List<ImportedSet> = parsedText(text).workouts.single().exercises.single().sets
 
-    // ------------------------------------------------------------------ recognising the file
-
     @Test
     fun `anything that is not a JEFIT export is not recognised`() {
         listOf(
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 250).nextBytes(4_096)),
-            // JEFIT's columns without its sections.
             ImporterFixtures.text("$logsHeader\n42,x,1,100x5,1,0,2026-10-05,2,Bench,0,0,0,\n"),
-            // Sections, none of them JEFIT's.
             ImporterFixtures.text("### ORDERS ###\nid,total\n1,10\n###\n### CUSTOMERS ###\nid,name\n1,Ann\n###\n"),
-            // A marker after the first line is not a sectioned file.
             ImporterFixtures.text("a,b\n### EXERCISE LOGS ###\n$logsHeader\n"),
             ImporterFixtures.text("\"### EXERCISE LOGS ###\n"),
         ).forEachIndexed { index, source ->
@@ -164,7 +159,6 @@ class JefitParserTest {
             parsedText(export("SETTING" to "", "EXERCISE LOGS" to "", "FAVORITE EXERCISES" to "")),
         )
         assertEquals(ImportedHistory(), parsedText(logs()))
-        // A row of nothing: the all-zero body stats JEFIT creates with the account, and a log with no sets.
         assertEquals(
             ImportedHistory(),
             parsedText(
@@ -175,8 +169,6 @@ class JefitParserTest {
             ),
         )
     }
-
-    // ------------------------------------------------------------------ workouts
 
     @Test
     fun `sessions are workouts with their own start, length, calories and day's name`() {
@@ -191,7 +183,6 @@ class JefitParserTest {
             ),
             workouts.map(ImportedWorkout::startedAt),
         )
-        // total_time, else endtime - starttime; nothing for a day with no session.
         assertEquals(listOf(3_900L, 3_600L, null, null), workouts.map(ImportedWorkout::durationSeconds))
         assertEquals(listOf("Upper", "Lower", null, null), workouts.map(ImportedWorkout::name))
         assertEquals(listOf(350, null, null, null), workouts.map(ImportedWorkout::calories))
@@ -205,8 +196,6 @@ class JefitParserTest {
             ),
             workouts[0].names(),
         )
-        // The squat done twice is two exercises, as JEFIT counts it, and the Deadlift's sets come
-        // from its set rows alone.
         assertEquals(
             listOf("Barbell Squat", "Sled Push", "Treadmill Running", "Barbell Squat", "Push-Up", "Barbell Deadlift"),
             workouts[1].names(),
@@ -217,11 +206,8 @@ class JefitParserTest {
     fun `logs no session places are the workout of their day, and a session without logs is left out`() {
         val workouts = parsed("jefit-export.csv").workouts
 
-        // Session 4 has no start, and log 13 names no session: one workout at noon on their day.
         assertEquals(listOf("Push-Up", "Bodyweight Wall Squat", "Running"), workouts[2].names())
-        // Log 14's session is not in the file; log 15 recorded no set, so it is not an exercise.
         assertEquals(listOf("Running"), workouts[3].names())
-        // Session 3, opened and closed again with nothing logged, is not a workout.
         assertTrue(workouts.none { it.startedAt == millis("2026-10-10T09:00:00Z") })
     }
 
@@ -238,15 +224,12 @@ class JefitParserTest {
             ),
             upper.exercises[0].sets,
         )
-        // A trailing comma ends the list.
         assertEquals(listOf(10, 10, 12), upper.exercises[1].sets.map { it.reps })
         assertEquals(listOf(SetType.NORMAL, SetType.DROP_SET), upper.exercises[2].sets.map { it.setType })
-        // A bodyweight set is a zero weight, as JEFIT writes it.
         assertEquals(
             listOf(ImportedSet(reps = 15, weight = 0), ImportedSet(reps = 12, weight = 0)),
             lower.exercises[4].sets,
         )
-        // No packed sets: the set row is the set, its pounds put back in kilograms to the gram.
         assertEquals(listOf(ImportedSet(reps = 5, weight = 100_000_000)), lower.exercises[5].sets)
     }
 
@@ -254,9 +237,7 @@ class JefitParserTest {
     fun `cardio keeps its distance and time, from the set rows' miles where they have them`() {
         val workouts = parsed("jefit-export.csv").workouts
 
-        // 2 mi from the set row, though the packed string recorded no distance.
         assertEquals(listOf(ImportedSet(duration = 1_200, distance = 321_869)), workouts[1].exercises[2].sets)
-        // Packed distances follow the account's units: kilometres beside centimetres.
         assertEquals(listOf(ImportedSet(duration = 1_800, distance = 310_000)), workouts[2].exercises[2].sets)
         assertEquals(listOf(ImportedSet(duration = 1_500, distance = 500_000)), workouts[3].exercises[0].sets)
     }
@@ -265,13 +246,10 @@ class JefitParserTest {
     fun `holds are timed sets, and an assisted exercise keeps its reps and drops the counterweight`() {
         val workouts = parsed("jefit-export.csv").workouts
 
-        // The plank packs its seconds as cardio does, and nothing else says it is cardio.
         assertEquals(listOf(ImportedSet(duration = 60), ImportedSet(duration = 45)), workouts[0].exercises[3].sets)
         assertEquals(listOf(ImportedSet(reps = 8), ImportedSet(reps = 6)), workouts[0].exercises[4].sets)
-        // The wall sit is `0x0` with its seconds in the interval timer.
         assertEquals(listOf(ImportedSet(weight = 0, duration = 75)), workouts[2].exercises[1].sets)
 
-        // The counterweight is dropped unread, so one that does not read costs the set nothing.
         assertEquals(
             listOf(ImportedSet(reps = 8), ImportedSet(reps = 6), ImportedSet()),
             onlySets(logs("42,x,1,\"heavyx8,x6,40xmany\",1,0,2026-10-05,290,Machine Assisted Pull-Up,0,0,0,")),
@@ -303,7 +281,6 @@ class JefitParserTest {
             ),
             upper.exercises[2].exercise,
         )
-        // Cardio in JEFIT's body parts is endurance; a treadmill is a machine.
         assertEquals(
             ImportedExercise(
                 name = "Treadmill Running",
@@ -313,12 +290,9 @@ class JefitParserTest {
             ),
             lower.exercises[2].exercise,
         )
-        // "Push Up" was renamed "Push-Up": one exercise, under its latest name.
         assertEquals(lower.exercises[4].exercise, day.exercises[0].exercise)
         assertEquals(ImportedExercise(name = "Push-Up", catalogueName = "Pushups"), day.exercises[0].exercise)
-        // The nameless log from a watch takes the name its id has elsewhere.
         assertEquals(ImportedExercise(name = "Running"), day.exercises[2].exercise)
-        // The user's own exercise: their name, description and rest, and the one never trained.
         val sled = ImportedExercise(
             name = "Sled Push",
             notes = "Low handles, drive with the legs",
@@ -375,8 +349,6 @@ class JefitParserTest {
         assertEquals(321_869L, imperial[1].sets.single().distance)
     }
 
-    // ------------------------------------------------------------------ the 2024 layout
-
     @Test
     fun `a 2024 export reads its pounds, inches and miles, and tells cardio from its packing alone`() {
         val history = parsed("jefit-export-2024.csv")
@@ -389,19 +361,14 @@ class JefitParserTest {
             listOf(ImportedSet(reps = 10, weight = 61_234_970), ImportedSet(reps = 5, weight = 83_914_588)),
             session.exercises[0].sets,
         )
-        // An interval beside counted reps is not a time.
         assertEquals(listOf(ImportedSet(reps = 5, weight = 0)), session.exercises[1].sets)
         assertEquals(listOf(ImportedSet(duration = 62)), session.exercises[2].sets)
 
-        // No sessions for these logs: noon on their day.
         assertEquals(millis("2024-05-09T12:00:00Z"), day.startedAt)
         assertEquals(listOf("Running", "Pull-Up", "Bodyweight Wall Squat", "inverted barbell row"), day.names())
-        // 3.25 mi.
         assertEquals(listOf(ImportedSet(duration = 2_446, distance = 523_037)), day.exercises[0].sets)
-        // Five bodyweight sets with a failed one are not cardio; the empty set is left out.
         assertEquals(listOf(10, 10, 8, 5), day.exercises[1].sets.map { it.reps })
         assertEquals("Last set to failure", day.exercises[1].notes)
-        // No packed sets, one timed interval.
         assertEquals(listOf(ImportedSet(duration = 122)), day.exercises[2].sets)
         assertEquals(
             listOf(ImportedSet(reps = 12, weight = 20_411_657), ImportedSet(reps = 10, weight = 20_411_657)),
@@ -423,8 +390,6 @@ class JefitParserTest {
         )
         assertEquals(listOf(ImportedExercise(name = "inverted barbell row")), history.exercises)
     }
-
-    // ------------------------------------------------------------------ routines
 
     @Test
     fun `each day of a routine is a template, planning its sets in reps or in time`() {
@@ -449,7 +414,6 @@ class JefitParserTest {
             ),
             upper.exercises[0],
         )
-        // In mysort order; the plank is planned in its interval's seconds, not its leftover reps.
         assertEquals(
             listOf(
                 "Barbell Bench Press",
@@ -460,16 +424,13 @@ class JefitParserTest {
             upper.exercises.map { it.exercise.name },
         )
         assertEquals(List(3) { PlannedSet(duration = 45) }, upper.exercises[1].sets)
-        // The superset, and one target for every set.
         assertEquals(listOf(null, null, 0, 0), upper.exercises.map { it.supersetGroup })
         assertEquals(List(2) { PlannedSet(reps = 12) }, upper.exercises[3].sets)
 
         assertEquals(List(4) { PlannedSet(reps = 5) }, lower.exercises[0].sets)
         assertEquals(List(3) { PlannedSet() }, lower.exercises[1].sets)
-        // Twenty minutes on the treadmill.
         assertEquals(listOf(PlannedSet(duration = 1_200)), lower.exercises[2].sets)
 
-        // A routine with one day is named after the routine.
         assertEquals(
             ImportedExercise(
                 name = "Cable Crunch",
@@ -487,11 +448,8 @@ class JefitParserTest {
 
         assertEquals("Starter Routine - Chest and Triceps", template.name)
         assertEquals(List(3) { PlannedSet(reps = 6) }, template.exercises[0].sets)
-        // A lift with an interval timer is still planned in reps.
         assertEquals(List(3) { PlannedSet(reps = 8) }, template.exercises[1].sets)
     }
-
-    // ------------------------------------------------------------------ body stats
 
     @Test
     fun `body stats are one measurement a day, in Titan's units, a later sync's figure winning`() {
@@ -521,8 +479,6 @@ class JefitParserTest {
         )
     }
 
-    // ------------------------------------------------------------------ packed sets
-
     @Test
     fun `a piece that does not read is a set with nothing in it, and an empty one is no set`() {
         assertEquals(
@@ -531,13 +487,11 @@ class JefitParserTest {
                 ImportedSet(),
                 ImportedSet(),
                 ImportedSet(),
-                // A weight with no reps is a set that lost them, for the planner to refuse.
                 ImportedSet(reps = 0, weight = 90_000_000),
                 ImportedSet(reps = 8, weight = 62_500_000),
             ),
             onlySets(logs("42,x,1,\"100x5,abc,100x,1x2x3,0x0,90x0,62.5X8,,\",1,0,2026-10-05,2,Bench,0,0,0,")),
         )
-        // A log of nothing but skipped sets, and no set rows to stand in, records nothing at all.
         val skipped = logs("42,x,1,\"0x0,0x0\",1,0,2026-10-05,2,Bench,0,0,0,")
         assertEquals(emptyList<ImportedWorkout>(), parsedText(skipped).workouts)
     }
@@ -548,15 +502,12 @@ class JefitParserTest {
 
         assertEquals(listOf(ImportedSet(duration = 62)), sets("0x0,0x0,0x0,0x0,0x62"))
         assertEquals(listOf(ImportedSet(duration = 600, distance = 150_000)), sets("0x80,0x1.5,0x9,0x0,0x600"))
-        // A skipped set, five zeros, says nothing either way: the hold is still a hold.
         assertEquals(
             listOf(ImportedSet(duration = 60)),
             sets("0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x60"),
         )
-        // Five bodyweight sets, with no failed one, or not ending on the most.
         assertEquals(List(5) { ImportedSet(reps = 8, weight = 0) }, sets("0x8,0x8,0x8,0x8,0x8"))
         assertEquals(listOf(10, 10, 8, 5), sets("0x10,0x10,0x8,0x0,0x5").map { it.reps })
-        // A weight anywhere is a lift.
         assertEquals(
             listOf(ImportedSet(reps = 0, weight = 5_000_000), ImportedSet(reps = 60, weight = 0)),
             sets("0x0,0x0,0x0,5x0,0x60"),
@@ -568,7 +519,6 @@ class JefitParserTest {
         val export = export(
             "EXERCISE LOGS" to "$logsHeader\n42,x,1,\"0x10,0x1,0x0,0x0,0x300,0x5\",1,0,2026-10-05,500,Swim,0,0,0,\n" +
                 "42,x,1,\"0x0,0x0,0x0,0x0,0x400,0x0\",2,0,2026-10-05,500,Swim,0,0,0,\n" +
-                // Another log of the same exercise is cardio too, though it looks like a lift.
                 "42,x,1,\"0x0,0x0,0x0,0x0,0x400,0x0\",3,0,2026-10-06,500,Swim,0,0,0,",
             "CARDIO EXERCISE LOGS" to "userid,TIMESTAMP,cardio_logs,_id,el_id\n42,x,0x300,1,1",
         )
@@ -607,16 +557,11 @@ class JefitParserTest {
             metric[0].sets,
         )
         assertEquals(listOf(SetType.NORMAL, SetType.NORMAL), metric[1].sets.map { it.setType })
-        // A row with neither reps nor time records nothing.
         assertEquals(listOf(ImportedSet(duration = 900, distance = 241_402)), metric[2].sets)
         assertEquals(listOf(ImportedSet(setType = SetType.FAILURE, reps = 10)), metric[3].sets)
-        // A packed string of nothing but `0x0` holds no set, so its rows are the sets too.
         assertEquals(listOf(ImportedSet(reps = 12, weight = 10_000_000)), metric[4].sets)
-        // An account in pounds keeps the pounds as written.
         assertEquals(39_999_998L, parsedText(export("lbs")).workouts.single().exercises[0].sets[0].weight)
     }
-
-    // ------------------------------------------------------------------ damaged files
 
     @Test
     fun `a bad row costs that row, and a bad figure costs its set or measurement, which the planner counts`() {
@@ -624,10 +569,8 @@ class JefitParserTest {
         val workout = history.workouts.single()
 
         assertEquals(millis("2026-10-05T18:00:00Z"), workout.startedAt)
-        // "soon" and "later" are no length, "lots" no calories.
         assertNull(workout.durationSeconds)
         assertNull(workout.calories)
-        // The squat dated "last week", the log with no exercise and the table without logs are lost.
         assertEquals(listOf("Barbell Bench Press", "Running", "Treadmill Running"), workout.names())
         assertEquals(
             listOf(
@@ -645,7 +588,6 @@ class JefitParserTest {
         )
         assertEquals(listOf(ImportedSet(duration = 600)), workout.exercises[2].sets)
 
-        // "yesterday" is lost; a day whose only figure is "heavy" is passed on empty; "lots" costs the chest.
         val first = millis("2026-10-01T12:00:00Z")
         val second = millis("2026-10-02T12:00:00Z")
         assertEquals(
@@ -655,7 +597,6 @@ class JefitParserTest {
             ),
             history.bodyMeasurements,
         )
-        // A day of a routine not in the file, a set count no plan has, reps that are not numbers.
         assertEquals(
             listOf(
                 ImportedTemplate(
@@ -712,17 +653,13 @@ class JefitParserTest {
         )
 
         val (overflow, negative) = parsedText(text).workouts
-        // A start too large to be an instant is no start: the log goes to its day.
         assertEquals(millis("2026-10-05T12:00:00Z"), overflow.startedAt)
         assertEquals("'; DROP TABLE session; --", overflow.exercises.single().exercise.name)
         assertEquals("<script>\"x\"</script>", overflow.exercises.single().notes)
         assertNull(negative.durationSeconds)
         assertEquals("Bench Press‮\u0000", negative.exercises.single().exercise.name)
-        // Minutes that would overflow as seconds are no time, not a time wrapped round to an hour.
         assertEquals(listOf(PlannedSet()), parsedText(text).templates.single().exercises.single().sets)
     }
-
-    // ------------------------------------------------------------------ through the planner
 
     @Test
     fun `a parsed export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
@@ -744,7 +681,6 @@ class JefitParserTest {
         )
         assertEquals(upper.startedAt + 3_900_000, upper.finishedAt)
         assertEquals(350, upper.calories)
-        // The user's own sled push is one the catalogue has, so it is matched rather than created.
         assertEquals(
             listOf(
                 "Barbell Squat",

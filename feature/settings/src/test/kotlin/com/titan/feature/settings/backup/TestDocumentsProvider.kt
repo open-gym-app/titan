@@ -11,20 +11,16 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Another app's documents provider, as the system picker hands its URIs back: `content://`,
- * an authority that is not this app's, a display name on query and the bytes on open.
- *
- * The restore reads only from somewhere like this — a path or the app's own provider is
- * refused — so the tests that restore a file serve it through one. Registered per test with
- * `Robolectric.setupContentProvider`, which returns the instance [serve] is called on.
+ * Another app's documents provider, as the system picker hands its URIs back: `content://`, an authority that is not
+ * this app's, a display name on query and the bytes on open.
  */
 class TestDocumentsProvider : ContentProvider() {
 
     private val documents = mutableMapOf<String, Pair<File, String?>>()
 
     /**
-     * Serves [file] under a fresh document id, and answers a name query with [displayName] —
-     * null for a provider that does not say.
+     * Serves [file] under a fresh document id, and answers a name query with [displayName] — null for a provider that
+     * does not say.
      */
     fun serve(
         file: File,

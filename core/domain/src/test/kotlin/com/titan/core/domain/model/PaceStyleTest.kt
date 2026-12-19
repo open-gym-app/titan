@@ -23,7 +23,6 @@ class PaceStyleTest {
 
     @Test
     fun `the tag names are the ones the seed generator writes`() {
-        // tools/seed/generate_seed.py's SYSTEM_TAGS: a rename on either side has to be both.
         assertEquals(listOf("SPEED", "SWIM"), PaceStyle.TAG_NAMES)
     }
 }

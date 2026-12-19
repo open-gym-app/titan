@@ -97,7 +97,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
                 cardio.copy(duration = 1_500L, distance = 500_000L),
                 cardio.copy(setNumber = 2, elevationGain = 4_200L),
                 cardio.copy(setNumber = 3, steps = 6_100),
-                // Neither a set with no figure, nor one left unticked, nor another session's.
                 cardio.copy(setNumber = 4, duration = 600L),
                 cardio.copy(setNumber = 5, distance = 100_000L, isCompleted = false),
                 workoutSet(otherSlot, setNumber = 1).copy(distance = 100_000L),
@@ -110,7 +109,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             assertEquals(500_000L, sets.first().distance)
             assertTrue(repository.getCardioSets(sessionId = 999L).isEmpty())
 
-            // Every completed set of the session, with its exercise, for its segment.
             val performed = repository.getPerformedSets(sessionId)
             assertEquals(ids.take(4), performed.map { it.set.id })
             assertEquals("Treadmill run", performed.first().exerciseName)
@@ -157,8 +155,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `an exercise with no completed set is not part of what the session was`() =
         runBlocking {
-            // Planned and skipped: the stretch at the end nobody did does not make this a mixed
-            // session.
             val id = finishedSession(1_000L, "STRETCHING" to true, "CARDIO" to false)
 
             assertEquals(listOf(ExerciseActivity(Discipline.STRETCHING, null)), repository.getFinished(id)!!.exercises)
@@ -217,7 +213,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
                 repository.insertImported(listOf(imported("run-1"), imported("ride-1", startedAt = 9_000L))),
             )
 
-            // The same record again, beside a new one: only the new one is counted.
             val inserted = repository.insertImported(listOf(imported("run-1"), imported("swim-1", startedAt = 20_000L)))
 
             assertEquals(1, inserted)
@@ -253,7 +248,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
                 val stored = repository.getFinished(id)!!.session
                 assertEquals(512, stored.calories)
                 assertEquals(CalorieSource.HEALTH_CONNECT, stored.caloriesSource)
-                // A change to how the workout is described, not to what was performed.
                 assertEquals(1_000L, stored.updatedAt)
             }
         }
@@ -333,8 +327,6 @@ class HealthConnectSessionRepositoryImplTest : RoomTestBase() {
             }
             Unit
         }
-
-    // ------------------------------------------------------------------ sharing past workouts
 
     /** A finished session started at [createdAt], logged here or from a file. */
     private suspend fun shareable(

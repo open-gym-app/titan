@@ -8,15 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * The lifecycle transitions are read-modify-write cycles over two repositories, so
- * "one session at a time" only holds if they cannot interleave. These tests park one
- * caller mid-transition and let a second one race it, which is what a double-tapped
- * button does.
- *
- * Each test gets its own [SessionLifecycleLock] rather than the shared one, so the
- * serialization under test is the one being constructed here.
- */
+/** Concurrent session transitions. */
 class SessionConcurrencyTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -33,14 +25,14 @@ class SessionConcurrencyTest {
             val reachedInsert = CompletableDeferred<Unit>()
             val releaseInsert = CompletableDeferred<Unit>()
             sessions.beforeInsert = {
-                sessions.beforeInsert = null // only the first caller parks
+                sessions.beforeInsert = null
                 reachedInsert.complete(Unit)
                 releaseInsert.await()
             }
 
             val first = async { startSession() }
-            reachedInsert.await() // the first start is now mid-transition
-            val second = async { startSession() } // the racing double-tap
+            reachedInsert.await()
+            val second = async { startSession() }
             releaseInsert.complete(Unit)
 
             val results = listOf(first.await(), second.await())

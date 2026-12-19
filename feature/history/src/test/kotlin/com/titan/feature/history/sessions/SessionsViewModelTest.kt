@@ -34,16 +34,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The sessions browser's ViewModel against in-memory stores.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow never starts and the state stays at its initial value,
- * which would make every assertion here pass for the wrong reason.
- *
- * The clock is pinned to a fixed day, which is what makes "today", the rolling date windows
- * and the calendar's opening month assertable at all.
- */
+/** The sessions browser's ViewModel against in-memory stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionsViewModelTest {
 
@@ -59,8 +50,6 @@ class SessionsViewModelTest {
 
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
-
-    // ─── The unfiltered history ─────────────────────────────────────────────────────────
 
     @Test
     fun `sessions come out newest first, grouped by the month they started in`() =
@@ -100,8 +89,6 @@ class SessionsViewModelTest {
     @Test
     fun `a session that logged nothing reads as zeroes rather than disappearing`() =
         runTest {
-            // The aggregate has no row for it — see SessionRepository.getTotals. A user who
-            // started a workout and abandoned it should still find it where they left it.
             sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Gave up")))
 
             val row = viewModel().uiState.value.months.single().sessions.single()
@@ -122,8 +109,6 @@ class SessionsViewModelTest {
 
             val state = viewModel().uiState.value
 
-            // A row for a workout still being logged would show a duration that is not final and
-            // open a recap of a session that has not happened yet.
             assertEquals(listOf("Finished"), state.months.single().sessions.map { it.name })
             assertEquals(1, state.sessionCount)
         }
@@ -144,15 +129,10 @@ class SessionsViewModelTest {
     @Test
     fun `nothing is settled until the sessions read comes back`() =
         runTest {
-            // A store that has not answered — which is not the same as an empty history. An empty
-            // state flashed over a list that is still opening tells a user with four hundred
-            // sessions that they have none.
             val state = viewModel(sessions = FakeSessionStore(sessions = null)).uiState.value
 
             assertTrue(state.isLoading)
         }
-
-    // ─── The PR badge ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `a session that set a record is badged and no other is`() =
@@ -164,8 +144,6 @@ class SessionsViewModelTest {
                 ),
             )
 
-            // Which sessions set one is the store's to say — by the sets the records were read
-            // off, whatever kind they are and whether or not a later one has beaten them since.
             val viewModel = viewModel(records = FakePersonalRecordStore(sessionsWithRecords = setOf(1L)))
             val rows = viewModel.uiState.value.months.flatMap { it.sessions }
 
@@ -180,8 +158,6 @@ class SessionsViewModelTest {
 
             assertFalse(viewModel().uiState.value.months.single().sessions.single().hasRecord)
         }
-
-    // ─── Search ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `search matches a name, ignoring case`() =
@@ -198,15 +174,12 @@ class SessionsViewModelTest {
 
             assertEquals(listOf(1L), viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id })
             assertEquals(1, viewModel.uiState.value.matchCount)
-            // The unfiltered count is what the header compares against, so it must not narrow.
             assertEquals(2, viewModel.uiState.value.sessionCount)
         }
 
     @Test
     fun `search matches a note as well as a name`() =
         runTest {
-            // "Felt heavy, dropped the last set" is as good a handle on a workout as its name, and
-            // a search that only read names would find nothing for it.
             sessions.setSessions(
                 listOf(
                     loggedSession(1, APRIL_28, name = "Push Day", notes = "shoulder felt tweaky"),
@@ -231,8 +204,6 @@ class SessionsViewModelTest {
             assertEquals(2, viewModel.uiState.value.matchCount)
         }
 
-    // ─── The date window ────────────────────────────────────────────────────────────────
-
     @Test
     fun `a rolling window includes today and the days before it`() =
         runTest {
@@ -247,7 +218,6 @@ class SessionsViewModelTest {
 
             viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(7)))
 
-            // Seven days is today and the six before it, not today and the seven before it.
             assertEquals(
                 listOf(1L, 2L),
                 viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id },
@@ -279,8 +249,6 @@ class SessionsViewModelTest {
     @Test
     fun `a window handed back the wrong way round still matches`() =
         runTest {
-            // A range picker can answer either way round, and a backwards range silently matches
-            // nothing — which reads as a filter that broke the list.
             sessions.setSessions(listOf(loggedSession(1, APRIL_10)))
             val viewModel = viewModel()
 
@@ -306,7 +274,6 @@ class SessionsViewModelTest {
             viewModel.onEvent(SessionsEvent.QueryChanged("push"))
             viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(7)))
 
-            // Each alone would keep two rows. Together they keep the one that satisfies both.
             assertEquals(
                 listOf(1L),
                 viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id },
@@ -328,8 +295,6 @@ class SessionsViewModelTest {
             assertEquals(1, viewModel.uiState.value.matchCount)
             assertFalse(viewModel.uiState.value.hasFilters)
         }
-
-    // ─── The calendar ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `the calendar opens on this month and marks the days that were trained`() =
@@ -363,7 +328,6 @@ class SessionsViewModelTest {
             val days = viewModel().uiState.value.calendar.days
 
             assertEquals(TrainingLoad.HEAVY, days.getValue(28).load)
-            // Exactly half counts as heavy, which is the boundary the ramp is defined at.
             assertEquals(TrainingLoad.HEAVY, days.getValue(10).load)
             assertEquals(TrainingLoad.LIGHT, days.getValue(2).load)
         }
@@ -371,8 +335,6 @@ class SessionsViewModelTest {
     @Test
     fun `a month of nothing but cardio is light rather than uniformly heavy`() =
         runTest {
-            // Every day's volume is zero, and `0 >= 0` would paint a rest-heavy month of running
-            // as the hardest one the user has had.
             sessions.setSessions(listOf(loggedSession(1, APRIL_28), loggedSession(2, APRIL_10)))
             sessions.setTotals(sessionId = 1, sets = 5, volume = 0)
             sessions.setTotals(sessionId = 2, sets = 5, volume = 0)
@@ -404,15 +366,12 @@ class SessionsViewModelTest {
             val calendar = viewModel.uiState.value.calendar
             assertEquals(YearMonth.of(2026, 3), calendar.month)
             assertEquals(setOf(30), calendar.days.keys)
-            // Today is not on this page, so there is nothing to ring.
             assertNull(calendar.today)
         }
 
     @Test
     fun `the calendar ignores the history's filters`() =
         runTest {
-            // It is a way of reading a month, not a view of the current search — and its own
-            // navigation is the month arrows, which a date window would silently be fighting.
             sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push")))
             val viewModel = viewModel()
 
@@ -432,14 +391,10 @@ class SessionsViewModelTest {
             viewModel.onEvent(SessionsEvent.CalendarDaySelected(APRIL_10))
 
             val state = viewModel.uiState.value
-            // Both halves: a filter applied to a tab the user cannot see reads as a tap that did
-            // nothing, and then surprises them the next time they open the history.
             assertEquals(SessionsTab.HISTORY, state.tab)
             assertEquals(DateFilter.Between(APRIL_10, APRIL_10), state.dateFilter)
             assertEquals(listOf(2L), state.months.flatMap { it.sessions }.map { it.id })
         }
-
-    // ─── Templates ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `templates arrive as summaries and are not loading once they have`() =
@@ -456,8 +411,6 @@ class SessionsViewModelTest {
             assertFalse(state.isLoadingTemplates)
         }
 
-    // ─── The templates tab's row actions ────────────────────────────────────────────────
-
     @Test
     fun `renaming keeps the template's exercises and its category`() =
         runTest {
@@ -473,8 +426,6 @@ class SessionsViewModelTest {
                 templates.templates().map(WorkoutTemplate::name),
             )
             assertEquals(TemplateCategory.STRENGTH, templates.templates().first().category)
-            // The body survives the rename: it is handed straight back to the use case, which is
-            // the only way to write a name at all.
             assertEquals(listOf(10L, 11L), templates.exercisesOf(1).map(TemplateExercise::exerciseId))
             assertNull(viewModel.uiState.value.templateAction)
         }
@@ -507,7 +458,6 @@ class SessionsViewModelTest {
                 listOf(10L, 11L),
                 templates.exercisesOf(copy.id).map(TemplateExercise::exerciseId),
             )
-            // The original is untouched, which is the whole difference from a rename.
             assertEquals(listOf(10L, 11L), templates.exercisesOf(1).map(TemplateExercise::exerciseId))
             assertEquals(SessionsMessage.TEMPLATE_DUPLICATED, viewModel.uiState.value.message)
         }
@@ -525,7 +475,6 @@ class SessionsViewModelTest {
             assertTrue(naming.nameTaken)
             assertEquals("Pull Day", naming.name)
             assertNull(viewModel.uiState.value.message)
-            // Nothing was written: two templates went in, two are still there.
             assertEquals(2, templates.templates().size)
         }
 
@@ -573,9 +522,6 @@ class SessionsViewModelTest {
     @Test
     fun `deleting a template leaves the sessions logged from it exactly where they are`() =
         runTest {
-            // The guarantee `DeleteTemplateUseCase` makes and the delete dialog promises out loud:
-            // `workout_session.template_id` is SET NULL, so the history survives the plan it was run
-            // from. Asserted at this level because it is what the user is being told here.
             sessions.setSessions(
                 listOf(
                     loggedSession(1, APRIL_28, name = "Push Day · Upper"),
@@ -600,7 +546,6 @@ class SessionsViewModelTest {
             val viewModel = viewModel(templates = templates)
 
             viewModel.onEvent(SessionsEvent.TemplateDeleteRequested(1))
-            // Deleted from somewhere else while the confirmation was up.
             templates.delete(1)
             viewModel.onEvent(SessionsEvent.TemplateDeleteConfirmed)
 
@@ -695,15 +640,11 @@ class SessionsViewModelTest {
             ),
             clock = FixedClock(middayOn(TODAY)),
         )
-        // Unconfined *on the test scheduler*, so the flow is started and has emitted by the
-        // time this returns.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
         return viewModel
     }
-
-    // ─── Deleting a session ─────────────────────────────────────────────────────────────
 
     @Test
     fun `a long press asks first, naming the session, and writes nothing`() =
@@ -767,7 +708,6 @@ class SessionsViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onEvent(SessionsEvent.SessionDeleteRequested(1))
-            // Deleted from its recap while the question was up.
             sessions.setSessions(emptyList())
             viewModel.onEvent(SessionsEvent.SessionDeleteConfirmed)
 
@@ -802,8 +742,6 @@ class SessionsViewModelTest {
             assertEquals("Push", restored?.name)
             assertEquals(false, restored?.isDeleting)
         }
-
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `the tab, the search and the date filter come back after process death`() =

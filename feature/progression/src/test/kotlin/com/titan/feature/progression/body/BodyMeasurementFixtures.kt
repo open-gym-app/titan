@@ -5,12 +5,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/*
- * The measurements the body tests are written against, in the canonical units the schema
- * stores: milligrams for a weight, millimetres for a circumference, tenths of a percent for
- * body fat. Named helpers rather than literals, because `78_400_000` and `78_400_000_000` are
- * a thousandfold apart and indistinguishable at a glance.
- */
 /** Kilograms in the canonical storage unit, milligrams. */
 fun bodyKg(value: Long): Long = value * 1_000_000L
 
@@ -23,7 +17,7 @@ fun bodyKg(
 /** Centimetres in the canonical storage unit, millimetres. */
 fun bodyCm(value: Int): Int = value * 10
 
-/** One entry, taken at midday on [day] so the zone it is read back in cannot move its date. */
+/** One entry, taken at midday on [day]. */
 @Suppress("LongParameterList")
 fun measurementOn(
     day: LocalDate,

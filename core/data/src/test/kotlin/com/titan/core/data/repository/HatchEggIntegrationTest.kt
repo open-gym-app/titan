@@ -19,10 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The hatch over a real database: the unique index is the only fence, so "an egg hatches once"
- * is a claim about SQLite and has to be asked of it.
- */
+/** The hatch over a real database. */
 class HatchEggIntegrationTest : RoomTestBase() {
 
     private val inventory by lazy { CollectedItemRepositoryImpl(db.collectedItemDao()) }
@@ -44,7 +41,6 @@ class HatchEggIntegrationTest : RoomTestBase() {
             assertEquals(Instant.ofEpochMilli(NOW), pet.hatchedAt)
             assertEquals(listOf(pet), pets.observeAll().first())
             assertTrue(inventory.observeUnhatchedEggs().first().isEmpty())
-            // The drop happened: its row is still there.
             assertEquals(1, countRows("collected_item"))
         }
 
@@ -116,7 +112,6 @@ class HatchEggIntegrationTest : RoomTestBase() {
     @Test
     fun `a hatch after a restore that left no pet active makes the new pet active`() =
         runBlocking {
-            // What a backup can hold: pets, none of them flagged.
             repeat(2) {
                 db.petDao().insert(
                     PetEntity(speciesId = "iron_cub", hatchedFromItemId = drop("pet_egg"), hatchedAt = NOW),
@@ -148,7 +143,6 @@ class HatchEggIntegrationTest : RoomTestBase() {
             inventory.observeUnhatchedEggs().test {
                 assertEquals(listOf(first), awaitItem().map { it.id })
 
-                // A session finishes behind the screen and drops another egg.
                 val second = drop("pet_egg", at = 20)
                 assertEquals(listOf(first, second), awaitItem().map { it.id })
 

@@ -31,20 +31,12 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * In-memory stand-ins for the two repositories the settings ViewModel talks to.
- *
- * Hand-written rather than mocked, because both contracts are about *behaviour over time* —
- * a flow that re-emits after a write is the thing under test in half the cases below, and a
- * mock returning a fixed flow cannot express it. They honour the real contracts: the
- * preference flow emits the current value on subscribe and again on every change, and the
- * setters validate exactly what the real ones validate.
- */
+/** In-memory stand-ins for the two repositories the settings ViewModel talks to. */
 class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)
 
-    /** When set, every write throws it — the store that cannot be written. */
+    /** When set, every write throws it. */
     var writeFailure: IOException? = null
 
     override fun observe(): Flow<UserPreferences> = preferences
@@ -126,7 +118,7 @@ class FakeLocalDataRepository(initial: DataFootprint = DataFootprint()) : LocalD
     var deleteCount: Int = 0
         private set
 
-    /** When set, [deleteAll] throws it — the wipe that could not finish. */
+    /** When set, [deleteAll] throws it. */
     var deleteFailure: Throwable? = null
 
     override fun observeFootprint(): Flow<DataFootprint> = footprint
@@ -138,14 +130,7 @@ class FakeLocalDataRepository(initial: DataFootprint = DataFootprint()) : LocalD
     }
 }
 
-/**
- * The system's answer about notifications, under the test's control.
- *
- * A class rather than a lambda because the answer has to be able to *change* mid-test: the
- * whole point of the permission plumbing is that a user can leave for system settings and come
- * back with a different answer, and the recheck event is what is being tested. [allowed] is
- * therefore a `var`, and every read goes through the same method the real one does.
- */
+/** The system's answer about notifications, under the test's control. */
 class FakeNotificationPermission(
     var allowed: Boolean = false,
     override val isRuntimePermissionRequired: Boolean = true,
@@ -154,15 +139,12 @@ class FakeNotificationPermission(
     override fun areNotificationsAllowed(): Boolean = allowed
 }
 
-/**
- * Templates by name, which is all the restore row reads of them. The exercises are not kept:
- * nothing on this screen draws a template's body.
- */
+/** Templates by name, which is all the restore row reads of them. */
 class FakeTemplateRepository(vararg names: String) : TemplateRepository {
 
     private val templates = MutableStateFlow(names.mapIndexed { index, name -> WorkoutTemplate(index + 1L, name) })
 
-    /** When set, [insert] throws it — a store that cannot be written. */
+    /** When set, [insert] throws it. */
     var insertFailure: Throwable? = null
 
     val names: List<String> get() = templates.value.map(WorkoutTemplate::name)
@@ -204,7 +186,7 @@ class FakeDefaultTemplateCatalogue(vararg names: String) : DefaultTemplateCatalo
         )
     }
 
-    /** When set, both reads throw it — a catalogue that cannot be read. */
+    /** When set, both reads throw it. */
     var readFailure: Throwable? = null
 
     override suspend fun getNames(): List<DefaultTemplateName> {

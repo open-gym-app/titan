@@ -54,7 +54,6 @@ class RosterViewModelTest {
             switchActive = SwitchActiveTitanUseCase(pets, titans),
             releasePet = ReleasePetUseCase(pets, clock = { NOW }),
             savedStateHandle = handle,
-            // No timed refresh unless a test asks: the store's writes drive every other emission.
         ).also { it.refresh = Duration.INFINITE }
 
     @Test
@@ -86,7 +85,6 @@ class RosterViewModelTest {
                 assertEquals(PetStage.ADULT, brick.stage)
                 assertEquals(PetBranch.FLOW, brick.branch)
                 assertEquals(PetForm("iron_cub", PetStage.ADULT, PetBranch.FLOW), brick.form)
-                // Paused: the fuel it was left on, low.
                 assertEquals(18, brick.fuel)
                 assertTrue(brick.hungry)
                 assertEquals(listOf(false, true), titans.map { it.active })
@@ -123,7 +121,6 @@ class RosterViewModelTest {
                 assertEquals(TitanFuel.START, awaitUntil { it.titans.size == 2 }.titans.first().fuel)
                 titans.now = NOW + DAY
                 val later = awaitUntil { it.titans.first().fuel < TitanFuel.START }
-                // The paused one waits where it was.
                 assertEquals(TitanFuel.START, later.titans.last().fuel)
                 cancelAndIgnoreRemainingEvents()
             }

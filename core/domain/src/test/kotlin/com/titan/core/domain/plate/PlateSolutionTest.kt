@@ -6,13 +6,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The arithmetic a solution does on itself.
- *
- * Held apart from `PlateCalculatorTest` because these are the sums a *screen* reads — the figure
- * under the barbell, the caption that says how far short it is — and they have to be right for a
- * solution built by hand in a preview as well as for one the solver produced.
- */
+/** The arithmetic a solution does on itself. */
 class PlateSolutionTest {
 
     private fun loaded(
@@ -42,8 +36,6 @@ class PlateSolutionTest {
 
     @Test
     fun `a miss inside the tolerance is not a miss`() {
-        // Both directions, because an imperial target can land either side of what the rack
-        // makes: the two are independent roundings of the same poundage, not two weights.
         assertTrue(loaded(kg(100.0) + 900L, listOf(PlateCount(kg(20.0), 2))).isExact)
         assertTrue(loaded(kg(100.0) - 900L, listOf(PlateCount(kg(20.0), 2))).isExact)
         assertEquals(0L, loaded(kg(100.0) - 900L, listOf(PlateCount(kg(20.0), 2))).shortfall)
@@ -68,7 +60,6 @@ class PlateSolutionTest {
 
     @Test
     fun `a plate that is not on the bar is not in the loading`() {
-        // A zero-count entry would draw a legend row for a plate the user is not to pick up.
         assertThrows(IllegalArgumentException::class.java) { PlateCount(kg(20.0), 0) }
     }
 

@@ -6,14 +6,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 
 /**
- * A version 2 install with titans: two pets, one fed and one not, the drops they hatched from and
- * ate, an earned habitat, gear worn in every version 2 slot, homes, a level and an achievement.
- *
- * "Preserved" is asserted on **every table but the two version 3 changes**, compared whole against
- * a dump taken before the upgrade. Those two are asserted row by row: `pet_state` keeps each pet's
- * fuel, now a checkpoint one millisecond after the moment it described, and `pet_loadout` moves
- * onto the body, its homes becoming `pet_backdrop` rows. The new `unlock_drop` holds a claim for
- * each level-up and achievement version 2 had already paid.
+ * A version 2 install with titans: two pets, one fed and one not, the drops they hatched from and ate, an earned
+ * habitat, gear worn in every version 2 slot, homes, a level and an achievement.
  */
 internal fun versionTwoFixture(): MigrationFixture {
     var before: Map<String, List<List<String?>>> = emptyMap()
@@ -31,12 +25,10 @@ internal fun versionTwoFixture(): MigrationFixture {
             }
 
             assertEquals(listOf("pet_id", "fuel", "updated_at"), db.columnsOf("pet_state"))
-            // Fuel kept and pulled into range; the moment one past the meal the row already counts.
             assertEquals(
                 listOf(listOf("1", "62", "5001"), listOf("2", "100", "4001")),
                 db.dump("pet_state"),
             )
-            // Face is eyes; chest is neck, but pet 2's scarf already held its neck and keeps it.
             assertEquals(
                 listOf(
                     listOf("1", "eyes", "shades"),
@@ -47,7 +39,6 @@ internal fun versionTwoFixture(): MigrationFixture {
                 ),
                 db.dump("pet_loadout", listOf("pet_id", "slot", "gear")).sortedBy { it[0] + it[1] },
             )
-            // Every unlock held was earned before drops, and was on show: no origin, seen as of its unlock.
             assertEquals(
                 listOf(listOf("chalk", "2500", null, "2500"), listOf("sauna", "2500", null, "2500")),
                 db.dump("pet_unlock", listOf("key", "unlocked_at", "origin", "seen_at")).sortedBy { it[0] },
@@ -65,7 +56,6 @@ internal fun versionTwoFixture(): MigrationFixture {
                 db.dump("unlock_drop", listOf("event", "item_key", "seen")),
             )
 
-            // The rebuilt table still goes with its pet, and still names one that exists.
             db.execSQL("PRAGMA foreign_keys = ON")
             assertThrows(SQLiteConstraintException::class.java) {
                 db.execSQL("INSERT INTO pet_state (pet_id, fuel, updated_at) VALUES (404, 80, 0)")
@@ -90,7 +80,6 @@ private val SEED_STATEMENTS = listOf(
     "INSERT INTO pet (id, species_id, hatched_from_item_id, hatched_at, xp, strength, endurance, mobility, " +
         "nickname, is_active, released_at) VALUES (1, 'iron_cub', 1, 3000, 120, 4, 2, 1, 'Brick', 1, NULL), " +
         "(2, 'chalk_sprite', 2, 4000, 0, 0, 0, 0, NULL, 0, NULL)",
-    // Pet 1 was fed at 5000, in the same instant its row was written; pet 2's row holds a hand-edited fuel.
     "INSERT INTO pet_state (pet_id, fuel, energy, spirit, activity, activity_started_at, activity_ends_at, " +
         "resume_activity, updated_at) VALUES (1, 62, 40, 70, 'eat', 5000, 125000, 'train', 5000), " +
         "(2, 140, 100, 60, 'idle', 4000, 604000, NULL, 4000)",

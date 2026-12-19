@@ -29,29 +29,12 @@ import com.titan.core.ui.format.weightToMilligrams
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
 
-/**
- * The barbells the presets offer, per unit system.
- *
- * Two lists rather than one converted list, because a bar is a manufactured object and its
- * weight is a round number in the system it was made for: a metric lifter's bars are 20, 15
- * and 10 kg, an imperial lifter's are 45, 35 and 25 lb. Converting the metric set would offer
- * an American user "44.09 lb", which is the weight of a bar nobody sells.
- */
+/** The barbells the presets offer, per unit system. */
 private val METRIC_BARS = listOf(20.0, 15.0, 10.0)
 private val IMPERIAL_BARS = listOf(45.0, 35.0, 25.0)
 
 /**
- * The bar weight the plate calculator works up from: three common bars, and a field for
- * anything else.
- *
- * The one setting that is a *quantity* rather than a choice, so it is the one dialog with a
- * confirm button: a half-typed number is not an intention, and saving on every keystroke
- * would store `2` on the way to `20`.
- *
- * The field is seeded with the stored weight rendered in the current unit system and read
- * back through the same conversion, so opening the dialog and saving without touching
- * anything cannot move the value — see `parseWeightMilligrams`, whose round trip is asserted
- * over the whole grid of loadable weights in `UnitRoundTripTest`.
+ * The bar weight the plate calculator works up from: three common bars, and a field for anything else.
  *
  * @param onConfirm the new bar weight, in milligrams.
  */
@@ -63,20 +46,10 @@ fun BarWeightDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Local, and `rememberSaveable` so a rotation does not throw away what has been typed.
-    // It is not in `SettingsUiState` because a half-typed number is not something any other
-    // part of the app has an opinion about, and hoisting it would put a keystroke through the
-    // ViewModel and back on every character.
     var text by rememberSaveable(barWeight, unitSystem) {
         mutableStateOf(formatWeightValue(barWeight, unitSystem))
     }
 
-    // Parsed and range-checked in the unit it is *stored* in, not the one it was typed in. A
-    // weight can be positive in kilograms and round to zero milligrams — and `setBarWeight`
-    // rejects zero, and anything over `MAX_BAR_WEIGHT`, so a field that only checked the typed
-    // number would hand the ViewModel a value the repository throws on.
-    // `parseWeightMilligrams` answers only "is this a number"; the bound is this dialog's to
-    // apply.
     val milligrams = parseWeightMilligrams(text, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
     val isValid = milligrams != null
 
@@ -100,10 +73,6 @@ fun BarWeightDialog(
                         val presetMilligrams = weightToMilligrams(preset, unitSystem)
                         val presetText = formatWeightValue(presetMilligrams, unitSystem)
                         FilterChip(
-                            // Compared as stored milligrams rather than as text, so a chip
-                            // still reads as selected when the field holds the same weight
-                            // written differently — `20.0`, or an ASCII `20` in a locale
-                            // whose own digits are not.
                             selected = milligrams == presetMilligrams,
                             onClick = { text = presetText },
                             label = { Text(text = formatWeight(presetMilligrams, unitSystem)) },

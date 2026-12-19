@@ -57,21 +57,14 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The titan's strip above the bottom bar (canvas *Titan dock*): how the titan is present on every
- * tab without the user going to find it.
- *
- * A 72 dp strip. On the left a stage with the titan alone on it — walking, running and swimming
- * cross it and turn round at each end, with reduced motion it stands still in the middle. On the
- * right a 128 dp column: [header], [status] and a thin fuel bar, in the accent when [hungry]. The
- * whole strip is **one button** to a screen reader, reading [contentDescription].
+ * The titan's strip above the bottom bar (canvas Titan dock): how the titan is present on every tab without the user
+ * going to find it.
  *
  * @param header the `NAME · LVL n` line, as given (it is drawn uppercase).
  * @param status what the titan is doing, in words.
- * @param habitat the key of the habitat chosen as the titan's backdrop, drawn behind it, or null
- *   for none. A key this build cannot draw draws nothing.
+ * @param habitat the key of the habitat chosen as the titan's backdrop, drawn behind it, or null for none.
  * @param fuel the titan's fuel, in `0..TitanFuel.MAX`.
- * @param look the titan: its form, its gear and its trim, drawn as [TitanSprite] draws it. The
- *   strip is one node, so it carries the look as [TitanLookKey] itself.
+ * @param look the titan: its form, its gear and its trim, drawn as [TitanSprite] draws it.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -136,7 +129,7 @@ fun TitanDock(
     }
 }
 
-/** The stage: the backdrop, if one is chosen, the titan, and the water when it swims. Clipped to the strip. */
+/** The stage: the backdrop, if one is chosen, the titan, and the water when it swims. */
 @Composable
 private fun DockStage(
     activity: TitanActivity,
@@ -151,15 +144,11 @@ private fun DockStage(
         val lap = LAP_MILLIS[activity]
         val roams = lap != null && !reducedMotion
         val roam = if (roams) roaming(checkNotNull(lap)) else remember { mutableFloatStateOf(STILL) }
-        // The offset mirrors with the layout, so right to left the lap starts at the right edge
-        // and heads left: the sprite, drawn facing right, turns to face the way it walks.
         val outFacesLeft = roams && LocalLayoutDirection.current == LayoutDirection.Rtl
 
         if (habitat != null) {
             TitanHabitat(
                 habitat = habitat,
-                // The sprite's own height, overflowing the strip the same way, so the habitat's
-                // floor is drawn at the sprite's scale and meets its feet.
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().requiredHeight(SPRITE_HEIGHT),
             )
         }
@@ -170,11 +159,7 @@ private fun DockStage(
             bare = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                // Taller than the strip on purpose: the sprite's empty top rows overflow it, so its
-                // feet meet the ground line at the design's 2 dp a pixel.
                 .requiredSize(SPRITE_WIDTH, SPRITE_HEIGHT)
-                // Read in the layout and draw phases only: the walk moves the sprite without
-                // recomposing it, so its own pose loop is never restarted by the roaming.
                 .offset { IntOffset(roamX(roam.value, EDGE.roundToPx(), travel.roundToPx(), SNAP.roundToPx()), 0) }
                 .graphicsLayer { scaleX = if ((roam.value > 1f) != outFacesLeft) -1f else 1f },
         )
@@ -267,7 +252,7 @@ private val LAP_MILLIS = mapOf(
     TitanActivity.SWIM to 22_000,
 )
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Titan dock states", widthDp = 390, heightDp = 700)
 @Composable
@@ -324,5 +309,5 @@ private val PREVIEW_DOCKS = listOf(
 private const val PREVIEW_FED = 64
 private const val PREVIEW_HUNGRY = 22
 
-/** Habitats for the previews, so the strip is seen over each kind of backdrop and over none. */
+/** Habitats for the previews. */
 private val PREVIEW_HABITATS = listOf("track", null, "pool", "rack", "pool", "sauna", "track", null)

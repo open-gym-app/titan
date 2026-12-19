@@ -12,11 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * The weekly volume series, against a fixture whose sums are written out as literals with
- * the arithmetic beside them — a test that recomputed them with the use case's own rule
- * would agree with whatever the rule became.
- */
+/** The weekly volume series, against a fixture whose sums are written out as literals with the arithmetic beside them. */
 class VolumeTrendUseCaseTest {
 
     private companion object {
@@ -49,7 +45,6 @@ class VolumeTrendUseCaseTest {
                 listOf(kg(12_000), kg(9_500), kg(14_250)),
                 trend.weeks.map(WeeklyVolume::totalVolume),
             )
-            // 12,000 + 9,500 + 14,250 kg-reps.
             assertEquals(kg(35_750), trend.totalVolume)
         }
 
@@ -67,7 +62,6 @@ class VolumeTrendUseCaseTest {
     @Test
     fun `a week nobody trained in is a zero in the series, not a gap`() =
         runTest {
-            // The middle week is missing from the aggregate, as it would be from the query.
             repository.setVolume(WEEK_1 to kg(12_000), WEEK_3 to kg(10_000))
 
             val trend = useCase(WEEK_1..WEEK_3.plusDays(6)).first()
@@ -82,7 +76,6 @@ class VolumeTrendUseCaseTest {
         runTest {
             repository.setVolume(WEEK_1 to kg(12_000), WEEK_2 to kg(9_500))
 
-            // Asked for the Thursday of week 1 to the Wednesday of week 2 - eight days.
             val trend = useCase(WEEK_1.plusDays(3)..WEEK_2.plusDays(2)).first()
 
             assertEquals(listOf(WEEK_1, WEEK_2), trend.weeks.map(WeeklyVolume::weekStart))
@@ -99,12 +92,10 @@ class VolumeTrendUseCaseTest {
                 WEEK_4 to kg(13_000),
             )
 
-            // Weeks 3 and 4, compared against weeks 1 and 2.
             val trend = useCase(WEEK_3..WEEK_4.plusDays(6)).first()
 
             assertEquals(kg(25_000), trend.totalVolume)
             assertEquals(kg(10_000), trend.previousTotalVolume)
-            // 25,000 against 10,000 is two and a half times as much.
             assertEquals(1.5, trend.volumeChangeRatio!!, 1e-9)
         }
 
@@ -143,7 +134,6 @@ class VolumeTrendUseCaseTest {
     @Test
     fun `a previous period that lifted nothing yields no ratio rather than a division by zero`() =
         runTest {
-            // A week of cardio only: sessions were logged, the volume they added is zero.
             repository.setVolume(WEEK_1 to 0L, WEEK_2 to kg(9_000))
 
             val trend = useCase(WEEK_2..WEEK_2.plusDays(6)).first()
@@ -170,7 +160,6 @@ class VolumeTrendUseCaseTest {
         runTest {
             repository.setVolume(WEEK_1 to kg(12_000), WEEK_2 to kg(9_000))
 
-            // Two quiet weeks after a fortnight of training.
             val trend = useCase(WEEK_3..WEEK_4.plusDays(6)).first()
 
             assertTrue(trend.weeks.isEmpty())
@@ -182,10 +171,6 @@ class VolumeTrendUseCaseTest {
     @Test
     fun `a lapse longer than both periods is still a lapse, not a first run`() =
         runTest {
-            // Six months off a twelve-week chart: the comparison period is empty too, so
-            // nothing inside the window says this user has trained. The all-history predicate
-            // is the only thing that does, and it is what stops a three-year lifter being
-            // offered the "log your first session" prompt.
             repository.setHasTrainingHistory(true)
 
             val trend = useCase(TrainingWeek.trailing(weeks = 12, endingOn = WEEK_4)).first()

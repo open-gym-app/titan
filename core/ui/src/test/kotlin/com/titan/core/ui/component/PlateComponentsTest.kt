@@ -13,14 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The barbell and its legend, from hand-built loadings.
- *
- * The shapes are the screenshot tests' business — the previews in `BarbellDiagram.kt` cover the
- * crowded bar, the empty one and both schemes. What is asserted here is the part a picture
- * cannot check: that the two components describe the *same* loading, in words, to somebody who
- * is not looking at either of them.
- */
+/** The barbell and its legend, from hand-built loadings. */
 @RunWith(RobolectricTestRunner::class)
 class PlateComponentsTest {
 
@@ -58,9 +51,6 @@ class PlateComponentsTest {
 
     @Test
     fun `the diagram renders in the ambient unit system`() {
-        // The stamped weight on the plate is the one number the diagram draws itself, and it
-        // goes through the same formatter as everything else — so an imperial user sees pounds
-        // on the plates without this component knowing anything about the preference.
         composeTestRule.setContent {
             TitanTheme(unitSystem = UnitSystem.IMPERIAL) {
                 BarbellDiagram(
@@ -82,8 +72,6 @@ class PlateComponentsTest {
         }
 
         composeTestRule.onNodeWithText("PER SIDE").assertIsDisplayed()
-        // Each row is one node to a screen reader, and it says what to pick up rather than
-        // reading the multiplication sign aloud.
         composeTestRule.onNodeWithContentDescription("2 plates of 20 kg").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("1 plate of 1.25 kg").assertIsDisplayed()
     }
@@ -94,9 +82,6 @@ class PlateComponentsTest {
             TitanTheme { PlateLegend(perSide = emptyList(), denominations = metricRack) }
         }
 
-        // Uppercased by `Eyebrow`, which is also why the heading is asserted as it is drawn.
-        // Not an empty card with a heading over nothing: the screen says "just the bar" itself,
-        // where it can also say what the bar weighs.
         composeTestRule.onNodeWithText("PER SIDE").assertDoesNotExist()
     }
 }

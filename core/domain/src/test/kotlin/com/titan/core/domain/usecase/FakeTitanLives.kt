@@ -11,9 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Every titan's life, in memory, over [pets]' active flag: the active one simulated to [now] from
- * its checkpoint, the others paused, and [activate] moving both checkpoints with the flag — the
- * rule `TitanLifeRepositoryImpl` holds. No meals: feeding has its own test.
+ * Every titan's life, in memory, over [pets]' active flag: the active one simulated to [now] from its checkpoint, the
+ * others paused, and [activate] moving both checkpoints with the flag — the rule `TitanLifeRepositoryImpl` holds.
  */
 class FakeTitanLives(
     private val pets: FakePetRepository,

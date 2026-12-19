@@ -8,8 +8,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /**
- * Hevy's dates in every shape and language its app and website are known to write them, each
- * the same instant: the first of September or the twentieth of January, as the samples have it.
+ * Hevy's dates in every shape and language its app and website are known to write them, each the same instant: the
+ * first of September or the twentieth of January, as the samples have it.
  */
 class HevyTimestampsTest {
 
@@ -95,7 +95,6 @@ class HevyTimestampsTest {
         assertReads("2026-10-03T05:30:00Z", "2026. 10. 3. 오전 5:30", "2026年10月3日 清晨5:30")
         assertReads("2026-10-03T10:20:00Z", "2026年10月3日 上午10:20", "Oct 3, 2026, 10:20 am")
         assertReads("2026-10-03T13:00:00Z", "2026年10月3日 中午1:00", "Oct 3, 2026, 1:00 PM")
-        // Canadian English and Latin American Spanish write the period with full stops, and spaces.
         assertReads("2026-10-03T13:00:00Z", "Oct 3, 2026, 1:00 p.m.", "3 oct 2026, 1:00 p. m.")
         assertReads("2026-10-03T00:30:00Z", "Oct 3, 2026, 12:30 a.m.", "3 oct 2026, 12:30 a. m.")
         assertReads("2026-10-03T18:00:00Z", "2026年10月3日 下午6:00", "2026. 10. 3. 오후 6:00")
@@ -122,14 +121,11 @@ class HevyTimestampsTest {
             "",
             "   ",
             "yesterday evening",
-            // Year last with slashes: the third of December or the twelfth of March.
             "03/12/2023 11:25",
-            // A day with no month.
             "32 Sep 2026, 17:40",
             "30 Feb 2026, 17:40",
             "1 Sep 2026, 25:00",
             "1 Sep 2026, 17:60",
-            // A word that is no month, or no part of the day.
             "1 Foo 2026, 17:40",
             "Sep 1, 2026, 5:40 XM",
             "Sep 1, 2026, 13:40 PM",

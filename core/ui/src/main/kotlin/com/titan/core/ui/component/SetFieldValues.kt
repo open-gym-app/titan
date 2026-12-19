@@ -11,37 +11,7 @@ import com.titan.core.domain.model.ExerciseType
 import com.titan.core.ui.R
 import com.titan.core.ui.format.DistanceUnit
 
-/*
- * The two value cells of a set row, by logging mode (#M7-17).
- *
- * Every set table in the app — the row being typed, a logged row being corrected, a template's
- * planned row — draws two value fields between its fixed cells, and which two they are is the
- * exercise's logging mode:
- *
- * | Mode        | First field         | Second field |
- * | ----------- | ------------------- | ------------ |
- * | `STRENGTH`  | weight              | reps         |
- * | `ENDURANCE` | distance            | time         |
- * | `ISOMETRIC` | time                | added weight |
- *
- * Two in every mode, in the same two cells, which is what lets the grid in `SetLogRow` stay one
- * grid: the fixed columns, the clearances and `setTableFitsPrevious` hold whichever pair is
- * drawn. The field a mode cannot do without is the one `SetValidator.requiredDimension` names —
- * reps, or a time — and it is never the narrower of the two cells where its text is the longer:
- * a run's time takes the wider share, because `1:05:30` is seven characters and a distance
- * rarely more than four.
- *
- * Kept in one place so a row and the header over it cannot disagree about the order, which would
- * be a table whose labels sit over the wrong fields.
- */
-
-/**
- * What is typed into a row's value fields, as text — for the reason `SetLogRow` gives at length.
- *
- * All four travel together whatever the mode, because a mode only decides which two are *drawn*:
- * a set carries every dimension `WorkoutSet` has, and a row that dropped the ones it does not
- * draw would be a row that could not be handed back unchanged.
- */
+/** What is typed into a row's value fields, as text. */
 @Immutable
 internal data class SetFieldValues(
     val weight: String = "",
@@ -51,9 +21,9 @@ internal data class SetFieldValues(
 )
 
 /**
- * The two value fields of a row of [exerciseType], in order — see the table at the top.
+ * The two value fields of a row of [exerciseType], in order.
  *
- * @param weightPlaceholder what the weight field shows while empty — the next-load target.
+ * @param weightPlaceholder what the weight field shows while empty.
  * @param repsPlaceholder the same for the reps field.
  */
 @Composable
@@ -73,8 +43,6 @@ internal fun RowScope.SetValueFields(
     repsPlaceholder: String? = null,
     onDone: (() -> Unit)? = null,
 ) {
-    // The time field takes a decimal pad rather than the full keyboard: the colon is not on it,
-    // so the parser reads a full stop or a comma as one — see `parseClockSeconds`.
     val timeHint = stringResource(R.string.set_log_time_placeholder)
 
     @Composable
@@ -127,8 +95,6 @@ internal fun RowScope.SetValueFields(
             TitanValueField(
                 value = values.distance,
                 onValueChange = onDistanceChange,
-                // The unit is spoken because a pool length typed as `0.025` means nothing
-                // without it, and the header saying so is hidden from a screen reader.
                 description = stringResource(R.string.set_log_distance_field, setNumber, distanceUnit.suffix),
                 keyboardType = KeyboardType.Decimal,
                 enabled = enabled,
@@ -149,8 +115,7 @@ internal fun RowScope.SetValueFields(
 /**
  * The header labels over [SetValueFields], in the same order and at the same shares.
  *
- * @param weightUnit the weight column's unit — the ambient one on a workout, the draft's on a
- *   template. See `PlannedSetHeader`.
+ * @param weightUnit the weight column's unit.
  */
 @Composable
 internal fun RowScope.SetValueLabels(

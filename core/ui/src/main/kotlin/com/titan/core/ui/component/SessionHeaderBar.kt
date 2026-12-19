@@ -50,61 +50,22 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The bar the active workout runs under: what you are doing, how long you have been doing it,
- * and the two ways out.
+ * The bar the active workout runs under: its name, its clock, and the pause and finish controls.
  *
- * Drawn on the page's own background, in both schemes, in the colour scheme's own pairs — so
- * every one of them is a pair `ColorSchemeContrastTest` already holds. It used to be a
- * near-black band with a palette of its own marking the workout as a mode; on a phone the band
- * read as a separate surface fighting the page for attention, and the rest dock at the bottom
- * of the screen now does the job of saying what to do next.
- *
- * Stateless like everything else here: it renders an elapsed [Duration] and reports taps. It
- * does not tick. The clock is the screen's, because the screen is the thing that knows whether
- * the session is paused, and a component running its own coroutine would be a second answer to
- * that question.
- *
- * @param name what the session is called, already resolved — a template's name, or the
- *   date-derived fallback for a session started empty. The component does not fall back itself:
- *   `workout_session.name` being null means *unnamed*, and inventing a title here would put the
- *   invention below the level that knows what the session is.
- * @param elapsed how long the user has been working out, which is wall-clock time less every
- *   paused stretch. Rendered with `formatAsElapsed`, so it reads `23:14` under an hour and
- *   `1:04:22` over it.
- * @param progress how far through the planned exercises the workout is, one entry per exercise
- *   in the order they are performed. See [SessionProgress].
- * @param isPaused whether the session is suspended, which is the whole of what the pause
- *   control's two faces mean.
+ * @param name what the session is called, already resolved.
+ * @param elapsed how long the user has been working out, which is wall-clock time less every paused stretch.
+ * @param progress how far through the planned exercises the workout is, one entry per exercise in the order they are
+ *   performed.
+ * @param isPaused whether the session is suspended.
  * @param onPauseToggle pause if running, resume if paused.
  * @param onFinish end the workout and go to the recap.
- * @param onDiscard throw the workout away. Optional, and absent by default: a bar that offered
- *   it next to finish at all times would put "delete this workout" one mistap from "I am done",
- *   so a caller passes it only where it is the action the user is looking for.
- * @param onNameClick rename the workout. The name itself is the affordance rather than a pencil
- *   beside it: the bar already carries three controls and a clock across 320dp, and a fourth
- *   would come out of the clock's width — which is the one thing on it that must not be clipped.
- *   Null leaves the name inert, which is what a caller with nothing to write wants, and so
- *   does [enabled].
- * The rest between two sets is not on this bar. It used to be, as a pill over the rail, and it
- * moved to [RestTimerDock] at the bottom of the screen: it is the control a lifter presses most
- * mid-rest, and the top of the screen is the band a one-handed thumb cannot reach.
- *
- * @param onClockClick manages the rest window from the clock: the tap opens the rest sheet over
- *   a rest that is going, and starts one where none is — the same as the dock, for a hand that
- *   is already up here. Null leaves the clock inert, and so does [enabled].
- * @param enabled false makes the three controls, the name and the clock inert, for the one
- *   situation that needs it: a workout already on its way out. A finish in flight leaves the bar
- *   on screen for as long as the write takes, and a pause, a rename or a rest landing behind it
- *   either mutates a session being closed out or is refused and reported over a screen that is
- *   successfully leaving. Note that a *paused*
- *   session is not that situation — pausing is how a user comes back from it — which is why this
- *   is not [isPaused] read the other way round.
- * @param canFinish whether END in particular is live. Narrower than [enabled] and about a
- *   different wait: a set write in flight is not the workout leaving, but a finish that
- *   overtook it would land the set in a session already stamped closed. The pause and discard
- *   controls have no such race and stay live. Drawn inert rather than hidden — the control is
- *   where the user is looking, and one that vanished for a fraction of a second and came back
- *   is worse than one that does not respond for it.
+ * @param onDiscard throw the workout away.
+ * @param onNameClick rename the workout.
+ * @param onClockClick manages the rest window from the clock: the tap opens the rest sheet over a rest that is going,
+ *   and starts one where none is.
+ * @param enabled false makes the three controls, the name and the clock inert, for the one situation that needs it: a
+ *   workout already on its way out.
+ * @param canFinish whether END in particular is live.
  */
 @Composable
 fun SessionHeaderBar(
@@ -132,12 +93,6 @@ fun SessionHeaderBar(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            // `lg`, not the `sm` the rest of the bar uses, and the width is the reason. The
-            // controls are drawn at 36dp and announced at 48dp — Compose grows a tap target into
-            // the room around it — but only into room nothing else holds, and a control settled
-            // before its left-hand neighbour keeps the 6dp it grew into. With 8dp between them
-            // the middle one is announced 42dp wide and Accessibility Scanner flags it; with 12dp
-            // each of the three gets its 48.
             horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -145,9 +100,6 @@ fun SessionHeaderBar(
                 name = name,
                 elapsed = elapsed,
                 isPaused = isPaused,
-                // Both inert with the three controls: a rename written over a workout on its way
-                // out lands on a session already stamped closed, and a rest started then is one
-                // the finish has already taken down.
                 onNameClick = onNameClick?.takeIf { enabled },
                 onClockClick = onClockClick?.takeIf { enabled },
                 modifier = Modifier.weight(1f),
@@ -191,9 +143,6 @@ fun SessionHeaderBar(
                 Eyebrow(
                     text = stringResource(R.string.session_header_finish_label),
                     color = colors.onPrimary,
-                    // The button says what it does — "End the session", opening with the word
-                    // drawn on it, so a Voice Access user can say what they read — and an
-                    // eyebrow describing itself inside it would have TalkBack read both.
                     modifier = Modifier.clearAndSetSemantics { },
                 )
             }
@@ -206,35 +155,8 @@ fun SessionHeaderBar(
 }
 
 /**
- * The name over the clock, and — where the caller allows it — the way to rename the workout.
- *
- * ### One node when it can be tapped
- *
- * The name is the affordance (see [SessionHeaderBar]'s `onNameClick`), and an eyebrow is 13dp
- * tall. A tap target that small is announced as whatever room it can grow into, and the clock
- * directly under it takes that room first — so the name came out 33dp tall to Accessibility
- * Scanner, an error. The rename target is therefore the *whole* title block, name and clock
- * together, which is 45dp on its own — more where the clock is a target too, below — and grows
- * the rest of the way into the bar's padding.
- *
- * Merged rather than clickable-with-children because a content description on a parent
- * *replaces* its children's text for a screen reader rather than adding to it: a plain
- * `semantics(mergeDescendants)` here would announce the clock's description and drop the name.
- * `clearAndSetSemantics` says both, in order, and re-supplies the action the clear threw away —
- * the same trap the rest dock's countdown documents.
- *
- * ### The clock inside it
- *
- * Where the caller passes `onClockClick`, the clock's line takes the touches that land on it,
- * so a finger on the digits manages the rest and the name above still renames. That line is
- * [MIN_TOUCH_TARGET] tall rather than the height of the digits, because the rename target is
- * right on top of it and would take any touch the clock was too short to. The accessibility
- * gate cannot measure it — the clear above hides the clock's node — so the screen tests do. The
- * clear also wipes the clock's tap from the accessibility tree along with everything else, so
- * it is put back on the merged node as a custom action.
- *
- * Inert, the two stay separate nodes: a name that does nothing has no business merging with a
- * clock a reader may want to find on its own.
+ * The name over the clock, and — where the caller allows it — the way to rename the workout. Inert, the two stay
+ * separate nodes: a name that does nothing has no business merging with a clock a reader may want to find on its own.
  */
 @Composable
 private fun SessionTitle(
@@ -247,8 +169,6 @@ private fun SessionTitle(
 ) {
     val colors = MaterialTheme.colorScheme
     val clock = elapsed.formatAsElapsed()
-    // The clock is announced with what it is a clock *of*; read as bare text it is four digits
-    // with no noun anywhere near them.
     val spoken = stringResource(
         if (isPaused) R.string.session_elapsed_paused else R.string.session_elapsed,
         clock,
@@ -266,8 +186,6 @@ private fun SessionTitle(
                         onNameClick()
                         true
                     }
-                    // The clock's own tap is cleared with the rest of the children, so a screen
-                    // reader reaches it as a custom action on the block instead.
                     if (onClockClick != null) {
                         customActions = listOf(
                             CustomAccessibilityAction(restWindow) {
@@ -289,11 +207,6 @@ private fun SessionTitle(
             color = colors.onBackground,
             maxLines = 1,
             modifier = if (onClockClick != null) {
-                // A full-height line of its own, the digits centred in it. Drawn, the clock is
-                // 36dp of text, and a target that size only grows into room nothing else holds:
-                // the name above is the rename target and claims every touch that lands on it,
-                // so a finger a few dp high of the digits renamed the workout instead. The
-                // centring slack stands in for the gap the inert clock is drawn with.
                 Modifier
                     .clickable(onClickLabel = restWindow, onClick = onClockClick)
                     .heightIn(min = MIN_TOUCH_TARGET)
@@ -305,25 +218,13 @@ private fun SessionTitle(
     }
 }
 
-/**
- * The workout as a row of slivers: one per exercise, filled for the ones that are behind you.
- *
- * The one figure on the header that is a *shape* rather than a number, because it answers a
- * question — am I nearly done — that a fraction answers worse. `4 / 8` has to be read and
- * divided; a rail that is half orange does not.
- *
- * Hidden from screen readers, with the same fact restated as one description on the whole row.
- * Eight unlabelled slivers is eight stops in the traversal order, and none of them means
- * anything on its own.
- */
+/** The workout as a row of slivers: one per exercise, filled for the ones that are behind you. */
 @Composable
 fun SessionProgressRail(
     progress: SessionProgress,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    // The plural agrees with the total rather than with what is done: the noun belongs to
-    // "of N exercises", and a workout of one exercise half finished is "0 of 1 exercise".
     val description = pluralStringResource(
         R.plurals.session_progress,
         progress.total,
@@ -331,9 +232,6 @@ fun SessionProgressRail(
         progress.total,
     )
 
-    // The one still to do that is highest up the workout, which is where somebody who has been
-    // working down it is. There is no "current exercise" on the screen this heads — every one of
-    // them takes sets — so this is a reading of the workout rather than a selection in it.
     val upNext = progress.exercises.indexOfFirst { !it }
 
     Row(
@@ -341,9 +239,6 @@ fun SessionProgressRail(
             .height(RAIL_HEIGHT)
             .clearAndSetSemantics {
                 contentDescription = description
-                // The rail fills a sliver when an exercise's last set is ticked — somewhere
-                // else on the screen, without a tap on the rail. A polite live region says
-                // "3 of 8 exercises done" when it happens, and is otherwise silent.
                 liveRegion = LiveRegionMode.Polite
             },
         horizontalArrangement = Arrangement.spacedBy(RAIL_GAP),
@@ -356,13 +251,7 @@ fun SessionProgressRail(
                     .background(
                         color = when {
                             isDone -> colors.primary
-
-                            // The exercise being worked is the accent held back: it is
-                            // underway rather than behind you, and drawing it either fully on
-                            // or fully off would make the rail lie by one exercise in one
-                            // direction or the other.
                             index == upNext -> colors.primary.copy(alpha = CURRENT_ALPHA)
-
                             else -> colors.surfaceContainerHighest
                         },
                         shape = RoundedCornerShape(RAIL_HEIGHT / 2),
@@ -373,24 +262,9 @@ fun SessionProgressRail(
 }
 
 /**
- * How far through its exercises a workout is: one flag per exercise, in the order they are
- * performed.
+ * How far through its exercises a workout is: one flag per exercise, in the order they are performed.
  *
- * ### Why a flag each rather than two counts
- *
- * It was `completed` and `total`, and the rail filled its first `completed` slivers. That draws
- * the same picture for a workout done in the order it was laid out, and it stops being true the
- * moment one is reordered: a lifter who did the fourth exercise second and then dragged it up
- * has two exercises behind them that are *not* the first two, and a rail filling the first two
- * would be pointing at the wrong ones. A count cannot express that; a flag per exercise can, and
- * it costs a list of booleans as long as the workout.
- *
- * [completed] and [total] are still here, derived, because the spoken description says them and
- * a caller should not have to count.
- *
- * @param exercises whether each exercise has at least one logged set, which is the same rule
- *   `SessionStats.exerciseBreakdown` applies. A rail counting something else would disagree with
- *   the figure on the recap of the same workout.
+ * @param exercises whether each exercise has at least one logged set.
  */
 @Immutable
 data class SessionProgress(val exercises: List<Boolean> = emptyList()) {
@@ -403,13 +277,7 @@ data class SessionProgress(val exercises: List<Boolean> = emptyList()) {
 
     companion object {
 
-        /**
-         * [completed] exercises done out of [total], the first ones first.
-         *
-         * What a workout performed in the order it was written down looks like, which is what a
-         * preview or a test usually means. Anything that has an exercise-by-exercise answer
-         * should give it rather than reach for this.
-         */
+        /** [completed] exercises done out of [total], the first ones first. */
         fun of(
             completed: Int,
             total: Int,
@@ -422,14 +290,7 @@ data class SessionProgress(val exercises: List<Boolean> = emptyList()) {
     }
 }
 
-/**
- * A control on the bar: a square of [container] with [content] drawn on it.
- *
- * Its own thing rather than an `IconButton` or a `Button` because both of those are drawn at
- * Material's 40dp and up, and the bar has room for three controls only at 36dp (see the sizes
- * below). What is kept is what a button owes: a 48dp touch target, a label a screen reader can
- * read, and a ripple that lands inside the shape.
- */
+/** A control on the bar: a square of [container] with [content] drawn on it. */
 @Composable
 private fun ChromeButton(
     onClick: () -> Unit,
@@ -448,9 +309,6 @@ private fun ChromeButton(
             .semantics { contentDescription = description },
         enabled = enabled,
         shape = MaterialTheme.shapes.small,
-        // Faded rather than recoloured: the bar draws its controls in two tones, and a third
-        // for "off" would be a colour nobody could place. What the fade has to say is that the
-        // control is not there to be pressed, which is the same thing everywhere it happens.
         color = if (enabled) container else container.copy(alpha = DISABLED_ALPHA),
         contentColor = if (enabled) content else content.copy(alpha = DISABLED_ALPHA),
     ) {
@@ -458,13 +316,6 @@ private fun ChromeButton(
     }
 }
 
-/*
- * The bar carries a clock and three controls on a 320dp screen, and the clock is the thing that
- * must not be clipped — an elapsed time reading `0:23:1` is worse than no clock at all. The
- * controls are therefore drawn at the wireframe's own 36dp rather than at a Material default,
- * and END is only as wide as the word. `Surface`'s minimum interactive size keeps all three at a
- * 48dp touch target regardless of what they are drawn at.
- */
 private val BUTTON_SIZE: Dp = 36.dp
 private val FINISH_WIDTH: Dp = 48.dp
 private val RAIL_HEIGHT: Dp = 4.dp
@@ -476,7 +327,7 @@ private const val CURRENT_ALPHA = 0.45f
 /** How much of itself a control that cannot be pressed keeps. */
 private const val DISABLED_ALPHA = 0.38f
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Session header", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP)
 @Composable
@@ -513,9 +364,6 @@ private fun SessionHeaderCatalogue() {
             isPaused = true,
             onDiscard = {},
         )
-        // A workout done out of the order it was written down in: the second and fourth
-        // exercises are behind this lifter, and the rail says so rather than filling the first
-        // two slivers.
         SessionHeaderBar(
             name = "Pull day",
             elapsed = 12.minutes,
@@ -524,5 +372,5 @@ private fun SessionHeaderCatalogue() {
     }
 }
 
-/** Three bars, uncut: see the note on `PreferenceRow`'s catalogue for why a clipped one is a red test. */
+/** Three bars. */
 private const val CATALOGUE_HEIGHT_DP = 460

@@ -17,26 +17,10 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
 
 /**
- * What is about to be lost, one line per kind, counts right-aligned in the mono numeric role
- * so they form a column the eye can total.
+ * What is about to be lost, one line per kind, counts right-aligned in the mono numeric role.
  *
- * The counts, per kind — not "all your data", which nobody weighs. Only non-zero lines are
- * listed, so the list is as long as the user's history is real; a device with nothing logged
- * gets nothing rather than a column of zeroes.
- *
- * Shared by both destructive confirmations, and that is the point: a wipe and a restore
- * destroy the same rows, so they must describe them in the same words. Two copies would be
- * two chances to disagree about what a restore costs. The one difference is the progress
- * photos, which a wipe erases and a restore leaves alone, and the caller says which it is.
- *
- * @param includePhotos whether the progress photos are among what is lost. True for a wipe, which
- *   erases them; false for a restore, which leaves them exactly as they are — see `ProgressPhoto`.
+ * @param includePhotos whether the progress photos are among what is lost.
  * @param settingsLine what happens to the user's settings, drawn at the end without a count.
- *   Always shown and never the same sentence twice: a wipe resets them to a fresh install's
- *   defaults, a restore replaces them with the file's. They do not survive either way, and a
- *   confirmation that said nothing about them would be a surprise on the next launch — but one
- *   that said the *wrong* thing would be worse, which is why the caller supplies the words
- *   rather than a flag.
  */
 @Composable
 fun FootprintList(
@@ -65,7 +49,7 @@ fun FootprintList(
     }
 }
 
-/** One `184  sessions` line. Renders nothing at all when the count is zero. */
+/** One `184 sessions` line. */
 @Composable
 private fun FootprintLine(
     count: Int,
@@ -89,8 +73,5 @@ private fun FootprintLine(
     }
 }
 
-/**
- * Wide enough for five digits and a group separator — `12,345` — which is more sets than any
- * plausible history and keeps the labels aligned whatever the numbers are.
- */
+/** The width of the count column. */
 private val COUNT_COLUMN_WIDTH = 64.dp

@@ -79,12 +79,8 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The progress photo gallery, wired to its ViewModel and to the two ways a photo arrives: the
- * camera, through [PhotoCapture], and the system photo picker.
- *
- * Neither needs a permission. The capture intent runs in the camera app, which writes into the
- * one URI it is granted; the photo picker hands back the one image the user chose. The app never
- * asks to see the gallery, and never could see anything else in it.
+ * The progress photo gallery, wired to its ViewModel and to the two ways a photo arrives: the camera, through
+ * [PhotoCapture], and the system photo picker.
  */
 @Composable
 fun ProgressPhotosRoute(
@@ -94,9 +90,6 @@ fun ProgressPhotosRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Saved, not merely remembered: the camera app is in front while this waits, and the
-    // activity behind it may be recreated — a rotation, a reclaimed process — before the result
-    // comes back. Forgotten, the capture would be dropped without a word and left in the cache.
     var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
@@ -122,7 +115,6 @@ fun ProgressPhotosRoute(
             val (file, uri) = PhotoCapture.prepare(context)
             capturePath = file.absolutePath
             runCatching { camera.launch(uri) }.onFailure {
-                // No camera app at all — a tablet, a locked-down work profile.
                 capturePath = null
                 viewModel.onEvent(ProgressPhotosEvent.PhotoUnavailable)
             }
@@ -132,24 +124,11 @@ fun ProgressPhotosRoute(
     )
 }
 
-/**
- * The picked image's bytes, opened afresh on every read, as [PhotoSource] requires. Called on the
- * application context: the source outlives the activity in the ViewModel's store, and the picker's
- * grant belongs to the app rather than to the activity that asked.
- */
+/** The picked image's bytes, opened afresh on every read, as [PhotoSource] requires. */
 private fun Context.sourceOf(uri: android.net.Uri): PhotoSource =
     PhotoSource { contentResolver.openInputStream(uri) ?: throw IOException("the picked photo could not be opened") }
 
-/**
- * Every progress photo, newest first, as a grid — with the viewer, the comparison and the delete
- * confirmation drawn over it.
- *
- * ### Comparing two photos
- *
- * The viewer's Compare puts the grid into picking mode, with a banner saying which photo it
- * started from: the next photo tapped opens the two side by side, older on the left. Picking from
- * the grid the user already knows beats a second, smaller chooser.
- */
+/** Every progress photo, newest first, as a grid. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgressPhotosScreen(
@@ -174,8 +153,6 @@ fun ProgressPhotosScreen(
         snackbarHostState.showSnackbar(messageText)
         onEvent(ProgressPhotosEvent.MessageShown)
     }
-    // Picking the other half of a comparison is a mode the banner announces, and back leaves the
-    // mode before it leaves the screen.
     BackHandler(enabled = state.comparingFrom != null) { onEvent(ProgressPhotosEvent.CompareCancelled) }
 
     Scaffold(
@@ -280,7 +257,6 @@ private fun PhotoGrid(
     onEvent: (ProgressPhotosEvent) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    // Remembered against the list, so a banner or a border changing does not regroup every photo.
     val byYear = remember(state.photos) {
         state.photos.groupBy { Instant.ofEpochMilli(it.takenAt).atZone(ZoneId.systemDefault()).year }
     }
@@ -298,8 +274,6 @@ private fun PhotoGrid(
                 CompareBanner(from = from, onCancel = { onEvent(ProgressPhotosEvent.CompareCancelled) })
             }
         }
-        // Under a heading per year, so each tile can carry the short `24 Apr` that fits its width
-        // without losing which spring it was.
         byYear.forEach { (year, photos) ->
             item(key = "year-$year", span = { GridItemSpan(maxLineSpan) }) {
                 SectionHeading(text = year.toString())
@@ -369,8 +343,6 @@ private fun PhotoTile(
             style = TitanTheme.typography.numericSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            // The image already says the full date to a screen reader, which has no year
-            // heading in view to lean on; the short label would only repeat half of it.
             modifier = Modifier.clearAndSetSemantics { },
         )
     }
@@ -483,7 +455,7 @@ private val TILE_MIN_WIDTH = 104.dp
 /** The shape a progress photo is taken in. */
 private const val PORTRAIT = 3f / 4f
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Progress photos - empty", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable

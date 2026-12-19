@@ -75,26 +75,12 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The new-session flow, wired to its ViewModel.
  *
- * @param onCancel the user left without starting anything. The flow is over and nothing was
- *   written.
- * @param onSessionOpened the workout should open. Called once, from the state — see
- *   [NewSessionUiState.openSessionId], which is set both by a start that succeeded and by the
- *   already-running session being picked back up. The two land in the same place, because in
- *   both cases this is the workout the user is now in.
- * @param onPickExercises open the exercise picker. It is a destination in another feature, so
- *   this screen reports that the user wants to pick and `:app` decides what that opens.
- * @param templateId a template the flow was opened *on*, or
- *   [com.titan.feature.session.navigation.NO_TEMPLATE]. Applied once, which puts the screen
- *   straight on that template's review panel — see [NewSessionEvent.TemplateSelected].
- * @param pickExercises open the picker as soon as the screen appears, for a flow opened as
- *   "start an empty session". Applied once. This screen is never drawn before the picker
- *   covers it, so cancelling that picker leaves the flow entirely rather than uncovering a
- *   screen the user has not visited — the decision belongs to `:app`, which knows how the
- *   flow was entered; see `TitanNavHost`'s `pickerOpenedTheFlow`. A picker the user opens
- *   *from* this screen later is an ordinary step and still comes back to it.
- * @param pickedExerciseIds the picker's answer on the way back, or null when it has not
- *   answered. Applied once and then handed back through [onPickedExercisesHandled] so a
- *   recomposition does not re-apply it.
+ * @param onCancel the user left without starting anything.
+ * @param onSessionOpened the workout should open.
+ * @param onPickExercises open the exercise picker.
+ * @param templateId a template the flow was opened on, or [com.titan.feature.session.navigation.NO_TEMPLATE].
+ * @param pickExercises open the picker as soon as the screen appears, for a flow opened as "start an empty session".
+ * @param pickedExerciseIds the picker's answer on the way back, or null when it has not answered.
  */
 @Composable
 fun NewSessionRoute(
@@ -110,14 +96,6 @@ fun NewSessionRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Where the flow was asked to open — Home's two quick-start actions and its template strip
-    // all mean "open this flow *here*", and both arguments are route arguments, so they are
-    // still there on every recomposition and every restore.
-    //
-    // `rememberSaveable`, and consumed: without it a process death on the review panel would
-    // reapply the template over whatever the user has since built, and one on the picker would
-    // push a second picker over the first. Restored as false, this does nothing, which is
-    // right — the flow has already opened where it was told to.
     var entryPending by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         if (!entryPending) return@LaunchedEffect
@@ -127,8 +105,6 @@ fun NewSessionRoute(
             templateId != NO_TEMPLATE ->
                 viewModel.onEvent(NewSessionEvent.TemplateSelected(templateId))
 
-            // The event as well as the push: it is what keeps the quick-start action from
-            // opening a second picker through a slow transition.
             pickExercises -> {
                 viewModel.onEvent(NewSessionEvent.ExerciseSelectionOpened)
                 onPickExercises()
@@ -136,9 +112,6 @@ fun NewSessionRoute(
         }
     }
 
-    // Consumed here rather than in the ViewModel because the ids are a *navigation* result:
-    // `:app` holds them while the picker pops, and the ViewModel has no business knowing
-    // that a back stack is how the answer arrived.
     LaunchedEffect(pickedExerciseIds) {
         if (pickedExerciseIds != null) {
             viewModel.onEvent(NewSessionEvent.ExercisesSelected(pickedExerciseIds))
@@ -146,16 +119,6 @@ fun NewSessionRoute(
         }
     }
 
-    // The picker is pushed over this destination, so this screen being resumed *is* the
-    // picker being gone — and it is the only signal that covers every way out of it. Only
-    // the confirm bar leaves an answer behind; the back arrow, the system gesture and a
-    // predictive-back swipe leave nothing, and a cancel handled through the answer alone
-    // would strand the screen in [NewSessionStep.ExerciseSelection] with its quick-start
-    // action disabled for good.
-    //
-    // Ordering against the effect above does not matter: a plan, once adopted, outranks this
-    // flag in [NewSessionUiState.step], so clearing it either side of a confirmed selection
-    // reads the same.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onEvent(NewSessionEvent.ExerciseSelectionClosed)
     }
@@ -164,11 +127,6 @@ fun NewSessionRoute(
         state.openSessionId?.let(onSessionOpened)
     }
 
-    // The review panel is a step within one destination, so the system back gesture has to
-    // mean "back to the list" there rather than "leave the flow" — otherwise a user
-    // correcting a mistapped template is dropped out of the flow entirely. Here rather than
-    // in [NewSessionScreen] because `BackHandler` needs an `OnBackPressedDispatcherOwner`,
-    // which a `@Preview` does not provide.
     BackHandler(enabled = state.step is NewSessionStep.ReadyToStart) {
         viewModel.onEvent(NewSessionEvent.PlanDiscarded)
     }
@@ -185,25 +143,7 @@ fun NewSessionRoute(
 /**
  * Choose what to train: start blank, or start from something saved.
  *
- * ### One destination, three faces
- *
- * The quick-start action and the template list are the same face; the picker covers it while
- * it is open; and confirming either path replaces it with the review panel. They are not
- * three destinations, because only the first is somewhere the user can be *sent back to* —
- * see [NewSessionStep]. The consequence worth knowing is that the back arrow and the back
- * gesture mean different things at different steps, and both are resolved here rather than
- * by the shell.
- *
- * ### Why the review panel exists at all
- *
- * The wireframe starts a template on one tap. This does not, and the difference is the
- * mistap: a session started by accident cannot simply be dismissed, because it is a row in
- * the database and a state machine that refuses a second one until it is finished or
- * discarded. One screen of "this is what you are about to do" costs a tap and removes that
- * whole class of mess.
- *
- * @param onPickExercises open the picker. Paired with an event rather than replacing it: the
- *   ViewModel records that the picker is up, and this reports where "up" is.
+ * @param onPickExercises open the picker.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,17 +165,12 @@ fun NewSessionScreen(
         )
     }
 
-    // A refused start, asked rather than reported — see [ResumeSessionDialog]. It is drawn
-    // over whichever face is showing, because the refusal is about the workout the user is
-    // already in rather than about the plan they were assembling.
     state.runningWorkout?.let { running ->
         ResumeSessionDialog(
             workout = running,
             onConfirm = { onEvent(NewSessionEvent.ResumeRequested) },
             onDiscard = { onEvent(NewSessionEvent.RunningSessionDiscarded) },
             onDismiss = { onEvent(NewSessionEvent.ResumeDismissed) },
-            // The discard writes, and it is the one control here that must not be pressed
-            // twice — the second press would be answered by a session that is already gone.
             isBusy = state.isStarting,
         )
     }
@@ -256,9 +191,6 @@ fun NewSessionScreen(
         topBar = {
             NewSessionTopBar(
                 reviewing = step is NewSessionStep.ReadyToStart,
-                // The arrow means "back one step" on the review panel and "leave" everywhere
-                // else, which is the whole of what makes the panel a step rather than a
-                // place.
                 onBack = {
                     if (step is NewSessionStep.ReadyToStart) {
                         onEvent(NewSessionEvent.PlanDiscarded)
@@ -287,8 +219,6 @@ fun NewSessionScreen(
 
             NewSessionStep.TemplateSelection, NewSessionStep.ExerciseSelection -> TemplateList(
                 state = state,
-                // Disabled while the picker is already up: two taps dispatched through a
-                // slow transition would otherwise push a second picker over the first.
                 pickingExercises = step is NewSessionStep.ExerciseSelection,
                 onPickExercises = {
                     onEvent(NewSessionEvent.ExerciseSelectionOpened)
@@ -301,10 +231,7 @@ fun NewSessionScreen(
     }
 }
 
-/**
- * The flow's own bar. There is no shell above it — the session flow hides both of the app's
- * bars — so this is the only chrome the screen has.
- */
+/** The flow's own bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewSessionTopBar(
@@ -337,13 +264,11 @@ private fun NewSessionTopBar(
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        // The wireframes rule off every bar rather than floating it on elevation. A hairline
-        // is legible in a gym; a 1dp shadow is not.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/** The quick-start action over the saved templates — where the flow opens. */
+/** The quick-start action over the saved templates. */
 @Composable
 private fun TemplateList(
     state: NewSessionUiState,
@@ -369,9 +294,6 @@ private fun TemplateList(
             }
         }
 
-        // Nothing at all while the read is in flight. An empty state with a call to action
-        // is a poor thing to flash at a user who has six templates, and a spinner over a
-        // list that arrives in one frame is worse than a beat of nothing.
         if (state.isLoading) return@LazyColumn
 
         if (state.templates.isEmpty()) {
@@ -406,13 +328,7 @@ private fun TemplateList(
     }
 }
 
-/**
- * The wireframe's accent-filled quick start.
- *
- * The one place on this screen the accent is spent, because it is the one action that is
- * always available — a user with no templates, or none that fit today, has this and nothing
- * else. The template rows underneath are deliberately quiet by comparison.
- */
+/** The accent-filled quick start. */
 @Composable
 private fun EmptySessionAction(
     enabled: Boolean,
@@ -443,13 +359,7 @@ private fun EmptySessionAction(
     }
 }
 
-/**
- * What the screen says before the user has ever saved a template.
- *
- * It names where templates come from, because nothing on this screen creates one — they are
- * authored by saving a finished session (#92) — and an empty list with no explanation reads
- * as a feature that is broken rather than one that has not been used yet.
- */
+/** What the screen says before the user has ever saved a template. */
 @Composable
 private fun NoTemplates(onPickExercises: () -> Unit) {
     EmptyState(
@@ -480,10 +390,6 @@ private fun ReadyToStartList(
             ExerciseListItem(
                 exercise = row.exercise,
                 muscleGroups = row.muscleGroups,
-                // Empty, not null: this screen has not asked history anything, and null is
-                // how a row says "never done" — see `ExerciseListItem`. Telling a lifter
-                // they have never benched, on the screen where they are about to, is worse
-                // than saying nothing. #101 is what fills this in.
                 lastPerformed = "",
                 trailing = {
                     Row(
@@ -536,10 +442,6 @@ private fun ReadyToStartHeader(
             color = MaterialTheme.colorScheme.primary,
         )
         val rename = stringResource(R.string.new_session_rename)
-        // The tap target is the box, not the text: one line of a name at this type size is
-        // shorter than 48dp, and a control under 48dp is an error on the device. A floor of
-        // `MIN_TOUCH_TARGET` rather than `minimumInteractiveComponentSize`, which would centre
-        // a short name in its square instead of keeping it on the column's start edge.
         Box(
             modifier = Modifier
                 .heightIn(min = MIN_TOUCH_TARGET)
@@ -549,10 +451,6 @@ private fun ReadyToStartHeader(
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                // A session built by hand starts out genuinely unnamed, so this is a placeholder
-                // for a null rather than a name being set. Tapping it is where the name comes
-                // from — the earliest of the three moments a session can be titled, the other
-                // two being the workout's own header and the recap.
                 text = step.name ?: stringResource(R.string.new_session_unnamed),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -574,14 +472,7 @@ private fun ReadyToStartHeader(
     }
 }
 
-/**
- * The one button that writes anything on this screen.
- *
- * Pinned rather than at the end of the list, for the same reason the picker's confirm is: a
- * twelve-exercise session would otherwise put the commit below the fold of the thing being
- * committed to. The navigation-bar inset is asked for rather than assumed — see the note on
- * the picker's own confirm bar.
- */
+/** The one button that writes anything on this screen. */
 @Composable
 private fun StartBar(
     enabled: Boolean,
@@ -614,7 +505,7 @@ private fun NewSessionMessage.labelRes(): Int =
         NewSessionMessage.EXERCISES_UNAVAILABLE -> R.string.new_session_error_exercises_missing
     }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "New session", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
@@ -622,14 +513,7 @@ fun NewSessionScreenPreview() {
     PreviewScreen(NewSessionUiState(templates = previewTemplates(), isLoading = false))
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "New session - twice the font",
     showBackground = true,
@@ -762,8 +646,5 @@ private fun previewRow(
     supersetLabel = supersetLabel,
 )
 
-/**
- * A `@Preview` renders at the device's height and silently clips a screen with a pinned bar
- * at the bottom, so the captures are given a phone's worth of height explicitly.
- */
+/** A `@Preview` renders at the device's height and silently clips a screen with a pinned bar at the bottom. */
 private const val FULL_SCREEN_HEIGHT_DP = 720

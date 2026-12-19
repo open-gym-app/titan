@@ -122,7 +122,6 @@ class ImportBodyFromHealthConnectUseCaseTest {
         runTest {
             weight()
             import()
-            // The scale's app wrote the body fat after the first import ran.
             bodyFat()
 
             assertEquals(HealthConnectBodyImport(imported = 1, skipped = 1), import().getOrThrow())
@@ -173,7 +172,6 @@ class ImportBodyFromHealthConnectUseCaseTest {
             bodyFat()
             import()
             measurements.update(measurements.all.single().copy(weight = null))
-            // Another app writes the same weigh-in after the import has run.
             weight(value = 80_100_000L)
 
             assertEquals(HealthConnectBodyImport(imported = 0, skipped = 3), import().getOrThrow())
@@ -190,7 +188,6 @@ class ImportBodyFromHealthConnectUseCaseTest {
 
             assertEquals(HealthConnectBodyImport(imported = 0, skipped = 2), import().getOrThrow())
             assertTrue(measurements.all.isEmpty())
-            // Dealt with now too, so it stays out whatever the first record's fate.
             assertEquals(2, measurements.importedRecords.size)
         }
 

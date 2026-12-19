@@ -58,22 +58,9 @@ import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.core.ui.theme.fuel
 
-/*
- * The three small pieces the titan's screens are built from (canvas *04 Components*): the fuel
- * row, the item tile and the effect chip. Stateless and hoisted, like every
- * shared component; each is one node to a screen reader, with its state in what it says.
- */
+// Fuel row
 
-// ─── Fuel row ───────────────────────────────────────────────────────────────────────────
-
-/**
- * The titan's fuel: its icon on fuel's container, its name, `62 / 100`, and a bar.
- *
- * When the titan is hungry ([low]: under `TitanFuel.LOW_BELOW`) the value reads `LOW · 22 / 100`
- * and the bar turns to the accent. The word is there as well as the colour, so the alert never
- * depends on colour alone. The bar counts up over 600 ms; with reduced motion it is drawn at its
- * value.
- */
+/** The titan's fuel: its icon on fuel's container, its name, `62 / 100`, and a bar. */
 @Composable
 fun TitanFuelRow(
     value: Int,
@@ -148,7 +135,7 @@ fun TitanFuelRow(
     }
 }
 
-// ─── Item tile ──────────────────────────────────────────────────────────────────────────
+// Item tile
 
 /** What an item tile shows about the thing it stands for. */
 enum class TitanItemState {
@@ -170,16 +157,10 @@ enum class TitanItemState {
 }
 
 /**
- * One item of the supplies grid: an icon on its container, a name, and a mono line under it
- * (`×6`, `WORN`, `LVL 20`).
+ * One item of the supplies grid: an icon on its container, a name, and a mono line under it (`×6`, `WORN`, `LVL 20`).
  *
- * The NEW tag has a strip of its own above the icon, which every tile keeps so a row of tiles
- * lines up; laid over the icon instead, `NOUVEAU` would cover it in a quarter-width tile.
- *
- * @param spokenDetail what the mono line means, said in words ("1 left", "level 20"). When it
- *   already is the state's word, as a worn item's `WORN` line is, the word is said once.
- * @param onClick what a tap does, or null for a tile that only shows something. Either way an
- *   [TitanItemState.EMPTY] tile does nothing, and says so as a disabled button.
+ * @param spokenDetail what the mono line means, said in words ("1 left", "level 20").
+ * @param onClick what a tap does, or null for a tile that only shows something.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -293,8 +274,6 @@ private fun ItemTileBody(
             modifier = Modifier.fillMaxWidth().height(tagHeight).padding(end = 1.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            // New, or worn: a worn piece keeps its slot on the line under its name and says it is
-            // on up here, so the state never takes the place of where it goes.
             val tag = when (state) {
                 TitanItemState.NEW -> R.string.titan_item_new
                 TitanItemState.WORN -> R.string.titan_item_worn
@@ -329,7 +308,7 @@ private fun ItemTileBody(
     }
 }
 
-// ─── Effect chip ────────────────────────────────────────────────────────────────────────
+// Effect chip
 
 /** `+40 FUEL`, in mono caps on fuel's container: what a feed just did. */
 @Composable
@@ -355,7 +334,7 @@ fun TitanEffectChip(
 private val FUEL_ICON_CIRCLE = 28.dp
 private const val BAR_COUNT_MILLIS = 600
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Titan components", widthDp = 360, heightDp = 720)
 @Composable

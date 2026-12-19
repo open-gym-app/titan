@@ -15,12 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-/*
- * Hand-written fakes rather than mocks: these tests exercise a state machine over
- * several calls, and asserting on the resulting store is both shorter and stricter
- * than stubbing each read in turn.
- */
-
 /** Clock whose reading only changes when a test says so. */
 class MutableClock(var now: Long = 1_000L) : Clock {
     override fun nowMillis(): Long = now
@@ -73,9 +67,8 @@ class FakeSessionRepository : SessionRepository {
     override fun getAll(): Flow<List<WorkoutSession>> = sessions.map { it.values.toList() }
 
     /**
-     * The real query's sum, over the sessions [countFinishedBy] counts: SQLite's `TOTAL` is a
-     * floating-point sum whose `CAST` saturates, and the store clamps the result, not each set,
-     * at zero.
+     * The real query's sum, over the sessions [countFinishedBy] counts: SQLite's `TOTAL` is a floating-point sum whose
+     * `CAST` saturates, and the store clamps the result, not each set, at zero.
      */
     override suspend fun getDistanceFinishedBy(atMillis: Long): Long =
         sessions.value.values
@@ -87,12 +80,7 @@ class FakeSessionRepository : SessionRepository {
             .toLong()
             .coerceAtLeast(0)
 
-    /**
-     * The same "finished" the real query counts — closed out *and* stamped — rather than
-     * "not in progress", so a row that was never finished cannot inflate the figure the
-     * achievement thresholds are read against. A session imported from Health Connect is left
-     * out, as the real query leaves it out: it earns nothing, at the next cascade included.
-     */
+    /** The same "finished" the real query counts. */
     override suspend fun countFinishedBy(atMillis: Long): Int =
         sessions.value.values.count {
             !it.isInProgress && !it.isImported && (it.completedAt ?: Long.MAX_VALUE) <= atMillis
@@ -119,22 +107,11 @@ class FakeSessionRepository : SessionRepository {
             exercisesBySession[sessionId].orEmpty().flatMap { setsByExercise[it.id].orEmpty() }
         }
 
-    /**
-     * Nothing. No use case reads the previous session's sets — it is the active screen's
-     * reference column and nothing in the domain compares against it — so a fake that answered
-     * would be a second, unexercised implementation of a query with real rules in it.
-     */
+    /** Nothing. */
     override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> =
         throw UnsupportedOperationException("no use case reads previous performance")
 
-    /**
-     * The same aggregate the real store computes in SQL, computed here over what is held.
-     *
-     * Derived rather than stubbed so it cannot drift from [getSetsForSession]: a fake whose
-     * totals were set independently of its sets would let a test pass on figures the
-     * database could never produce. Sessions with no completed set are absent, per the
-     * contract.
-     */
+    /** The same aggregate the real store computes in SQL, computed here over what is held. */
     override fun getTotals(): Flow<Map<Long, SessionTotals>> =
         combine(exercises, sets) { exercisesBySession, setsByExercise ->
             exercisesBySession.mapNotNull { (sessionId, sessionExercises) ->
@@ -154,11 +131,7 @@ class FakeSessionRepository : SessionRepository {
             }.toMap()
         }
 
-    /**
-     * Runs inside [insert] before the row is stored. Lets a test park a caller
-     * mid-transition and let a second one race it — the window a check-then-act
-     * start would lose.
-     */
+    /** Runs inside [insert] before the row is stored. */
     var beforeInsert: (suspend () -> Unit)? = null
 
     override suspend fun insert(session: WorkoutSession): Long {
@@ -168,12 +141,7 @@ class FakeSessionRepository : SessionRepository {
         return id
     }
 
-    /**
-     * Thrown by [insertExercises] instead of storing, when set. The one way to reach
-     * `StartPlannedSessionUseCase`'s rollback: the layout failing after the session row
-     * is written is a store failure, and there is no argument a caller can pass that
-     * produces one.
-     */
+    /** Thrown by [insertExercises]. */
     var exerciseInsertFailure: Throwable? = null
 
     override suspend fun insertExercises(
@@ -183,9 +151,6 @@ class FakeSessionRepository : SessionRepository {
     ): List<Long> {
         exerciseInsertFailure?.let { throw it }
 
-        // Appended past the highest position in use, per the contract — not the count, which
-        // a removal makes a different number and which would then collide with a surviving
-        // row on the unique `(session_id, position)` index.
         val existing = this.exercises.value[sessionId].orEmpty()
         val nextPosition = (existing.maxOfOrNull(SessionExercise::position) ?: -1) + 1
         val stored = exercises.mapIndexed { index, draft ->
@@ -205,11 +170,7 @@ class FakeSessionRepository : SessionRepository {
         return stored.map(SessionExercise::id)
     }
 
-    /**
-     * Thrown by [insertSet] instead of storing, when set. The only way to reach
-     * `LogSetUseCase`'s store-failure branch: every other refusal it makes is one a test
-     * can produce with an argument, and a store that cannot be written is not.
-     */
+    /** Thrown by [insertSet]. */
     var setInsertFailure: Throwable? = null
 
     override suspend fun insertSet(set: WorkoutSet): Long {
@@ -217,20 +178,16 @@ class FakeSessionRepository : SessionRepository {
         return store(set.sessionExerciseId, set).id
     }
 
-    /**
-     * Written one at a time through [store], which is what a real batch insert amounts to
-     * from a caller's point of view: the ids come back in the order given. [setInsertFailure]
-     * applies to the batch as a whole, so a test can make laying a plan out fail.
-     */
+    /** Written one at a time through [store]. */
     override suspend fun insertSets(sets: List<WorkoutSet>): List<Long> {
         setInsertFailure?.let { throw it }
         return sets.map { store(it.sessionExerciseId, it).id }
     }
 
-    /** Thrown by [updateSet] and [updateSets] instead of writing, when set. */
+    /** Thrown by [updateSet] and [updateSets]. */
     var setUpdateFailure: Throwable? = null
 
-    /** Every set row rewritten, oldest first, so a test can assert on what a renumbering wrote. */
+    /** Every set row rewritten, oldest first. */
     val setUpdates = mutableListOf<WorkoutSet>()
 
     override suspend fun updateSet(set: WorkoutSet) {
@@ -241,14 +198,7 @@ class FakeSessionRepository : SessionRepository {
                 .map { if (it.id == set.id) set else it }
     }
 
-    /**
-     * Writes several sets at once, and checks the invariant the schema does not.
-     *
-     * `workout_set` carries no unique index on `(session_exercise_id, set_number)` — see
-     * `SessionRepository.updateSets` — so nothing but the use cases keeps a table's numbers
-     * contiguous. A fake that simply applied the list would let a renumbering that leaves two
-     * sets on one number pass here and be read as "set 2 of 3" twice on a device.
-     */
+    /** Writes several sets at once, and checks the invariant the schema does not. */
     override suspend fun updateSets(sets: List<WorkoutSet>) {
         setUpdateFailure?.let { throw it }
         sets.forEach { updateSet(it) }
@@ -261,7 +211,7 @@ class FakeSessionRepository : SessionRepository {
         }
     }
 
-    /** Thrown by [deleteSet] instead of deleting, when set. */
+    /** Thrown by [deleteSet]. */
     var setDeleteFailure: Throwable? = null
 
     override suspend fun deleteSet(setId: Long) {
@@ -269,11 +219,7 @@ class FakeSessionRepository : SessionRepository {
         sets.value = sets.value.mapValues { (_, rows) -> rows.filterNot { it.id == setId } }
     }
 
-    /**
-     * Thrown by [updateExercise] instead of writing, when set. The only way to fail the
-     * superset repair a removal does on its way out, which is what proves the repair cannot
-     * take the removal down with it.
-     */
+    /** Thrown by [updateExercise]. */
     var exerciseUpdateFailure: Throwable? = null
 
     override suspend fun updateExercise(exercise: SessionExercise) {
@@ -284,15 +230,7 @@ class FakeSessionRepository : SessionRepository {
                 .map { if (it.id == exercise.id) exercise else it }
     }
 
-    /**
-     * Writes several rows at once, refusing what the unique `(session_id, position)` index
-     * would refuse.
-     *
-     * The check is the whole reason this is not a loop over [updateExercise]. The real store
-     * parks the rows out of the way before writing them back — see
-     * `SessionExerciseDao.rewriteLayout` — and a fake that simply applied the list would let a
-     * reorder that leaves two exercises on one position pass here and abort on a device.
-     */
+    /** Writes several rows at once, refusing what the unique `(session_id, position)` index would refuse. */
     override suspend fun updateExercises(exercises: List<SessionExercise>) {
         exercises.forEach { updateExercise(it) }
 
@@ -304,10 +242,10 @@ class FakeSessionRepository : SessionRepository {
         }
     }
 
-    /** Every exercise row rewritten, so a test can assert that only what changed was written. */
+    /** Every exercise row rewritten. */
     val exerciseUpdates = mutableListOf<SessionExercise>()
 
-    /** Thrown by [deleteExercise] instead of deleting, when set. */
+    /** Thrown by [deleteExercise]. */
     var exerciseDeleteFailure: Throwable? = null
 
     override suspend fun deleteExercise(sessionExerciseId: Long) {
@@ -318,13 +256,10 @@ class FakeSessionRepository : SessionRepository {
         sets.value -= sessionExerciseId
     }
 
-    /** Thrown from [update] instead of storing, when set: a store that refuses the write. */
+    /** Thrown from [update]. */
     var sessionUpdateFailure: Throwable? = null
 
-    /**
-     * Whether the last [update] ran inside [atomically] — what keeps a write that reads the row
-     * first from landing over one made between its read and its write.
-     */
+    /** Whether the last [update] ran inside [atomically]. */
     var lastUpdateWasAtomic: Boolean = false
         private set
 
@@ -337,25 +272,10 @@ class FakeSessionRepository : SessionRepository {
         sessions.value += session.id to session
     }
 
-    /*
-     * Deletes the session and everything under it, matching the schema's cascade from
-     * `workout_session` through `session_exercise` to `workout_set`. A fake that dropped
-     * the session and kept its sets would let a discard test pass over rows the real
-     * store would have taken with it.
-     */
-
-    /**
-     * Thrown by [delete] instead of deleting, when set. The only way to reach
-     * `DiscardSessionUseCase`'s failure branch, which is what proves a discard that cannot
-     * remove the row leaves the session running rather than clearing the state over it.
-     */
+    /** Thrown by [delete]. */
     var deleteFailure: Throwable? = null
 
-    /**
-     * Runs inside [delete] before the row is removed. Lets a test park a caller mid-delete and
-     * cancel the coroutine it is running in, which is the window a discard must not be torn in
-     * half by.
-     */
+    /** Runs inside [delete] before the row is removed. */
     var beforeDelete: (suspend () -> Unit)? = null
 
     override suspend fun delete(id: Long) {
@@ -367,11 +287,7 @@ class FakeSessionRepository : SessionRepository {
         sets.value -= orphaned
     }
 
-    /**
-     * Just the block. This fake has no rollback, so what a use case does inside one of these
-     * is asserted on *here* only in the success case; that a throw undoes the writes before
-     * it is the real store's promise and is proved against it, in `SessionRepositoryImplTest`.
-     */
+    /** Just the block. */
     override suspend fun <T> atomically(block: suspend () -> T): T {
         transactionDepth++
         try {
@@ -430,14 +346,7 @@ class FakeSessionRepository : SessionRepository {
         )
     }
 
-    /**
-     * Seeds [set] as given, returning it with the id and set number the store assigned.
-     *
-     * The defaulted overload above is for tests that only care how *many* sets a session
-     * holds; this one is for tests that care what is in them — an integration run logging
-     * a real set of reps and weight, say, whose figures then have to come back out of the
-     * summary.
-     */
+    /** Seeds [set] as given, returning it with the id and set number the store assigned. */
     fun addSet(
         sessionExerciseId: Long,
         set: WorkoutSet,
@@ -449,14 +358,7 @@ class FakeSessionRepository : SessionRepository {
         )
     }
 
-    /**
-     * Drops the set numbered [setNumber] from [sessionExerciseId], leaving a gap.
-     *
-     * The raw deletion, without the renumbering [DeleteSetUseCase] follows it with: a table with
-     * a gap in it is a state the write paths still have to survive — an older install, a torn
-     * renumbering — and this is how a test stages one without going through the use case that
-     * exists to prevent it.
-     */
+    /** Drops the set numbered [setNumber] from [sessionExerciseId], leaving a gap. */
     fun removeSet(
         sessionExerciseId: Long,
         setNumber: Int,

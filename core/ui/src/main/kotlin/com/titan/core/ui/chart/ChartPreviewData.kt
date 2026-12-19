@@ -1,31 +1,10 @@
-/*
- * `MagicNumber`: every literal below is one mark on one chart. Naming them would be a constant
- * per data point, which says nothing the series does not already say — the same trade
- * `BodyShapes` records for its anatomical coordinates.
- */
 @file:Suppress("MagicNumber")
 
 package com.titan.core.ui.chart
 
 import kotlin.math.roundToInt
 
-/*
- * The series the previews and the screenshot catalogue are drawn from.
- *
- * Shared across the three chart files rather than declared privately in each, so the catalogue
- * and the per-component previews plot the *same* numbers: a reviewer comparing two references
- * is then looking at a difference in the drawing rather than at a difference in the fixture.
- *
- * They live in `main` alongside the previews that use them, which is where every other
- * component in this package keeps its preview data — `TrainingCalendar`'s month, `BodyDiagram`'s
- * muscles. Marked internal, so nothing outside `:core:ui` can build a screen on them.
- *
- * The values are milligram-reps scaled down to something a chart can hold, and the formatted
- * strings are what the volume formatter would produce for them. A preview does not read
- * `LocalUnitSystem` — see #144: values reach a chart already formatted.
- */
-
-/** Twelve weeks of volume climbing with a plateau in the middle of it — the ordinary case. */
+/** Twelve weeks of volume climbing with a plateau in the middle of it. */
 internal fun previewRising(): List<ChartEntry> =
     listOf(
         entry(40f, "Feb", "40,200 kg"),
@@ -42,16 +21,16 @@ internal fun previewRising(): List<ChartEntry> =
         entry(108f, "Apr", "108,400 kg"),
     )
 
-/** Eight weeks that lifted exactly the same amount — the divide-by-zero case, drawn. */
+/** Eight weeks that lifted exactly the same amount. */
 internal fun previewFlat(): List<ChartEntry> =
     List(FLAT_WEEKS) { index ->
         entry(80f, if (index < FLAT_WEEKS / 2) "Mar" else "Apr", "80.0 kg")
     }
 
-/** One session logged, which is a figure rather than a trend. */
+/** One session logged, which is a figure. */
 internal fun previewSinglePoint(): List<ChartEntry> = listOf(entry(92f, "Apr", "92 kg"))
 
-/** Volume per session, with one week clearly the heaviest — what the peak accent is for. */
+/** Volume per session, with one week clearly the heaviest. */
 internal fun previewPeaked(): List<ChartEntry> =
     listOf(
         entry(8f, "Feb", "8,100 kg"),
@@ -64,20 +43,13 @@ internal fun previewPeaked(): List<ChartEntry> =
         entry(14f, "Apr", "14,100 kg"),
     )
 
-/** A fortnight off: present as the zeroes it is, rather than absent as a gap. */
+/** A fortnight off: present as the zeroes it. */
 internal fun previewZeroed(): List<ChartEntry> =
     List(FLAT_WEEKS) { index ->
         entry(0f, if (index < FLAT_WEEKS / 2) "Mar" else "Apr", "0 kg")
     }
 
-/**
- * The formatter a preview hands its value axis.
- *
- * The fixtures' values are milligram-reps scaled down to something a chart can hold, so this
- * scales them back up and groups them — which is what the formatted strings beside them read
- * like. A preview does not reach for the real formatters: those follow `LocalUnitSystem`, and
- * a reference image that changed with a setting would be a reference image of the setting.
- */
+/** The formatter a preview hands its value axis. */
 internal fun previewFormat(value: Float): String = "%,d".format(value.roundToInt() * 1_000)
 
 private fun entry(

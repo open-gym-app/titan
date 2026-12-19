@@ -16,16 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/**
- * The gamification store through the repository, over a real SQLite.
- *
- * The domain already pins what the curve and the streak rule *say* — `XpCalculatorTest`,
- * `StreakCalculatorTest` and `StreakProtectionTest` do that without a database — so what is
- * left for this class is the half only a store can get wrong: that both levels come from the
- * curve rather than from the level column, that a streak's timestamp and its protection
- * allowance reach the columns they belong in and come back the same, and that the two
- * idempotent writes answer `true` once and `false` afterwards.
- */
+/** The gamification store through the repository, over a real SQLite. */
 class GamificationRepositoryImplTest : RoomTestBase() {
 
     private companion object {
@@ -49,10 +40,7 @@ class GamificationRepositoryImplTest : RoomTestBase() {
         )
     }
 
-    /**
-     * Applies the real rule, which is what the contract hands in rather than deciding here, with
-     * a goal of one so that every session that counts is a week met.
-     */
+    /** Applies the real rule. */
     private suspend fun finish(at: Instant) =
         repository.updateStreak { state -> StreakCalculator.advance(state, at, weeklyGoal = 1) }
 
@@ -106,10 +94,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the previous level is derived from the curve, not read off the level column`() =
         runBlocking {
-            // A row banked under a curve that has since been retuned: 250 points with a level
-            // column saying 1. The award must compare the level 250 buys today against the
-            // level 251 buys today, and not against the stale column, which would report a
-            // two-level jump the user never earned.
             db.userProgressDao().upsert(UserProgressEntity(totalXp = 250, currentLevel = 1))
 
             val awarded = award(1)
@@ -167,8 +151,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the two claims fence their own steps and not each other`() =
         runBlocking {
-            // Separate markers, because they fence separate steps: a run that died after the
-            // awards and before the roll must still be able to roll on re-entry.
             val sessionId = db.workoutSessionDao().insert(session(isInProgress = false, completedAt = 1_000))
 
             assertTrue(repository.claimSessionXp(sessionId))
@@ -179,7 +161,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
     @Test
     fun `both claims go with the session they fence`() =
         runBlocking {
-            // A claim outliving its workout would fence a session that no longer exists.
             val sessionId = db.workoutSessionDao().insert(session(isInProgress = false, completedAt = 1_000))
             repository.claimSessionXp(sessionId)
             repository.claimSessionLoot(sessionId)
@@ -232,7 +213,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
             finish(MONDAY_EVENING)
             finish(SECOND_MONDAY)
 
-            // The weeks of the 16th and the 23rd went untrained: a lapse, not a slip.
             val update = finish(FIFTH_MONDAY)
 
             assertEquals(StreakResult.Reset(newStreak = 1), update.result)
@@ -248,8 +228,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
             finish(SECOND_MONDAY)
             finish(THIRD_MONDAY)
 
-            // The week of the 23rd went untrained. The streak is three weeks old, so it is
-            // worth saving, and the session in hand meets its own week's goal.
             val update = finish(FIFTH_MONDAY)
 
             assertEquals(StreakResult.Protected(newStreak = 4, protectionsRemaining = 0), update.result)
@@ -268,7 +246,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
             finish(THIRD_MONDAY)
             finish(FIFTH_MONDAY)
 
-            // The cascade re-entered for the same workout — a crash-recovery boot, or a retry.
             val again = finish(FIFTH_MONDAY)
 
             assertEquals(StreakResult.Unchanged, again.result)
@@ -325,14 +302,9 @@ class GamificationRepositoryImplTest : RoomTestBase() {
             assertNull(db.userProgressDao().getOnce())
         }
 
-    // ─── Reading the row back ───────────────────────────────────────────────────────────
-
     @Test
     fun `a user with no row reads as no progress at all`() =
         runBlocking {
-            // Null rather than a zeroed row: Home draws no level header for somebody who has
-            // never banked a point, and a synthesised `level 1, 0 XP` would take that choice
-            // away from every caller. See GamificationRepository.observeProgress.
             assertNull(repository.observeProgress().first())
         }
 
@@ -353,8 +325,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the standing re-emits when something is banked behind the screen`() =
         runBlocking {
-            // The whole reason this is a flow: the post-session cascade writes while Home is
-            // the screen underneath, and a one-shot read would leave the header a level behind.
             val progress = repository.observeProgress()
             assertNull(progress.first())
 
@@ -366,9 +336,6 @@ class GamificationRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a streak with no session behind it reads as no timestamp`() =
         runBlocking {
-            // The contradictory row: XP banked, nothing counted. `lastCountedAt` is the half a
-            // reader can trust, and it is null — see StreakCalculator.isLive, which answers
-            // false for it however long the stored streak says it is.
             award(XpCalculator.XP_PER_SET)
 
             val progress = requireNotNull(repository.observeProgress().first())

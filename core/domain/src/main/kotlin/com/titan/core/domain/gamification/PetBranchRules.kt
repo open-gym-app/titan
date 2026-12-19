@@ -11,56 +11,24 @@ import java.time.Duration
 import kotlin.math.max
 
 /**
- * Which [PetBranch] a pet's training picks, and whether it was steadfast: the two decisions its
- * evolution stores, as pure functions over the sessions it trained through.
- *
- * ### The signal is minutes, by kind of training
- *
- * Every finished session in the [WINDOW] before the moment the pet reaches the branch stage (or
- * since its hatch, when that is shorter) adds its minutes, held to [SESSION_CAP], to one bucket
- * per [PetBranch]:
- *
- * - by what the session was ([WorkoutActivity], [branchOf]) — lifting is [PetBranch.POWER],
- *   cardio and interval training [PetBranch.ENGINE], stretching, yoga and pilates
- *   [PetBranch.FLOW];
- * - **split by its paid sets** when that says nothing — an [WorkoutActivity.OTHER] session — or
- *   when its paid sets span more than one kind of exercise: each [PetStat] takes the share of the
- *   minutes its sets are of the session's. A session with neither (imported, with no sets) adds
- *   nothing, because nothing says what it was;
- * - **never split when it was one kind of cardio**: a long run is a single set, so the stretches
- *   and plyometrics Titan suggests around it would outnumber it, and [WorkoutActivity.of] already
- *   reads them as its warm-up.
- *
- * [PetBranch.FLOW]'s minutes count [FLOW_WEIGHT] times: a stretching session is shorter than a run
- * or a lifting session for the same commitment, and unweighted it would almost never win.
- *
- * ### A near tie goes to the latest session
- *
- * When another score is within [TIE_SHARE_PERCENT] of the highest, the pick is whichever of the
- * tied buckets the most recent session added most to: what the user has been doing lately
- * settles a mix. A latest session that added to none of them leaves the highest.
- *
- * ### An empty window reads the pet's lifetime
- *
- * With no minutes in the window, the pet's [PetStats] decide, each paid set counted as a minute
- * of its kind and mobility weighted as above; with no stats either, the pick is
- * [PetBranch.POWER], the dumbbell titan's own way.
+ * Which [PetBranch] a pet's training picks, and whether it was steadfast: the two decisions its evolution stores, as
+ * pure functions over the sessions it trained through.
  */
 object PetBranchRules {
 
     /** How far back the branch signal reads from the moment the pet reaches the stage. */
     val WINDOW: Duration = Duration.ofDays(42)
 
-    /** The most one session counts for, so one long hike does not outweigh six weeks of lifting. */
+    /** The most one session counts for. */
     const val SESSION_CAP_MINUTES = 120
 
-    /** How much a minute of mobility work counts, against a minute of anything else. A tunable. */
+    /** How much a minute of mobility work counts, against a minute of anything else. */
     const val FLOW_WEIGHT = 1.5
 
     /** How close the top two scores must be, in percent of the top one, to count as a tie. */
     const val TIE_SHARE_PERCENT = 5
 
-    /** The share of the weeks since its hatch a pet must have trained in to be steadfast. */
+    /** The share of the weeks. */
     const val STEADFAST_PERCENT = 75
 
     /** The level from which a pet shows which way it is leaning, before it branches. */
@@ -112,18 +80,15 @@ object PetBranchRules {
      * The branch [sessions] pick, the session finished last deciding a near tie.
      *
      * @param sessions the sessions in the window, in any order.
-     * @param lifetime the pet's stats, read only when the window holds no minutes: each paid set
-     *   counts as a minute of its kind, mobility weighted as above.
+     * @param lifetime the pet's stats, read only when the window holds no minutes: each paid set counts as a minute of
+     *   its kind, mobility weighted as above.
      */
     fun pick(
         sessions: List<TrainedSession>,
         lifetime: PetStats,
     ): PetBranch = lean(sessions, lifetime).toward
 
-    /**
-     * Which way [sessions] lean, and the scores that say so: what [pick] would answer, with the
-     * window's scores — or, for an empty window, the [lifetime] ones it read instead.
-     */
+    /** Which way [sessions] lean, with the window's scores, or the [lifetime] ones for an empty window. */
     fun lean(
         sessions: List<TrainedSession>,
         lifetime: PetStats,
@@ -151,10 +116,8 @@ object PetBranchRules {
     }
 
     /**
-     * Whether a pet hatched at [hatchedAt] trained in at least [STEADFAST_PERCENT] of the weeks
-     * from then to [until], given when each of its sessions finished. A week is seven days counted
-     * from the hatch; the week [until] falls in counts, so a pet a day old that trained is
-     * steadfast and one that did not is not.
+     * Whether a pet hatched at [hatchedAt] trained in at least [STEADFAST_PERCENT] of the weeks from then to [until],
+     * given when each of its sessions finished.
      */
     fun isSteadfast(
         hatchedAt: Long,

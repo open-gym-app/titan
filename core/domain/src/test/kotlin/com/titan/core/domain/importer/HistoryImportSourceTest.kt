@@ -4,14 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The sources the import screen offers, and the parser each one hands the file to.
- *
- * The mapping is an exhaustive `when`, so a missing source cannot compile; what this holds is the
- * other half — that no two sources are crossed, which would compile cleanly and answer "this file
- * is not a Strong export" to every Strong user. Each source is shown one of its own app's real
- * exports and must read it, and every other source's parser must refuse it.
- */
+/** The sources the import screen offers, and the parser each one hands the file to. */
 class HistoryImportSourceTest {
 
     /** One real export per source, from the parsers' own fixtures. */
@@ -25,11 +18,6 @@ class HistoryImportSourceTest {
         HistoryImportSource.PLAIN_CSV to "plain/plain-workouts.csv",
     )
 
-    /**
-     * The names are stored with an import's background work, so an interrupted one can be
-     * offered again after the process that ran it is gone. A rename strands that one request;
-     * see the enum's own doc.
-     */
     @Test
     fun `the source names are the ones a stored import request holds`() {
         assertEquals(

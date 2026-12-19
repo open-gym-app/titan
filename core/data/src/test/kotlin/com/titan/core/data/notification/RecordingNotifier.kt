@@ -5,20 +5,9 @@ import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationOutcome
 import com.titan.core.domain.notification.Notifier
 
-/**
- * A [Notifier] that writes down what it was asked to do instead of doing it.
- *
- * `AndroidNotifier` is tested against a real `NotificationManager` elsewhere; what the tests
- * using this one assert is *which* notification the rest timer composed and when — its
- * chronometer, its buttons, whether it was silent — and reading that off a value is both
- * shorter and stricter than digging it back out of a posted `Notification`'s extras.
- *
- * Posts and cancellations share one ordered log, because the question these tests keep asking is
- * which of the two happened *last*: an expiry that posts over an ongoing note and an expiry that
- * takes it down are the same two calls in the opposite order.
- */
+/** A [Notifier] that writes down what it was asked to do. */
 class RecordingNotifier(
-    /** What [post] returns. Set to a suppression to stand in for a preference turned off. */
+    /** What [post] returns. */
     var outcome: NotificationOutcome = NotificationOutcome.POSTED,
 ) : Notifier {
 
@@ -28,14 +17,7 @@ class RecordingNotifier(
     /** Everything actually posted, oldest first. */
     val posted: List<AppNotification> get() = log.filterIsInstance<Event.Posted>().map { it.notification }
 
-    /**
-     * Everything handed to [post], oldest first, *including* what [outcome] then suppressed.
-     *
-     * The difference between this and [posted] is the only way a caller under test can be shown
-     * to have gone through the preference gate rather than around it: a caller that composed
-     * nothing at all and one whose notification the preference refused both leave [posted]
-     * empty.
-     */
+    /** Everything handed to [post], oldest first, including what [outcome] then suppressed. */
     val attempted = mutableListOf<AppNotification>()
 
     /** The notification on screen: the last post, unless a cancellation came after it. */

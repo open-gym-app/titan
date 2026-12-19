@@ -99,10 +99,8 @@ fun TitanTabRoute(
 }
 
 /**
- * The Titan tab (canvas *Titan tab*): the stage, with what the titan is doing and since when; its
- * fuel; what it did before; its supplies. The titan lives on its own — the user feeds it and
- * dresses it, and never picks what it does. With no titan yet, what a titan is and the eggs
- * waiting to hatch.
+ * The Titan tab (canvas Titan tab): the stage, with what the titan is doing and since when; its fuel; what it did
+ * before; its supplies.
  */
 @Composable
 fun TitanTabScreen(
@@ -128,12 +126,9 @@ private fun TitanHome(
     onOpenRoster: () -> Unit,
 ) {
     val name = titanName(state.name, state.speciesId, state.form)
-    // Under the opaque reveal the page is out of sight, so a screen reader must not reach it either.
     val covered = if (state.drops.isEmpty()) Modifier else Modifier.clearAndSetSemantics { }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().then(covered)) {
         if (maxHeight < PINNED_STAGE_MIN_WINDOW.dp) {
-            // A window this short (split screen) would leave the supplies a sliver to scroll in
-            // under a pinned stage, or none at all, so the stage scrolls away with the page.
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -155,7 +150,6 @@ private fun TitanHome(
             PinnedStageHome(state, name, onEvent, onOpenInventory, onOpenRoster)
         }
     }
-    // Over everything on the tab, the oldest drop not yet revealed; the next plays once it is seen.
     state.drops.firstOrNull()?.let { drop ->
         key(drop.eventKey) {
             DropReveal(
@@ -192,9 +186,6 @@ private fun PinnedStageHome(
     val range = with(LocalDensity.current) { (STAGE_HEIGHT - STAGE_HEIGHT_PINNED).dp.toPx() }
     val collapsed = rememberSaveable { mutableFloatStateOf(0f) }
     val collapse = remember(collapsed, range) { StageCollapse(collapsed, range) }
-    // The stage stays put and everything else scrolls under it: wearing a piece of gear or
-    // feeding from the supplies at the bottom shows on the titan without scrolling back up. It
-    // shrinks as the page is dragged up, so the supplies keep most of the screen.
     Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse)) {
         StageCard(
             state,
@@ -237,10 +228,8 @@ private fun ColumnScope.PageSections(
 }
 
 /**
- * Shrinks the stage before the page scrolls up and grows it back once the page is at its top, as
- * a collapsing app bar does. Each pixel of a drag goes to one or the other, so the supplies move
- * with the finger; driving the stage from the page's own scroll would move them twice as far,
- * because the page's top edge would rise under them as they scrolled.
+ * Shrinks the stage before the page scrolls up and grows it back once the page is at its top, as a collapsing app bar
+ * does.
  */
 private class StageCollapse(
     private val collapsed: MutableFloatState,
@@ -285,9 +274,6 @@ private fun StageCard(
             modifier = Modifier.padding(TitanTheme.spacing.card),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
         ) {
-            // The tab's name is the app bar's; the card leads with the titan's, so renaming ends
-            // the row that names it, after the power reading. The heading speaks a sentence
-            // rather than the drawn eyebrow, because "LVL" read aloud is three letters.
             val spokenHeader = stringResource(R.string.titan_header_description, name, state.level)
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -307,7 +293,6 @@ private fun StageCard(
                 IconButton(onClick = onRename) {
                     Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.titan_rename, name))
                 }
-                // The way to the roster, where another titan is made active or one is let go.
                 val rosterDescription =
                     pluralStringResource(R.plurals.titan_roster_open_description, state.titans, state.titans)
                 IconButton(onClick = onOpenRoster) {
@@ -318,13 +303,9 @@ private fun StageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(spriteModifier)
-                    // Clipped: the habitat's floor runs a sprite pixel past the right edge and is
-                    // drawn square, so unclipped it would spill into the card's padding and over
-                    // the rounded corners.
                     .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.background),
             ) {
-                // Behind the titan, sized to the same box so its floor meets the sprite's feet.
                 state.habitat?.let { TitanHabitat(habitat = it, modifier = Modifier.fillMaxSize()) }
                 TitanSprite(
                     activity = state.activity,
@@ -435,7 +416,6 @@ private fun Supplies(
         when (state.tab) {
             SuppliesTab.FOOD -> Tiles(state.pantry.map { entry -> { modifier -> FoodTile(entry, onEvent, modifier) } })
 
-            // One piece worn per slot: the pieces are grouped under the slot they share.
             SuppliesTab.GEAR -> state.gear.groupBy { it.gear.slot }.forEach { (slot, pieces) ->
                 Text(
                     slot.label().uppercase(),
@@ -462,7 +442,7 @@ private fun Supplies(
     }
 }
 
-/** [tiles] in rows of [COLUMNS_SUPPLIES], the last row padded so every tile keeps its width. */
+/** [tiles] in rows of [COLUMNS_SUPPLIES], the last row padded. */
 @Composable
 private fun Tiles(tiles: List<@Composable (Modifier) -> Unit>) {
     tiles.chunked(COLUMNS_SUPPLIES).forEach { row ->
@@ -503,8 +483,6 @@ private fun GearTile(
     onEvent: (TitanTabEvent) -> Unit,
     modifier: Modifier,
 ) {
-    // Owned or worn, a piece says where it goes; the tile adds a WORN badge and speaks it after
-    // the slot ("Crown, Head, Worn"), so being worn never hides the slot. Not owned, how it is found.
     val detail = if (entry.owned || entry.worn) entry.gear.slot.label() else entry.gear.condition.needLabel()
     TitanItemTile(
         icon = TitanIcons.of(entry.gear),
@@ -518,7 +496,6 @@ private fun GearTile(
         },
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
         content = MaterialTheme.colorScheme.onSurface,
-        // Worn but not owned — left on by a restore — it can still come off.
         onClick = { if (entry.owned || entry.worn) onEvent(TitanTabEvent.ToggleGear(entry.gear.key)) },
         modifier = modifier,
     )
@@ -547,7 +524,6 @@ private fun HabitatTile(
         },
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
         content = MaterialTheme.colorScheme.onSurface,
-        // Shown but not owned — restored — it can still be cleared.
         onClick = { if (entry.owned || entry.shown) onEvent(TitanTabEvent.ToggleBackdrop(entry.habitat.key)) },
         modifier = modifier,
     )
@@ -628,8 +604,6 @@ private fun EggRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Named by its egg: with two eggs waiting, two buttons that both say "Hatch" are
-            // indistinguishable to a screen reader.
             val hatchDescription = stringResource(R.string.titan_hatch_description, found)
             Button(
                 onClick = onHatch,
@@ -651,7 +625,7 @@ internal fun TitanActivity.status(): Int =
         TitanActivity.EAT -> R.string.titan_status_eat
     }
 
-/** The line under the status. An empty titan's rest says why it rests, and what ends it. */
+/** The line under the status. */
 private fun TitanActivity.note(fuel: Int): Int =
     when (this) {
         TitanActivity.REST -> if (fuel == 0) R.string.titan_note_rest_empty else R.string.titan_note_rest
@@ -664,9 +638,8 @@ private fun TitanActivity.note(fuel: Int): Int =
     }
 
 /**
- * Draws at [STAGE_HEIGHT] less the pixels [collapsed], down to [STAGE_HEIGHT_PINNED], and never
- * taller than its parent allows. The collapse is read while laying out, not while composing, so
- * a fling does not recompose the tab on every frame.
+ * Draws at [STAGE_HEIGHT] less the pixels [collapsed], down to [STAGE_HEIGHT_PINNED], and never taller than its parent
+ * allows.
  */
 private fun Modifier.collapsingHeight(collapsed: () -> Float): Modifier =
     layout { measurable, constraints ->
@@ -682,6 +655,6 @@ private const val STAGE_HEIGHT = 190
 /** Tall enough to tell a headband from a crown at a whole-pixel scale. */
 private const val STAGE_HEIGHT_PINNED = 96
 
-/** The shortest tab that pins the stage: below it the supplies would have too little room to scroll. */
+/** The shortest tab, in dp, that pins the stage. */
 private const val PINNED_STAGE_MIN_WINDOW = 400
 private const val COLUMNS_SUPPLIES = 4

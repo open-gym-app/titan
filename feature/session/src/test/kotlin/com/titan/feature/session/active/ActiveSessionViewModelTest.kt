@@ -78,31 +78,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the workout screen does to the stores behind it.
- *
- * Whether it *draws* a given state is `ActiveSessionScreenTest`'s question. What is asserted
- * here is that a logged set reaches `workout_set` and comes straight back out of the read that
- * feeds the figures, that the refusals land where the user can act on them, and that pausing,
- * finishing and discarding move the state machine the way the domain says they do.
- *
- * Under Robolectric because the session id is read off the destination, and
- * `SavedStateHandle.toRoute` decodes through a real `Bundle` — the plain JVM stubs refuse to
- * write a `Long` into one. Reading the id the way the app does is worth an Android runtime.
- */
+/** What the workout screen does to the stores behind it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-/*
- * Over the size threshold on purpose, for the reason the ViewModel it covers is over two of its
- * own: this is the one screen a workout can be logged, edited, named, paused, finished and
- * thrown away on, and the tests for those are one subject each — they are already grouped under
- * headings, and none of the groups is long.
- *
- * What a split would cost is the support block at the bottom: `viewModel()` wires eighteen
- * dependencies over five fakes this class owns as fields, and a second class would either
- * duplicate that or hoist it into `ActiveSessionTestDoubles` as a factory taking all five back
- * as parameters. Both are more machinery between a failure and what it means than a heading is.
- */
 @Suppress("LargeClass")
 class ActiveSessionViewModelTest {
 
@@ -115,11 +93,7 @@ class ActiveSessionViewModelTest {
     /** No records seeded: the mark-to-beat line is absent for an exercise with none. */
     private val personalRecords = FakeRecordStore()
 
-    /**
-     * Ninety seconds of rest rather than the shipped default, pinned so the rest cases' figures
-     * — `1:30` counting down to `1:15`, a deadline 90 000 ms out — say what they test and do not
-     * move whenever the default does.
-     */
+    /** Ninety seconds of rest. */
     private val settings = FakeSettings(UserPreferences(defaultRestDuration = 90.seconds))
     private val catalogue = FakeExerciseCatalogue(exercises = listOf(BENCH, INCLINE, FLY, PUSHDOWN))
 
@@ -130,26 +104,16 @@ class ActiveSessionViewModelTest {
     private val skipRequests = FakeRestSkipRequests()
     private val notificationPermission = FakeNotificationPermission()
 
-    /**
-     * The clock `viewModelScope` runs on, held so a test can move it.
-     *
-     * Needed because one path in the ViewModel is deliberately *not* immediate: the keystroke
-     * draft save waits for the typing to stop. Unconfined settles everything that does not
-     * wait; this is what settles the one thing that does. See [enter].
-     */
+    /** The clock `viewModelScope` runs on, held. */
     private val scheduler = TestCoroutineScheduler()
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so a launched write has run by the
-        // time the call that started it returns.
         Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
     }
 
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
-
-    // ─── Logging a set ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `logging a set writes it against the exercise being worked`() =
@@ -188,8 +152,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the figures move as soon as a set is logged`() =
         runTest {
-            // The criterion, stated as a test: the stats are read back out of the store rather than
-            // tallied locally, so they cannot be right on screen and wrong on disk.
             val viewModel = viewModel()
             assertEquals(0, viewModel.uiState.value.stats?.totalSets)
 
@@ -228,8 +190,6 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "225", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // 225 lb, stored in milligrams. Asserted through the formatter's own round trip rather
-            // than against a literal, so this measures agreement rather than restating a constant.
             assertEquals(
                 parseWeightMilligrams("225", UnitSystem.IMPERIAL),
                 store.logged.single().weight,
@@ -239,11 +199,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a superset's two writes are in flight at once without either logging twice`() =
         runTest {
-            // How a superset is actually logged: the incline and the fly are alternated set for
-            // set, so two ticks land within a second of each other and both writes are genuinely
-            // open. One flag for the screen — or one id — would have the first write to come back
-            // re-arm the other exercise's tick over an insert still running, and the set behind it
-            // would be written a second time.
             val store = pushDayStore()
             val incline = CompletableDeferred<Unit>()
             val fly = CompletableDeferred<Unit>()
@@ -263,11 +218,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(setOf(INCLINE_ROW, FLY_ROW), viewModel.uiState.value.loggingExerciseIds)
 
-            // The incline's write lands while the fly's is still open, and a tick on the fly in
-            // that window is the double tap the guard is for.
-            // Completing resumes the parked write in place — the dispatcher is unconfined, and the
-            // scheduler must not be advanced here: the elapsed clock's heartbeat is an unending
-            // once-a-second flow, so advancing virtual time until idle never reaches idle.
             incline.complete(Unit)
             viewModel.onEvent(ActiveSessionEvent.SetLogged(FLY_ROW))
             fly.complete(Unit)
@@ -276,8 +226,6 @@ class ActiveSessionViewModelTest {
             assertEquals(1, store.logged.count { it.sessionExerciseId == INCLINE_ROW })
             assertTrue(viewModel.uiState.value.loggingExerciseIds.isEmpty())
         }
-
-    // ─── Validation ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a rep count outside the bounds is refused as it is typed`() =
@@ -332,7 +280,6 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "", reps = "")
 
             assertNull(viewModel.uiState.value.entryOf(BENCH_ROW).error)
-            // Not loggable either: there is nothing to log.
             assertFalse(viewModel.uiState.value.entryOf(BENCH_ROW).canLog)
         }
 
@@ -347,8 +294,6 @@ class ActiveSessionViewModelTest {
 
             assertTrue(store.logged.isEmpty())
         }
-
-    // ─── Timed exercises (#M7-17) ─────────────────────────────────────────────────────────
 
     @Test
     fun `a plank logged as 1 30 stores ninety seconds and ticks the set`() =
@@ -410,8 +355,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a run with a distance and no time is not loggable yet, and is not an error either`() =
         runTest {
-            // SetValidator asks a completed endurance set for its time: the distance is optional,
-            // and the time is not. Half way through typing is not a mistake, though.
             val store = pushDayStore()
             val viewModel = viewModel(store = store, catalogue = timedCatalogue(ExerciseType.ENDURANCE))
 
@@ -456,8 +399,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `negative - a time that is not a time is said under the row and never written`() =
         runTest {
-            // `1.5` is a minute and a half to the lifter and a minute and five seconds to a lax
-            // parser; refusing it is the only answer that cannot store a set nobody did.
             val store = pushDayStore()
             val viewModel = viewModel(store = store, catalogue = timedCatalogue(ExerciseType.ISOMETRIC))
 
@@ -489,9 +430,7 @@ class ActiveSessionViewModelTest {
 
             val row = viewModel.uiState.value.rowOf(BENCH_ROW)
             assertEquals("1:30", row.sets.single().entry.duration)
-            // Logged and complete: its tick can come off, and it has nothing to refuse.
             assertTrue(row.sets.single().canComplete)
-            // The next-load engine has nothing to say about a hold: no target, not an empty one.
             assertNull(row.target)
         }
 
@@ -537,7 +476,6 @@ class ActiveSessionViewModelTest {
             assertNull(viewModel.uiState.value.timedExerciseId)
             assertNull(viewModel.clocks.value.stopwatch)
             assertEquals("0:47", viewModel.uiState.value.entryOf(BENCH_ROW).duration)
-            // Stopping a clock is not deciding the set happened.
             assertTrue(store.logged.isEmpty())
 
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -554,8 +492,6 @@ class ActiveSessionViewModelTest {
             clock.advance(5_000)
             advanceRestTo(5.seconds)
 
-            // Every card is drawn from the screen state, so a clock folded into it would hand all
-            // of them a new value every second. See `SessionClocks`.
             assertSame(before, viewModel.uiState.value)
             assertEquals(5.seconds, viewModel.clocks.value.stopwatch)
             assertEquals(5.seconds, viewModel.clocks.value.elapsed)
@@ -576,7 +512,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.StopwatchStarted(INCLINE_ROW))
 
             assertEquals(BENCH_ROW, viewModel.uiState.value.timedExerciseId)
-            // And the other exercise's stop is not this one's.
             viewModel.onEvent(ActiveSessionEvent.StopwatchStopped(INCLINE_ROW))
             assertEquals(BENCH_ROW, viewModel.uiState.value.timedExerciseId)
         }
@@ -597,7 +532,6 @@ class ActiveSessionViewModelTest {
             val catalogue = timedCatalogue(ExerciseType.ISOMETRIC)
             val before = viewModel(catalogue = catalogue)
             before.onEvent(ActiveSessionEvent.StopwatchStarted(BENCH_ROW))
-            // The process goes, and thirty seconds of plank go by on the wall clock.
             clock.advance(30_000)
 
             val restored = viewModel(catalogue = catalogue, drafts = FakeDraftStore(drafts.stored))
@@ -662,9 +596,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a strength set with no rep count is not loggable, and is not an error either`() =
         runTest {
-            // The dimension a completed STRENGTH set has to record is reps, so a row with only a
-            // weight in it is one `LogSetUseCase` would refuse. Half way through typing is not a
-            // mistake, though: the tick simply is not live yet, the way it is not on an empty row.
             val store = pushDayStore()
             val viewModel = viewModel(store = store)
 
@@ -679,9 +610,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a planned set with nothing in it yet cannot be ticked off`() =
         runTest {
-            // What a template that named an exercise without pricing it lays down: a row in the
-            // table, under its number, with no reps. `SetValidator` would refuse it the moment it
-            // was marked done, so the tick is not live — the same rule the entry row above follows.
             val store = pushDayStore(
                 sets = listOf(
                     loggedSet(id = 1, sessionExerciseId = BENCH_ROW, setNumber = 1, isCompleted = false)
@@ -706,7 +634,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1, text = "8"))
 
-            // Armed on the keystroke rather than on the write: the row is the plan being filled in.
             assertTrue(viewModel.uiState.value.rowOf(BENCH_ROW).sets.single().canComplete)
         }
 
@@ -726,19 +653,11 @@ class ActiveSessionViewModelTest {
             assertEquals("8", planned.entry.reps)
         }
 
-    // ─── Correcting a logged set ────────────────────────────────────────────────────────
-    //
-    // There is no editor to open and nothing to confirm. Every logged row is live from the
-    // moment the table is drawn, and what writes one is *leaving* it — `SetEditCommitted`,
-    // raised when its fields lose focus. So these read as: type, leave, assert.
-
     @Test
     fun `a logged row holds its stored values, in the fields`() =
         runTest {
             val viewModel = viewModel(store = benchStore())
 
-            // No event first. An untouched row is not empty and is not a mode to enter: it reads
-            // itself off the store every time the screen is built.
             val second = viewModel.uiState.value.rowOf(BENCH_ROW).sets[1]
             assertEquals(2L, second.id)
             assertEquals("70", second.entry.weight)
@@ -768,8 +687,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "62.5"))
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 2L, text = "72.5"))
 
-            // The old editor could hold one, so typing into a second set threw the first away. There
-            // is nothing to throw away now: the typing lives on the row it was typed into.
             val table = viewModel.uiState.value.rowOf(BENCH_ROW).sets
             assertEquals("62.5", table[0].entry.weight)
             assertEquals("72.5", table[1].entry.weight)
@@ -800,12 +717,8 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.SetEditRpeChanged(BENCH_ROW, setId = 2L, rpe = 95))
 
-            // No commit event. A rating is picked off a closed scale in a menu, so there is nothing
-            // half typed to leave the row to finish — see [ActiveSessionEvent.SetEditRpeChanged].
             assertEquals(95, store.updated.single().rpe)
         }
-
-    // ─── Elevation and steps ────────────────────────────────────────────────────────────
 
     private fun runStore(
         set: WorkoutSet = timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(distance = 500_000L),
@@ -827,7 +740,6 @@ class ActiveSessionViewModelTest {
             val written = store.updated.single()
             assertEquals(12_000L, written.elevationGain)
             assertEquals(8_400, written.steps)
-            // The rest of the set goes through untouched: the sheet edits two figures, not the run.
             assertEquals(500_000L, written.distance)
             assertEquals(1_800L, written.duration)
             assertNull(viewModel.uiState.value.cardioDetails)
@@ -866,7 +778,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a climb between two whole metres survives the sheet being opened and dismissed`() =
         runTest {
-            // 120.09 m: what 394 ft typed on imperial stores, read back on metric.
             val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(elevationGain = 12_009L))
             val viewModel = viewModel(store = store, catalogue = timedCatalogue(ExerciseType.ENDURANCE))
 
@@ -909,8 +820,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 2L))
 
-            // The commonest case by far: focus passes through rows a lifter is only reading, and a
-            // write per glance is a write the store does not need.
             assertEquals(emptyList<WorkoutSet>(), store.updated)
         }
 
@@ -923,8 +832,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 2L, text = "70.0"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 2L))
 
-            // Compared as weights rather than as text: `70` and `70.0` are one set. The half-typed
-            // copy goes with it, so the row falls back to reading itself off the store.
             assertEquals(emptyList<WorkoutSet>(), store.updated)
             assertEquals("70", viewModel.uiState.value.rowOf(BENCH_ROW).sets[1].entry.weight)
         }
@@ -944,8 +851,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "62.5"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // The table has no column for prose, so the draft is built from the stored row: a
-            // correction to a weight must not quietly delete what the user wrote about the set.
             assertEquals("left elbow", store.updated.single().notes)
         }
 
@@ -958,7 +863,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "5"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // 60 kg x 5 + 70 kg x 8, straight out of the read flow rather than out of a local tally.
             assertEquals(860_000_000L, viewModel.uiState.value.stats?.totalVolume)
             assertEquals(2, viewModel.uiState.value.stats?.totalSets)
         }
@@ -972,8 +876,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "0"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // The typing *stays*. It is the only copy of it, and dropping it here would silently
-            // undo a correction the moment the user looked away from a typo.
             val refused = viewModel.uiState.value.rowOf(BENCH_ROW).sets[0]
             assertTrue(refused.entry.error is SetEntryError.Refused)
             assertEquals("0", refused.entry.reps)
@@ -1004,12 +906,9 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
-            // The same row left a second time — a field blurring after the row already committed.
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
             write.complete(Unit)
 
-            // One write, not two: the fields are the only copy of what was typed, and a second
-            // commit of the same correction is a race with itself.
             assertEquals(1, store.updated.size)
             assertTrue(
                 "and the row says so while it is out",
@@ -1025,16 +924,12 @@ class ActiveSessionViewModelTest {
             store.beforeUpdate = { write.await() }
             val viewModel = viewModel(store = store)
 
-            // Two menu picks a moment apart. Both write on the pick — there is nothing to leave the
-            // row to finish — so the second lands while the first is still out.
             viewModel.onEvent(ActiveSessionEvent.SetEditRpeChanged(BENCH_ROW, setId = 1L, rpe = 80))
             viewModel.onEvent(
                 ActiveSessionEvent.SetEditTypeChanged(BENCH_ROW, setId = 1L, setType = SetType.WARMUP),
             )
             write.complete(Unit)
 
-            // Refusing the second would leave the row showing the type the user picked over a store
-            // that never heard about it, until the row was left again.
             val stored = store.stored.first { it.id == 1L }
             assertEquals(80, stored.rpe)
             assertEquals(SetType.WARMUP, stored.setType)
@@ -1051,7 +946,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // The user moves on to the next set while the first correction is still being written.
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 2L, text = "72.5"))
             write.complete(Unit)
 
@@ -1069,9 +963,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // Nothing about the values is wrong, so there is no inline refusal to put under the row.
-            // Silence would be a correction the user believes they made, over a set that still holds
-            // what it held.
             assertEquals(ActiveSessionMessage.SET_EDIT_REJECTED, viewModel.uiState.value.message)
             assertNull(viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.error)
             assertEquals("9", viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.reps)
@@ -1083,13 +974,9 @@ class ActiveSessionViewModelTest {
             val settings = FakeSettings()
             val viewModel = viewModel(store = benchStore(), settings = settings)
 
-            // Touched, so the row has a copy of its own — seeded in kilograms.
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
             settings.setUnitSystem(UnitSystem.IMPERIAL)
 
-            // The seeded half was text in the unit that has just stopped being the unit, so it goes
-            // and the row reads itself off the store again. Leaving it would show `60` on one row
-            // and `154` on the next.
             assertEquals(
                 formatWeightValue(60_000_000L, UnitSystem.IMPERIAL),
                 viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight,
@@ -1105,16 +992,12 @@ class ActiveSessionViewModelTest {
             store.beforeUpdate = { write.await() }
             val viewModel = viewModel(store = store, settings = settings)
 
-            // `100` typed in kilograms, and still being written when the switch lands.
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "100"))
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
             settings.setUnitSystem(UnitSystem.IMPERIAL)
             write.complete(Unit)
-            // The row left again, the way it is as the user moves down the table.
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // Kept over the switch, that `100` would be drawn under a header saying lb and then
-            // read back *as* pounds — 45.4 kg written over a set the user last touched as 100.
             assertEquals(100_000_000L, store.stored.first { it.id == 1L }.weight)
             assertEquals("one write, and it is the one the user made", 1, store.updated.size)
             assertEquals(
@@ -1133,15 +1016,10 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
             viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
 
-            // The screen stops the typing — a paused card is read-only — and this is the half under
-            // it: `EditSetUseCase` refuses a session that is not running, the same way `LogSetUseCase`
-            // refuses a set logged into one.
             assertFalse(viewModel.uiState.value.isEditable)
             assertEquals(emptyList<WorkoutSet>(), store.updated)
             assertEquals(ActiveSessionMessage.SET_EDIT_REJECTED, viewModel.uiState.value.message)
         }
-
-    // ─── Deleting a set, and taking it back ─────────────────────────────────────────────
 
     @Test
     fun `deleting a set takes it out and closes the numbers up`() =
@@ -1154,11 +1032,7 @@ class ActiveSessionViewModelTest {
 
             val table = viewModel.uiState.value.rowOf(BENCH_ROW).sets
             assertEquals(listOf(1L, 3L), table.map(LoggedSet::id))
-            // The screen draws a set under its place in the table; the stored numbers are closed up
-            // behind it, which is the half only the store can be asked about.
             assertEquals(listOf(1, 2), store.stored.map(WorkoutSet::setNumber))
-            // And the half-typed correction goes with the row it was typed into: what it was against
-            // is on its way out, so holding it would be typing against a set nobody can see.
             assertEquals("75", table[1].entry.weight)
         }
 
@@ -1210,7 +1084,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 2L))
             viewModel.onEvent(ActiveSessionEvent.SetDeleteUndone)
-            // A second undo, the way a second tap on a snackbar that has not left yet would arrive.
             viewModel.onEvent(ActiveSessionEvent.SetDeleteUndone)
 
             assertNull(viewModel.uiState.value.deletedSet)
@@ -1249,13 +1122,9 @@ class ActiveSessionViewModelTest {
             val store = threeSetStore()
             val viewModel = viewModel(store = store)
 
-            // The row goes and the renumbering behind it does not — `SetTableNotRenumbered`.
             store.renumberFailure = IllegalStateException("disk full")
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 2L))
 
-            // The set is gone either way, and the offer is the only copy of it left. A message
-            // saying it is still in the workout would be untrue, and dropping the undo with it
-            // would cost the user the one way back.
             val offered = requireNotNull(viewModel.uiState.value.deletedSet)
             assertEquals(2L, offered.id)
             assertEquals("the number it had is what puts it back", 2, offered.setNumber)
@@ -1276,9 +1145,6 @@ class ActiveSessionViewModelTest {
             store.renumberFailure = IllegalStateException("disk full")
             viewModel.onEvent(ActiveSessionEvent.SetDeleteUndone)
 
-            // The insert landed, so the set is back — at the end of the table rather than between
-            // the two it was between. `RESTORE_SET_FAILED` says to log it again, which over a set
-            // that is already there would have the user record it twice.
             assertEquals(ActiveSessionMessage.SET_RESTORED_AT_END, viewModel.uiState.value.message)
             assertEquals(3, viewModel.uiState.value.rowOf(BENCH_ROW).sets.size)
         }
@@ -1291,9 +1157,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 2L))
             viewModel.onEvent(ActiveSessionEvent.FinishConfirmed)
 
-            // The undo is a snackbar action, which going inert does not reach: it stays on screen
-            // and pressable over a workout that is already over. `RestoreSetUseCase` refuses one, so
-            // the offer is taken away rather than left standing as a button that does nothing.
             viewModel.onEvent(ActiveSessionEvent.SetDeleteUndone)
 
             assertNull(viewModel.uiState.value.deletedSet)
@@ -1306,17 +1169,12 @@ class ActiveSessionViewModelTest {
             val write = CompletableDeferred<Unit>()
             val viewModel = viewModel(store = store)
 
-            // The last set swiped away, with the offer to put it back still up ...
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 3L))
-            // ... when the first one is swiped away too, and the offer taken before that write lands.
             store.beforeDelete = { write.await() }
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 1L))
             viewModel.onEvent(ActiveSessionEvent.SetDeleteUndone)
             write.complete(Unit)
 
-            // Both renumber the same table. Overlapped, the deletion closes the gap it left against
-            // a reading taken before the restore, and the set that came back is left stranded on a
-            // number nothing leads up to — a table reading 1, 3.
             assertEquals(
                 "the restored set is back on the end, and the table reads 1, 2",
                 listOf(1 to "70", 2 to "75"),
@@ -1332,14 +1190,10 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 3L, text = "77.5"))
             viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 1L))
 
-            // The drag is on a row of its own: a correction half typed into set 3 is not something
-            // deleting set 1 should throw away, even though it moves the row up a place.
             val table = viewModel.uiState.value.rowOf(BENCH_ROW).sets
             assertEquals(listOf(2L, 3L), table.map(LoggedSet::id))
             assertEquals("77.5", table.single { it.id == 3L }.entry.weight)
         }
-
-    // ─── Un-ticking a set ───────────────────────────────────────────────────────────────
 
     @Test
     fun `un-ticking a set leaves it in the table and takes it out of the figures`() =
@@ -1368,7 +1222,6 @@ class ActiveSessionViewModelTest {
                 ActiveSessionEvent.SetCompletionToggled(BENCH_ROW, setId = 2L, isCompleted = true),
             )
 
-            // The action is its own undo, which is why there is no offer to undo it: one tap back.
             assertTrue(viewModel.uiState.value.rowOf(BENCH_ROW).sets.single { it.id == 2L }.isCompleted)
             assertEquals(3, viewModel.uiState.value.stats?.totalSets)
         }
@@ -1376,9 +1229,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `an un-ticked set is not mistaken for the row being typed when the draft comes back`() =
         runTest {
-            // A draft whose last set is a written row that has been un-ticked, which is the shape the
-            // format could not previously tell from a half-typed set: both are incomplete, and both
-            // are last.
             val draft = ActiveSession(
                 sessionId = ACTIVE_SESSION_ID,
                 startedAt = STARTED_AT,
@@ -1396,9 +1246,6 @@ class ActiveSessionViewModelTest {
 
             val restored = viewModel(store = threeSetStore(), drafts = FakeDraftStore(draft))
 
-            // Told apart by the id: a written row has one, and a set that has only been typed does
-            // not. Without that, reopening the screen would put the un-ticked set's values into the
-            // entry fields and invite the user to log a second copy of it.
             assertEquals(SetEntry(), restored.uiState.value.entryOf(BENCH_ROW))
         }
 
@@ -1420,8 +1267,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `an exercise emptied by deleting its sets can then be removed`() =
         runTest {
-            // The refusal `RemoveSessionExerciseUseCase` gives names this as the way past it, so it
-            // is worth pinning down that the way past it exists.
             val store = benchStore()
             val viewModel = viewModel(store = store)
 
@@ -1435,8 +1280,6 @@ class ActiveSessionViewModelTest {
 
             assertTrue(viewModel.uiState.value.exercises.none { it.sessionExerciseId == BENCH_ROW })
         }
-
-    // ─── The workout on screen ──────────────────────────────────────────────────────────
 
     @Test
     fun `every exercise of the workout is on the screen, in the order it is performed`() =
@@ -1467,8 +1310,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `each exercise keeps its own half-typed set`() =
         runTest {
-            // The reason there is no current exercise: a superset is logged by alternating between
-            // its members, and one shared entry would be cleared on every switch.
             val viewModel = viewModel()
 
             viewModel.enter(weight = "80", reps = "5", sessionExerciseId = BENCH_ROW)
@@ -1529,9 +1370,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `progress and the recap agree about a set that is logged but not performed`() =
         runTest {
-            // The rail and `SessionStatsCalculator` run over the same sets four lines apart, and
-            // only one of them used to filter on `isCompleted`. They agree only while nothing
-            // incomplete is ever persisted, which #99's editing is exactly what changes.
             val viewModel = viewModel(
                 store = pushDayStore(
                     sets = listOf(
@@ -1549,7 +1387,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(1, state.header?.progress?.completed)
             assertEquals(1, state.stats?.totalSets)
-            // The row still draws both, because the table shows what is under the exercise.
             assertEquals(1, state.rowOf(INCLINE_ROW).setCount)
             assertEquals(0, state.rowOf(INCLINE_ROW).completedSetCount)
         }
@@ -1563,8 +1400,6 @@ class ActiveSessionViewModelTest {
             assertEquals(listOf(null, "A1", "A2"), state.exercises.map { it.supersetLabel })
             assertEquals(listOf(null, "A", "A"), state.exercises.map { it.supersetGroupName })
         }
-
-    // ─── Supersets ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `linking an exercise to the next one makes them a superset`() =
@@ -1610,8 +1445,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a superset survives the screen being reopened, because it is on the row`() =
         runTest {
-            // Not screen state: the grouping is a column on `session_exercise`, so it is read back
-            // out of the store the same way the sets are.
             val store = pushDayStore()
             viewModel(store = store).onEvent(ActiveSessionEvent.SupersetLinked(INCLINE_ROW))
 
@@ -1626,8 +1459,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a superset that cannot be formed is reported and changes nothing`() =
         runTest {
-            // The last exercise has nothing after it to be performed back to back with. The screen
-            // draws no join there, so this is the stale-tap path rather than one a user can reach.
             val viewModel = viewModel()
 
             viewModel.onEvent(ActiveSessionEvent.SupersetLinked(FLY_ROW))
@@ -1635,8 +1466,6 @@ class ActiveSessionViewModelTest {
             assertEquals(ActiveSessionMessage.SUPERSET_FAILED, viewModel.uiState.value.message)
             assertTrue(viewModel.uiState.value.exercises.all { it.supersetLabel == null })
         }
-
-    // ─── Editing the layout ─────────────────────────────────────────────────────────────
 
     @Test
     fun `exercises picked from the library are appended to the workout`() =
@@ -1654,8 +1483,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `adding to a workout with nothing in it fills it`() =
         runTest {
-            // The empty-session path: quick-start writes a session with nothing in it, and this is
-            // the only way anything ever gets into it.
             val viewModel = viewModel(
                 store = FakeActiveSessionStore(session = runningSession(), exercises = emptyList()),
             )
@@ -1703,8 +1530,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `cutting an exercise takes its half-typed row with it`() =
         runTest {
-            // Nothing else would ever clear it — the card it belonged to is gone — and a
-            // `session_exercise` id is not reused, so it would be written into every later draft.
             val viewModel = viewModel()
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
 
@@ -1736,8 +1561,6 @@ class ActiveSessionViewModelTest {
             assertTrue(viewModel.uiState.value.exercises.all { it.supersetLabel == null })
         }
 
-    // ─── Reordering ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a reorder is written, and the workout comes back in the new order`() =
         runTest {
@@ -1756,9 +1579,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `an order that is not this session's exercises is refused and changes nothing`() =
         runTest {
-            // The refusal `ReorderSessionExercisesUseCase` makes about the list itself, which had no
-            // test at all. What it costs the screen is the point: nothing moved, so nothing on the
-            // store's side changes to tell the screen to stop drawing the order it dragged.
             val viewModel = viewModel()
 
             viewModel.onEvent(ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW)))
@@ -1768,9 +1588,6 @@ class ActiveSessionViewModelTest {
                 listOf(BENCH, INCLINE, FLY),
                 viewModel.uiState.value.exercises.map { it.exercise },
             )
-            // The count is the only thing about the session that a refusal changes, which is the
-            // whole reason it exists: the screen holding a dragged copy of the order has nothing
-            // else to notice.
             assertEquals(1, viewModel.uiState.value.refusedReorders)
         }
 
@@ -1823,8 +1640,6 @@ class ActiveSessionViewModelTest {
                 ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, INCLINE_ROW, BENCH_ROW)),
             )
 
-            // A second ViewModel over the same store is what a relaunch is: nothing of the order
-            // lives in this object, so what comes back is what `session_exercise.position` holds.
             val reopened = viewModel(store = store)
 
             assertEquals(
@@ -1848,10 +1663,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the progress marks travel with the exercises they are about`() =
         runTest {
-            // The rule for reordering an exercise that has already been worked: there is not one,
-            // because the indicator does not index the workout. It carries a mark per exercise, so
-            // moving the one that is done moves its mark — and the figure it is read as, "1 / 3",
-            // is the same either way.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -1903,9 +1714,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `an exercise dragged out of a superset leaves it, on screen as well as on the row`() =
         runTest {
-            // The rule a drag makes visible: what the user did was take one exercise out from
-            // between two others, and the pair it was in is not a pair any more. Nothing is
-            // refused, and nothing is lost — the join between two cards puts it back.
             val viewModel = viewModel(store = supersetStore())
 
             viewModel.onEvent(
@@ -1917,8 +1725,6 @@ class ActiveSessionViewModelTest {
             assertEquals(listOf(INCLINE, BENCH, FLY), state.exercises.map { it.exercise })
             assertTrue(state.exercises.all { it.supersetLabel == null })
         }
-
-    // ─── Swapping ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a swapped slot holds the new exercise and keeps its place`() =
@@ -1935,7 +1741,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a swap clears what was typed into that slot, and nothing else`() =
         runTest {
-            // The weight standing in the field was typed for the movement that was there.
             val viewModel = viewModel()
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
             viewModel.enter(weight = "80", reps = "5", sessionExerciseId = BENCH_ROW)
@@ -1979,8 +1784,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `asking for the picker changes nothing on its own`() =
         runTest {
-            // The event exists so the screen can record which slot the answer belongs to; the
-            // workout is not touched until the picker comes back with something.
             val viewModel = viewModel()
 
             viewModel.onEvent(ActiveSessionEvent.ExerciseSwapRequested(INCLINE_ROW))
@@ -1991,8 +1794,6 @@ class ActiveSessionViewModelTest {
             )
             assertNull(viewModel.uiState.value.message)
         }
-
-    // ─── Naming ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the rename dialog opens on the name the session already has`() =
@@ -2057,8 +1858,6 @@ class ActiveSessionViewModelTest {
             assertEquals("Push day · Upper", viewModel.uiState.value.header?.name)
         }
 
-    // ─── The clock ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the elapsed clock counts from the session's own start`() =
         runTest {
@@ -2074,7 +1873,6 @@ class ActiveSessionViewModelTest {
             clock.advance(1.minutes.inWholeMilliseconds)
 
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
-            // Ten minutes standing around. None of it is time spent working out.
             clock.advance(10.minutes.inWholeMilliseconds)
 
             assertTrue(viewModel.uiState.value.isPaused)
@@ -2102,8 +1900,6 @@ class ActiveSessionViewModelTest {
             clock.advance(1.minutes.inWholeMilliseconds)
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
-            // The process dies here. The state machine is in memory and goes with it; the draft and
-            // the session row do not.
             val restored = viewModel(
                 state = FakeSessionStateStore(),
                 drafts = FakeDraftStore(drafts.stored),
@@ -2116,9 +1912,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `restoring a paused workout pauses the state machine, not just the header`() =
         runTest {
-            // The reattach resumes whatever is running on disk, because that is the transition a
-            // process restart needs; the draft then says the workout was paused. Left disagreeing,
-            // the screen would draw "paused" over a session every write path considers running.
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
@@ -2137,8 +1930,6 @@ class ActiveSessionViewModelTest {
 
             val state = FakeSessionStateStore()
             val restored = viewModel(state = state, drafts = FakeDraftStore(drafts.stored))
-            // Ten minutes with the process dead. None of it is time spent working out, and a tap
-            // that paused instead of resuming would bank none of it.
             clock.advance(10.minutes.inWholeMilliseconds)
 
             restored.onEvent(ActiveSessionEvent.PauseToggled)
@@ -2151,9 +1942,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a pause the store cannot write is reported rather than thrown`() =
         runTest {
-            // Room throws on a disk error rather than returning a refusal, and there is no
-            // `CoroutineExceptionHandler` on `viewModelScope` — so an unwrapped call here takes the
-            // process down over a workout that is still perfectly recoverable.
             val store = pushDayStore()
             val viewModel = viewModel(store = store)
             store.updateFailure = IllegalStateException("disk full")
@@ -2167,9 +1955,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a paused session takes no set-type change`() =
         runTest {
-            // The chips are drawn inert, and this is the event dispatched in the frame before they
-            // were: a change that landed would be written into the draft, over a session every
-            // write path considers read-only.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
@@ -2195,18 +1980,6 @@ class ActiveSessionViewModelTest {
             assertEquals("80", viewModel.uiState.value.entryOf(BENCH_ROW).weight)
         }
 
-    // ─── The rest between two sets ──────────────────────────────────────────────────────
-
-    /*
-     * The countdown itself is `RestTimerControllerTest`'s subject and is not re-tested here.
-     * What these ask is the ViewModel's half: which events start a rest and which do not, how
-     * long it lasts, what the sheet says is coming, and what survives the process — the last of
-     * which is the only place on this screen where the draft carries something that goes stale
-     * if it is written down wrong.
-     *
-     * All of it runs on virtual time; see the `timeSource` passed in `viewModel()`.
-     */
-
     @Test
     fun `a rest counting down moves the clocks and leaves the screen state alone`() =
         runTest {
@@ -2218,8 +1991,6 @@ class ActiveSessionViewModelTest {
 
             advanceRestTo(30.seconds)
 
-            // A tick is not a transition: the sheet and "up next" are as they were, and rebuilding
-            // every row of the workout to say so would be thirty rebuilds for nothing.
             assertSame(before, viewModel.uiState.value)
             assertEquals(RestTimerState.Running(59.seconds, 90.seconds), viewModel.clocks.value.rest)
         }
@@ -2245,7 +2016,6 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // The rest is going all the same; only the sheet waits to be asked for.
             assertEquals(RestTimerState.Running(90.seconds, 90.seconds), viewModel.clocks.value.rest)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
 
@@ -2274,7 +2044,6 @@ class ActiveSessionViewModelTest {
             settings.setAutoOpenRestTimer(false)
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.RestWindowRequested)
-            // The rest runs out under the sheet, which goes with it.
             testScheduler.advanceTimeBy(91.seconds)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
 
@@ -2300,7 +2069,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `an exercise with a rest of its own overrides the setting`() =
         runTest {
-            // `exercise.default_rest` is seconds, per PERSISTENCE.md's units table.
             val viewModel = viewModel(
                 catalogue = FakeExerciseCatalogue(listOf(BENCH.copy(defaultRest = 150L), INCLINE, FLY)),
             )
@@ -2319,15 +2087,12 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // The set just logged, which is what the lifter is about to do again. See `RestTarget`.
             assertEquals(RestTarget(weight = 80_000_000L, reps = 5), viewModel.uiState.value.restTarget)
         }
 
     @Test
     fun `no rest is started between the members of a superset`() =
         runTest {
-            // The incline and the fly are run back to back: what follows a set on the first of them
-            // is a set on the second, not a pause.
             val viewModel = viewModel(store = supersetStore())
 
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
@@ -2340,8 +2105,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a set logged between two superset members is still written to the draft`() =
         runTest {
-            // The set clears the entry row, and the draft is what the row comes back from after a
-            // kill. Starting no rest must not take the save with it.
             val viewModel = viewModel(store = supersetStore())
 
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
@@ -2371,7 +2134,6 @@ class ActiveSessionViewModelTest {
                 ActiveSessionEvent.SetCompletionToggled(BENCH_ROW, setId = 2L, isCompleted = false),
             )
 
-            // An un-tick is a correction to a row logged some time ago, not the end of a set.
             assertEquals(RestTimerState.Idle, viewModel.clocks.value.rest)
 
             viewModel.onEvent(
@@ -2391,8 +2153,6 @@ class ActiveSessionViewModelTest {
             testScheduler.advanceTimeBy(30.seconds)
             viewModel.onEvent(ActiveSessionEvent.RestAdjusted(15.seconds))
 
-            // 60 left of 90 became 75 left of 105: the rest is fifteen seconds longer, and the
-            // thirty already rested stay rested.
             assertEquals(RestTimerState.Running(75.seconds, 105.seconds), viewModel.clocks.value.rest)
         }
 
@@ -2473,8 +2233,6 @@ class ActiveSessionViewModelTest {
             assertNull(published?.setNumber)
         }
 
-    // --- the rest dock ---------------------------------------------------------
-
     @Test
     fun `the dock follows the exercise last typed into`() =
         runTest {
@@ -2486,8 +2244,6 @@ class ActiveSessionViewModelTest {
             assertEquals(FLY_ROW, viewModel.uiState.value.dockExercise?.sessionExerciseId)
         }
 
-    // --- asking for the notification the rest needs -------------------------
-
     @Test
     fun `the first rest of a user never asked raises the notification prompt, once`() =
         runTest {
@@ -2498,7 +2254,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
             assertTrue(viewModel.uiState.value.notificationPermissionRequest)
-            // Recorded as asked before the answer, so the settings screen does not ask again.
             assertTrue(settings.observe().first().notifications.permissionRequested)
 
             viewModel.onEvent(ActiveSessionEvent.NotificationPermissionRequestShown)
@@ -2520,8 +2275,6 @@ class ActiveSessionViewModelTest {
             notificationPermission.allowed = true
             viewModel.onEvent(ActiveSessionEvent.NotificationPermissionAnswered)
 
-            // The first publication was dropped for want of the permission, alarm and all; this
-            // is the one that now reaches the shade.
             assertEquals(before + 1, backgroundRest.published.size)
             assertEquals(backgroundRest.published[before - 1], backgroundRest.current)
         }
@@ -2578,8 +2331,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.RestSkipped)
 
-            // Idle rather than finished: a rest that was dismissed is not one that was rested
-            // through, and nothing should ring for it.
             assertEquals(RestTimerState.Idle, viewModel.clocks.value.rest)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
             assertEquals(RestTimerSnapshot.Idle, drafts.stored?.restTimer)
@@ -2596,8 +2347,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(RestTimerState.Finished, viewModel.clocks.value.rest)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
-            // Finished, not idle: what happened is a rest that ended, and the draft has to be able
-            // to say which of the two it was.
             assertEquals(RestTimerSnapshot.Finished, drafts.stored?.restTimer)
         }
 
@@ -2620,8 +2369,6 @@ class ActiveSessionViewModelTest {
             assertEquals(RestTimerState.Running(60.seconds, 90.seconds), viewModel.clocks.value.rest)
         }
 
-    // --- the workout nobody is working out ----------------------------------
-
     @Test
     fun `leaving the screen arms the idle nudge`() =
         runTest {
@@ -2629,9 +2376,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.ScreenHidden)
 
-            // The last thing that happens before a session can be abandoned, and the only
-            // moment its deadline is finally knowable — nothing else can happen to the workout
-            // until the user comes back.
             assertTrue(idleSession.isArmed)
         }
 
@@ -2643,8 +2387,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.ScreenShown)
 
-            // Nobody needs telling their workout is open while they are looking at it — and
-            // this is also what clears the notification a "Resume" tap arrived from.
             assertFalse(idleSession.isArmed)
             assertEquals(
                 listOf(FakeIdleSessionMonitor.Call.ARMED, FakeIdleSessionMonitor.Call.DISARMED),
@@ -2662,8 +2404,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.FinishConfirmed)
 
-            // Awaited inside the finish rather than launched beside it: the state update that
-            // follows is what navigates away, and the pop takes `viewModelScope` with it.
             assertFalse(idleSession.isArmed)
         }
 
@@ -2681,8 +2421,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a finish that is refused leaves the nudge alone`() =
         runTest {
-            // Nothing logged, so `FinishSessionUseCase` refuses and the workout stays open —
-            // which means it is still a workout that can be abandoned.
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.ScreenHidden)
 
@@ -2692,8 +2430,6 @@ class ActiveSessionViewModelTest {
             assertTrue(idleSession.isArmed)
         }
 
-    // --- the rest with the phone in a pocket --------------------------------
-
     @Test
     fun `starting a rest hands the operating system the same deadline the draft gets`() =
         runTest {
@@ -2702,8 +2438,6 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // The same value, not two computed from the same clock a moment apart: the alarm
-            // and the draft must not disagree about when the rest ends.
             assertEquals(drafts.stored?.restTimer, backgroundRest.current?.rest)
             assertEquals(
                 RestTimerSnapshot.Running(deadline = STARTED_AT + 90_000, total = 90.seconds),
@@ -2719,18 +2453,11 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // What makes the glance worth taking: the exercise, and the number of the set that
-            // has not been done yet.
             assertEquals("Bench press", backgroundRest.current?.exerciseName)
             assertEquals(2, backgroundRest.current?.setNumber)
             assertEquals(ACTIVE_SESSION_ID, backgroundRest.current?.sessionId)
         }
 
-    /**
-     * The note's button and the alarm come back from outside the process, possibly after a
-     * restore has written another workout under this id. The row's creation time is what tells
-     * the two apart, so it is published with the id.
-     */
     @Test
     fun `the rest names its session with the row's creation time`() =
         runTest {
@@ -2742,11 +2469,6 @@ class ActiveSessionViewModelTest {
             assertEquals(SessionRef(ACTIVE_SESSION_ID, createdAt = STARTED_AT), backgroundRest.current?.session)
         }
 
-    /**
-     * "Delete all data" and a restore set the state to `Idle` and take the note down, but a page
-     * left alive in the back stack keeps its countdown. When that runs out it must not put a
-     * "Rest over" back up for the workout that is gone.
-     */
     @Test
     fun `a rest that runs out after the session stopped being open is not published`() =
         runTest {
@@ -2770,9 +2492,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the ticks do not republish the rest`() =
         runTest {
-            // The same property the draft has, and for the same reason: the platform ticks the
-            // notification's chronometer from the deadline, so a republication a second would
-            // be ninety wake-ups for a picture that has not changed.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2808,9 +2527,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.RestPauseToggled)
 
-            // A remainder rather than a deadline, which is what tells the scheduler to take the
-            // alarm back: an alarm left standing over a paused rest announces the end of a
-            // countdown the user stopped.
             assertEquals(RestTimerSnapshot.Paused(60.seconds, 90.seconds), backgroundRest.current?.rest)
         }
 
@@ -2835,17 +2551,12 @@ class ActiveSessionViewModelTest {
 
             testScheduler.advanceTimeBy(91.seconds)
 
-            // Both this and the alarm land on the same call, and the scheduler decides against
-            // the process lifecycle whether it is announced or quietly cleared — so the two
-            // cannot double-alert whichever of them gets there first.
             assertEquals(RestTimerSnapshot.Finished, backgroundRest.current?.rest)
         }
 
     @Test
     fun `no rest is published where no rest is started`() =
         runTest {
-            // The first member of a superset: what follows is a set on the other exercise, not
-            // a pause. Nothing should appear on the lock screen.
             val viewModel = viewModel(store = supersetStore())
 
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
@@ -2863,8 +2574,6 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.FinishConfirmed)
 
-            // The note and the alarm outlive this process, so they have to be taken down by
-            // name — a scope going away does not clear a notification.
             assertNull(backgroundRest.current)
         }
 
@@ -2883,9 +2592,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `skip pressed on the notification stops the countdown this screen is running`() =
         runTest {
-            // The live half of a press that arrives as a broadcast. The durable half — the
-            // draft — is written by whoever handled it, because it has to work with this screen
-            // destroyed; this is what stops the countdown when it is not.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2900,7 +2606,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a skip for another session leaves this one's rest alone`() =
         runTest {
-            // A notification can outlive the workout it was posted for.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2927,10 +2632,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the ticks do not rewrite the draft`() =
         runTest {
-            // The whole reason an instant is persisted rather than a remainder: a deadline does not
-            // move as it is counted down to, so ninety seconds of ticking is no writes at all. A
-            // remainder would be a store write a second, and each of them would push the deadline
-            // out by however stale the last tick was.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2944,17 +2645,12 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a rest survives the process with the time that passed while it was dead taken off`() =
         runTest {
-            // The draft as it would have been written thirty seconds ago, and a clock that has
-            // moved on since. Nothing was running to tick the countdown down; the deadline is what
-            // does it.
             val draft = restingDraft(deadline = STARTED_AT + 90_000)
             clock.now = STARTED_AT + 30_000
 
             val restored = viewModel(drafts = FakeDraftStore(draft))
 
             assertEquals(RestTimerState.Running(60.seconds, 90.seconds), restored.clocks.value.rest)
-            // Straight back up: a rest is the one thing on this screen that went on happening while
-            // the app was not running.
             assertTrue(restored.uiState.value.isRestSheetOpen)
         }
 
@@ -2979,9 +2675,6 @@ class ActiveSessionViewModelTest {
 
             val restored = viewModel(drafts = FakeDraftStore(draft))
 
-            // Finished rather than a countdown owing time: `RestTimerState.Running` cannot hold a
-            // non-positive remainder, and a sheet over a rest that ended nine minutes ago would be
-            // the screen asking the user to wait for something that is already over.
             assertEquals(RestTimerState.Finished, restored.clocks.value.rest)
             assertFalse(restored.uiState.value.isRestSheetOpen)
         }
@@ -2989,9 +2682,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a rest started while the draft was still being read is not restored over`() =
         runTest {
-            // The read is held open, which is the window the bug lived in: `isLoading` clears on the
-            // session store's first emission, so the screen takes taps well before the draft comes
-            // back off disk.
             val gated = FakeDraftStore(restingDraft(deadline = STARTED_AT + 90_000)).apply { holdLoad() }
             clock.now = STARTED_AT + 30_000
             val viewModel = viewModel(drafts = gated)
@@ -3003,8 +2693,6 @@ class ActiveSessionViewModelTest {
             gated.releaseLoad()
             runCurrent()
 
-            // A fresh 90 of 90, not the draft's 60 of 90. The one the user is watching wins: a
-            // restore landing on top of it would cancel the countdown and take its sheet down.
             assertEquals(RestTimerState.Running(90.seconds, 90.seconds), started)
             assertEquals(started, viewModel.clocks.value.rest)
             assertTrue(viewModel.uiState.value.isRestSheetOpen)
@@ -3018,8 +2706,6 @@ class ActiveSessionViewModelTest {
                 drafts = FakeDraftStore(restingDraft(deadline = STARTED_AT + 90_000)),
             )
 
-            // Off the exercise the draft named, and out of the store: the second set of the bench,
-            // 70 x 8. Nothing about the target is written into the draft itself.
             assertEquals(RestTarget(weight = 70_000_000L, reps = 8), restored.uiState.value.restTarget)
         }
 
@@ -3031,7 +2717,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.RestWindowRequested)
             runCurrent()
 
-            // Null, not zero: zero is the bench, and a restore would credit it the rest.
             assertTrue(drafts.stored?.restTimer is RestTimerSnapshot.Running)
             assertNull(drafts.stored?.currentExerciseIndex)
         }
@@ -3052,8 +2737,6 @@ class ActiveSessionViewModelTest {
             assertNull(backgroundRest.current?.exerciseName)
         }
 
-    // ─── The draft ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a half-typed set is saved to the draft`() =
         runTest {
@@ -3070,8 +2753,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `every exercise's half-typed set is saved, not just one`() =
         runTest {
-            // What a superset needs from the draft: a lifter alternating two exercises has a weight
-            // standing in both, and a format that could only carry one would lose the other.
             val viewModel = viewModel()
 
             viewModel.enter(weight = "80", reps = "5", sessionExerciseId = BENCH_ROW)
@@ -3112,10 +2793,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `nothing is written to the draft once the workout is over`() =
         runTest {
-            // The layout actions save in their coroutine tail, so one still in flight when END was
-            // tapped lands after `FinishSessionUseCase` has cleared the draft — and would write a
-            // new one naming a session that is finished, which is the offer-to-resume-a-workout-
-            // that-is-over state clearing it exists to prevent.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -3144,8 +2821,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `typing a number writes the draft once, not once per keystroke`() =
         runTest {
-            // Each save is a full encode of the session, an fsync and an atomic rename. Typing
-            // `75` and then `10` used to be four of them for one set.
             val viewModel = viewModel()
 
             listOf("7", "75").forEach { viewModel.onEvent(ActiveSessionEvent.WeightChanged(BENCH_ROW, it)) }
@@ -3161,25 +2836,17 @@ class ActiveSessionViewModelTest {
     @Test
     fun `logging a set writes the draft immediately, without waiting out the typing`() =
         runTest {
-            // The debounce is the keystroke path's alone. What the user has committed — a set, an
-            // exercise, a superset, a pause — is on disk before the call returns.
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.WeightChanged(BENCH_ROW, "80"))
             viewModel.onEvent(ActiveSessionEvent.RepsChanged(BENCH_ROW, "5"))
 
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            // One save, with no time advanced at all: the two keystrokes above are still inside the
-            // quiet period, so this is the log's own write and not theirs arriving late.
             assertEquals(1, drafts.saves.size)
 
-            // And the debounced save they queued is superseded rather than added to, so the older
-            // state never lands on top of what the log just wrote.
             scheduler.advanceTimeBy(DRAFT_SETTLED)
             assertEquals(1, drafts.saves.size)
         }
-
-    // ─── Finishing ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `ending asks first`() =
@@ -3228,8 +2895,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `with nothing logged END goes straight to the refusal rather than asking`() =
         runTest {
-            // `FinishSessionUseCase` refuses this one anyway, and a question answered by a refusal
-            // is two interruptions for one answer.
             val viewModel = viewModel()
 
             viewModel.onEvent(ActiveSessionEvent.FinishRequested)
@@ -3258,8 +2923,6 @@ class ActiveSessionViewModelTest {
             store.beforeUpdate = { write.await() }
             val viewModel = viewModel(store = store)
 
-            // Typed and not left: END is a button, and tapping one does not take focus off a field,
-            // so nothing has asked for this correction to be written.
             viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "72.5"))
             viewModel.onEvent(ActiveSessionEvent.FinishConfirmed)
 
@@ -3269,8 +2932,6 @@ class ActiveSessionViewModelTest {
             )
             write.complete(Unit)
 
-            // The recap is built from what the store holds, so a correction left behind here is one
-            // the user watched themselves make and would not find.
             assertEquals(72_500_000L, store.stored.first { it.id == 1L }.weight)
             assertNotNull(viewModel.uiState.value.finishedSessionId)
         }
@@ -3290,9 +2951,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `END is inert while a set write is in flight`() =
         runTest {
-            // `LogSetUseCase` reads the session state once, before it inserts. A finish that
-            // overtakes the insert leaves the set in a session already stamped closed — which the
-            // recap undercounts, or refuses outright as a workout with nothing logged.
             val viewModel = viewModel()
             viewModel.enter(weight = "80", reps = "5")
 
@@ -3327,11 +2985,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `pausing is ignored once the workout is on its way out`() =
         runTest {
-            // The header stays on screen for as long as the finish takes, so a pause can be
-            // dispatched behind one. Landing after it, the transition is refused for a session that
-            // is over and a "could not change the session" snackbar goes up over a screen that is
-            // successfully leaving for the recap; landing before it, it suspends a workout in the
-            // middle of being closed out.
             val state = FakeSessionStateStore()
             val viewModel = viewModel(state = state)
             viewModel.enter(weight = "80", reps = "5")
@@ -3348,9 +3001,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `renaming is ignored once the workout is on its way out`() =
         runTest {
-            // The name is a control on the same header, with the same window behind a finish:
-            // a rename landing in it writes to a session already stamped closed, under a recap
-            // that has read the old name.
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.NameEditRequested)
             viewModel.onEvent(ActiveSessionEvent.NameChanged("Leg day"))
@@ -3376,8 +3026,6 @@ class ActiveSessionViewModelTest {
 
             assertNull(viewModel.uiState.value.nameDraft)
         }
-
-    // ─── Discarding ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `discarding asks first`() =
@@ -3411,8 +3059,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a confirmed discard takes the dialog with it`() =
         runTest {
-            // Both of its buttons are inert once `isDiscarding` is set, so a dialog left up would
-            // sit over the whole pop transition with nothing to offer.
             val viewModel = viewModel()
 
             viewModel.onEvent(ActiveSessionEvent.DiscardRequested)
@@ -3435,8 +3081,6 @@ class ActiveSessionViewModelTest {
             assertNotNull(viewModel.uiState.value.header)
         }
 
-    // ─── Previous performance ───────────────────────────────────────────────────────────
-
     @Test
     fun `each set is shown against the same set of the last session that had this exercise`() =
         runTest {
@@ -3454,8 +3098,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the entry row is shown what the next set was last time`() =
         runTest {
-            // The one row where the column is a prediction rather than a comparison, and the reason
-            // it is worth its width: it is the number a lifter decides against before loading a bar.
             val store = benchStore()
             store.setPreviousSets(
                 mapOf(BENCH.id to previousSets(60_000_000L to 10, 70_000_000L to 8, 75_000_000L to 6)),
@@ -3482,9 +3124,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `history and a short reference are two different states`() =
         runTest {
-            // Two sets today against one last time. The second row has nothing to show and the
-            // exercise still has history — a card that reported "first time" here would be telling
-            // the user they have never benched on the strength of one extra set.
             val store = benchStore()
             store.setPreviousSets(mapOf(BENCH.id to previousSets(60_000_000L to 10)))
 
@@ -3499,9 +3138,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a warm-up takes no reference, and the working sets keep theirs`() =
         runTest {
-            // Today's set 1 is a warm-up, so today's set 2 is the *first* working set and reads
-            // against last session's first working set. Aligning by row number instead would show
-            // last week's opener beside a warm-up and last week's second set beside today's first.
             val store = FakeActiveSessionStore(
                 session = runningSession(),
                 exercises = listOf(activeExercise(id = BENCH_ROW, exerciseId = BENCH.id, position = 0)),
@@ -3531,7 +3167,6 @@ class ActiveSessionViewModelTest {
 
             val row = viewModel.uiState.value.rowOf(BENCH_ROW)
             assertNull(row.sets[0].previous)
-            // And the set below it moves up onto the reference the warm-up gave back.
             assertEquals(60_000_000L, row.sets[1].previous?.weight)
         }
 
@@ -3551,21 +3186,13 @@ class ActiveSessionViewModelTest {
 
             val state = viewModel(store = store).uiState.value
 
-            // The whole point of the query's shape. One lookup per exercise would also be ten
-            // `Flow`s held open on `workout_set` for the length of a workout, which is the failure
-            // this number is standing in for.
             assertEquals(10, state.exercises.size)
             assertEquals(1, store.previousSetsReads)
         }
 
-    // ─── Reattaching ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a session running on disk but not in the state machine is picked back up`() =
         runTest {
-            // What a process restart leaves behind: the row is still `is_in_progress = 1` and the
-            // in-memory state has gone. Without the reattach the screen would come back read-only,
-            // since every write refuses a session that is not active.
             val state = FakeSessionStateStore(SessionState.Idle)
             val store = pushDayStore()
             val viewModel = viewModel(store = store, state = state)
@@ -3576,13 +3203,6 @@ class ActiveSessionViewModelTest {
             assertTrue(state.current is SessionState.Active)
             assertEquals(1, store.logged.size)
         }
-
-    // ─── A page for a session that is not running (#255) ───────────────────────────────
-    //
-    // The route can come from outside the app — `titan://session/active/{id}` with any id — and
-    // every lifecycle use case acts on whichever session the state machine has open. These pin
-    // that a page for a session that does not exist, or for one that is over, touches nothing of
-    // the workout that is running: Y below is session 7, paused or active, with a set in it.
 
     @Test
     fun `a link to a missing session leaves the paused workout paused`() =
@@ -3631,8 +3251,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a page for a finished session draws as gone rather than as the workout`() =
         runTest {
-            // The report's second case: the page drew last week's sets as if they were the
-            // workout, under an END that finished the real one early.
             val state = FakeSessionStateStore(
                 SessionState.Active(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT),
             )
@@ -3656,8 +3274,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a page for a session that is over writes no draft over the running workout's`() =
         runTest {
-            // One draft slot for the whole app. The page's cached row is a finished session, and
-            // typing into one of its rows used to save a draft naming it over workout 7's.
             val running = ActiveSession(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT)
             val drafts = FakeDraftStore(running)
             val store = FakeActiveSessionStore(
@@ -3678,8 +3294,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `the workout's own page still saves its draft`() =
         runTest {
-            // The guard above, from the other side: the running workout is the one page it lets
-            // through.
             val viewModel = viewModel()
 
             viewModel.enter(weight = "80", reps = "5")
@@ -3688,8 +3302,8 @@ class ActiveSessionViewModelTest {
         }
 
     /**
-     * Opens a page on [page] while workout 7 is [running], sends it everything that ends a
-     * workout, and asserts workout 7 is exactly as it was.
+     * Opens a page on [page] while workout 7 is [running], sends it everything that ends a workout, and asserts workout
+     * 7 is exactly as it was.
      */
     private fun TestScope.assertUntouchedBy(
         page: SavedStateHandle,
@@ -3738,13 +3352,9 @@ class ActiveSessionViewModelTest {
     /** The destination's arguments for a page about [sessionId], the way a link supplies them. */
     private fun route(sessionId: Long) = SavedStateHandle(mapOf("sessionId" to sessionId))
 
-    // ─── The next target ────────────────────────────────────────────────────────────────
-
     @Test
     fun `an exercise with history carries the engine's target for its next set`() =
         runTest {
-            // 80 × 6 on every set is the top of the strength range, so the beginner default
-            // gets the rack's step: 82.5 × 3, read from those sets.
             val store = benchStore()
             history.setPerformances(BENCH.id, previousSets(80_000_000L to 6, 80_000_000L to 6))
 
@@ -3756,7 +3366,6 @@ class ActiveSessionViewModelTest {
             assertEquals(SuggestionReason.INCREASE, target.reason)
             assertEquals(80_000_000L, target.previousWeight)
             assertEquals(listOf(6, 6), target.basis.sets.map(WorkoutSet::reps))
-            // Read with this workout left out, so what is logged today never judges itself.
             assertEquals(listOf(BENCH.id to ACTIVE_SESSION_ID), history.reads)
         }
 
@@ -3780,8 +3389,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.TargetFilled(BENCH_ROW))
             scheduler.advanceTimeBy(DRAFT_SETTLED)
 
-            // The two fields, in the text the lifter would have typed; the rating they already
-            // gave stays, and nothing has been written to the store — see the count below.
             val entry = viewModel.uiState.value.entryOf(BENCH_ROW)
             assertEquals("82.5", entry.weight)
             assertEquals("3", entry.reps)
@@ -3789,15 +3396,12 @@ class ActiveSessionViewModelTest {
             assertNull(entry.error)
             assertTrue(viewModel.uiState.value.rowOf(BENCH_ROW).canLogEntry)
             assertTrue(store.logged.isEmpty())
-            // And the draft carries it, as it would two keystrokes.
             assertEquals(82_500_000L, drafts.saves.last().exercises.single().sets.last().weight)
         }
 
     @Test
     fun `filling the target leaves a field the lifter already typed into alone`() =
         runTest {
-            // The lifter has their own weight typed in; the tap should only offer the reps that
-            // are still blank, per field, the same as the placeholder it replaces.
             val store = benchStore()
             history.setPerformances(BENCH.id, previousSets(80_000_000L to 6, 80_000_000L to 6))
             val viewModel = viewModel(store = store)
@@ -3813,8 +3417,6 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a filled target is in the unit the lifter types in`() =
         runTest {
-            // A 100 lb lift on the imperial rack: the top of the range at 100, so 105 — and the
-            // field says `105`, not the kilograms the store holds.
             val store = benchStore()
             val settings = FakeSettings(UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = LB_45))
             history.setPerformances(BENCH.id, previousSets(LB_100 to 6, LB_100 to 6))
@@ -3859,9 +3461,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
             viewModel.enter("82.5", "3")
 
-            // Three exercises, three reads, on open — and not one more for the typing, the set
-            // written or the entry cleared and typed again. The suggestion is a fact about the
-            // last workout, and this one does not change it.
             assertEquals(listOf(BENCH.id, INCLINE.id, FLY.id), history.reads.map { (exerciseId, _) -> exerciseId })
             assertEquals(82_500_000L, viewModel.uiState.value.rowOf(BENCH_ROW).target?.weight)
         }
@@ -3875,14 +3474,11 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.ExercisesPicked(listOf(PUSHDOWN.id)))
 
-            // The workout changed shape, which is the one thing that re-asks the question.
             assertTrue(history.reads.any { (exerciseId, _) -> exerciseId == PUSHDOWN.id })
             val pushdown = viewModel.uiState.value.exercises.last()
             assertEquals(PUSHDOWN.id, pushdown.exercise?.id)
             assertEquals(SuggestionReason.ADD_REP, pushdown.target?.reason)
         }
-
-    // ─── A session that is gone ─────────────────────────────────────────────────────────
 
     @Test
     fun `a session id that no longer resolves draws as missing rather than as loading`() =
@@ -3893,16 +3489,9 @@ class ActiveSessionViewModelTest {
             assertTrue(state.isMissing)
         }
 
-    // ─── Support ────────────────────────────────────────────────────────────────────────
-
     /**
-     * Types a weight and a rep count into one exercise's entry row, one field at a time, then
-     * stops typing for long enough that the draft is written.
-     *
-     * The wait is the debounce working rather than an artefact of testing it: the keystroke
-     * path writes the draft once the typing stops, so a test that asserts on what was written
-     * has to stop typing first. Nothing else needs it — a set logged, an exercise added or
-     * removed, a superset and a pause all save immediately.
+     * Types a weight and a rep count into one exercise's entry row, one field at a time, then stops typing for long
+     * enough that the draft is written.
      */
     private fun ActiveSessionViewModel.enter(
         weight: String,
@@ -3914,7 +3503,7 @@ class ActiveSessionViewModelTest {
         scheduler.advanceTimeBy(DRAFT_SETTLED)
     }
 
-    /** Types a timed exercise's fields — see [enter] for why the typing then stops. */
+    /** Types a timed exercise's fields. */
     private fun ActiveSessionViewModel.enterTimed(
         duration: String = "",
         distance: String = "",
@@ -3943,12 +3532,10 @@ class ActiveSessionViewModelTest {
         isCompleted = isCompleted,
     ).copy(duration = duration)
 
-    /** A stored set's weight as the table draws it, so a renumbering reads as sets rather
-     *  than as milligrams. */
+    /** A stored set's weight as the table draws it. */
     private fun WorkoutSet.weightText(): String = weight?.let { formatWeightValue(it, UnitSystem.METRIC) }.orEmpty()
 
-    /** The exercise's row on screen. Fails the test rather than returning null: every one of
-     *  these fixtures has the exercise it asks about. */
+    /** The exercise's row on screen. */
     private fun ActiveSessionUiState.rowOf(sessionExerciseId: Long): SessionExerciseRow =
         exercises.first { it.sessionExerciseId == sessionExerciseId }
 
@@ -3956,11 +3543,8 @@ class ActiveSessionViewModelTest {
     private fun ActiveSessionUiState.entryOf(sessionExerciseId: Long): SetEntry = rowOf(sessionExerciseId).entry
 
     /**
-     * What an exercise did last time, as the store hands it over: completed working sets in
-     * the order they were performed, numbered from 1.
-     *
-     * The `session_exercise` id on them is a workout this screen knows nothing else about,
-     * which is exactly the point of the reference being keyed by catalogue id.
+     * What an exercise did last time, as the store hands it over: completed working sets in the order they were
+     * performed, numbered from 1.
      */
     private fun previousSets(vararg sets: Pair<Long, Int>): List<WorkoutSet> =
         sets.mapIndexed { index, (weight, reps) ->
@@ -3996,7 +3580,7 @@ class ActiveSessionViewModelTest {
             ),
         )
 
-    /** The same, with a third set on the end, so a deletion has a middle to take out of. */
+    /** The same, with a third set on the end. */
     private fun threeSetStore() =
         FakeActiveSessionStore(
             session = runningSession(),
@@ -4019,27 +3603,13 @@ class ActiveSessionViewModelTest {
             ),
         )
 
-    /**
-     * Advances virtual time so exactly [offset] has passed, *including* the tick scheduled at
-     * that instant.
-     *
-     * `advanceTimeBy` alone stops just before it, which for a countdown is the difference
-     * between `1:00` and `1:01`: the remainder that has been published is the one from the
-     * previous tick. The domain's own rig makes the same distinction and says so at length —
-     * see `RestTimerTestSupport.advanceTimeTo`. Only the tests that read the *published*
-     * remainder need this; the ones that command the timer get the live one either way.
-     */
+    /** Advances virtual time. */
     private fun TestScope.advanceRestTo(offset: Duration) {
         testScheduler.advanceTimeBy(offset)
         testScheduler.runCurrent()
     }
 
-    /**
-     * A draft written mid-rest: the bench, with one rest in flight counting to [deadline].
-     *
-     * `currentExerciseIndex` is what carries the exercise the rest belongs to across the
-     * restart — see `ActiveSessionViewModel.saveDraft`.
-     */
+    /** A draft written mid-rest: the bench, with one rest in flight counting to [deadline]. */
     private fun restingDraft(deadline: Long) =
         ActiveSession(
             sessionId = ACTIVE_SESSION_ID,
@@ -4057,8 +3627,6 @@ class ActiveSessionViewModelTest {
             restTimer = RestTimerSnapshot.Running(deadline = deadline, total = 90.seconds),
         )
 
-    // ─── The warm-up and the cool-down (#214) ───────────────────────────────────────────
-
     @Test
     fun `a push day is offered a warm-up and a cool-down`() =
         runTest {
@@ -4066,7 +3634,6 @@ class ActiveSessionViewModelTest {
 
             assertTrue(state.warmup!!.movements.isNotEmpty())
             assertTrue(state.cooldown!!.movements.isNotEmpty())
-            // Open on arrival: a suggestion nobody can see is not one.
             assertTrue(state.warmup!!.isExpanded)
         }
 
@@ -4075,7 +3642,6 @@ class ActiveSessionViewModelTest {
         runTest {
             val state = viewModel(
                 store = pushDayStore(
-                    // The bench's working sets, as a template would have laid them down.
                     sets = listOf(
                         loggedSet(
                             id = 1L,
@@ -4137,9 +3703,6 @@ class ActiveSessionViewModelTest {
             val bench = store.getSetsForSession(ACTIVE_SESSION_ID).first()
                 .filter { it.sessionExerciseId == BENCH_ROW }
                 .sortedBy(WorkoutSet::setNumber)
-            // Under the set that was already there rather than in front of it: that one has
-            // been ticked, and a warm-up drawn above a set already performed would be a table
-            // claiming the lifter warmed up after lifting.
             assertEquals(listOf(1, 2, 3), bench.map(WorkoutSet::setNumber))
             assertEquals(
                 listOf(SetType.NORMAL, SetType.WARMUP, SetType.WARMUP),
@@ -4152,7 +3715,6 @@ class ActiveSessionViewModelTest {
     fun `the ramp-up goes in front of the working sets a template laid down`() =
         runTest {
             val store = pushDayStore(
-                // Planned, not performed: what a session started from a template opens with.
                 sets = listOf(
                     loggedSet(
                         id = 1L,
@@ -4177,8 +3739,6 @@ class ActiveSessionViewModelTest {
             val bench = store.getSetsForSession(ACTIVE_SESSION_ID).first()
                 .filter { it.sessionExerciseId == BENCH_ROW }
                 .sortedBy(WorkoutSet::setNumber)
-            // The table is drawn in set order, and a warm-up drawn below the working sets is
-            // not one — so the working sets move down to make room for it.
             assertEquals(listOf(1, 2, 3, 4), bench.map(WorkoutSet::setNumber))
             assertEquals(
                 listOf(40_000_000L, 60_000_000L, 80_000_000L, 80_000_000L),
@@ -4193,16 +3753,12 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a ramp-up already in the table is not read as the working weight`() =
         runTest {
-            // A hand-built session: nothing planned under the bench, so the ramp-up came off the
-            // next-load target. Once accepted, the ramp-up is the only thing under the lift.
             val store = pushDayStore()
             val viewModel = viewModel(store = store, catalogue = mobilityCatalogue())
             val offered = viewModel.uiState.value.warmup!!.rampUp.map { it.weight }
 
             viewModel.onEvent(ActiveSessionEvent.MobilityAccepted(MobilityKind.WARMUP))
 
-            // Recomputed off the same target, not off the two light sets just written — which
-            // would ramp into the ramp-up, and get lighter every time.
             assertEquals(offered, viewModel.uiState.value.warmup!!.rampUp.map { it.weight })
         }
 
@@ -4264,8 +3820,6 @@ class ActiveSessionViewModelTest {
 
             val bench = store.getSetsForSession(ACTIVE_SESSION_ID).first()
                 .filter { it.sessionExerciseId == BENCH_ROW }
-            // The card is back once its movements are gone, and taking it again puts them back —
-            // but the lift already has its ramp-up, and a second copy would be four warm-up sets.
             assertEquals(2, bench.count { it.setType == SetType.WARMUP })
         }
 
@@ -4277,7 +3831,6 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.MobilityDismissed(MobilityKind.WARMUP))
 
             assertNull(viewModel.uiState.value.warmup)
-            // The other card is a separate decision and stays.
             assertNotNull(viewModel.uiState.value.cooldown)
         }
 
@@ -4343,12 +3896,7 @@ class ActiveSessionViewModelTest {
             assertTrue(!restored.uiState.value.warmup!!.isExpanded)
         }
 
-    /**
-     * The push day's catalogue with muscles on it, and a mobility half to suggest from.
-     *
-     * The default `catalogue` field carries no links at all, which is why every other test on
-     * this screen sees no cards: a session that trains nothing has nothing to warm up.
-     */
+    /** The push day's catalogue with muscles on it, and a mobility half to suggest from. */
     private fun mobilityCatalogue() =
         FakeExerciseCatalogue(
             exercises = listOf(
@@ -4364,8 +3912,6 @@ class ActiveSessionViewModelTest {
             ),
             mobility = MOBILITY_CATALOGUE,
         )
-
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `a rename being typed comes back after process death`() =
@@ -4391,8 +3937,6 @@ class ActiveSessionViewModelTest {
 
             val restored = viewModel(store = store, savedState = handle.afterProcessDeath())
 
-            // The set itself is a row in the database; what would have gone is the correction
-            // typed over it, which the workout draft has no place for. See `typedInput`.
             assertEquals("97.5", restored.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight)
         }
 
@@ -4408,26 +3952,10 @@ class ActiveSessionViewModelTest {
             val restored =
                 viewModel(store = store, settings = settings, savedState = handle.afterProcessDeath())
 
-            // The unit watcher clears every correction when the setting *changes*, and the first
-            // value it reads is not a change — it only looks like one because the field it lands
-            // in opens on the shipped default. A lifter who trains in pounds must not lose what
-            // they typed on the way into their own screen.
             assertEquals("215", restored.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight)
         }
 
-    /**
-     * The ViewModel for one workout, with its state already flowing.
-     *
-     * The id arrives the way it does in the app — decoded off the destination's arguments in the
-     * `SavedStateHandle` — rather than as a constructor parameter, so a rename of the route's
-     * field is a failure here rather than a blank screen at runtime.
-     *
-     * A lock of this test's own rather than the shared default, matching the domain's own
-     * integration tests: a process-wide mutex is not something a test should be sharing with
-     * every other suite in the JVM. The layout use cases take it too — the same instance the
-     * app gives them — because a removal and a superset link are the same read-modify-write
-     * over one session's grouping and have to queue behind each other.
-     */
+    /** The ViewModel for one workout, with its state already flowing. */
     private fun TestScope.viewModel(
         store: FakeActiveSessionStore = pushDayStore(),
         state: FakeSessionStateStore = FakeSessionStateStore(
@@ -4476,9 +4004,6 @@ class ActiveSessionViewModelTest {
             idleSessionMonitor = idleSession,
             restSkipRequests = skipRequests,
             clock = clock,
-            // Virtual time, so a ninety-second rest costs the suite nothing and the countdown
-            // and the scheduler cannot run ahead of each other. The rig `RestTimerTestSupport`
-            // sets up in `:core:domain`, wired through the ViewModel that owns the controller.
             timeSource = testScheduler.timeSource,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -4491,13 +4016,7 @@ class ActiveSessionViewModelTest {
     }
 
     private companion object {
-        /**
-         * The `session_exercise` ids `pushDayStore` writes, in position order.
-         *
-         * Named because every event on this screen carries one: with no exercise "open", a set,
-         * a note and a superset are all aimed at a row by id, and `1L` three lines apart in a
-         * test says nothing about which exercise it is.
-         */
+        /** The `session_exercise` ids `pushDayStore` writes, in position order. */
         const val BENCH_ROW = 1L
         const val INCLINE_ROW = 2L
         const val FLY_ROW = 3L
@@ -4508,22 +4027,15 @@ class ActiveSessionViewModelTest {
         /** A session id no row has, as a link from outside the app can name. */
         const val MISSING_SESSION_ID = 999L
 
-        /** A session that is on disk and over — see `finishedSession`. */
+        /** A session that is on disk and over. */
         const val FINISHED_SESSION_ID = 3L
 
         const val WEEK_MILLIS = 7 * 24 * 60 * 60 * 1_000L
 
-        /* Imperial weights, in the milligrams everything is stored in. */
         const val LB_45 = 20_411_657L
         const val LB_100 = 45_359_237L
 
-        /**
-         * Long enough for the debounced draft save to fire, short enough not to reach a tick.
-         *
-         * Both bounds matter: under the ViewModel's own quiet period nothing is written and the
-         * assertion is about a save that has not happened yet, and over its one-second tick the
-         * elapsed clock moves under tests that are not about the clock.
-         */
+        /** Long enough for the debounced draft save to fire, short enough not to reach a tick. */
         val DRAFT_SETTLED = 500.milliseconds
     }
 }

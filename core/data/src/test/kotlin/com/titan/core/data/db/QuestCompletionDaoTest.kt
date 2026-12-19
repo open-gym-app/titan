@@ -8,15 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The quest completion table, whose job is to happen once **per period**.
- *
- * The idempotency cases are the point, as they are for `AchievementDaoTest`: the boolean
- * `insertIfAbsent` returns is what the completion pass pays XP on, so a write reporting success
- * twice would pay for one quest twice. What is tested here beyond that table is the extra half
- * of the key — a quest completed last week must not block this week's, or a recurring quest
- * would recur exactly once.
- */
+/** The quest completion table, whose job is to happen once per period. */
 class QuestCompletionDaoTest : RoomTestBase() {
 
     private companion object {
@@ -62,8 +54,6 @@ class QuestCompletionDaoTest : RoomTestBase() {
     @Test
     fun `the same quest completes again in the next period`() =
         runBlocking {
-            // The whole difference from an achievement, and the reason the period is half of the
-            // primary key: a quest recurs.
             dao.insertIfAbsent(completion(WEEKLY_SESSIONS, LAST_WEEK, completedAt = 1_000))
 
             val wrote = dao.insertIfAbsent(completion(WEEKLY_SESSIONS, THIS_WEEK, completedAt = 9_000))
@@ -101,7 +91,6 @@ class QuestCompletionDaoTest : RoomTestBase() {
     @Test
     fun `the flow reports a completion written under it`() =
         runBlocking {
-            // What a board open while a session finishes behind it depends on.
             assertEquals(emptyList<String>(), dao.observeCompletedIds(THIS_WEEK).first())
 
             dao.insertIfAbsent(completion(WEEKLY_SESSIONS, THIS_WEEK, completedAt = 1_000))
@@ -113,8 +102,6 @@ class QuestCompletionDaoTest : RoomTestBase() {
 
     private suspend fun singleRow(): QuestCompletionEntity =
         db.questCompletionDao().observeCompletedIds(THIS_WEEK).first().let {
-            // The flow returns ids only, so read the row back through the raw query the base
-            // class exposes rather than adding a DAO method nothing in production needs.
             rawCompletion(it.single(), THIS_WEEK)
         }
 

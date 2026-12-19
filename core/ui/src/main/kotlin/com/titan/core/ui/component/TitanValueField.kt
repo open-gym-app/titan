@@ -30,32 +30,8 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * The app's numeric cell: a filled box holding one figure, and nothing else.
  *
- * [BasicTextField] rather than `OutlinedTextField`: Material's text fields carry a floating
- * label, a 56dp minimum height and their own container, and four of them across a 300dp row
- * is not a layout. What is kept is what the field is *for* — a numeric keyboard, a single
- * line, a visible focus and error state, and a label a screen reader can read.
- *
- * Two screens are built out of these and they have to be the same cell: [SetLogRow], where the
- * figure is a set being logged, and the template editor, where it is the default that set will
- * start from. A second implementation is how a weight typed in a template ends up looking like a
- * different kind of thing from the weight it becomes.
- *
- * [error] is carried on the field rather than on any text drawn near it, because a `Text` with
- * no role is a node TalkBack never stops on: an error announced there is an error nobody hears.
- * On the field it is read out with the value that was refused.
- *
- * [onDone] turns the keyboard's action key into DONE and is what it does. Null leaves the key
- * whatever the platform would have made it, which is what a field nobody has to leave wants.
- *
- * @param caption drawn under the box in the eyebrow role — `SETS`, `REPS`, `KG`. For a field
- *   standing on its own, where there is no column header above it saying which figure this is.
- *   Null in a table, which has one.
- * @param placeholder what the box shows while it is empty — a suggested value, drawn in the
- *   same figure role as a typed one but in the quieter ink, so it reads as an answer offered
- *   rather than one given. It is **not** the value: the first keystroke replaces it, and a
- *   field left empty stays empty. Nor is it announced — a screen reader hears the field's
- *   [description] and its (empty) contents, because whatever offered the figure is expected to
- *   say it once, in a sentence, somewhere the reader can act on it; see `SetTargetLine`.
+ * @param caption drawn under the box in the eyebrow role — `SETS`, `REPS`, `KG`.
+ * @param placeholder what the box shows while it is empty.
  */
 @Composable
 fun TitanValueField(
@@ -94,9 +70,6 @@ fun TitanValueField(
             ),
             keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            // `fillMaxWidth` rather than the caller's modifier, which sizes the whole cell:
-            // the box has to occupy the column it was given, or a weighted table column comes
-            // out as a narrow box floating in the middle of it.
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
@@ -111,8 +84,6 @@ fun TitanValueField(
                         .padding(vertical = TitanTheme.spacing.md),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Under the field rather than in place of it, so the cursor and the
-                    // keyboard still land on the box the figure will go in.
                     if (placeholder != null && value.isEmpty()) {
                         Text(
                             text = placeholder,
@@ -130,8 +101,6 @@ fun TitanValueField(
             },
         )
 
-        // Cleared from the tree: the field above it already announces which figure it holds, and
-        // a caption read out after the value is the column heading said twice.
         if (caption != null) {
             Eyebrow(
                 text = caption,

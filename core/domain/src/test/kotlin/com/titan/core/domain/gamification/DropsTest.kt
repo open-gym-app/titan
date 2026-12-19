@@ -29,7 +29,6 @@ class DropsTest {
         }
     }
 
-    /** Pinned: a change to the seed or the draw changes what users get for past events. */
     @Test
     fun `the seed is FNV-1a over the key`() {
         assertEquals(7905668173911848117L, Drops.seedOf(DropEvent.LevelReached(2)))
@@ -48,7 +47,6 @@ class DropsTest {
         val byRarity = drops.groupingBy { (it.condition as UnlockCondition.Drop).rarity }.eachCount()
 
         assertTrue(drops.all { it in Drops.DROPPABLE })
-        // Thirteen commons at 6, ten rares at 3 and seven epics at 1: 78 : 30 : 7 of 115.
         assertTrue(byRarity.toString(), byRarity.getValue(Rarity.COMMON) > byRarity.getValue(Rarity.RARE))
         assertTrue(byRarity.toString(), byRarity.getValue(Rarity.RARE) > byRarity.getValue(Rarity.EPIC))
     }

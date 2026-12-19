@@ -73,7 +73,6 @@ class SyncBodyToHealthConnectUseCaseTest {
     @Test
     fun `an edit saved after the clock was set back still replaces the record`() =
         runTest {
-            // Its `updated_at` is below the first write's version, which Health Connect would keep.
             sync(ID, MEASURED_AT)
             measurements.update(measurements.get(ID)!!.copy(weight = 79_000_000L, updatedAt = UPDATED_AT - 3_600_000L))
 
@@ -87,9 +86,6 @@ class SyncBodyToHealthConnectUseCaseTest {
     @Test
     fun `an edit saved while the pass takes its version is what the pass writes`() =
         runTest {
-            // The edit's own job takes a version after this one, so this pass writing the figure it
-            // read first would leave Health Connect holding it only until that job ran — and for
-            // good if this pass took the higher version.
             val edited = measurements.get(ID)!!.copy(weight = 79_000_000L, bodyFat = null, updatedAt = UPDATED_AT + 1)
             versions.onNext = {
                 versions.onNext = {}
@@ -176,10 +172,8 @@ class SyncBodyToHealthConnectUseCaseTest {
     @Test
     fun `a new entry under a reused id does not overwrite the old one's records`() =
         runTest {
-            // "Delete all data" hands id 3 out again, to a measurement taken later.
             measurements.update(measurements.get(ID)!!.copy(createdAt = MEASURED_AT + 86_400_000L))
 
-            // The job for the old entry removes the old records and writes nothing.
             assertEquals(HealthConnectBodySyncOutcome.REMOVED, sync(ID, MEASURED_AT).getOrThrow())
             assertTrue(healthConnect.bodyWrites.isEmpty())
             assertTrue(healthConnect.bodyDeletes.all { it.measuredAt == MEASURED_AT })

@@ -10,13 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * What a session ends up called.
- *
- * The rules worth pinning down are all about the boundary between `null` and `""`: the schema
- * makes them different states on purpose — `null` is what the date-derived fallback title keys
- * off — and every screen that sets a name hands over a text field that can be blank.
- */
+/** What a session ends up called. */
 class RenameSessionUseCaseTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -51,8 +45,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `the rename reads and writes the row in one transaction`() =
         runTest {
-            // The row goes back whole: read outside the write, a figure Health Connect stored
-            // between the two would be written over with the one read.
             val sessionId = startFinished()
 
             renameSession(sessionId, "Leg day").getOrThrow()
@@ -63,7 +55,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `renaming a session still running queues nothing`() =
         runTest {
-            // Its record is written when it finishes, under whatever it is called by then.
             val sessionId = startNamed()
 
             renameSession(sessionId, "Leg day").getOrThrow()
@@ -111,8 +102,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `a blank name clears it rather than storing whitespace`() =
         runTest {
-            // The only way back to unnamed, and the reason this takes the raw string: a session
-            // titled `" "` is one whose date fallback never fires again.
             val sessionId = startNamed()
 
             assertNull(renameSession(sessionId, "   ").getOrThrow())
@@ -147,8 +136,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `a name that comes out the same as the stored one writes nothing`() =
         runTest {
-            // Not an optimisation for its own sake: every write re-emits the session to every
-            // observer, and a rename dialog confirmed without an edit is the ordinary case.
             val sessionId = startNamed()
             val writesBefore = sessions.updateCount
 
@@ -160,8 +147,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `the session's own timestamps are left alone`() =
         runTest {
-            // A title is not a change to what was performed, which is what a session's timestamps
-            // are read for. Matches the recap's note save.
             val sessionId = startNamed()
             clock.advance(60_000L)
 
@@ -175,8 +160,6 @@ class RenameSessionUseCaseTest {
     @Test
     fun `a session that has been finished can still be renamed`() =
         runTest {
-            // No state check, unlike every other use case here: a workout logged last March is
-            // renamed the same way as the one in progress, and it is by definition not active.
             val sessionId = startNamed()
             val session = requireNotNull(stored(sessionId))
             sessions.update(session.copy(isInProgress = false, completedAt = 6_000L))

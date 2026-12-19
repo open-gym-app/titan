@@ -33,24 +33,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.library.ExerciseLibraryUiState
 
-/*
- * The library's own chrome, in the two shapes the screen is used in.
- *
- * As a tab the shell has already drawn a bar saying "Library" with a settings gear in it, so
- * the screen adds only what the shell cannot know: how much is in there and the way to add to
- * it — see [LibraryHeader]. As a picker there is no shell, and it draws the lot.
- */
-
-/**
- * The tab's header: what the library holds, and the way to add to it.
- *
- * The one thing on this screen that does not scroll. One row, rather than the 130dp that
- * pinning the search box and both chip rows would cost under a bar and over another one, and
- * it carries the two things worth that much: the count, which is how a filtered search says
- * whether it did anything, and `+ NEW`, which is what a user comes to this tab to do and
- * should not have to scroll back to. Getting back to the search box and the filters is what
- * re-tapping the Library tab does.
- */
+/** The tab's header: what the library holds, and the way to add to it. */
 @Composable
 internal fun LibraryHeader(
     state: ExerciseLibraryUiState,
@@ -77,29 +60,14 @@ internal fun LibraryHeader(
                 onNewExercise = onNewExercise,
             )
         }
-        // The wireframes rule off every bar rather than floating it on elevation. A hairline
-        // is legible in a gym; a 1dp shadow is not.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 /**
- * Search, filters, and adding to the library — the same three wherever the bar is drawn.
+ * Search, filters, and adding to the library.
  *
- * Two icons and a word, rather than the search box and two chip rows that used to be the
- * first 130dp of the list. The controls a browsing screen needs are not the controls it should
- * spend its height on: most of the time the user is reading rows, and the moment they are not,
- * one tap is the whole cost of getting either control back.
- *
- * Both icons carry their state in the accent, which is this design's ordinary use of it —
- * marking the thing that is currently doing something. A tinted funnel is the only thing on
- * screen saying "these results are narrower than they look", so it is not decoration: without
- * it, a filter set and forgotten is a library that has silently lost 170 exercises.
- *
- * @param compact the bar has a navigation icon and a title to fit as well, so `+ NEW` is drawn
- *   as a `+`. The picker's does: two icons and the word leave about 128dp for "Add exercises",
- *   which truncates it to "Add exerci…" — and a title the user cannot read is a worse trade
- *   than a glyph they can. The tab's header has the whole width and keeps the word.
+ * @param compact the bar has a navigation icon and a title to fit as well, so `+ NEW` is drawn as a `+`.
  */
 @Composable
 private fun LibraryActions(
@@ -125,8 +93,6 @@ private fun LibraryActions(
         }
         IconButton(onClick = onOpenFilters) {
             Icon(
-                // Filled when it is doing something, so the state survives being read at a
-                // glance in bad light — a tint alone is a hue difference on a 24dp glyph.
                 imageVector = if (hasChipFilters) {
                     Icons.Filled.FilterAlt
                 } else {
@@ -162,11 +128,8 @@ private fun LibraryActions(
 /**
  * The picker's bar: the way back, what it is for, how much is picked, and `+ NEW`.
  *
- * @param replacing whether the picker is filling one slot rather than adding to the workout.
- *   The title is the one place that says so before a row is tapped, and "Add exercises" over a
- *   screen that will replace one is the wrong answer to "what am I doing here".
- * @param onBack the way out — nullable because the screen's is, the tab having none. A picker
- *   composed without one draws no arrow rather than one that goes nowhere.
+ * @param replacing whether the picker is filling one slot.
+ * @param onBack the way out — nullable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -202,10 +165,6 @@ internal fun PickerTopBar(
                                 R.string.library_title_select
                             },
                         ),
-                        // `titleMedium`, not the `titleLarge` a bar would usually carry: a
-                        // back arrow and three actions leave about 130dp for the title on a
-                        // 360dp screen, and at `titleLarge` "Add exercises" wraps to two
-                        // lines and takes the eyebrow under it off the bar.
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -229,27 +188,11 @@ internal fun PickerTopBar(
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        // The wireframes rule off every bar rather than floating it on elevation. A hairline
-        // is legible in a gym; a 1dp shadow is not.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/**
- * `873 EXERCISES`, `12 OF 873`, or `3 SELECTED` — the count, in whichever bar is drawn.
- *
- * Three phrasings because the number means three different things, and one format string with
- * a count in it would leave the reader working out which. It is what tells somebody mid-search
- * whether their filters are doing anything.
- *
- * Unlike `SessionsHeader`, this one keeps drawing while `isLoading` — deliberately, because the
- * two flags do not mean the same thing. There, loading is "the read has not landed", true once
- * and never again. Here it also covers "the rows in hand answer a query the user has moved on
- * from" (see `ExerciseLibraryViewModel.buildState`), which is true for a beat after every
- * keystroke — and a count that blanked and returned as somebody typed would be worse than a
- * stale one. The first frames can read `0 EXERCISES` against a catalogue of 873; the seeded
- * install makes that a frame rather than a state anybody sits in.
- */
+/** `873 EXERCISES`, `12 OF 873`, or `3 SELECTED` — the count, in whichever bar is drawn. */
 @Composable
 private fun ExerciseLibraryUiState.subtitle(selecting: Boolean): String =
     when {
@@ -258,23 +201,7 @@ private fun ExerciseLibraryUiState.subtitle(selecting: Boolean): String =
         else -> pluralStringResource(R.plurals.library_count, catalogueSize, catalogueSize)
     }
 
-/**
- * The picker's confirm bar.
- *
- * Disabled rather than hidden while nothing is selected, so it is clear from the moment the
- * screen opens what it is for and where the way out is.
- *
- * [replacing] changes what it says rather than what it does: one exercise chosen for a slot is
- * a swap, and "Add 1 exercise" over a workout that is about to have one *replaced* describes
- * somebody else's action. The count is still what enables it — the picker takes at most one in
- * that mode, so the two readings never disagree.
- *
- * The navigation-bar inset is asked for rather than assumed: under the app shell it resolves
- * to nothing, because `TitanApp` pads the graph for the system bars and consumes them, and
- * it is the whole inset anywhere this is hosted without that. Asking is what keeps the button
- * off the gesture handle in both cases without stacking two navigation bars' worth of space
- * under it in the first.
- */
+/** The picker's confirm bar. */
 @Composable
 internal fun ConfirmSelectionBar(
     count: Int,

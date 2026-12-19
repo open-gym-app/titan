@@ -10,17 +10,7 @@ import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 
-/**
- * The way into the progress photos (#304), as one row on the body screen.
- *
- * A row rather than a strip of thumbnails, because the body screen is a readout of figures and
- * already long; the photos have a screen of their own, and this is its door. The supporting line
- * says where they are kept — on this phone, and nowhere else — because that is the one thing a
- * user deciding whether to take one wants to know first.
- *
- * Drawn for an empty history too, for the reason [HealthConnectGroup] is: somebody who has logged
- * nothing may well start with a photo.
- */
+/** The way into the progress photos, as one row on the body screen. */
 @Composable
 fun ProgressPhotosGroup(
     onOpen: () -> Unit,
@@ -38,7 +28,7 @@ fun ProgressPhotosGroup(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Progress photos row", showBackground = true, widthDp = 360)
 @Composable

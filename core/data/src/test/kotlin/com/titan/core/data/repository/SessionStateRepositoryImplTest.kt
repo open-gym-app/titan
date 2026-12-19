@@ -11,10 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * No Robolectric and no database: the state lives in memory by design, so the tests
- * that matter are about the Flow's conflation and replay, which need neither.
- */
+/** No Robolectric and no database: the state lives in memory by design. */
 class SessionStateRepositoryImplTest {
 
     private val repository = SessionStateRepositoryImpl()
@@ -28,8 +25,6 @@ class SessionStateRepositoryImplTest {
     @Test
     fun `a collector that arrives after the write still sees the current state`() =
         runTest {
-            // What lets the use cases read the state with observe().first() without a
-            // write having to happen while they are collecting.
             repository.update(SessionState.Active(sessionId = 3, startedAt = 1_000))
 
             assertEquals(SessionState.Active(sessionId = 3, startedAt = 1_000), repository.observe().first())
@@ -44,8 +39,6 @@ class SessionStateRepositoryImplTest {
             assertEquals(SessionState.Paused(sessionId = 3, pausedAt = 2_000), repository.observe().first())
         }
 
-    // runCurrent is what makes the emissions deterministic: it drains the collector
-    // between updates so a conflating StateFlow cannot legitimately skip one.
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `observe re-emits on every change`() =

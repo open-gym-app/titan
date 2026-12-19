@@ -31,7 +31,6 @@ class SwitchActiveTitanUseCaseTest {
             assertTrue(result.pet.isActive)
             assertEquals(third, pets.observeActive().first()?.id)
             assertEquals(listOf(third), pets.held.filter { it.isActive }.map { it.id })
-            // Every titan is still kept: a switch releases nobody.
             assertEquals(setOf(first, second, third), pets.held.map { it.id }.toSet())
         }
 
@@ -84,7 +83,6 @@ class SwitchActiveTitanUseCaseTest {
             val resumedAt = lives.now
             lives.now += HOUR
 
-            // Ten days inactive, and it comes back with its hatch-day tank, not run empty.
             assertEquals(
                 TitanSimulation.live(second, TitanCheckpoint(TitanFuel.START, resumedAt), emptyList(), lives.now),
                 lives.observe(second).first(),

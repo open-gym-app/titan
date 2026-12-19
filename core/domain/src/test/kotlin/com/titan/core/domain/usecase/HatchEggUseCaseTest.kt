@@ -21,8 +21,6 @@ class HatchEggUseCaseTest {
     private val pets = FakePetRepository()
     private val inventory = FakeCollectedItemRepository(hatchedEggs = pets.hatchedEggs)
 
-    // ─── The four answers ───────────────────────────────────────────────────────────────
-
     @Test
     fun `an unhatched egg hatches into exactly one pet, starting from zero`() =
         runTest {
@@ -44,7 +42,6 @@ class HatchEggUseCaseTest {
             val egg = drop("pet_egg")
             val first = (hatcher(0, 0)(egg) as HatchResult.Hatched).pet
 
-            // No numbers queued: a second roll would fail the test by asking for one.
             val again = hatcher()(egg)
 
             assertEquals(HatchResult.AlreadyHatched(first), again)
@@ -66,7 +63,6 @@ class HatchEggUseCaseTest {
     fun `a call that loses the race is answered with the winner's pet`() =
         runTest {
             val egg = drop("pet_egg")
-            // The other call lands after this one has checked and before it writes.
             pets.beforeNextHatch = { pets.hatch(egg, "atlas", Instant.ofEpochMilli(NOW)) }
 
             val result = hatcher(0, 0)(egg)
@@ -92,8 +88,6 @@ class HatchEggUseCaseTest {
             assertTrue(pets.held.isEmpty())
         }
 
-    // ─── Which pet is active ────────────────────────────────────────────────────────────
-
     @Test
     fun `the first pet is active and the second is not`() =
         runTest {
@@ -116,12 +110,9 @@ class HatchEggUseCaseTest {
             assertEquals(hatched.first().id, pets.observeActive().first()?.id)
         }
 
-    // ─── The roll ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the species is exact for a fixed sequence, at each rarity boundary`() =
         runTest {
-            // On the shipped rates: 0..49 common, 50..77 uncommon, 78..92 rare, 93..98 epic, 99.
             val cases = listOf(
                 listOf(0, 0) to PetSpeciesCatalogue.IRON_CUB,
                 listOf(49, 1) to PetSpeciesCatalogue.CHALK_SPRITE,
@@ -132,7 +123,6 @@ class HatchEggUseCaseTest {
                 listOf(93, 0) to PetSpeciesCatalogue.BARBELL_DRAKE,
                 listOf(98, 0) to PetSpeciesCatalogue.BARBELL_DRAKE,
                 listOf(99, 0) to PetSpeciesCatalogue.ATLAS,
-                // The second draw indexes the band in catalogue order.
                 listOf(0, 3) to PetSpeciesCatalogue.ROLLER_PUP,
                 listOf(77, 2) to PetSpeciesCatalogue.SANDBAG_BADGER,
                 listOf(92, 1) to PetSpeciesCatalogue.SLED_OX,

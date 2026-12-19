@@ -27,12 +27,7 @@ import com.titan.feature.progression.stats.component.StatsSummaryGrid
 import com.titan.feature.progression.stats.component.TimeframeSelector
 import com.titan.feature.progression.stats.component.VolumeHeroCard
 
-/**
- * The Stats tab, wired.
- *
- * Takes its navigation as an ordinary parameter rather than reaching for a `NavController`,
- * which is the rule every screen in this codebase follows — see [StatsExploreActions].
- */
+/** The Stats tab, wired. */
 @Composable
 fun StatsRoute(
     actions: StatsExploreActions,
@@ -49,36 +44,7 @@ fun StatsRoute(
     )
 }
 
-/**
- * What the training added up to, over a window the user chooses.
- *
- * ### The selector is the screen's one control, and it changes everything under it
- *
- * Every figure below the selector is read over the window it names, including the muscle map
- * and the two comparisons — see [StatsViewModel], where one snapped period is handed to all
- * five reads. The selection is shared with the per-exercise drill-down, so opening an exercise
- * from here shows the same window rather than a second answer to the same question.
- *
- * ### Three states, and only one of them is a chart
- *
- * While the reads are in flight the screen draws its selector and nothing else. A skeleton of
- * the cards would be four grey boxes that turn into an empty state for the user most likely to
- * be waiting on a cold database — somebody who has just installed the app — and a chart of
- * zeros is what #32 asks this screen never to show.
- *
- * A window with no sessions in it draws an [EmptyState] instead of the cards, and *which* one
- * depends on whether there is history behind it: a lifter of three years who took six months
- * off must not be told to log their first session. See [StatsEmptiness], and
- * [com.titan.core.domain.model.ConsistencyTrend.hasEverTrained] for why no amount of looking
- * at the window can answer that.
- *
- * ### Explore stays, whatever the window says
- *
- * The rows are drawn in every state, including the first-run one. Two of the five destinations
- * have no other entrance in the app — the bottom bar is four tabs on purpose — so hiding them
- * behind "has trained" would make the quest log unreachable for exactly the user it is meant
- * to be motivating.
- */
+/** What the training added up to, over a window the user chooses. */
 @Composable
 fun StatsScreen(
     state: StatsUiState,
@@ -91,8 +57,6 @@ fun StatsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(TitanTheme.spacing.screen)
-            // What `:benchmark` waits for to know the hub is on screen. The hero below carries
-            // the tag that says it has finished — see `TitanTestTags`.
             .testTag(TitanTestTags.STATS_OVERVIEW),
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
     ) {
@@ -117,7 +81,7 @@ fun StatsScreen(
     }
 }
 
-/** The hero, the grid and the map — the screen when there is training to report. */
+/** The hero, the grid and the map. */
 @Composable
 private fun Readings(
     state: StatsUiState,
@@ -144,12 +108,7 @@ private fun Readings(
     }
 }
 
-/**
- * Nothing, ever.
- *
- * The one state that says "log your first session", and the reason the empty case is two
- * states rather than one.
- */
+/** Nothing, ever. */
 @Composable
 private fun FirstRunState(modifier: Modifier = Modifier) {
     EmptyState(
@@ -160,13 +119,7 @@ private fun FirstRunState(modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Nothing in *this* window.
- *
- * The way out is the widest window rather than a way into a workout: the user has trained, and
- * what they are looking at is a window that happens to miss it. Telling somebody with three
- * years of history to start training would be the app failing to read its own data.
- */
+/** Nothing in this window. */
 @Composable
 private fun QuietPeriodState(
     onWidenTimeframe: () -> Unit,
@@ -182,7 +135,7 @@ private fun QuietPeriodState(
     )
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private val previewActions = StatsExploreActions(
     onOpenRecords = {},
@@ -213,14 +166,7 @@ fun StatsScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(name = "Stats - twice the font", showBackground = true, widthDp = 360, heightDp = 2000, fontScale = 2f)
 @Composable
 fun StatsScreenLargeFontPreview() {

@@ -35,18 +35,7 @@ import com.titan.core.ui.component.labelOrNull
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 
-/**
- * The custom-exercise form, in a bottom sheet.
- *
- * A sheet rather than a screen because authoring an exercise is something you do *from*
- * somewhere else, on your way to something else — usually mid-workout, having found the
- * machine your gym has and the catalogue does not, or having spotted that you spelled it
- * wrong. Pushing a destination would take away the list, or the exercise, that the user is
- * looking at and put a back stack entry between them and what they were doing.
- *
- * The sheet is the wrapper only; [ExerciseForm] is the part with the layout in it, so a test
- * can drive the form without a sheet's animation and window behaviour in the way.
- */
+/** The custom-exercise form, in a bottom sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseFormSheet(
@@ -60,8 +49,6 @@ fun ExerciseFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        // The form is taller than half a phone and every field matters, so there is no
-        // half-expanded state worth stopping at on the way.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { SheetDragHandle() },
@@ -76,24 +63,7 @@ fun ExerciseFormSheet(
     }
 }
 
-/**
- * Name, how it is measured, what it is done with, and what it works.
- *
- * One form for both jobs — see [ExerciseDraft]. Only two words differ between writing a new
- * exercise and correcting an existing one, the heading and the submit button, and both are
- * read off [ExerciseDraft.isNew] rather than passed in: a caller that could label an edit
- * "Create" is a caller that eventually does.
- *
- * Every control writes a whole [ExerciseDraft] back through [onDraftChange]. The form holds
- * no state of its own — including the text fields, which is deliberate: a field that
- * remembered its own contents would keep them across a failed save that the caller had
- * already re-emitted the draft for, and the two would then disagree about what the user typed.
- *
- * **The two muscle rows are one question asked twice**, because the domain distinguishes the
- * prime mover from the rest and volume attribution weights them differently. A single "muscles
- * worked" picker would force a guess, and the honest guess — everything is primary — credits
- * the triceps in full for every bench press.
- */
+/** Name, how it is measured, what it is done with, and what it works. */
 @Composable
 fun ExerciseForm(
     draft: ExerciseDraft,
@@ -149,9 +119,6 @@ fun ExerciseForm(
 
         ChipSection(label = stringResource(R.string.exercise_form_equipment)) {
             EquipmentType.entries.forEach { equipment ->
-                // OTHER has no label by design — see `EquipmentType.labelOrNull` — so it is
-                // not offered. An exercise the user cannot name the kit for is one they can
-                // leave on bodyweight.
                 val label = equipment.labelOrNull() ?: return@forEach
                 TitanFilterChip(
                     label = label,
@@ -170,9 +137,6 @@ fun ExerciseForm(
                         onDraftChange(
                             draft.copy(
                                 primaryMuscleGroupId = group.id,
-                                // A group cannot be both. Picking it as the prime mover takes
-                                // it out of the secondaries rather than leaving a selection
-                                // the save would silently drop.
                                 secondaryMuscleGroupIds = draft.secondaryMuscleGroupIds - group.id,
                             ),
                         )
@@ -212,9 +176,6 @@ fun ExerciseForm(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         )
 
-        // Above the buttons rather than in a snackbar: this sheet covers the Scaffold that
-        // hosts them, so a snackbar would play out behind it and leave the save button
-        // quietly re-enabling as the only sign anything happened.
         if (draft.saveFailed) {
             Text(
                 text = stringResource(R.string.exercise_form_save_failed),
@@ -256,10 +217,10 @@ fun ExerciseForm(
     }
 }
 
-/** How far the notes field grows before it scrolls: enough for a gym's worth of quirks. */
+/** How many lines the notes field grows to before it scrolls. */
 private const val NOTES_MAX_LINES = 4
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private const val PREVIEW_CHEST_ID = 1L
 private const val PREVIEW_TRICEPS_ID = 2L
@@ -296,8 +257,6 @@ fun ExerciseFormPreview() {
 @Composable
 fun ExerciseFormEditPreview() {
     TitanTheme(theme = ThemePreference.LIGHT) {
-        // The one existing row: a heading that says "Edit exercise" and a button that says
-        // "Save". Everything else about the form is identical, which is the point of it.
         ExerciseForm(
             draft = ExerciseDraft(
                 id = 42,
@@ -319,9 +278,6 @@ fun ExerciseFormEditPreview() {
 @Composable
 fun ExerciseFormDuplicatePreview() {
     TitanTheme(theme = ThemePreference.DARK) {
-        // On `surface`, as `ExerciseFormSheet` draws it. `showBackground` is white whatever the
-        // theme, and the dark scheme's `onSurface` is near-white — so without this the dark
-        // reference is white text on white and catches no dark-theme regression at all.
         Surface(color = MaterialTheme.colorScheme.surface) {
             ExerciseForm(
                 draft = ExerciseDraft(name = "Bench Press", isDuplicateName = true),

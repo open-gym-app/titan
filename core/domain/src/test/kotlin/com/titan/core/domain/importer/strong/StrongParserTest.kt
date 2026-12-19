@@ -21,8 +21,8 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The Strong parser over sample exports in every layout Strong is known to have written, and
- * over the files it has to turn away or survive.
+ * The Strong parser over sample exports in every layout Strong is known to have written, and over the files it has to
+ * turn away or survive.
  */
 class StrongParserTest {
 
@@ -43,8 +43,6 @@ class StrongParserTest {
     private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
 
     private fun ImportedWorkout.line(index: Int) = exercises[index]
-
-    // ------------------------------------------------------------------ recognising the file
 
     @Test
     fun `anything that is not a Strong export is not recognised`() {
@@ -152,8 +150,6 @@ class StrongParserTest {
     fun `an export with no workouts in it is an empty history, not a broken file`() {
         assertEquals(ImportedHistory(), parsed("strong-header-only.csv"))
     }
-
-    // ------------------------------------------------------------------ the iOS layout
 
     @Test
     fun `an iOS export becomes its workouts, in file order, each starting at its date`() {
@@ -273,7 +269,6 @@ class StrongParserTest {
         val workouts = parsed("strong-ios.csv", IMPERIAL_UTC).workouts
 
         assertEquals(45_359_237L, workouts[0].line(0).sets[1].weight)
-        // 5.2 mi is 836,858.88 cm.
         assertEquals(836_859L, workouts[1].line(0).sets.single().distance)
     }
 
@@ -283,8 +278,6 @@ class StrongParserTest {
 
         assertEquals(millis("2024-03-02T23:04:11Z"), workouts[0].startedAt)
     }
-
-    // ------------------------------------------------------------------ the Android layout
 
     @Test
     fun `an Android export reads past its byte order mark, its semicolons and its quotes`() {
@@ -330,15 +323,12 @@ class StrongParserTest {
         )
     }
 
-    // ------------------------------------------------------------------ other layouts
-
     @Test
     fun `a unit column says each row's unit, and a blank one falls back to the user's`() {
         val arms = parsed("strong-unit-columns.csv", IMPERIAL_UTC).workouts.single()
 
         assertEquals(2_640L, arms.durationSeconds)
         assertEquals(listOf(14_000_000L, 13_607_771L), arms.line(0).sets.map(ImportedSet::weight))
-        // 12,5 with no unit, from a decimal-comma locale: 12.5 lb.
         assertEquals(5_669_905L, arms.line(1).sets.single().weight)
         assertEquals(1_000_000L, arms.line(2).sets.single().distance)
         assertEquals(498_897L, arms.line(3).sets.single().distance)
@@ -387,25 +377,18 @@ class StrongParserTest {
         assertEquals(3, parsedText(csv).workouts.size)
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad number costs its set, which the planner then counts`() {
         val workouts = parsed("strong-damaged.csv").workouts
 
-        // "yesterday evening" and the row with no date are lost; so is the row with no exercise.
         val good = workouts.single()
         assertEquals("Good", good.name)
         assertEquals(
             listOf(
                 ImportedSet(reps = 5, weight = 100_000_000, duration = 0, distance = 0),
-                // "heavy" is not a weight: nothing recorded, rather than a bodyweight set.
                 ImportedSet(),
-                // "hard" is not an RPE: the set stands without one.
                 ImportedSet(reps = 5, weight = 100_000_000, duration = 0, distance = 0),
-                // A row cut short after the exercise name.
                 ImportedSet(),
-                // A marker this parser does not know reads as a working set.
                 ImportedSet(reps = 5, weight = 100_000_000, duration = 0, distance = 0),
             ),
             good.line(0).sets,
@@ -448,8 +431,6 @@ class StrongParserTest {
         assertTrue(result.toString(), result is ParseResult.Malformed && "line 3" in result.reason)
     }
 
-    // ------------------------------------------------------------------ through the planner
-
     @Test
     fun `a parsed export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
         val history = parsed("strong-ios.csv")
@@ -478,8 +459,6 @@ class StrongParserTest {
         assertEquals(ExerciseRef.Existing(catalogue.getValue("Barbell Squat").id), legs.exercises[0].exercise)
         assertEquals(ExerciseRef.Existing(catalogue.getValue("Romanian Deadlift").id), legs.exercises[1].exercise)
 
-        // The assisted pull-up, the plank (timed, where the catalogue's is rep-counted) and the
-        // run (no plain run in the catalogue) are the user's own, created once each.
         val created = plan.newExercises.map { it.exercise }
         assertEquals(listOf("Pull Up (Assisted)", "Plank", "Running"), created.map { it.name })
         assertEquals(

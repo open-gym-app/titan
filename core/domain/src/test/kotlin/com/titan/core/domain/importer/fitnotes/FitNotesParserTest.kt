@@ -21,9 +21,9 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The FitNotes parser over sample exports in each of the layouts FitNotes has written — the
- * current one, the older one with the unit in the weight's header, FitNotes for iOS's — and its
- * body tracker export, and over the files it has to turn away or survive.
+ * The FitNotes parser over sample exports in each of the layouts FitNotes has written — the current one, the older one
+ * with the unit in the weight's header, FitNotes for iOS's — and its body tracker export, and over the files it has to
+ * turn away or survive.
  */
 class FitNotesParserTest {
 
@@ -51,21 +51,16 @@ class FitNotesParserTest {
 
     private val header = "Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment\n"
 
-    // ------------------------------------------------------------------ recognising the file
-
     @Test
     fun `anything that is not a FitNotes export is not recognised`() {
         listOf(
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 249).nextBytes(4_096)),
-            // Almost a workout export, without a weight column.
             ImporterFixtures.text(
                 "Date,Exercise,Category,Reps,Distance,Distance Unit,Time\n2026-10-05,Bench,Chest,5,,,\n",
             ),
-            // Almost a workout export, without the category.
             ImporterFixtures.text("Date,Exercise,Weight,Weight Unit,Reps\n2026-10-05,Bench,80,kgs,5\n"),
-            // Almost a body tracker export, without the unit.
             ImporterFixtures.text("Date,Time,Measurement,Value\n2026-10-01,07:10:00,Bodyweight,82\n"),
             ImporterFixtures.text("\"Date,Exercise,Category,Weight,Reps\n"),
         ).forEachIndexed { index, source ->
@@ -162,8 +157,6 @@ class FitNotesParserTest {
         assertEquals(ImportedHistory(), parsedText("Date,Time,Measurement,Value,Unit,Comment"))
     }
 
-    // ------------------------------------------------------------------ the workout export
-
     @Test
     fun `an export becomes one workout a day, starting at noon, its exercises in the order first logged`() {
         val workouts = parsed("fitnotes-export.csv").workouts
@@ -172,7 +165,6 @@ class FitNotesParserTest {
             listOf(millis("2026-10-05T12:00:00Z"), millis("2026-10-07T12:00:00Z"), millis("2026-10-09T12:00:00Z")),
             workouts.map(ImportedWorkout::startedAt),
         )
-        // FitNotes records no time of day, no duration, no workout name and no workout note.
         workouts.forEach { workout ->
             assertNull(workout.durationSeconds)
             assertNull(workout.name)
@@ -203,7 +195,6 @@ class FitNotesParserTest {
             ),
             workouts[0].line(0).sets,
         )
-        // A bodyweight set is a zero weight, as FitNotes writes it.
         assertEquals(listOf(ImportedSet(reps = 10, weight = 0)), workouts[0].line(3).sets)
         assertEquals(
             listOf(ImportedSet(reps = 12, weight = 30_000_000, notes = "Elbows \"pinned\"")),
@@ -216,12 +207,10 @@ class FitNotesParserTest {
             listOf(ImportedSet(duration = 1_530, distance = 500_000, notes = "Zone 2")),
             legs.line(4).sets,
         )
-        // Timed and not measured: FitNotes writes a distance of 0.0, and the planner reads it as none.
         assertEquals(listOf(ImportedSet(duration = 600, distance = 0)), legs.line(5).sets)
 
         val pull = workouts[2]
         assertEquals(listOf(ImportedSet(duration = 480, distance = 200_000)), pull.line(2).sets)
-        // 500 ft is 152.4 m.
         assertEquals(listOf(ImportedSet(duration = 300, distance = 15_240)), pull.line(3).sets)
     }
 
@@ -231,7 +220,6 @@ class FitNotesParserTest {
 
         assertEquals(listOf(ImportedSet(reps = 12, weight = 10_000_000)).let { it + it }, push.line(1).sets)
         assertEquals(listOf(ImportedSet(reps = 15, weight = 25_000_000)).let { it + it }, push.line(2).sets)
-        // FitNotes does not export supersets.
         assertTrue(push.exercises.all { it.supersetGroup == null })
     }
 
@@ -250,9 +238,7 @@ class FitNotesParserTest {
         assertEquals("SHOULDERS", workouts[0].line(1).exercise.primaryMuscle)
         assertEquals("TRICEPS", workouts[0].line(4).exercise.primaryMuscle)
         assertEquals("ABDOMINALS", workouts[0].line(5).exercise.primaryMuscle)
-        // A category the user added.
         assertEquals("CALVES", workouts[1].line(3).exercise.primaryMuscle)
-        // "Back", "Legs" and "Cardio" are no one muscle.
         assertEquals(ImportedExercise(name = "Pull Up", catalogueName = "Pullups"), workouts[0].line(3).exercise)
         assertNull(workouts[1].line(0).exercise.primaryMuscle)
         assertNull(workouts[1].line(4).exercise.primaryMuscle)
@@ -274,7 +260,6 @@ class FitNotesParserTest {
         assertEquals(ExerciseType.ENDURANCE, workouts[1].line(5).exercise.type)
         assertEquals(ExerciseType.ENDURANCE, workouts[2].line(3).exercise.type)
         assertNull(workouts[0].line(0).exercise.type)
-        // The plank records a weight and a time; the planner reads it as a hold.
         assertNull(workouts[0].line(5).exercise.type)
     }
 
@@ -335,7 +320,6 @@ class FitNotesParserTest {
             "2026-10-05,Running (Outdoor),Cardio,,,,3.1,,0:27:15,\"\"\n"
 
         val workout = parsedText(csv, IMPERIAL_UTC).workouts.single()
-        // 135 lb is 61,234,969.95 mg; 3.1 mi is 498,896.64 cm.
         assertEquals(listOf(61_234_970L, 100_000_000L), workout.line(0).sets.map(ImportedSet::weight))
         assertEquals(498_897L, workout.line(1).sets.single().distance)
     }
@@ -348,7 +332,6 @@ class FitNotesParserTest {
             listOf(millis("2015-06-07T12:00:00Z"), millis("2015-06-09T12:00:00Z")),
             workouts.map { it.startedAt },
         )
-        // 135 lb, 185 lb and 50 lb.
         assertEquals(
             listOf(ImportedSet(reps = 8, weight = 61_234_970), ImportedSet(reps = 5, weight = 83_914_588)),
             workouts[0].line(0).sets,
@@ -384,11 +367,9 @@ class FitNotesParserTest {
             ),
             workouts[0].line(0).sets,
         )
-        // 1.5 mi in 25:00, the minutes and seconds iOS writes when there is no hour.
         val walk = workouts[0].line(1)
         assertEquals(listOf(ImportedSet(duration = 1_500, distance = 241_402)), walk.sets)
         assertEquals(ExerciseType.ENDURANCE, walk.exercise.type)
-        // Jump rope is timed cardio; a dead hang is timed and not cardio, a hold for the planner.
         assertEquals(ExerciseType.ENDURANCE, workouts[1].line(0).exercise.type)
         assertEquals(listOf(ImportedSet(duration = 600)), workouts[1].line(0).sets)
         assertNull(workouts[1].line(1).exercise.type)
@@ -446,8 +427,6 @@ class FitNotesParserTest {
         assertEquals(listOf(ImportedSet(reps = 8)), parsedText(csv).workouts.single().line(0).sets)
     }
 
-    // ------------------------------------------------------------------ the body tracker export
-
     @Test
     fun `a body tracker export becomes one measurement a moment, in Titan's units, both sides read as the larger`() {
         val measurements = parsed("fitnotes-body-tracker.csv").bodyMeasurements
@@ -468,7 +447,6 @@ class FitNotesParserTest {
                     createdAt = millis("2026-10-01T07:12:30Z"),
                     updatedAt = millis("2026-10-01T07:12:30Z"),
                 ),
-                // 181 lb, and calves of 15 in and 14.75 in. "Biceps Flexed" is the user's own.
                 BodyMeasurement(
                     weight = 82_100_219,
                     calf = 381,
@@ -561,26 +539,20 @@ class FitNotesParserTest {
         assertTrue(result.toString(), result is ParseResult.Malformed)
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad number or unit costs its set, which the planner then counts`() {
         val workout = parsed("fitnotes-damaged.csv").workouts.single()
 
-        // "yesterday", the day-first date, 30 February and the row with no exercise are lost.
         assertEquals(millis("2026-03-02T12:00:00Z"), workout.startedAt)
         assertEquals(
             listOf(
                 ImportedSet(reps = 5, weight = 80_000_000),
-                // "heavy" is not a weight, and "stone" not a unit FitNotes writes.
                 ImportedSet(),
                 ImportedSet(),
-                // A row cut short after its reps.
                 ImportedSet(reps = 5, weight = 80_000_000),
             ),
             workout.line(0).sets,
         )
-        // "leagues" is not a unit, and "a while" not a time.
         assertEquals(listOf(ImportedSet(), ImportedSet()), workout.line(1).sets)
     }
 
@@ -622,8 +594,6 @@ class FitNotesParserTest {
         assertEquals("\"quoted\" 💪", workout.line(1).sets.single().notes)
     }
 
-    // ------------------------------------------------------------------ through the planner
-
     @Test
     fun `a parsed export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
         val plan = ImportPlanner.plan(parsed("fitnotes-export.csv"), ImporterFixtures.freshInstall(plannedNow))
@@ -659,11 +629,8 @@ class FitNotesParserTest {
         )
         assertEquals(existing("Barbell Deadlift"), pull.exercises[0].exercise)
         assertEquals(existing("Rowing, Stationary"), pull.exercises[2].exercise)
-        // No duration in the file: two minutes a set from noon.
         assertEquals(push.startedAt + 10 * ImportPlanner.ESTIMATED_SECONDS_PER_SET * 1_000, push.finishedAt)
 
-        // The timed plank (the catalogue's is rep-counted), the user's own curl and stair climb
-        // are created once each, with the muscle their category names.
         val created = plan.newExercises.associate { it.exercise.name to (it.exercise.type to it.primaryMuscle?.name) }
         assertEquals(
             mapOf(

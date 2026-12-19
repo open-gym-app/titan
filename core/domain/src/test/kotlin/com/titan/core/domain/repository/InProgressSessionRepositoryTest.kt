@@ -14,15 +14,7 @@ import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The [InProgressSessionRepository] contract, exercised through the stub every domain
- * test uses.
- *
- * These are tests of the *contract*, not of the fake: `:core:data`'s implementation has
- * to satisfy the same statements, and its own suite should assert them again against a
- * real store — including the one thing an in-memory `var` cannot fail, the atomicity of
- * [InProgressSessionRepository.save].
- */
+/** The [InProgressSessionRepository] contract, exercised through the stub every domain test uses. */
 class InProgressSessionRepositoryTest {
 
     private val repository = FakeInProgressSessionRepository()

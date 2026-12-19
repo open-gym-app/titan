@@ -14,7 +14,6 @@ class HealthConnectBackfillRangeTest {
         assertEquals(0L, HealthConnectBackfillRange.EVERYTHING.startedFrom(now))
     }
 
-    /** A clock set before 1971 would otherwise ask for sessions from before the epoch. */
     @Test
     fun `a range never starts before the epoch`() {
         assertEquals(0L, HealthConnectBackfillRange.LAST_30_DAYS.startedFrom(DAY))

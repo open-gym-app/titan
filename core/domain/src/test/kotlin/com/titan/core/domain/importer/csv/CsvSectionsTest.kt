@@ -6,10 +6,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * A file of several tables under section markers, read back into its tables — the shape an app
- * that exports its whole database as one file writes.
- */
+/** A file of several tables under section markers, read back into its tables. */
 class CsvSectionsTest {
 
     /** A header is two or more lowercase names, which no row of these samples is. */
@@ -56,7 +53,6 @@ class CsvSectionsTest {
         val sections = checkNotNull(read("### A ###\n1,stray\nid,v\n1,x\n###\n2,between\n### B ###\n3,y\n"))
 
         assertEquals(1, sections.tables("A").single().rows.size)
-        // B holds a row and no header, so no table.
         assertEquals(listOf("A", "B"), sections.sections.map(CsvSection::name))
         assertTrue(sections.tables("B").isEmpty())
     }

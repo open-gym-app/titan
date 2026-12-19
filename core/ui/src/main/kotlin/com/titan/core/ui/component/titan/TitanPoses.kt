@@ -4,12 +4,8 @@ import com.titan.core.domain.model.TitanActivity
 import kotlin.math.floor
 
 /**
- * What every part of the sprite does at one moment of one pose: the canvas's stepped CSS
- * keyframes (*06 Motion*), as data.
- *
- * Every motion is whole sprite pixels on stepped timing — a part holds a position and then jumps
- * — so a frame is a lookup, never an interpolation. A [still] frame is the canvas's
- * reduced-motion frame: readable, mid-pose, and different for every pose.
+ * What every part of the sprite does at one moment of one pose: the canvas's stepped CSS keyframes (*06 Motion*), as
+ * data.
  *
  * @property offsets where each moved part is shifted, in sprite pixels, added down the tree.
  * @property hidden the parts not drawn in this pose.
@@ -38,11 +34,7 @@ internal data class PoseFrame(
 /** The eight poses, from the activity the titan is doing. */
 internal object TitanPoses {
 
-    /**
-     * How long each pose's own main loop runs, in milliseconds: long enough that every pose has
-     * moved by its end. It is not a period [frame] repeats on, because the blink and some of the
-     * shorter loops run on periods of their own that do not divide it.
-     */
+    /** How long each pose's own main loop runs, in milliseconds: long enough that every pose has moved by its end. */
     fun loopMillis(activity: TitanActivity): Long =
         when (activity) {
             TitanActivity.IDLE -> IDLE_LOOP
@@ -186,8 +178,6 @@ internal object TitanPoses {
         SpritePart.FOOD_ACC,
         SpritePart.SPLASH,
     )
-
-    // ─── The keyframes, one function each, in sprite pixels ────────────────────────────
 
     private fun blink(millis: Long): Float {
         val t = (millis % BLINK) / BLINK.toFloat()

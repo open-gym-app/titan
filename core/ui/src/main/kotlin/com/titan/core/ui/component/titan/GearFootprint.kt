@@ -6,17 +6,11 @@ import com.titan.core.domain.model.GearSlot
 internal typealias GridCell = Pair<Int, Int>
 
 /**
- * The cells the gear worn in front covers in [frame], each piece's enclosed holes closed: where
- * nothing worn on the back is drawn.
+ * The cells the gear worn in front covers in [frame], each piece's enclosed holes closed: where nothing worn on the
+ * back is drawn.
  *
- * A back piece is drawn before the body and the front gear, so the front gear always covers it;
- * but through a piece's open middle (a kettlebell's handle, a ring) the back piece would show,
- * its colours and outline running into what the titan holds. Which pieces meet depends on what
- * is worn together, so the cut is made here, as the sprite is drawn, rather than in the fit of
- * either piece ([FormGear]), which would leave a pack's pocket notched with nothing in its hand.
- *
- * @param layers the trees the front gear is drawn in: the sprite (the headband, shades and crown)
- *   and the front gear layer.
+ * @param layers the trees the front gear is drawn in: the sprite (the headband, shades and crown) and the front gear
+ *   layer.
  * @param hidden the parts not drawn: the pose's, and the gear not worn.
  */
 internal fun frontFootprint(
@@ -64,8 +58,8 @@ private fun SpriteNode.cellsOf(
 }
 
 /**
- * [cells] with the holes they enclose filled in: every cell of their box that the outside cannot
- * reach stepping up, down, left or right between them. A diagonal step of the outline closes it.
+ * [cells] with the holes they enclose filled in: every cell of their box that the outside cannot reach stepping up,
+ * down, left or right between them.
  */
 internal fun closed(cells: Set<GridCell>): Set<GridCell> {
     if (cells.isEmpty()) return cells

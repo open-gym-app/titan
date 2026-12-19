@@ -17,14 +17,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * The settings store, in memory.
- *
- * The reminder scheduler and the reminder broadcast both read the whole [UserPreferences] and
- * write nothing, so what these tests need from a store is a value they can set and a flow that
- * emits it. The real `UserPreferencesRepositoryImpl` has its own test over a real DataStore;
- * driving it from here would be testing DataStore twice and the scheduler once.
- */
+/** The settings store, in memory. */
 class FakeUserPreferences(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)

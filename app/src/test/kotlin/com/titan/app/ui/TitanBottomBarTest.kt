@@ -21,20 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The bottom bar under a large system font.
- *
- * A tab is a quarter of the screen wide, and `SESSIONS` in the eyebrow's tracked monospace stops
- * fitting it once the font is large enough. A label broken across two lines does not fit the bar,
- * and labels that each shrink to fit themselves leave `SESSIONS` smaller than `HOME` — a bar whose
- * tabs are set at different sizes looks like a mistake. They share one size, measured so the
- * widest fits.
- *
- * Native graphics, because under Robolectric's default mode every glyph is a pixel wide and
- * nothing ever overflows. Its font metrics are still not a phone's, so these tests drive the bar
- * at a scale far past anything a phone offers, which makes the widest label overflow here too and
- * so exercises the shrink rather than assuming it.
- */
+/** The bottom bar under a large system font. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TitanBottomBarTest {
@@ -120,7 +107,7 @@ class TitanBottomBarTest {
         /** `eyebrow`'s size in `Type.kt`. */
         val EYEBROW_SIZE = 10.sp
 
-        /** Far past what a phone offers, so the widest label overflows even under JVM metrics. */
+        /** Far past what a phone offers. */
         const val HUGE_FONT_SCALE = 5f
     }
 }

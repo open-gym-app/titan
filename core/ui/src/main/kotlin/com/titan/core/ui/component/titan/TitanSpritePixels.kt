@@ -14,15 +14,6 @@ import com.titan.core.ui.component.titan.SpriteInk.S
 import com.titan.core.ui.component.titan.SpriteInk.W
 import com.titan.core.ui.component.titan.SpriteInk.WATER_LINE
 
-/*
- * The titan, pixel by pixel: GENERATED from the Titan Companion canvas's sprite artboard
- * (`Titan.dc.html`). One unit is one sprite pixel on a 64 x 40 grid; a rect is
- * `px(x, y, width, height, ink)`. The tree is the drawing's own grouping, because the poses move
- * whole groups — see [TitanPoses].
- *
- * Do not edit by hand: regenerate from the artboard instead, so the two cannot drift.
- */
-
 /** The sprite, 342 rects. */
 internal val TITAN_SPRITE: SpriteNode =
     node(

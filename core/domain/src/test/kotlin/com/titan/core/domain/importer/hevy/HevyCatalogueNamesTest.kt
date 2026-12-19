@@ -11,11 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Hevy's mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry, shared with Strong or Hevy's own, has to land, through the same matcher an import uses,
- * on exactly the row it names.
- */
+/** Hevy's mapping table, held to the catalogue that ships. */
 class HevyCatalogueNamesTest {
 
     private val names = SuffixedExerciseNames(HEVY_CATALOGUE_NAMES)
@@ -59,7 +55,6 @@ class HevyCatalogueNamesTest {
 
     @Test
     fun `the near misses stay custom`() {
-        // The catalogue's barbell skullcrusher is an EZ-bar one, and its preacher curl a barbell one.
         assertNull(matcher.match(names.exercise("Skullcrusher (Barbell)"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Preacher Curl (Dumbbell)"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Iso-Lateral Chest Press (Machine)"), ExerciseType.STRENGTH))

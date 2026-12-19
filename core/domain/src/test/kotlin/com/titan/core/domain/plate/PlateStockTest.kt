@@ -4,13 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * The bounds one plate size is held to.
- *
- * None of them describe a plate anybody sells. They exist so that an inventory read back from a
- * store — or typed into an editor — cannot hand [PlateCalculator] a search it will not finish;
- * see [PlateStock.MIN_PLATE_WEIGHT].
- */
+/** The bounds one plate size is held to. */
 class PlateStockTest {
 
     @Test
@@ -40,7 +34,6 @@ class PlateStockTest {
         assertThrows(IllegalArgumentException::class.java) {
             PlateStock(kg(20.0), pairs = PlateStock.MAX_PAIRS + 1)
         }
-        // Zero is the editor's "I do not have this size", not an absent answer.
         assertEquals(0, PlateStock(kg(20.0), pairs = 0).pairs)
     }
 

@@ -17,11 +17,8 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 /**
- * The pet store, in memory, holding the two rules the real one holds: an egg hatches once, and
- * a new pet is active when no other is.
- *
- * [hatchedEggs] is what the real store's unhatched-eggs anti-join reads, so a
- * [FakeCollectedItemRepository] built over it drops an egg from that list as it hatches.
+ * The pet store, in memory, holding the two rules the real one holds: an egg hatches once, and a new pet is active when
+ * no other is.
  */
 class FakePetRepository : PetRepository {
 
@@ -35,9 +32,7 @@ class FakePetRepository : PetRepository {
     /** Every pet held, oldest first. */
     val held: List<Pet> get() = pets.value
 
-    /**
-     * Runs just before the next [hatch] writes, once — the window a racing second call lands in.
-     */
+    /** Runs just before the next [hatch] writes, once. */
     var beforeNextHatch: (suspend () -> Unit)? = null
 
     override fun observeAll(): Flow<List<Pet>> =
@@ -89,7 +84,6 @@ class FakePetRepository : PetRepository {
         }
         findByEgg(collectedItemId)?.let { return HatchedPet(pet = it, isNew = false) }
         val pet = Pet(
-            // Every pet ever hatched, released ones included, named an egg.
             id = eggs.value.size + 1L,
             speciesId = speciesId,
             hatchedAt = hatchedAt,

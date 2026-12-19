@@ -32,21 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
-/**
- * The body screen, driven from hand-built state.
- *
- * The stateless half, with no ViewModel and no Hilt graph behind it — the split
- * CONTRIBUTING.md § Screens exists for. What the cards *look* like is the screenshot
- * references' job; this is about what the screen says, what it announces, and what it emits.
- *
- * The screen is a `LazyColumn`, so nothing below the fold exists in the tree until it is
- * scrolled to — hence [scrollTo] rather than `performScrollTo`, which only reaches a node that
- * is already composed.
- *
- * The form is driven directly rather than through the sheet, for the reason `ExerciseFormTest`
- * drives `ExerciseForm`: a `ModalBottomSheet` brings its own window and animation, and neither
- * is what the assertions here are about.
- */
+/** The body screen, driven from hand-built state. */
 @RunWith(RobolectricTestRunner::class)
 class BodyMeasurementsScreenTest {
 
@@ -57,8 +43,6 @@ class BodyMeasurementsScreenTest {
     private val saved = mutableListOf<BodyMeasurement>()
     private var healthConnectOpened = 0
 
-    // ─── The populated screen ───────────────────────────────────────────────────────────
-
     @Test
     fun `it draws the weight, the parts and the composition`() {
         show(populated())
@@ -67,7 +51,6 @@ class BodyMeasurementsScreenTest {
         scrollTo(hasContentDescription("Chest, 102 cm")).assertIsDisplayed()
         scrollTo(hasContentDescription("Waist, 82 cm")).assertIsDisplayed()
         scrollTo(hasContentDescription("Body fat, 14.2 %")).assertIsDisplayed()
-        // Lean mass is derived rather than stored: 78.4 kg at 14.2% body fat.
         scrollTo(hasContentDescription("Lean mass, 67.27 kg")).assertIsDisplayed()
     }
 
@@ -75,8 +58,6 @@ class BodyMeasurementsScreenTest {
     fun `the weight chart is announced as one readable series rather than as its marks`() {
         show(populated())
 
-        // #144's criterion reaching a third screen: the card's chart carries its own sentence,
-        // built from its own series, and the individual points are not announced.
         scrollTo(hasContentDescription("Body weight, Mar to Apr. Latest 78.4 kg.", substring = true))
             .assertIsDisplayed()
     }
@@ -85,7 +66,6 @@ class BodyMeasurementsScreenTest {
     fun `a part that has never been measured draws a dash rather than a zero`() {
         show(populated())
 
-        // Nothing in the fixture has taped an arm, and `0 cm` is a reading somebody took.
         scrollTo(hasContentDescription("Arm, —")).assertIsDisplayed()
     }
 
@@ -111,12 +91,9 @@ class BodyMeasurementsScreenTest {
     fun `the Health Connect row is not drawn where Health Connect is not available`() {
         show(populated().copy(healthConnectAvailable = false))
 
-        // The history below it is there to scroll to; the row never is.
         scrollTo(hasText("HISTORY"))
         composeTestRule.onAllNodes(hasText("Sync with Health Connect")).assertCountEquals(0)
     }
-
-    // ─── The empty screen ───────────────────────────────────────────────────────────────
 
     @Test
     fun `a user who has measured nothing is asked to log something, not shown a chart`() {
@@ -124,7 +101,6 @@ class BodyMeasurementsScreenTest {
 
         composeTestRule.onNodeWithText("Nothing measured yet").assertIsDisplayed()
 
-        // Uppercase: the action reads in the eyebrow role, which is drawn shouted.
         composeTestRule.onNodeWithText("LOG A MEASUREMENT").performClick()
 
         assertEquals(listOf(BodyMeasurementsEvent.LogRequested), events)
@@ -134,12 +110,8 @@ class BodyMeasurementsScreenTest {
     fun `the Health Connect row is drawn for a user with nothing logged too`() {
         show(BodyMeasurementsUiState(isLoading = false))
 
-        // They are exactly the person deciding between typing measurements in and importing
-        // them, which is the question the row answers.
         scrollTo(hasText("Sync with Health Connect")).assertIsDisplayed()
     }
-
-    // ─── The history ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a history row reads as what the entry recorded, and tapping it opens the form`() {
@@ -170,14 +142,10 @@ class BodyMeasurementsScreenTest {
         scrollTo(hasText("79.1 kg")).assertIsDisplayed()
     }
 
-    // ─── The form ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the form opens pre-filled, and one changed figure is all it takes to save`() {
         showForm(latestEntry().copy(id = NEW_ENTRY))
 
-        // Every field arrives carrying the last reading, so logging a single changed value is a
-        // tap and a number rather than five measurements retaken.
         composeTestRule.onNodeWithText("Log measurements").assertIsDisplayed()
         composeTestRule.onNodeWithText("102").assertIsDisplayed()
 
@@ -186,8 +154,6 @@ class BodyMeasurementsScreenTest {
 
         val entry = saved.single()
         assertEquals(77_900_000L, entry.weight)
-        // Everything else came through untouched, which is the round trip the seed and the
-        // parse have to agree on.
         assertEquals(1_020, entry.chest)
         assertEquals(142, entry.bodyFat)
     }
@@ -210,8 +176,6 @@ class BodyMeasurementsScreenTest {
     fun `an empty form cannot be saved`() {
         showForm(blankEntry())
 
-        // The one thing `BodyMeasurementValidator` refuses outright: a dated row with no
-        // measurement in it. The button is dead rather than the save silent.
         formButton("Save").assertIsNotEnabled()
     }
 
@@ -239,8 +203,6 @@ class BodyMeasurementsScreenTest {
     fun `a figure past its bound refuses the save rather than storing a typo`() {
         showForm(latestEntry())
 
-        // A waist typed in millimetres, past the five-metre ceiling the validator holds
-        // circumferences to. The bound is read off the validator, not restated in the form.
         composeTestRule.onNodeWithText("82").performTextReplacement("8200")
 
         formButton("Save").assertIsNotEnabled()
@@ -267,9 +229,6 @@ class BodyMeasurementsScreenTest {
         composeTestRule.onNodeWithText("Chest (in)").performTextReplacement("40.2")
         formButton("Save").performClick()
 
-        // Asserted as the round trip rather than as two magic constants: what the store holds is
-        // milligrams and millimetres, and what makes it correct is that it renders back to the
-        // figures that were typed.
         val entry = saved.single()
         assertEquals("172.84", formatWeightValue(requireNotNull(entry.weight), UnitSystem.IMPERIAL))
         assertEquals("40.2", formatLengthValue(requireNotNull(entry.chest), UnitSystem.IMPERIAL))
@@ -283,8 +242,6 @@ class BodyMeasurementsScreenTest {
 
         assertTrue(saved.isEmpty())
     }
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun show(
         state: BodyMeasurementsUiState,
@@ -313,8 +270,6 @@ class BodyMeasurementsScreenTest {
         }
     }
 
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
-
     @Test
     fun `the figures typed into the form survive the state being restored`() {
         val restoration = StateRestorationTester(composeTestRule)
@@ -326,21 +281,13 @@ class BodyMeasurementsScreenTest {
         composeTestRule.onNodeWithText("Weight (kg)").performTextReplacement("77.9")
         composeTestRule.onNodeWithText("Chest (cm)").performTextReplacement("102")
 
-        // The activity is recreated with only its saved state: the fields are `rememberSaveable`
-        // and this is what proves it, rather than the comment above them saying so.
         restoration.emulateSavedInstanceStateRestore()
 
         composeTestRule.onNodeWithText("77.9").assertIsDisplayed()
         composeTestRule.onNodeWithText("102").assertIsDisplayed()
     }
 
-    /**
-     * The form's own footer buttons, scrolled into view first.
-     *
-     * They sit under seven fields, which is below the fold on the screen a Robolectric test
-     * runs at — and a click on a node that is off the window lands nowhere at all rather than
-     * failing, which is a test that passes for the wrong reason waiting to happen.
-     */
+    /** The form's own footer buttons, scrolled into view first. */
     private fun formButton(text: String): SemanticsNodeInteraction = scrollTo(hasText(text))
 
     /** Brings [matcher]'s node into the scrolling container and hands it back. */
@@ -349,10 +296,7 @@ class BodyMeasurementsScreenTest {
         return composeTestRule.onNode(matcher)
     }
 
-    /**
-     * Eight weekly weigh-ins over a cut, with the tape out on the most recent — the shape the
-     * screen is drawn for: a weight on every entry and the parts on one.
-     */
+    /** Eight weekly weigh-ins over a cut, with the tape out on the most recent. */
     private fun populated(): BodyMeasurementsUiState {
         val history = WEIGHTS.mapIndexed { index, grams ->
             measurementOn(
@@ -372,7 +316,7 @@ class BodyMeasurementsScreenTest {
         )
     }
 
-    /** The newest entry of [populated] — a weigh-in with the tape out. */
+    /** The newest entry of [populated]. */
     private fun latestEntry(): BodyMeasurement = populated().history.first()
 
     /** A new entry with nothing in it, as the form opens for a user who has logged nothing. */

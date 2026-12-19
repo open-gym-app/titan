@@ -19,7 +19,7 @@ import com.titan.core.domain.model.StreakProtection
  * @property lastCountedAt when the last session that counted towards the streak finished, in epoch milliseconds, or
  *   null for a user with no streak history.
  * @property weekSessions the sessions counted in the week [lastCountedAt] falls in.
- * @property weekGoalMet whether that week has met its goal, and.
+ * @property weekGoalMet whether that week has met its goal.
  * @property protectionRemaining streak protections left in [protectionPeriod].
  * @property protectionPeriod the month [protectionRemaining] belongs to, as `YYYY-MM` (`YearMonth.toString()`), or null
  *   for an allowance nothing has ever touched.

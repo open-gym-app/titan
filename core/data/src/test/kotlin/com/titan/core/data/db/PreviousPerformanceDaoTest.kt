@@ -8,13 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `WorkoutSetDao.getPreviousSetsForSession`: what an exercise did the *last* time it was
- * performed, for a whole workout in one read.
- *
- * A file of its own rather than another block of `WorkoutFlowDaoTest`, because the query has
- * rules rather than a shape — which session counts as "last", which sets count as work, and
- * what an exercise nobody has ever performed comes back as. Every one of those is a decision
- * stated on `SessionRepository.getPreviousSets`, and this is where they are held to.
+ * `WorkoutSetDao.getPreviousSetsForSession`: what an exercise did the last time it was performed, for a whole workout
+ * in one read.
  */
 class PreviousPerformanceDaoTest : RoomTestBase() {
 
@@ -47,8 +42,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
 
             val previous = read(today)
 
-            // The working set alone, and it is the *first* thing the caller lines up against
-            // today's first working set — the 40 kg warm-up would have answered that question low.
             assertEquals(listOf(100_000_000L), previous.getValue(squat).map { it.set.weight })
         }
 
@@ -66,9 +59,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
 
             val previous = read(today)
 
-            // Not "the last session, which turned out to be empty" — a session that never got past
-            // the warm-up has nothing to compare against, so the reference falls through to the one
-            // before it. Anything else shows a blank column for an exercise with history behind it.
             assertEquals(listOf(70_000_000L), previous.getValue(row).map { it.set.weight })
         }
 
@@ -97,8 +87,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
             val slot = db.sessionExerciseDao().insert(sessionExercise(today, curl, position = 0))
             db.workoutSetDao().insert(workoutSet(slot, setNumber = 1, weight = 30_000_000))
 
-            // Without the exclusion every row would report the set logged a minute ago on the row
-            // above it, which is a column that tells the user what they can already see.
             assertTrue(read(today).isEmpty())
         }
 
@@ -115,8 +103,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
 
             val previous = read(today)
 
-            // Absent rather than empty: the screen draws a "first time" state off this, and an
-            // empty list is what an exercise with a shorter history than today's table looks like.
             assertEquals(setOf(bench), previous.keys)
         }
 
@@ -133,8 +119,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
             db.workoutSetDao().insert(workoutSet(second, setNumber = 1, weight = 100_000_000))
             db.sessionExerciseDao().insert(sessionExercise(today, deadlift, position = 0))
 
-            // One slot's table, not two tables numbered 1, 1. The later one, because that is what
-            // "the last time you did this" means inside a session that did it twice.
             assertEquals(listOf(100_000_000L), read(today).getValue(deadlift).map { it.set.weight })
         }
 
@@ -153,9 +137,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
                 db.sessionExerciseDao().insert(sessionExercise(today, exerciseId, position = index))
             }
 
-            // The criterion is the shape of the read, not the values: this is one query whatever
-            // the workout holds, where a lookup per exercise would be ten of them — and ten Flows
-            // held open for the length of a session.
             val previous = read(today)
 
             assertEquals(exercises.toSet(), previous.keys)
@@ -170,7 +151,6 @@ class PreviousPerformanceDaoTest : RoomTestBase() {
 
             val last = db.workoutSessionDao().insert(session(createdAt = 200))
             val slot = db.sessionExerciseDao().insert(sessionExercise(last, bench, position = 0))
-            // Written out of order, because a set can be restored after a deletion and land last.
             db.workoutSetDao().insert(workoutSet(slot, setNumber = 3, weight = 90_000_000))
             db.workoutSetDao().insert(workoutSet(slot, setNumber = 1, weight = 70_000_000))
             db.workoutSetDao().insert(workoutSet(slot, setNumber = 2, weight = 80_000_000))

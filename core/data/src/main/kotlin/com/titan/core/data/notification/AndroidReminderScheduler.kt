@@ -31,7 +31,6 @@ class AndroidReminderScheduler @Inject constructor(
         val preferences = userPreferencesRepository.observe().first()
         val wanted = when {
             NotificationKind.REMINDERS !in preferences.notifications -> emptyMap()
-
             else -> preferences.reminders.nextOccurrences(clock.nowMillis(), ZoneId.systemDefault())
         }
 

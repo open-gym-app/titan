@@ -10,14 +10,6 @@ import com.titan.core.domain.importer.ImportSkips
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
-/*
- * The import screen's previews: each is a screenshot reference and an accessibility check (see
- * docs/ACCESSIBILITY.md). One per stage the spec names — every phase, every refusal, a report
- * with and without skips — plus the dialogs, a dark variant of each kind and the twice-the-font
- * captures. Their own file so the screen's file stays about the screen, and in two: the stages
- * before and during an import here, how one ends in `ImportOutcomePreviews.kt`.
- */
-
 /** Tall enough for the longest stage — a report with every block — to be captured whole. */
 internal const val FULL_SCREEN_HEIGHT_DP = 1200
 
@@ -61,7 +53,7 @@ fun ImportChooseSourcePreview() {
     PreviewScreen(ImportUiState(stage = ImportStage.ChooseSource))
 }
 
-/** Every label at twice its size, on the stage with the most text in rows. */
+/** Every label at twice its size. */
 @Preview(
     name = "Import - choose an app, twice the font",
     showBackground = true,
@@ -79,7 +71,7 @@ fun ImportGuidePreview() {
     PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.STRONG)))
 }
 
-/** FitNotes, whose guide has to say which of its two exports is not the one. */
+/** The FitNotes guide. */
 @Preview(name = "Import - FitNotes guide, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun ImportGuideFitNotesPreview() {

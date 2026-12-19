@@ -11,14 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The writer's protocol, and what it does when a caller gets it wrong.
- *
- * Every misuse here produces a document that parses into something other than what was
- * exported — a table written twice, a table skipped and then gone back to, an unclosed object.
- * Throwing is the only honest answer: the alternative is a backup file that restores a
- * different database from the one it was taken of, discovered a phone later.
- */
+/** The writer's protocol, and what it does when a caller gets it wrong. */
 class ExportWriterTest {
 
     private val text = StringBuilder()
@@ -52,7 +45,6 @@ class ExportWriterTest {
             assertEquals(listOf("\"CHEST\"", "\"BACK\"", "\"LEGS\""), names)
         }
 
-    /** Skipping a table is how a caller says it was empty; the document must still declare it. */
     @Test
     fun `tables skipped between two written ones are written as empty arrays`() =
         runTest {
@@ -98,7 +90,6 @@ class ExportWriterTest {
             assertRefuses { writer.writeHeader(EXPORTED_AT, APP_VERSION, samplePreferences()) }
         }
 
-    /** A second `}` would make the file unparseable, which is worse than a loud failure. */
     @Test
     fun `finishing twice is refused`() =
         runTest {
@@ -117,11 +108,6 @@ class ExportWriterTest {
             assertRefuses { writer.writeRows(BackupTable.TAG, listOf(TagRow(id = 1, name = "PUSH"))) }
         }
 
-    /**
-     * Going back to a closed table would need bytes the sink has already been handed, so the
-     * writer refuses rather than silently writing the key twice — which is a document whose
-     * second `muscle_group` array wins and whose first is lost.
-     */
     @Test
     fun `going back to an earlier table is refused`() =
         runTest {
@@ -131,7 +117,6 @@ class ExportWriterTest {
             assertRefuses { writer.writeRows(BackupTable.MUSCLE_GROUP, listOf(MuscleGroupRow(id = 1, name = "CHEST"))) }
         }
 
-    /** Chunks concatenate to the document and nothing more: the sink sees no reordering or padding. */
     @Test
     fun `the sink is handed the document one chunk at a time`() =
         runTest {
@@ -149,11 +134,7 @@ class ExportWriterTest {
             )
         }
 
-    /**
-     * `runCatching` rather than `assertThrows`, because every call here suspends and
-     * `assertThrows` takes a blocking lambda — a nested `runTest` to bridge that would be a
-     * second test scheduler inside the first.
-     */
+    /** Asserts that [block] throws [IllegalStateException]. */
     private suspend fun assertRefuses(block: suspend () -> Unit) {
         val failure = runCatching { block() }.exceptionOrNull()
         assertTrue("expected the writer to refuse, got $failure", failure is IllegalStateException)

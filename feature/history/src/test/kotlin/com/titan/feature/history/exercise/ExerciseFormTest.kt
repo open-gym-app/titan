@@ -25,13 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The custom-exercise form.
- *
- * Driven directly rather than through the `ModalBottomSheet` it normally lives in: the sheet
- * contributes an animation and a window, and neither is what any of this is about. The screen
- * test covers the one thing the sheet is responsible for — that `+ NEW` opens it.
- */
+/** The custom-exercise form. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseFormTest {
 
@@ -72,8 +66,6 @@ class ExerciseFormTest {
     fun `picking a primary muscle reports it`() {
         setContent(ExerciseDraft(name = "Zercher squat"))
 
-        // To the chip itself, not the heading over it: a chip is a 48dp tap target now, and the
-        // first row of them can sit below the fold the heading was scrolled to.
         scrollTo("PRIMARY MUSCLE")
         composeTestRule.onAllNodesWithText("CHEST").onFirst().performScrollTo().performClick()
 
@@ -89,8 +81,6 @@ class ExerciseFormTest {
         scrollTo("PRIMARY MUSCLE")
         composeTestRule.onAllNodesWithText("CHEST").onFirst().performScrollTo().performClick()
 
-        // A group cannot be both, and a link table with a duplicate key would reject the
-        // write for a reason the user could not see.
         val reported = drafts.single()
         assertEquals(CHEST.id, reported.primaryMuscleGroupId)
         assertEquals(setOf(TRICEPS.id), reported.secondaryMuscleGroupIds)
@@ -163,7 +153,6 @@ class ExerciseFormTest {
 
         scrollTo("ALSO WORKS")
 
-        // CHEST appears once — in the primary row — rather than in both.
         assertTrue(composeTestRule.onAllNodesWithText("CHEST").fetchSemanticsNodes().size == 1)
     }
 }

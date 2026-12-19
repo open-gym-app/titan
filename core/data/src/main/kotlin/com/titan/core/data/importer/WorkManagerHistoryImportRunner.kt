@@ -81,6 +81,7 @@ class WorkManagerHistoryImportRunner @Inject constructor(
                 if (current() is HistoryImportRun.Running) return@withLock
                 holdOnly(null)
                 notifications.clearFinished()
+                // Pruning skips unfinished work, such as a dead process's `RUNNING` record.
                 workManager.cancelUniqueWork(HistoryImportWork.WORK_NAME).await()
                 workManager.pruneWork().await()
             }

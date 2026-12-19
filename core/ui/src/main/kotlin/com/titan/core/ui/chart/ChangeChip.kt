@@ -18,22 +18,8 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * The `↑ 18%` beside a hero figure: an arrow, a magnitude, and nothing else.
  *
- * ### The accent is spent on a rise and on nothing else
- *
- * A rise takes the accented pill; a fall and a flat period take the neutral one. **Not the
- * error role** — a lighter month is not a fault, and painting it in the colour this app
- * reserves for something lost or overdue would be the app telling a lifter they failed at a
- * deload. The arrow says which way it went; the colour says whether it is the thing to look at.
- *
- * ### The glyph is drawn, the words are spoken
- *
- * `↑ 18%` announced literally is an arrow character followed by a number, which is not a
- * sentence. The chip carries `Up 18%` as its description instead — see [StatChip]'s
- * `description`, which exists for this.
- *
- * @param direction which way it went. [ChangeDirection.NONE] draws the magnitude with no arrow.
- * @param value the magnitude, already formatted and unsigned: `18%`, `4.5 kg`. Unsigned because
- *   the arrow is the sign, and `↑ -18%` is two of them disagreeing.
+ * @param direction which way it went.
+ * @param value the magnitude, already formatted and unsigned: `18%`, `4.5 kg`.
  */
 @Composable
 fun ChangeChip(
@@ -60,7 +46,7 @@ fun ChangeChip(
     )
 }
 
-/** The same chip from a [ChartChange] a caller is already carrying. See [SeriesHeroCard]. */
+/** The chip for a [ChartChange]. */
 @Composable
 fun ChangeChip(
     change: ChartChange,
@@ -72,12 +58,7 @@ fun ChangeChip(
 /**
  * How far a hero figure moved against the period before it: the arrow, and the magnitude.
  *
- * One value rather than two parameters on [SeriesHeroCard], because a direction with no
- * magnitude and a magnitude with no direction are both halves of a chip nobody can draw — and
- * a card whose change is *absent* (a first period, with nothing behind it to compare against)
- * says so by passing null once instead of by two nullables that have to agree.
- *
- * @param value already formatted and **unsigned**: `18%`, `1.2 kg`. See [ChangeChip].
+ * @param value already formatted and unsigned: `18%`, `1.2 kg`.
  */
 @Immutable
 data class ChartChange(
@@ -85,7 +66,7 @@ data class ChartChange(
     val value: String,
 )
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Change chip", widthDp = 360)
 @Composable

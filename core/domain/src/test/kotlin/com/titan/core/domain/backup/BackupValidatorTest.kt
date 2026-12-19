@@ -23,13 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Every foreign key in the schema, broken one at a time.
- *
- * Seventeen edges and one `CHECK`, each with a test that takes the valid fixture and breaks
- * exactly that one thing — so a failure names the edge rather than "the document is invalid".
- * The uniqueness half lives in [BackupValidatorUniquenessTest].
- */
+/** Every foreign key in the schema, broken one at a time. */
 class BackupValidatorTest {
 
     @Test
@@ -37,10 +31,6 @@ class BackupValidatorTest {
         assertNull(BackupValidator.validate(sampleDocument()))
     }
 
-    /**
-     * The acceptance criterion's own case, verbatim: a `workout_set` pointing at a
-     * `session_exercise` that is not in the file.
-     */
     @Test
     fun `a set naming a session exercise the document does not hold is refused`() {
         val document = sampleDocument().let { it.copy(workoutSet = it.workoutSet + orphanSet()) }
@@ -150,7 +140,6 @@ class BackupValidatorTest {
         assertNamesEdge(document, "workout_session.template_id")
     }
 
-    /** `SET NULL`, so a null is the row saying it came from no template — never a violation. */
     @Test
     fun `a session naming no template at all is fine`() {
         val document = sampleDocument().let {
@@ -336,13 +325,11 @@ class BackupValidatorTest {
         assertTrue(violation.reason, violation.reason.contains("user_progress.id must be 1"))
     }
 
-    /** No row at all is the state before the first XP award, and is not a violation. */
     @Test
     fun `no user progress row is fine`() {
         assertNull(BackupValidator.validate(sampleDocument().copy(userProgress = emptyList())))
     }
 
-    /** An empty document has nothing to break: a fresh install exports one, and it must restore. */
     @Test
     fun `an empty document is valid`() {
         val empty = ExportDocument(exportedAt = 0, appVersion = "x", preferences = samplePreferences())
@@ -375,13 +362,7 @@ class BackupValidatorTest {
         )
 }
 
-/**
- * The other half: every primary key and unique index the schema declares, broken one at a time.
- *
- * Split from [BackupValidatorTest] because seventeen referential tests and ten uniqueness ones
- * in one class is a class nobody reads the shape of — and because the two ask different
- * questions. A dangling reference is a *truncated* file; a duplicate key is a *merged* one.
- */
+/** The other half: every primary key and unique index the schema declares, broken one at a time. */
 class BackupValidatorUniquenessTest {
 
     @Test
@@ -420,10 +401,6 @@ class BackupValidatorUniquenessTest {
         assertNamesClash(document, "exercise holds two rows with the same id")
     }
 
-    /**
-     * The natural key collides only when every component is present — SQLite treats NULLs as
-     * distinct in a unique index, which is what keeps two brandless rows of one name apart.
-     */
     @Test
     fun `two exercises with one name, equipment and brand are refused`() {
         val branded = ExerciseRow(id = 9, name = "Chest Press", equipmentType = "MACHINE", machineBrand = "Hammer")
@@ -514,11 +491,6 @@ class BackupValidatorUniquenessTest {
         assertNamesClash(document, "session_exercise holds two rows with the same (session_id, position)")
     }
 
-    /**
-     * `workout_set` has no unique index on `(session_exercise_id, set_number)` — the denseness
-     * is the use cases' invariant, not the schema's — so two sets numbered 1 under one exercise
-     * are a document the database accepts, and the importer must accept it too.
-     */
     @Test
     fun `two sets with one set number under one exercise are not a clash`() {
         val document = sampleDocument().let {
@@ -538,7 +510,6 @@ class BackupValidatorUniquenessTest {
         assertNull(BackupValidator.validate(document))
     }
 
-    /** The key is the record id: a second row for it would be refused by SQLite, after the wipe. */
     @Test
     fun `two deletions of one Health Connect record are refused`() {
         val document = sampleDocument().let {
@@ -586,7 +557,6 @@ class BackupValidatorUniquenessTest {
         assertNamesClash(document, "session_pet_claim holds two rows with the same session_id")
     }
 
-    /** An egg hatches once: the unique index would refuse the second pet, after the wipe. */
     @Test
     fun `two pets hatched from one egg are refused`() {
         val document = sampleDocument().let {
@@ -605,7 +575,6 @@ class BackupValidatorUniquenessTest {
         assertNamesClash(document, "pet holds two rows with the same id")
     }
 
-    /** The inventory is a bag: two rows naming one collectible are two things the user holds. */
     @Test
     fun `two collected items naming one collectible are not a clash`() {
         assertNull(BackupValidator.validate(sampleDocument()))
@@ -617,8 +586,6 @@ class BackupValidatorUniquenessTest {
     ) {
         val violation = BackupValidator.validate(document)
         assertNotNull("expected the document to be refused", violation)
-        // `startsWith` rather than an equality: the message ends with the offending key, and a
-        // composite one is a `Pair`/`Triple` whose `toString` is not worth pinning here.
         assertTrue("expected \"$expected…\", was: ${violation!!.reason}", violation.reason.startsWith(expected))
     }
 }

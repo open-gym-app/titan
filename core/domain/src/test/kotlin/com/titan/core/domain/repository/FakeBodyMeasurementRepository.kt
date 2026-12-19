@@ -8,11 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * In-memory [BodyMeasurementRepository] for domain tests: the history as a list, handed back
- * newest first as the contract says.
- *
- * [failing] makes every read throw, for the callers whose contract is to survive a store that
- * cannot be read.
+ * In-memory [BodyMeasurementRepository] for domain tests: the history as a list, handed back newest first as the
+ * contract says.
  */
 class FakeBodyMeasurementRepository(
     initial: List<BodyMeasurement> = emptyList(),

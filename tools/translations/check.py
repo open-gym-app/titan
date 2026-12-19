@@ -1,25 +1,17 @@
 #!/usr/bin/env python3
 """Hold every translation to the English strings it translates.
 
-A missing key is the failure Android hides best: the string falls back to English, the app
-keeps running, and nobody finds out until a French user reports one English sentence on an
-otherwise French screen. Nothing in the build says a word about it. This walks every module's
-``values/strings.xml`` and every ``values-<locale>/strings.xml`` beside it and reports, per
-module and per locale:
+Compares every ``values-<locale>/strings.xml`` with the ``values/strings.xml`` beside it and
+reports, per module and per locale:
 
   missing      a translatable key in ``values/`` with no translation
-  extra        a key in the locale with no base key - a rename that missed a file, or a
-               ``translatable="false"`` string that got translated anyway
-  plurals      a ``<plurals>`` without one of the quantities the language's CLDR rules select
-               (French, Spanish and Portuguese all pick ``many`` for a million), or carrying one
-               they never select
-  placeholders a ``%1$s`` in the translation that is not in the base, or one of the base's
-               that the translation dropped - the first crashes, the second loses a value
+  extra        a key in the locale with no translatable base key
+  plurals      a ``<plurals>`` without one of the quantities the language's CLDR rules select, or
+               with one they never select
+  placeholders a ``%1$s`` in the translation that is not in the base, or the reverse
 
-Exits 0 whatever it finds, so a base string added in a PR is reported without blocking that
-PR on its translation; ``--strict`` exits 1 on any finding, which is what "the parity check
-reports zero missing keys" means when it is claimed. Under GitHub Actions the findings are
-also written as workflow annotations, on the file they are about.
+Exits 0 whatever it finds; ``--strict`` exits 1 on any finding. Under GitHub Actions the findings
+are also written as workflow annotations.
 
 Usage:
     ./check.py                 report every module and locale
@@ -41,12 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The plural categories each language's CLDR rules can select, by language subtag. A locale
-# whose language is not listed is held to ``other`` alone, which every language has; add the
-# line before adding the locale. ``en`` is here so the base files are checked the same way.
-#
-# ``many`` in French, Spanish and Portuguese is the round-million case (CLDR 38 and later):
-# "1 000 000 séries" selects it, and a file without it silently reads ``other`` instead.
+# The plural categories each language's CLDR rules can select, by language subtag; an unlisted
+# language is held to ``other`` alone.
 PLURAL_CATEGORIES: dict[str, frozenset[str]] = {
     "en": frozenset({"one", "other"}),
     "fr": frozenset({"one", "many", "other"}),
@@ -54,12 +42,10 @@ PLURAL_CATEGORIES: dict[str, frozenset[str]] = {
     "pt": frozenset({"one", "many", "other"}),
 }
 
-# A resource qualifier that names a locale: ``fr``, ``pt-rBR``, ``b+sr+Latn``. Everything
-# else beside ``values/`` - ``values-night``, ``values-sw600dp`` - is not a translation.
+# A resource qualifier that names a locale: ``fr``, ``pt-rBR``, ``b+sr+Latn``.
 LOCALE_QUALIFIER = re.compile(r"^(?:[a-z]{2,3}(?:-r[A-Z]{2})?|b\+[A-Za-z0-9+]+)$")
 
-# ``%1$s``, ``%2$d``, ``%%``. The whole specifier is compared, so ``%1$s`` against ``%1$d`` is
-# a mismatch: the argument is the same, but the formatter would refuse the value.
+# A whole format specifier: ``%1$s``, ``%2$d``, ``%%``.
 FORMAT_SPECIFIER = re.compile(r"%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]")
 
 
@@ -139,9 +125,7 @@ def compare(base: StringsFile, translation: StringsFile, locale: str) -> list[Fi
             report(f"plurals: {key} has no \"{quantity}\" form, which {locale} selects")
         for quantity in sorted(present - categories):
             report(f"plurals: {key} carries a \"{quantity}\" form {locale} never selects")
-        # Each form is held to the base form of the same quantity, and a quantity the base
-        # does not have (``many``) to the base's ``other``: a placeholder the base form
-        # carries must survive, and one it does not carry cannot appear.
+        # A quantity the base does not have is compared with the base's ``other``.
         for quantity, text in sorted(plurals.items.items()):
             reference = base_plurals.items.get(quantity, base_plurals.items.get("other", ""))
             expected, actual = specifiers(reference), specifiers(text)
@@ -199,8 +183,6 @@ def main() -> int:
         print("No values/strings.xml found under", ROOT, file=sys.stderr)
         return 2
 
-    # Every locale any module carries is expected in every module that has strings: a module
-    # with no file for it is one whose every key is missing, and it is reported as such.
     all_locales: set[str] = set()
     per_module: dict[Path, dict[str, Path]] = {}
     for base in bases:

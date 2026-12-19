@@ -63,7 +63,6 @@ class LoadSuggestionTest {
             suggestion(weight = 80_000_000, reps = 6, reason = SuggestionReason.ADD_REP, previousWeight = 80_000_000)
                 .weightChange,
         )
-        // A press-up does not move by a weight.
         assertNull(suggestion(weight = null, reps = 9, reason = SuggestionReason.ADD_REP).weightChange)
     }
 

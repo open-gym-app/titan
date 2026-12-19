@@ -7,15 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * `WorkoutSetDao.getRecentSetsByExercise`: the last few times one exercise was performed, for
- * the next-load engine (#M7-15).
- *
- * The per-exercise twin of [PreviousPerformanceDaoTest], and held to the same rules — which
- * slot is "last", which sets are work, what a never-performed exercise comes back as — plus
- * the two of its own: it reaches a bounded number of slots back, and it orders them newest
- * first so the caller can group without sorting.
- */
+/** `WorkoutSetDao.getRecentSetsByExercise`: the last few times one exercise was performed, for the next-load engine. */
 class RecentPerformanceDaoTest : RoomTestBase() {
 
     @Test
@@ -30,7 +22,6 @@ class RecentPerformanceDaoTest : RoomTestBase() {
 
             val rows = read(bench, today, limit = 2)
 
-            // Two slots, not three — and the 60 kg session is the one left out.
             assertEquals(
                 listOf(80_000_000L, 82_500_000L, 70_000_000L, 72_500_000L),
                 rows.map(WorkoutSetEntity::weight),
@@ -65,8 +56,6 @@ class RecentPerformanceDaoTest : RoomTestBase() {
 
             val rows = read(squat, today, limit = 2)
 
-            // The warm-up-only session does not occupy one of the two places and then
-            // contribute nothing: the two performances are the 100 kg one and the 90 kg one.
             assertEquals(listOf(100_000_000L, 90_000_000L), rows.map(WorkoutSetEntity::weight))
         }
 
@@ -98,8 +87,6 @@ class RecentPerformanceDaoTest : RoomTestBase() {
 
             val rows = read(deadlift, today, limit = 2)
 
-            // Slots, not sessions — the same grain the `PREV` column reads at, so the engine's
-            // "last time" is the 100 kg slot that column shows.
             assertEquals(listOf(100_000_000L, 140_000_000L), rows.map(WorkoutSetEntity::weight))
             assertEquals(listOf(second, first), rows.map(WorkoutSetEntity::sessionExerciseId))
         }
@@ -119,7 +106,6 @@ class RecentPerformanceDaoTest : RoomTestBase() {
     @Test
     fun `a session still in progress is history once it is not the one being logged`() =
         runBlocking {
-            // A workout paused and never closed out is still the last time the lift was done.
             val bench = db.exerciseDao().insert(exercise(name = "Bench press"))
             val today = db.workoutSessionDao().insert(session(createdAt = 300))
             val paused = db.workoutSessionDao().insert(session(isInProgress = true, createdAt = 200))
@@ -132,9 +118,6 @@ class RecentPerformanceDaoTest : RoomTestBase() {
     @Test
     fun `with no session to leave out, the one in progress is history too`() =
         runBlocking {
-            // The exercise detail's read: nothing is being logged from there, so every slot
-            // counts — including a workout still open, which from that page is simply the
-            // most recent time the lift was done.
             val bench = db.exerciseDao().insert(exercise(name = "Bench press"))
             logged(session = 100, exerciseId = bench, weights = listOf(75_000_000))
             val open = db.workoutSessionDao().insert(session(isInProgress = true, createdAt = 200))

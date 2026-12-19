@@ -7,35 +7,7 @@ import java.io.InputStreamReader
 import java.io.Reader
 import java.util.Locale
 
-/**
- * Reads RFC 4180 comma-separated values one record at a time.
- *
- * Most apps export their history as CSV, and every one of them writes it a little differently: a
- * semicolon where the locale uses a decimal comma, a byte order mark from a spreadsheet round
- * trip, CRLF from one platform and LF from another, notes that run over several lines inside
- * quotes. Those are all properties of CSV rather than of an app, so they are handled
- * here once and every parser reads records instead of characters.
- *
- * ### What it accepts
- *
- * - Fields separated by [delimiter]; records ended by LF, CRLF or a lone CR.
- * - A field in double quotes may hold the delimiter, line breaks and `""` for a literal quote.
- * - A quote anywhere but the start of a field is an ordinary character, and so is anything after
- *   a closing quote and before the next delimiter. RFC 4180 calls both invalid; exporters write
- *   them anyway (`5'10"`), and refusing a ten-year history over an inch mark loses more than it
- *   protects.
- * - Blank lines are skipped, not returned as a record of one empty field.
- *
- * ### What it refuses
- *
- * A quoted field still open at the end of the input, a record longer than [maxRecordChars]
- * characters and one with more than [maxFields] fields — each a [MalformedCsvException] naming the
- * line the record began on. The two limits are what keep a hostile file from building one
- * enormous string: the byte cap on the whole file bounds the total, and these bound any single
- * record well inside it.
- *
- * Not thread-safe, and holds [reader] open until [close].
- */
+/** Reads RFC 4180 comma-separated values one record at a time. */
 class CsvReader(
     private val reader: Reader,
     val delimiter: Char = ',',
@@ -53,7 +25,7 @@ class CsvReader(
     /**
      * The next record's fields, or null at the end of the input.
      *
-     * @throws MalformedCsvException see the class doc.
+     * @throws MalformedCsvException if the record breaks the CSV.
      * @throws java.io.IOException if [reader] fails.
      */
     fun readRecord(): List<String>? {
@@ -65,9 +37,8 @@ class CsvReader(
     }
 
     /**
-     * The next record as a [CsvHeader] — the header, when nothing has been read yet — or null
-     * when there is none, including when it is not CSV at all: to a parser recognising its
-     * format, that is a file that is not an export rather than a broken one.
+     * The next record as a [CsvHeader] — the header, when nothing has been read yet — or null when there is none,
+     * including when it is not CSV at all: to a parser recognising its format, that is a file that is not an export.
      *
      * @throws java.io.IOException if [reader] fails.
      */
@@ -171,8 +142,8 @@ class CsvReader(
     companion object {
 
         /**
-         * 256 Ki characters: a note pasted from somewhere else is long, and this is still a
-         * thousand times longer than any real row.
+         * 256 Ki characters: a note pasted from somewhere else is long, and this is still a thousand times longer than
+         * any real row.
          */
         const val MAX_RECORD_CHARS = 256 * 1024
 
@@ -193,12 +164,8 @@ class CsvReader(
         private const val SNIFF_CHARS = 64 * 1024
 
         /**
-         * A reader over [stream]'s UTF-8 text, past any byte order mark, splitting on
-         * [delimiter] — or on whichever of [CANDIDATE_DELIMITERS] the first line uses most, when
-         * that is null.
-         *
-         * Sniffing exists because the same app writes `, ` in one locale and `;` in another, and
-         * the header is the one line every export of a format has in common.
+         * A reader over [stream]'s UTF-8 text, past any byte order mark, splitting on [delimiter] — or on whichever of
+         * [CANDIDATE_DELIMITERS] the first line uses most, when that is null.
          */
         fun open(
             stream: InputStream,
@@ -222,9 +189,7 @@ class CsvReader(
             return CsvReader(buffered, chosen)
         }
 
-        /**
-         * The candidate delimiter [line] holds most of outside quotes; `, ` when it holds none.
-         */
+        /** The candidate delimiter [line] holds most of outside quotes; `, ` when it holds none. */
         fun sniffDelimiter(line: String): Char {
             val counts = IntArray(CANDIDATE_DELIMITERS.size)
             var quoted = false
@@ -242,14 +207,7 @@ class CsvReader(
     }
 }
 
-/**
- * A CSV header row, for reading a record's fields by column name rather than by position.
- *
- * Apps add, drop and reorder columns between versions — Strong has done all three — so a parser
- * that indexed by position would break on the next release of an app it does not control. Names
- * are matched trimmed and without regard to case; a name that appears twice resolves to its first
- * column.
- */
+/** A CSV header row, for reading a record's fields by column name. */
 class CsvHeader(columns: List<String>) {
 
     /** The header's names, trimmed. */
@@ -262,18 +220,15 @@ class CsvHeader(columns: List<String>) {
     /** Whether the header has a column called [name]. */
     operator fun contains(name: String): Boolean = name.key() in positions
 
-    /** Whether the header has every column in [names] — the usual way a parser recognises its format. */
+    /** Whether the header has every column in [names]. */
     fun containsAll(names: Iterable<String>): Boolean = names.all(::contains)
 
     /** The position of the column called [name], or null if there is none. */
     fun indexOf(name: String): Int? = positions[name.key()]
 
     /**
-     * [record]'s value in the column called [name], trimmed, or null when the header has no such
-     * column, the record is too short to reach it, or the value is blank.
-     *
-     * Blank and absent are one answer because no export this was designed against distinguishes
-     * them: an empty `Weight` cell and no `Weight` column both mean the set recorded no weight.
+     * [record]'s value in the column called [name], trimmed, or null when the header has no such column, the record is
+     * too short to reach it, or the value is blank.
      */
     operator fun get(
         record: List<String>,
@@ -281,22 +236,12 @@ class CsvHeader(columns: List<String>) {
     ): String? = indexOf(name)?.let(record::getOrNull)?.trim()?.takeIf(String::isNotEmpty)
 
     /**
-     * The first column called [name] with or without a qualifier in parentheses after it —
-     * `Weight`, `Weight (kg)`, `Weight (lbs)` — or null when the header has none.
-     *
-     * Exports put a column's unit in its header as often as anywhere, and change it with the
-     * user's settings, so one app writes `Weight (kg)` for one user and `Weight (lbs)` for the
-     * next. Looking the column up by what precedes the parenthesis finds it either way, and the
-     * qualifier is what says which unit the figures are in.
+     * The first column called [name] with or without a qualifier in parentheses after it — `Weight`, `Weight (kg)`,
+     * `Weight (lbs)` — or null when the header has none.
      */
     fun qualified(name: String): QualifiedColumn? = qualifiedColumns(name).firstOrNull()
 
-    /**
-     * Every column [qualified] would accept for [name], in header order.
-     *
-     * For the exports that carry one figure in two columns, a unit in each — `Weight (kg)` beside
-     * `Weight (lbs)` — and fill whichever the row was logged in, so the parser has to look at both.
-     */
+    /** Every column [qualified] would accept for [name], in header order. */
     fun qualifiedColumns(name: String): List<QualifiedColumn> {
         val wanted = name.key()
         return columns.mapNotNull { column ->
@@ -315,13 +260,8 @@ class CsvHeader(columns: List<String>) {
     }
 
     /**
-     * Every column called [name] followed by an underscore and a qualifier — `weight_kg`,
-     * `weight_lbs` — in header order, each with the qualifier after the underscore.
-     *
-     * The snake_case counterpart of [qualified], for the exports whose headers are identifiers
-     * rather than labels. It answers every match rather than the first because such exports
-     * name the unit in place of a separate column, and a file that carries the same figure in
-     * two units (`weight_kg` beside `weight_lbs`) leaves the parser to choose between them.
+     * Every column called [name] followed by an underscore and a qualifier — `weight_kg`, `weight_lbs` — in header
+     * order, each with the qualifier after the underscore.
      */
     fun suffixed(name: String): List<QualifiedColumn> {
         val prefix = name.trim() + SUFFIX_SEPARATOR
@@ -333,14 +273,8 @@ class CsvHeader(columns: List<String>) {
     }
 
     /**
-     * [record] with the fields it has beyond the header's put back into the column called
-     * [column], joined with [delimiter]; [record] itself when it is no longer than the header or
-     * the header has no such column.
-     *
-     * Some exporters write free text without quoting it, so a comma in an exercise's name splits
-     * the name across two fields and pushes every later field one column right. When only one
-     * column can hold free text, the surplus fields belong to it, and rejoining them reads the
-     * row as it was written rather than losing it to the columns after the name.
+     * [record] with the fields it has beyond the header's put back into the column called [column], joined with
+     * [delimiter]; [record] itself when it is no longer than the header or the header has no such column.
      */
     fun rejoined(
         record: List<String>,
@@ -358,11 +292,7 @@ class CsvHeader(columns: List<String>) {
     private fun String.key(): String = trim().lowercase(Locale.ROOT)
 
     private companion object {
-        /**
-         * A name and the qualifier in the last parentheses. Greedy, with both groups trimmed by
-         * the caller: a lazy name followed by `\s*` would overlap it on a run of spaces, and a
-         * hostile header cell would take quadratic time to reject.
-         */
+        /** A name and the qualifier in the last parentheses. */
         val QUALIFIED = Regex("(.*)\\(([^()]*)\\)")
         const val SUFFIX_SEPARATOR = '_'
     }
@@ -372,8 +302,8 @@ class CsvHeader(columns: List<String>) {
  * A column [CsvHeader.qualified], [CsvHeader.qualifiedColumns] or [CsvHeader.suffixed] found.
  *
  * @property name the column's full name, as [CsvHeader.get] reads it.
- * @property qualifier what its header held in parentheses — `kg` in `Weight (kg)` — or after the
- *   underscore — `kg` in `weight_kg` — or null when it held none.
+ * @property qualifier what its header held in parentheses — `kg` in `Weight (kg)` — or after the underscore — `kg` in
+ *   `weight_kg` — or null when it held none.
  */
 data class QualifiedColumn(
     val name: String,
@@ -382,10 +312,6 @@ data class QualifiedColumn(
 
 /**
  * The input is not CSV this reader can make sense of.
- *
- * An [IllegalArgumentException] rather than an [java.io.IOException]: the bytes were read, and
- * they are wrong. A parser that lets it escape has its file reported as malformed, which is what
- * it is — see [com.titan.core.domain.importer.HistoryParser].
  *
  * @property line the 1-based line the offending record began on.
  */

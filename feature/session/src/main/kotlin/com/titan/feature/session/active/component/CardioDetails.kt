@@ -39,21 +39,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 import com.titan.feature.session.active.CardioDetailsEdit
 
-/*
- * The climb and the steps of an endurance set — the two figures a set of cardio can carry that the
- * row has no column for.
- *
- * ### Why not two more columns
- *
- * The set row already fits a set number, a previous figure, two value fields, a rating and a tick
- * into a phone's width, and every column it gains is width taken from all the others on every set
- * of every exercise. Most sets never carry either figure — a bench press has no climb, and plenty
- * of runs are logged without one — so the cost would be paid by every row for the benefit of a
- * few. They live a tap away instead: an item in the set's own menu opens a sheet, and a line under
- * the row shows them once they are recorded. A set without them looks exactly as it did.
- */
-
-/** The set menu's item for this sheet, for an endurance set. See [SetMenuAction]. */
+/** The set menu's item for this sheet, for an endurance set. */
 @Composable
 fun cardioDetailsAction(onClick: () -> Unit): SetMenuAction =
     SetMenuAction(
@@ -63,13 +49,12 @@ fun cardioDetailsAction(onClick: () -> Unit): SetMenuAction =
     )
 
 /**
- * The figures under the row they belong to — `120 m climb · 8,400 steps` — drawn only when at least
- * one is recorded, and a shortcut back into the sheet.
+ * The figures under the row they belong to — `120 m climb · 8,400 steps` — drawn only when at least one is recorded,
+ * and a shortcut back into the sheet.
  *
  * @param elevation as typed, in the system's elevation unit; blank for none.
  * @param steps as typed; blank for none.
- * @param enabled whether the line opens the sheet — false while the row cannot be written to, as
- *   the set's menu then offers no way in either.
+ * @param enabled whether the line opens the sheet.
  */
 @Composable
 fun CardioDetailsLine(
@@ -212,7 +197,7 @@ private fun CardioDetailsForm(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Cardio details", showBackground = true, widthDp = 360)
 @Composable

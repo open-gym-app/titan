@@ -30,24 +30,7 @@ import com.titan.core.ui.test.TitanTestTags
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 
-/**
- * The five ways out of the hub.
- *
- * ### It is the only way into two of them
- *
- * The bottom bar is deliberately four tabs — see `TopLevelDestination` — so the quest log
- * (#104) and the body measurements screen (#109) have no other entrance in the app. That is
- * why this section is the hub's responsibility rather than a nicety: without a row here, two
- * finished screens ship unreachable.
- *
- * ### No accent, and no counts
- *
- * The tiles are neutral. Five accented marks in a stack would spend the accent five times on
- * the least interesting decision on the screen, and the figures above them are what the accent
- * is for here. The captions describe the destination rather than counting what is behind it:
- * a count would be a sixth query, over all of history rather than over the selected window,
- * and a row that said `24 PRs` beside a grid saying `7` would read as one of them being wrong.
- */
+/** The five ways out of the hub. */
 @Composable
 fun ExploreSection(
     actions: StatsExploreActions,
@@ -72,8 +55,6 @@ fun ExploreSection(
             title = stringResource(R.string.explore_exercise_title),
             caption = stringResource(R.string.explore_exercise_caption),
             onClick = actions.onOpenExerciseProgression,
-            // The only row `:benchmark` presses: the chart behind it is one of the two renders
-            // #42 puts a budget on. See `TitanTestTags`.
             modifier = Modifier.testTag(TitanTestTags.STATS_EXPLORE_EXERCISE),
         )
         ExploreRow(
@@ -97,14 +78,7 @@ fun ExploreSection(
     }
 }
 
-/**
- * One row: a mark, a name, a line saying what is behind it, and a chevron.
- *
- * `mergeDescendants` rather than a hand-written description: the title and the caption are
- * already the sentence a reader wants, in the order they are drawn, and the click stays on the
- * node that carries them. `clearAndSetSemantics` here would wipe the click along with the text
- * — the mistake `TrainingCalendar`'s day cell documents.
- */
+/** One row: a mark, a name, a line saying what is behind it, and a chevron. */
 @Composable
 private fun ExploreRow(
     icon: ImageVector,
@@ -118,10 +92,6 @@ private fun ExploreRow(
         shape = MaterialTheme.shapes.small,
     ) {
         Row(
-            // Inside the card and before the padding, the way Home's resume banner builds its
-            // click: on the modifier handed to [TitanCard] it would sit outside the
-            // `Surface`'s clip and ripple square over a rounded card, and after the padding it
-            // would leave a dead border the width of the row's inset.
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
@@ -139,10 +109,6 @@ private fun ExploreRow(
                 container = MaterialTheme.colorScheme.surfaceContainer,
             )
             Column(modifier = Modifier.weight(1f)) {
-                // Neither line is capped: the caption is the sentence that says what the row
-                // opens, and at twice the font size it is wider than the row holds. One line
-                // with an ellipsis would cut it after two or three words, so the row grows
-                // taller instead.
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
@@ -156,8 +122,6 @@ private fun ExploreRow(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                // The row already announces itself as a control; a chevron that named itself
-                // would be a second thing to swipe past on every one of the five.
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
             )
@@ -165,26 +129,16 @@ private fun ExploreRow(
     }
 }
 
-/**
- * Where each explore row goes.
- *
- * Five lambdas as one parameter, the shape `:feature:history`'s `TemplateEditor` takes: they
- * only make sense together, and they keep the screen's signature readable as the hub grows.
- *
- * Every one is hoisted even though four of the five destinations live in this module. The
- * `NavController` belongs to `:app`, and a feature that reaches for it to make one push is one
- * refactor away from reaching for another feature's destination through it —
- * [onOpenCalendar], which lands in `:feature:history`, is exactly that case.
- */
+/** Where each explore row goes. */
 data class StatsExploreActions(
-    /** The personal-record list (#103). */
+    /** The personal-record list. */
     val onOpenRecords: () -> Unit,
-    /** Per-exercise progression (#102), which reads over the same shared timeframe. */
+    /** Per-exercise progression, which reads over the same shared timeframe. */
     val onOpenExerciseProgression: () -> Unit,
-    /** The quest log (#104). The hub is the only way in — see [ExploreSection]. */
+    /** The quest log. */
     val onOpenQuestLog: () -> Unit,
-    /** Body measurements (#109). The hub is the only way in. */
+    /** Body measurements. */
     val onOpenMeasurements: () -> Unit,
-    /** The training calendar, which is the Sessions tab's own (#24). */
+    /** The training calendar. */
     val onOpenCalendar: () -> Unit,
 )

@@ -50,18 +50,7 @@ import com.titan.feature.progression.body.component.MeasurementsCard
 import com.titan.feature.progression.body.component.ProgressPhotosGroup
 import com.titan.feature.progression.stats.component.TimeframeSelector
 
-/**
- * The body screen, wired.
- *
- * Takes its ways out as ordinary parameters rather than reaching for a `NavController`, the
- * rule every screen in this codebase follows. There are two: back, and the Health Connect
- * screen. Logging is a sheet over this screen rather than a destination — see
- * [BodyMeasurementsViewModel].
- *
- * Health Connect's availability is read again on every resume, as the settings row's is: the
- * user can install it from the Play Store and come back, and the row should be there when they
- * do.
- */
+/** The body screen, wired. */
 @Composable
 fun BodyMeasurementsRoute(
     onBack: () -> Unit,
@@ -84,32 +73,7 @@ fun BodyMeasurementsRoute(
     )
 }
 
-/**
- * What the user weighs, what they measure, and everything they have recorded.
- *
- * ### A lazy list, unlike the other two progression screens
- *
- * The hub and the per-exercise drill-down are fixed handfuls of sections and scroll as ordinary
- * columns. This one ends in a history with no ceiling on it — a user weighing themselves weekly
- * for a decade has five hundred rows — so the whole screen is a [LazyColumn] and the fixed
- * sections above the history are items in it. Laying five hundred rows out eagerly to show the
- * six that fit is the cost that made the choice.
- *
- * ### The empty state replaces the readings and not the screen
- *
- * A user who has logged nothing gets the line that says so and the way to start, and the Health
- * Connect row stays under it — they are exactly the person deciding between typing measurements
- * in and importing them. The timeframe selector goes with the readings: a window over an
- * empty history is a control with nothing to do.
- *
- * ### One empty state, not three
- *
- * The other progression screens tell a quiet window apart from a first run, because every
- * figure on them is a sum over the window. Here the hero shows the last weight recorded
- * whenever it was taken, the tiles show the last reading of each figure, and only the chart is
- * window-bound — and it says "nothing to plot yet" in its own placeholder. So there is nothing
- * a second empty state would be covering for. See [BodyMeasurementsUiState.isEmpty].
- */
+/** What the user weighs, what they measure, and everything they have recorded. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BodyMeasurementsScreen(
@@ -121,11 +85,6 @@ fun BodyMeasurementsScreen(
     onOpenPhotos: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    // The undo, which is what lets a row go on a short drag with no question asked — see
-    // `SwipeToDelete`. Keyed on the entry's id, so a second row swiped away while the first
-    // offer is up replaces that offer rather than queueing behind it: two identical buttons in
-    // a row would mean two different entries. `Long` for the reason the workout's set undo is:
-    // this is the window in which a mistake can be taken back, not a notification.
     val deletedText = state.deleted?.let {
         stringResource(R.string.body_history_deleted, formatSessionDate(it.createdAt))
     }
@@ -151,8 +110,6 @@ fun BodyMeasurementsScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        // Outside the tab scaffold, like the other drill-downs, so the bar spends the system
-        // bars' space and the body below it does not spend it again.
         contentWindowInsets = WindowInsets(left = 0, top = 0, right = 0, bottom = 0),
         topBar = {
             TopAppBar(
@@ -166,9 +123,6 @@ fun BodyMeasurementsScreen(
                     }
                 },
                 actions = {
-                    // In the bar rather than as a floating button, which this app has none of:
-                    // the screen is a readout with one thing to do to it, and a FAB would sit
-                    // over the history it is meant to add to.
                     IconButton(onClick = { onEvent(BodyMeasurementsEvent.LogRequested) }) {
                         Icon(
                             imageVector = Icons.Outlined.Add,
@@ -189,9 +143,6 @@ fun BodyMeasurementsScreen(
             contentPadding = PaddingValues(TitanTheme.spacing.screen),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.section),
         ) {
-            // Nothing under the bar while the read is in flight. A skeleton would be grey boxes
-            // that turn into an empty state for the user most likely to be waiting on a cold
-            // database — the argument the drill-down makes for the same blank.
             if (state.isLoading) return@LazyColumn
 
             if (state.isEmpty) {
@@ -240,8 +191,6 @@ private fun LazyListScope.readings(
             change = state.weightChange,
         )
     }
-    // Only once something has been taped. Four dashes beside an unlit figure is a card telling
-    // a user who tracks their weight alone that they are missing four measurements.
     if (state.readings.hasCircumference) {
         item { MeasurementsCard(readings = state.readings) }
     }
@@ -275,7 +224,7 @@ private fun EmptyBody(onEvent: (BodyMeasurementsEvent) -> Unit) {
     )
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Body measurements", showBackground = true, widthDp = 360, heightDp = 1100)
 @Composable
@@ -285,14 +234,7 @@ fun BodyMeasurementsScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "Body measurements - twice the font",
     showBackground = true,
@@ -391,7 +333,7 @@ private fun previewHistory(): List<BodyMeasurement> =
 /** What a gram is, in the milligrams a weight is stored in. */
 private const val MILLIGRAMS_PER_GRAM = 1_000L
 
-/** A fixed instant, so the previews do not move with the wall clock. */
+/** A fixed instant. */
 private const val PREVIEW_INSTANT = 1_777_000_000_000L
 
 private const val PREVIEW_WEEK = 7 * 86_400_000L

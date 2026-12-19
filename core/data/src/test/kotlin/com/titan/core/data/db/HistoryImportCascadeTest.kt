@@ -29,17 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.ZoneOffset
 
-/**
- * The import engine over the database it writes to, with the completion pipeline it shares with a
- * finished workout.
- *
- * `ImportPlannerTest` pins every rule about *what* an import writes. What only a real store can
- * show is the rest: that the writes and the replay are one transaction a cancelled collector rolls
- * back, that the replay's records, XP and unlocks are the rows the screens read, that a second
- * import of the same file pays nothing, and that a history older than the device's re-derives the
- * device's records in the order the training happened — which is a `DELETE` this suite is the
- * only thing to run.
- */
+/** The import engine over the database it writes to, with the completion pipeline it shares with a finished workout. */
 class HistoryImportCascadeTest : RoomTestBase() {
 
     private val preferences = InMemoryUserPreferencesRepository()
@@ -82,8 +72,6 @@ class HistoryImportCascadeTest : RoomTestBase() {
         (last() as HistoryImportProgress.Complete).report
 
     private suspend fun totalXp(): Long = db.userProgressDao().observe().first()?.totalXp ?: 0L
-
-    // ------------------------------------------------------------------ the whole import
 
     @Test
     fun `an imported history lands as finished sessions and pays as if it had been logged`() =
@@ -136,11 +124,9 @@ class HistoryImportCascadeTest : RoomTestBase() {
             val measured = db.bodyMeasurementDao().getAll().first().single()
             assertEquals(390 to 385, measured.neck to measured.calf)
 
-            // The second workout beat the first: the latest heaviest bench is its 110 kg.
             val heaviest = records.getRecordsForExercise(benchId).first().filter { it.type == PrType.MAX_WEIGHT }
             assertEquals(listOf(KG_110, KG_100), heaviest.map { it.weight })
 
-            // Paid through the real cascade, and reported as what the store now holds.
             assertTrue(report.xpEarned > 0)
             assertEquals(report.xpEarned, totalXp())
             assertEquals(2, countRows("session_xp_claim"))
@@ -173,15 +159,10 @@ class HistoryImportCascadeTest : RoomTestBase() {
 
             val older = import(ImportedHistory(workouts = listOf(benchWorkout(day = 5, weight = KG_110)))).report()
 
-            // Judged in order, day 5's 110 kg is the record and day 20's 100 kg beat nothing. Without
-            // the re-derivation the older row would sit *below* the newer one as the latest of its
-            // kind, and the records screen would show a 100 kg best for a lifter who has lifted 110.
             val heaviest = records.getRecordsForExercise(benchId).first().filter { it.type == PrType.MAX_WEIGHT }
             assertEquals(listOf(KG_110), heaviest.map { it.weight })
             assertEquals(5 * DAY, heaviest.single().achievedAt / DAY * DAY)
 
-            // The session already on the device was replayed for its records only: its XP was
-            // already claimed, so the total moved by exactly what the import reports.
             assertEquals(xp + older.xpEarned, totalXp())
             assertEquals(2, countRows("session_xp_claim"))
         }
@@ -194,8 +175,6 @@ class HistoryImportCascadeTest : RoomTestBase() {
                 bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
             )
 
-            // Stop collecting once the first workout is in: the producer is cancelled inside the
-            // transaction, and the whole import goes with it.
             importHistory(history).takeWhile { it !is HistoryImportProgress.Writing || it.workoutsWritten < 1 }.toList()
 
             assertEquals(0, countRows("workout_session"))
@@ -203,8 +182,6 @@ class HistoryImportCascadeTest : RoomTestBase() {
             assertEquals(0, countRows("personal_record"))
             assertEquals(0, countRows("user_progress"))
         }
-
-    // ------------------------------------------------------------------ refusals
 
     private fun parsing(result: () -> ParseResult) =
         object : HistoryParser {

@@ -8,19 +8,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/**
- * The app's promise to open no network connection, asserted against the files that ship it (#48).
- *
- * Two locks hold it. The first is the INTERNET permission: no manifest in the tree requests it,
- * and the app manifest strips it from every library's manifest at merge time, because a
- * dependency that declares it would otherwise grant it with no diff here. The second is
- * `network_security_config.xml`, which trusts no certificate authority and refuses cleartext, so
- * a socket opened anyway fails on its first request. Either one loosening is a deliberate
- * decision that belongs in a reviewed change to this test, not a side effect of a library upgrade
- * or a copied snippet.
- *
- * Read off disk as `BackupRulesTest` does, with the module directory as the working directory.
- */
+/** The app's promise to open no network connection, asserted against the files that ship it. */
 class NetworkPolicyTest {
 
     @Test
@@ -34,11 +22,6 @@ class NetworkPolicyTest {
         )
     }
 
-    /**
-     * Checked across the whole file rather than on `base-config` alone: a `<certificates>` under
-     * `debug-overrides` or a `domain-config` trusts an authority just as well, and only in the
-     * build it was written for.
-     */
     @Test
     fun `network security config refuses cleartext and trusts no authority`() {
         val config = parse("src/main/res/xml/network_security_config.xml")
@@ -59,10 +42,6 @@ class NetworkPolicyTest {
         assertEquals(1, removed.size)
     }
 
-    /**
-     * Every source set, not only `main`: a build type's manifest merges over `main` and outranks
-     * its `tools:node="remove"`, so INTERNET requested in `src/debug` would reach that build.
-     */
     @Test
     fun `no module requests the internet permission`() {
         val root = File("..").canonicalFile
@@ -83,8 +62,6 @@ class NetworkPolicyTest {
     private fun parse(path: String): Element {
         val file = File(path)
         assertTrue("missing: ${file.absolutePath}", file.isFile)
-        // Namespace-unaware so the `android:` and `tools:` attributes read by the names they are
-        // written under.
         return DocumentBuilderFactory.newInstance()
             .also { it.isNamespaceAware = false }
             .newDocumentBuilder()

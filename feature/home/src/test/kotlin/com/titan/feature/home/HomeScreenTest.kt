@@ -30,14 +30,7 @@ import java.time.LocalDate
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What Home draws, and what it reports, driven by hand-built state.
- *
- * The stateless half, per CONTRIBUTING.md § Screens — no ViewModel and no Hilt graph. Whether
- * the right rows come out of the database is `HomeViewModelTest`'s question; this one is about
- * the four things a user can do from this screen and the two blocks that must not appear when
- * there is nothing to put in them.
- */
+/** What Home draws, and what it reports, driven by hand-built state. */
 @RunWith(RobolectricTestRunner::class)
 class HomeScreenTest {
 
@@ -54,8 +47,6 @@ class HomeScreenTest {
     private var openedStats = 0
     private var openedQuestLog = 0
 
-    // ─── The resume banner ──────────────────────────────────────────────────────────────
-
     @Test
     fun `an open workout is drawn with its clock and where it was left`() {
         setContent(state(resume = RUNNING))
@@ -68,9 +59,6 @@ class HomeScreenTest {
     fun `the banner is one sentence, not a clock on its own`() {
         setContent(state(resume = RUNNING))
 
-        // Tapping the card makes it a single node to a screen reader, and a merged node with
-        // a description in it is announced as that description and nothing else — so the
-        // card's own has to carry everything the card draws. See ResumeCard.
         composeTestRule
             .onNodeWithContentDescription("Running · 23:14, Push Day · Upper, Bench press · set 3")
             .assertIsDisplayed()
@@ -98,8 +86,6 @@ class HomeScreenTest {
     fun `the whole banner resumes, not only the button on it`() {
         setContent(state(resume = RUNNING))
 
-        // The title is the biggest thing on the screen and was inert; a tap on it is the
-        // gesture a dashboard card invites — see ResumeCard.
         composeTestRule.onNodeWithText("Push Day · Upper").performClick()
 
         assertEquals(listOf(7L), resumed)
@@ -113,16 +99,12 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("RESUME").assertDoesNotExist()
     }
 
-    // ─── Discarding ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `discard asks rather than deletes`() {
         setContent(state(resume = RUNNING))
 
         composeTestRule.onNodeWithText("Discard").performClick()
 
-        // The request, and *only* the request: the screen cannot delete anything, and the
-        // dialog is drawn from the state that comes back.
         assertEquals(listOf(HomeEvent.DiscardRequested), events)
     }
 
@@ -163,8 +145,6 @@ class HomeScreenTest {
             .assertIsNotEnabled()
     }
 
-    // ─── Quick start ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the empty-session action reports it`() {
         setContent(state())
@@ -182,7 +162,6 @@ class HomeScreenTest {
         composeTestRule
             .onNodeWithContentDescription("Push Day, 8 ex · ~55m, Strength")
             .assertExists()
-        // The list's last row is the way to all of them, so the separate action is not drawn.
         composeTestRule.onNodeWithText("Start from template").assertDoesNotExist()
     }
 
@@ -221,21 +200,13 @@ class HomeScreenTest {
     fun `a workout already open takes every way into a new one out of service`() {
         setContent(state(resume = RUNNING))
 
-        // The flow behind them refuses to start a second session — `ResumeSessionDialog` —
-        // and Home knows that before the tap rather than a screen later.
         composeTestRule.onNodeWithText("START EMPTY SESSION").assertIsNotEnabled()
         composeTestRule.onNodeWithText("See all templates").assertIsNotEnabled()
-        // The template rows go the same way, or one becomes the one live control left
-        // leading into a refusal.
         composeTestRule
             .onNodeWithContentDescription("Pull Day, 7 ex · ~50m, Strength")
             .assertIsNotEnabled()
-        // And said out loud: dead controls with nothing explaining them are worse than the
-        // round trip they save.
         composeTestRule
             .onNodeWithText("Finish or discard the workout above before starting another.")
-            // Scrolled to: with the banner and the week above it, the line sits below the fold
-            // of the phone-sized window these run in.
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -251,23 +222,17 @@ class HomeScreenTest {
             .assertIsEnabled()
     }
 
-    // ─── The empty screen ───────────────────────────────────────────────────────────────
-
     @Test
     fun `a first launch is the quick-start actions and nothing else`() {
         setContent(HomeUiState(isLoading = false))
 
         composeTestRule.onNodeWithText("START EMPTY SESSION").assertIsDisplayed()
         composeTestRule.onNodeWithText("Start from template").assertIsDisplayed()
-        // No header, no banner, no week card, no record and no chart of noughts: nothing on
-        // this screen renders an empty shell — see HomeUiState.
         composeTestRule.onNodeWithText("RESUME").assertDoesNotExist()
         composeTestRule.onNodeWithText("THIS WEEK").assertDoesNotExist()
         composeTestRule.onNodeWithText("LVL 1").assertDoesNotExist()
         composeTestRule.onNodeWithText("RECENT PR").assertDoesNotExist()
         composeTestRule.onNodeWithText("VOLUME · LAST 8 WEEKS").assertDoesNotExist()
-        // One line of prose in place of the cards that have nothing in them — see
-        // QuickStartSection.
         composeTestRule
             .onNodeWithText("Nothing logged yet. Start a session and your week fills in here.")
             .assertIsDisplayed()
@@ -275,23 +240,15 @@ class HomeScreenTest {
 
     @Test
     fun `nothing at all is drawn while the reads are still out`() {
-        // The default state, which is what the screen holds for the frame before the queries
-        // answer. Drawing the week here would flash "0 sessions" at somebody who has four
-        // hundred of them — and drawing the actions alone puts them where the banner and the
-        // week are about to appear above them, moving them under a thumb on its way down.
         setContent(HomeUiState())
 
         composeTestRule.onNodeWithText("THIS WEEK").assertDoesNotExist()
         composeTestRule.onNodeWithText("QUICK START").assertDoesNotExist()
         composeTestRule.onNodeWithText("START EMPTY SESSION").assertDoesNotExist()
-        // And not the first-launch line either: an empty database and an unanswered query
-        // are different things, and only one of them is worth saying out loud.
         composeTestRule
             .onNodeWithText("Nothing logged yet. Start a session and your week fills in here.")
             .assertDoesNotExist()
     }
-
-    // ─── This week ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the week counts what was logged in it`() {
@@ -305,9 +262,6 @@ class HomeScreenTest {
     fun `a trained day announces the date and the count, a rest day says it was one`() {
         setContent(state())
 
-        // The dates are spelled by the formatter rather than by hand: the wording is
-        // `formatSessionDate`'s and its own tests hold it, and a literal here would be an
-        // assertion about the locale CI happens to run in.
         val monday = formatSessionDate(WEEK.first().date)
         val thursday = formatSessionDate(WEEK[3].date)
 
@@ -319,8 +273,6 @@ class HomeScreenTest {
     fun `a day the week has not reached is not a rest day`() {
         setContent(state())
 
-        // Nobody has skipped a workout they have not had the chance to do yet, and a strip
-        // that says otherwise reads as a week already lost — see WeekStrip.
         val sunday = formatSessionDate(WEEK.last().date)
 
         composeTestRule.onNodeWithContentDescription("$sunday, upcoming").assertIsDisplayed()
@@ -336,15 +288,10 @@ class HomeScreenTest {
         assertEquals(1, openedSessions)
     }
 
-    // ─── The progression cards ──────────────────────────────────────────────────────────
-
     @Test
     fun `the header is one sentence, not a level and a bare proportion`() {
         setContent(state())
 
-        // `LVL 14` and `240 / 331 XP` are drawn — the reference images are the evidence for
-        // that — and neither is a node of its own: the header clears its subtree and is read
-        // as one sentence, or a reader hears the same fact three times. See LevelHeader.
         composeTestRule
             .onNodeWithContentDescription("Level 14, 91 points to the next level")
             .assertIsDisplayed()
@@ -354,7 +301,6 @@ class HomeScreenTest {
     fun `nothing banked yet draws no header`() {
         setContent(state().copy(level = null))
 
-        // Not `LVL 1 · 0 / 60 XP` — see HomeUiState.level.
         composeTestRule
             .onNodeWithContentDescription("point to the next level", substring = true)
             .assertDoesNotExist()
@@ -384,9 +330,6 @@ class HomeScreenTest {
         setContent(state())
 
         composeTestRule.onNodeWithText("RECENT PR").performScrollTo().assertIsDisplayed()
-        // The whole card is one node — the row clears its subtree, as it does in the records
-        // list — so the lift, the kind, the figure, the date and the improvement over the
-        // record it beat are asserted where a screen reader would meet them.
         composeTestRule
             .onNodeWithContentDescription("Deadlift, 1RM, 142 kg, Apr 27, +7 kg")
             .performScrollTo()
@@ -409,9 +352,6 @@ class HomeScreenTest {
     fun `the volume chart says what it holds rather than being an image`() {
         setContent(state())
 
-        // The chart is one node carrying a sentence built from its own series — the semantics
-        // #144 solves once in `:core:ui` so four screens do not solve it four ways. The bars
-        // are a drawing; this is the only way the figures behind them are reachable.
         composeTestRule
             .onNodeWithContentDescription("Latest 28,400 kg", substring = true)
             .assertExists()
@@ -431,9 +371,6 @@ class HomeScreenTest {
 
     @Test
     fun `a fortnight in draws the cards that have something to say and no others`() {
-        // The partially-populated state: trained, so there is a week and a streak, but no
-        // record broken and too little volume to chart. Each absent card is absent rather than
-        // empty, which is the rule the screen is built on.
         setContent(
             HomeUiState(
                 level = LevelState(level = 12, xpIntoLevel = 200, xpForLevel = 305),
@@ -450,8 +387,6 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("RECENT PR").assertDoesNotExist()
         composeTestRule.onNodeWithText("VOLUME · LAST 8 WEEKS").assertDoesNotExist()
     }
-
-    // ─── Rig ────────────────────────────────────────────────────────────────────────────
 
     private fun setContent(state: HomeUiState) {
         composeTestRule.setContent {
@@ -473,12 +408,8 @@ class HomeScreenTest {
     }
 
     /**
-     * A settled Home with every card on it: the standing, a week and a streak, two templates,
-     * the last record broken and eight weeks of volume.
-     *
-     * The fully-populated state #110 asks the tests to cover, and the default here because it
-     * is also the strictest: a card drawn when it should not be is only visible against a
-     * screen that has all of them.
+     * A settled Home with every card on it: the standing, a week and a streak, two templates, the last record broken
+     * and eight weeks of volume.
      */
     private fun state(resume: ResumeState? = null) =
         HomeUiState(
@@ -492,12 +423,7 @@ class HomeScreenTest {
         )
 
     private companion object {
-        /**
-         * The week of Monday 27 April 2026: trained Monday, Wednesday and Saturday.
-         *
-         * Today is that Saturday, which leaves the Sunday after it as a day the week has not
-         * reached — the one cell that must not read as a rest day.
-         */
+        /** The week of Monday 27 April 2026: trained Monday, Wednesday and Saturday. */
         val WEEK: List<WeekDay> = List(7) { offset ->
             val date = LocalDate.of(2026, 4, 27).plusDays(offset.toLong())
             WeekDay(
@@ -511,13 +437,7 @@ class HomeScreenTest {
         /** 2026-04-27, midday UTC — safely the same calendar day in every zone CI may run in. */
         const val RECORD_ACHIEVED_AT = 1_777_291_200_000L
 
-        /**
-         * A one-rep-max estimate on the deadlift, up 7 kg on the record it beat.
-         *
-         * `ESTIMATED_1RM` rather than a heaviest lift because it is the kind that carries an
-         * improvement worth drawing, and the improvement is the half of this card that the
-         * records list also has to get right.
-         */
+        /** A one-rep-max estimate on the deadlift, up 7 kg on the record it beat. */
         val RECORD = PersonalRecordEntry(
             record = PersonalRecord(
                 id = 1L,
