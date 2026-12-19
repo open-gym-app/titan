@@ -185,8 +185,9 @@ class StoreScreenshotTest {
         val sessionId = runBlocking { startTheNextWorkout() }
         navigate { appState.navController.navigate(ActiveSessionDestination(sessionId)) }
         waitForText(DEADLIFT)
-        composeTestRule.onNodeWithText(composeTestRule.activity.getString(SessionR.string.active_mobility_dismiss))
-            .performClick()
+        val dismissWarmup = composeTestRule.activity.getString(SessionR.string.active_mobility_dismiss)
+        waitForText(dismissWarmup)
+        composeTestRule.onNodeWithText(dismissWarmup).performClick()
         shoot(directory, "2_active_session")
     }
 

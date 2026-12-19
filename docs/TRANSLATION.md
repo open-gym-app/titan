@@ -1,9 +1,6 @@
 # Translation
 
-The languages the app ships in, the pipeline that keeps every translation in step with the
-English it translates, and the vocabulary each language holds itself to. This is the record
-#184 asked for; #185 (Spanish) and #186 (Brazilian Portuguese) landed on the same pipeline
-and their glossaries are here beside the French one.
+The languages the app ships in, the check that keeps the translations in step with the English, and each language's glossary.
 
 ## What ships
 
@@ -12,46 +9,27 @@ and their glossaries are here beside the French one.
 | English | `values/` | everybody the three below do not cover |
 | French | `values-fr/` | every French-speaking device — `fr-FR`, `fr-CA`, `fr-BE`, … |
 | Spanish | `values-es/` | every Spanish-speaking device, Spain and Latin America alike |
-| Brazilian Portuguese | `values-pt-rBR/` | `pt-BR`, and — see below — `pt-PT` too |
+| Brazilian Portuguese | `values-pt-rBR/` | `pt-BR`, and `pt-PT` too, below |
 
-One `strings.xml` per module per locale, mirroring `values/`: nine files a language, because
-the strings a module draws live in that module and a merged translation file would cut across
-the module boundary the whole project is built on (docs/ARCHITECTURE.md). Every translated
-file keeps the base file's section order and carries a one-line header instead of the base's
-commentary, so a diff against `values/` lines up and the *why* of each string is written once.
+One `strings.xml` per module per locale, mirroring `values/`. A translated file keeps the base file's
+section order and has a one-line header instead of its comments.
 
-`app/build.gradle.kts` declares the list twice over, on purpose:
+The list is declared in three places:
 
-- `localeFilters` keeps only these four languages' resources from every library the app
-  packages. AndroidX and Material carry strings in some eighty languages; without the filter a
-  German device gets German dialog buttons over an English app, which reads as a broken
-  translation rather than a missing one. AGP adds the two debug pseudolocales itself.
-- `generateLocaleConfig` writes the `<locale-config>` that Android 13's per-app language
-  setting reads, from the directories that exist — so the setting can never offer a language
-  the resources do not carry. `res/resources.properties` names `values/` as `en-US` for it.
-
-One place in the code needs the list as well: `SHIPPED_LANGUAGES` in
-`DefaultTemplateCatalogueImpl`. A default template counts as deleted only when no template
-carries its name in *any* shipped language, so one seeded in English is still recognised after
-the phone switches to French. A language added without it would make every default seeded in
-that language look deleted after a switch away from it. `DefaultTemplateCatalogueImplTest`
-fails until the list matches `:core:data`'s `values-*` directories.
+- `localeFilters` in `app/build.gradle.kts` drops every other language from the libraries the app
+  packages.
+- `generateLocaleConfig` writes Android 13's per-app language list from the directories that exist.
+  `res/resources.properties` names `values/` as `en-US` for it.
+- `SHIPPED_LANGUAGES` in `DefaultTemplateCatalogueImpl`: a default template counts as deleted only when
+  no template carries its name in any shipped language. `DefaultTemplateCatalogueImplTest` fails until
+  the list matches `:core:data`'s `values-*` directories.
 
 ### Which Portuguese
 
-**Brazilian, with no generic `values-pt`.** Brazil is the overwhelming majority of
-Portuguese-speaking Android users, and the divergence in this domain is not cosmetic:
-*academia* (BR) against *ginásio* (PT), and the second person — *você* against *tu* — runs
-through every piece of instructional copy the app has. A generic `values-pt` that reads as
-neither is worse than one that commits.
-
-What a European Portuguese device actually gets is **Brazilian Portuguese, not English**. #186
-expected a clean English fallback; that is not how Android 7 and later resolve resources. The
-resolution walks the locale's parents and then the *siblings under that parent*: `pt-PT` has
-no match, `pt` has no match, and the children of `pt` include `pt-rBR`, which is taken. This
-is the platform's rule, not a choice this app can make short of shipping a `values-pt-rPT` —
-and a Portuguese user reading *você* on an otherwise fluent screen is better served than one
-reading English. Add `pt-rPT` as its own issue if a real user asks for it.
+**Brazilian, with no generic `values-pt`.** The two diverge in this domain (*academia* against
+*ginásio*, *você* against *tu*), and Brazil has most of the users. A `pt-PT` device gets Brazilian
+Portuguese rather than English: Android 7 and later fall back to the siblings under `pt`. Add `pt-rPT` as
+its own issue if a user asks for it.
 
 ## The pipeline
 
@@ -74,21 +52,13 @@ make translations-check STRICT=1     # exit 1 on any finding
 | `placeholders` | a `%1$s` the base does not have (a crash), or one of the base's that the translation dropped (a lost value) |
 | `kind` | a `<string>` in one file and a `<plurals>` in the other |
 
-Each plural form is held to the base form of the *same quantity* — `many`, which the base
-does not have, to the base's `other` — so a `one` form that legitimately carries no
-placeholder in English is not asked to grow one in French.
+Each plural form is held to the base form of the *same quantity*, and `many` to the base's `other`.
 
-**It warns and never fails.** CI runs it beside the seed check (`Seed, translations and
-release gate` in `.github/workflows/ci.yml`) and the script writes each finding as a workflow
-annotation on the file it is about, which is what puts it on the PR's *Files* tab. A base
-string added in a PR should not block that PR on its three translations, but a missing key is
-invisible at runtime, so it has to be visible somewhere first. `STRICT=1` is for the claim
-"this locale is complete", which each of the three made when it landed.
+**It warns and never fails**, unless `STRICT=1`. CI writes each finding as an annotation on the pull
+request, so a base string is not blocked on its three translations.
 
-Lint checks a subset of the same things and is configured to agree — see `lint.xml`:
-`MissingTranslation` is a warning for the reason above, `ImpliedQuantity` is a warning
-because eight base plurals carry no placeholder by design (below), and `ExtraTranslation`
-stays fatal because a key with no base string is never merely late.
+`lint.xml` agrees: `MissingTranslation` and `ImpliedQuantity` are warnings, and `ExtraTranslation` stays
+fatal.
 
 ### Adding a base string
 
@@ -98,10 +68,8 @@ stays fatal because a key with no base string is never merely late.
    section, with the `many` form on any plural. Hold it to the glossary below.
 3. `make translations-check` — it should report nothing.
 
-If you cannot translate it, leave it out of the locale files and land the base string: the
-check will report the key on the PR, and the locale's next pass picks it up. Do not paste the
-English into the locale file to silence the check; a missing key falls back to the same
-English *and* stays visible.
+If you cannot translate it, leave it out of the locale files. Never paste the English: a missing key
+falls back to it anyway *and* stays visible in the check.
 
 ### What is not translated
 
@@ -118,48 +86,29 @@ refuses them in a locale file:
   (*Export Strong Data*, *Spreadsheet Export*) in the English those apps' screens show, so the
   words in the guide are the words on the button.
 
-The GitHub link lives in Kotlin (`SettingsScreen.kt`), so there is no URL to protect. The
-joins — `%1$s · %2$s`, `", "` — are translatable on purpose: a space, a comma and a middle dot
-belong to a locale, and a translator who needs a full-width comma changes the join, not the
-Kotlin.
+The joins (`%1$s · %2$s`, `", "`) are translatable on purpose: a separator belongs to a locale.
 
 ### Plural categories
 
-Every `<plurals>` in every translated file carries `one`, `many` and `other`. All three
-languages select `many` for the round millions (CLDR 38 and later: 1 000 000, 2 000 000, …)
-and Android reads `other` silently when it is absent, which is how a translation ships one
-form short without anybody noticing. The word is the same as `other` in every case here —
-the distinction matters when a number is spelled out, and the app renders digits — but the
-form is present so the fallback is never exercised.
+Every `<plurals>` in every translated file carries `one`, `many` and `other`. All three languages select
+`many` for round millions, and Android silently reads `other` when it is absent. The word is the same as
+`other` in every case here.
 
-Two things the base cannot see, because English `one` is the number 1 and nothing else:
-
-- **French and Portuguese select `one` for 0 as well.** "0 série", "0 dia" are the correct
-  forms in both, so the singular is right; but a `one` form is drawn for a count of zero
-  wherever the base did not give zero its own string.
+- **French and Portuguese select `one` for 0 as well**: "0 série", "0 dia".
 - **Eight base plurals carry no placeholder** (`stat_sets_short`, `pr_unit_reps`, the six
-  `settings_count_*`): the figure is drawn beside the word in another colour, and the plural
-  exists only so the word agrees. Lint's `ImpliedQuantity` flags every one of them in French
-  and Portuguese, where `one` covers two numbers; the singular is right for both, so the check
-  is a warning.
+  `settings_count_*`), because the figure is drawn apart from the word. Lint's `ImpliedQuantity` flags
+  them in French and Portuguese, where the singular is right for both numbers.
 
 ### Gender
 
-Two places where the base's shape makes agreement a decision rather than a translation, both
-resolved without touching #41:
-
-- **The rarity bands** (*Rare*, *Epic*, …) are the name of a band, drawn on a badge and in a
-  filter, not an adjective agreeing with the item beside them. All three languages use the
-  masculine as the band's name — *Raro*, *Épico*; *Rare*, *Épique* — which is the convention
-  every loot game in those languages follows.
-- **"You found a %1$s · %2$s"** puts an article in front of a collectible whose gender the
-  string cannot know (*une* sangle, *un* bloc). All three translations drop the article and
-  restructure — *Vous avez trouvé : %1$s · %2$s* — rather than guess.
+- **The rarity bands** (*Rare*, *Epic*, …) name a band and do not agree with the item beside them. All
+  three languages use the masculine: *Raro*, *Épico*; *Rare*, *Épique*.
+- **"You found a %1$s · %2$s"** cannot know the collectible's gender, so the translations drop the
+  article: *Vous avez trouvé : %1$s · %2$s*.
 
 ## Glossary
 
-The gym has terms that must be one word each throughout an app, or the same set reads as three
-different things on three screens. The choice is made here, once; every file is held to it.
+One word per term, throughout the app.
 
 ### French
 
@@ -255,24 +204,20 @@ visible way a translation reads as machine-made, and *tu* is what a European fil
 
 ## The store listing
 
-The Play listing is translated too, in `fastlane/metadata/android/` (see its README): a title,
-a short and a full description per language, and screenshots captured in each language from a
-demo dataset that was itself exported in that language, so the default templates carry their
-translated names. The copy is held to the glossary above like any string in the app, and quotes
+The Play listing is translated too, in `fastlane/metadata/android/` (see its README), with screenshots
+captured in each language. The copy is held to the glossary above like any string in the app, and quotes
 a screen by the title that screen has in that language.
 
 ## Checking a screen
 
-The parity check proves every key exists; it cannot see a French label that no longer fits
-its button. That is a device pass, the same walk docs/ACCESSIBILITY.md describes:
+The check proves every key exists, not that a label still fits its button. That needs a device:
 
 ```bash
 adb shell settings put system font_scale 2.0          # make a11y-font-scale
 adb shell am start -a android.settings.LOCALE_SETTINGS # then pick the language
 ```
 
-French runs some 15–20% longer than English and Spanish 20–25%, so the truncation shows up
-at 2× before it shows at 1×. Walk every screen in docs/ACCESSIBILITY.md's list; a label that
-fits in English and nowhere else is a layout defect (a fixed width, a single-line `Text`), not
-a reason to shorten the translation. The debug build's `en-XA` pseudolocale, about 30% longer
-still, is the way to find those before a translation does — see CONTRIBUTING.md.
+French runs some 15–20% longer than English and Spanish 20–25%, so truncation shows up at 2× first. Walk
+every screen in docs/ACCESSIBILITY.md's list. A label that fits only in English is a layout defect, not a
+reason to shorten the translation. The debug build's `en-XA` pseudolocale, about 30% longer, finds those
+before a translation does.
