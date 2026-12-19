@@ -283,8 +283,6 @@
 
     <!-- ── Body diagram ───────────────────────────────────────────────────────────── -->
 
-    <string name="body_view_front">Frente</string>
-    <string name="body_view_back">Espalda</string>
     <string name="body_muscles_worked">Músculos trabajados</string>
     <string name="body_diagram_none">Diagrama del cuerpo. Ningún músculo resaltado.</string>
     <string name="body_diagram_primary">Diagrama del cuerpo. Trabajados directamente: %1$s.</string>

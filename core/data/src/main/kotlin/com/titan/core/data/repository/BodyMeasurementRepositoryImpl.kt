@@ -22,9 +22,6 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     override fun getAll(): Flow<List<BodyMeasurement>> =
         bodyMeasurementDao.getAll().map { rows -> rows.map(bodyMeasurementMapper::toDomain) }
 
-    override fun getLatest(): Flow<BodyMeasurement?> =
-        bodyMeasurementDao.getLatest().map { row -> row?.let(bodyMeasurementMapper::toDomain) }
-
     override suspend fun get(id: Long): BodyMeasurement? =
         bodyMeasurementDao.get(id)?.let(bodyMeasurementMapper::toDomain)
 

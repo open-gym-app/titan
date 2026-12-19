@@ -1132,8 +1132,6 @@ class HealthConnectViewModelTest {
 
         override fun getAll(): Flow<List<BodyMeasurement>> = flowOf(inserted.toList())
 
-        override fun getLatest(): Flow<BodyMeasurement?> = flowOf(inserted.lastOrNull())
-
         override suspend fun get(id: Long): BodyMeasurement? = null
 
         override suspend fun getMeasuredBetween(

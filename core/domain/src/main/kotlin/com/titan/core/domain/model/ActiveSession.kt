@@ -65,16 +65,6 @@ data class ActiveSession(
     fun isRestDueAfter(index: Int): Boolean =
         Supersets.isRestDueAfter(exercises.map(ActiveExercise::supersetGroup), index)
 
-    /**
-     * The lifecycle state this draft restores to, which [com.titan.core.domain.repository.SessionStateRepository] can
-     * be seeded with.
-     */
-    fun toSessionState(): SessionState =
-        when (pausedAt) {
-            null -> SessionState.Active(sessionId = sessionId, startedAt = startedAt)
-            else -> SessionState.Paused(sessionId = sessionId, pausedAt = pausedAt)
-        }
-
     /** How long the user has actually been working out as of [nowMillis], epoch millis UTC. */
     fun elapsedAt(nowMillis: Long): Duration {
         val until = pausedAt ?: nowMillis

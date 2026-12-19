@@ -18,9 +18,6 @@ data class QuestProgress(
     val periodStart: LocalDate,
 ) {
 
-    /** The last day of this period, inclusive. */
-    val periodEnd: LocalDate get() = quest.period.endOf(periodStart)
-
     /** How far along, from `0f` to `1f`, for a progress bar. */
     val fraction: Float
         get() = when {

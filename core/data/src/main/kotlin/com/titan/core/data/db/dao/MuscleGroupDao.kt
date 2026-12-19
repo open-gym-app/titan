@@ -15,7 +15,4 @@ interface MuscleGroupDao {
 
     @Query("SELECT * FROM muscle_group ORDER BY name ASC")
     fun getAll(): Flow<List<MuscleGroupEntity>>
-
-    @Query("SELECT * FROM muscle_group WHERE id = :id")
-    fun getById(id: Long): Flow<MuscleGroupEntity?>
 }

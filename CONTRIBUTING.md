@@ -340,7 +340,7 @@ Text(
   can say *which* bound was missed. A form does `parse ?: "not a number"`, then validates.
 - **Rounding is reporting, not deciding.** The formatters never snap a value onto a plate
   increment — a 20 kg bar reads `44.09 lb` and not `45 lb`, because the user has to be able to
-  load what they read. `roundToPlateIncrement` is for the things that *choose* a weight.
+  load what they read.
 
 `core/ui/src/test/.../format/FormatCatalog.kt` renders every formatter in both unit systems;
 open its previews rather than guessing what a weight or a rest looks like.

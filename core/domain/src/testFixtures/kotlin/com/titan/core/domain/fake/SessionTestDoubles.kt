@@ -66,20 +66,6 @@ class FakeSessionRepository : SessionRepository by unused() {
 
     override fun getAll(): Flow<List<WorkoutSession>> = sessions.map { it.values.toList() }
 
-    /**
-     * The real query's sum, over the sessions [countFinishedBy] counts: SQLite's `TOTAL` is a floating-point sum whose
-     * `CAST` saturates, and the store clamps the result, not each set, at zero.
-     */
-    override suspend fun getDistanceFinishedBy(atMillis: Long): Long =
-        sessions.value.values
-            .filter { !it.isInProgress && (it.completedAt ?: Long.MAX_VALUE) <= atMillis }
-            .flatMap { session -> exercises.value[session.id].orEmpty() }
-            .flatMap { sets.value[it.id].orEmpty() }
-            .filter(WorkoutSet::isCompleted)
-            .sumOf { (it.distance ?: 0L).toDouble() }
-            .toLong()
-            .coerceAtLeast(0)
-
     /** The same "finished" the real query counts. */
     override suspend fun countFinishedBy(atMillis: Long): Int =
         sessions.value.values.count {

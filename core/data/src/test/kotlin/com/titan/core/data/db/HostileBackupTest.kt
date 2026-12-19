@@ -7,7 +7,6 @@ import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.BackupRepositoryImpl
 import com.titan.core.data.repository.ExerciseRepositoryImpl
@@ -95,7 +94,6 @@ class HostileBackupTest : RoomTestBase() {
             exerciseDao = db.exerciseDao(),
             muscleGroupDao = db.muscleGroupDao(),
             exerciseMapper = ExerciseMapper(),
-            tagMapper = TagMapper(),
             muscleGroupLinkMapper = MuscleGroupLinkMapper(),
         )
     }

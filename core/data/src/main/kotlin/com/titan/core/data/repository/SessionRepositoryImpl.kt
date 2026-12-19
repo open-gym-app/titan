@@ -64,9 +64,6 @@ class SessionRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun getDistanceFinishedBy(atMillis: Long): Long =
-        setDao.getDistanceFinishedBy(atMillis).coerceAtLeast(0)
-
     override suspend fun countFinishedBy(atMillis: Long): Int = sessionDao.countFinishedBy(atMillis)
 
     override suspend fun insert(session: WorkoutSession): Long = sessionDao.insert(sessionMapper.toEntity(session))

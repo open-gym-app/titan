@@ -48,3 +48,13 @@ private val UnitSystem.roundTripCeiling: Double
         UnitSystem.METRIC -> 300.0
         UnitSystem.IMPERIAL -> 660.0
     }
+
+/**
+ * The finest step a well-stocked gym can make, from its smallest micro-plates: 0.25 kg plates in pairs, or 0.625 lb
+ * ones.
+ */
+internal val UnitSystem.smallestPlateIncrement: Double
+    get() = when (this) {
+        UnitSystem.METRIC -> 0.5
+        UnitSystem.IMPERIAL -> 1.25
+    }

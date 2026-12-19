@@ -1,6 +1,5 @@
 package com.titan.core.data.db.dao
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -177,41 +176,6 @@ interface WorkoutSetDao {
         """,
     )
     fun getTotalsBySession(): Flow<List<SessionTotalsRow>>
-
-    /**
-     * The distance of every completed set in sessions finished by [atMillis], inclusive. A pass over the whole history.
-     */
-    @Query(
-        """
-        SELECT CAST(TOTAL(COALESCE(ws.distance, 0)) AS INTEGER)
-        FROM workout_set ws
-        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
-        INNER JOIN workout_session s ON se.session_id = s.id
-        WHERE ws.is_completed = 1 AND s.is_in_progress = 0 AND s.completed_at <= :atMillis
-        """,
-    )
-    suspend fun getDistanceFinishedBy(atMillis: Long): Long
-
-    @Query(
-        """
-        SELECT ws.* FROM workout_set ws
-        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
-        WHERE se.exercise_id = :exerciseId AND ws.is_completed = 1
-        ORDER BY ws.completed_at DESC
-        """,
-    )
-    fun getHistoryByExercise(exerciseId: Long): Flow<List<WorkoutSetEntity>>
-
-    /** Paginated variant of [getHistoryByExercise]. */
-    @Query(
-        """
-        SELECT ws.* FROM workout_set ws
-        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
-        WHERE se.exercise_id = :exerciseId AND ws.is_completed = 1
-        ORDER BY ws.completed_at DESC
-        """,
-    )
-    fun getHistoryByExercisePaginated(exerciseId: Long): PagingSource<Int, WorkoutSetEntity>
 
     /**
      * Volume per Monday (UTC) week over the days `[startEpochDay, endEpochDayExclusive)`, completed sets of finished

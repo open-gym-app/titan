@@ -46,29 +46,6 @@ class WorkoutHistoryIntegrationTest : RoomTestBase() {
         }
 
     @Test
-    fun `every seeded set is reachable through the per-exercise history query`() =
-        runBlocking {
-            val history = seedHistory(SPEC)
-
-            val setsPerExercise = history.exerciseIds.associateWith { exerciseId ->
-                db.workoutSetDao().getHistoryByExercise(exerciseId).first()
-            }
-
-            assertEquals(SPEC.setCount, setsPerExercise.values.sumOf { it.size })
-            assertEquals(
-                emptyList<Long>(),
-                setsPerExercise.filterValues { it.isEmpty() }.keys.toList(),
-            )
-            setsPerExercise.values.forEach { sets ->
-                assertEquals(
-                    "per-exercise history is newest-completed first",
-                    sets.map { it.completedAt }.sortedDescending(),
-                    sets.map { it.completedAt },
-                )
-            }
-        }
-
-    @Test
     fun `deleting one session takes its exercises, sets and records with it`() =
         runBlocking {
             val history = seedHistory(SPEC)

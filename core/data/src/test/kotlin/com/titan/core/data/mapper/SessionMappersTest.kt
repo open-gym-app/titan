@@ -1,7 +1,6 @@
 package com.titan.core.data.mapper
 
 import com.titan.core.data.db.entity.MuscleGroupEntity
-import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
 import com.titan.core.domain.fake.aSession
@@ -10,7 +9,6 @@ import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
-import com.titan.core.domain.model.Tag
 import com.titan.core.domain.model.WorkoutSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,14 +136,6 @@ class SessionMappersTest {
     }
 
     @Test
-    fun `tag round trips every field`() {
-        val tag = Tag(id = 4, name = "PUSH", color = "#FF0000", isSystem = true)
-        val mapper = TagMapper()
-
-        assertEquals(tag, mapper.toDomain(mapper.toEntity(tag)))
-    }
-
-    @Test
     fun `muscle group maps from its entity`() {
         val mapped = MuscleGroupLinkMapper().toDomain(MuscleGroupEntity(id = 6, name = "CHEST", icon = "chest"))
 
@@ -167,14 +157,5 @@ class SessionMappersTest {
         assertEquals(MuscleGroup(id = 6, name = "TRICEPS"), link.muscleGroup)
         assertFalse(link.isPrimary)
         assertTrue(mapper.toDomain(row.copy(isPrimary = true)).isPrimary)
-    }
-
-    @Test
-    fun `a system tag stays a system tag through the entity`() {
-        val mapper = TagMapper()
-        val entity: TagEntity = mapper.toEntity(Tag(name = "SYSTEM", isSystem = true))
-
-        assertTrue(entity.isSystem)
-        assertTrue(mapper.toDomain(entity).isSystem)
     }
 }
