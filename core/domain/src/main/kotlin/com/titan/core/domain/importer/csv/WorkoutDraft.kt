@@ -12,7 +12,7 @@ import com.titan.core.domain.importer.SuffixedExerciseNames
 
 /** A workout as its rows are read, its exercises told apart by an [E]. */
 internal class WorkoutDraft<E>(
-    val startedAt: Long,
+    private val startedAt: Long,
     var name: String? = null,
     var durationSeconds: Long? = null,
 ) {
