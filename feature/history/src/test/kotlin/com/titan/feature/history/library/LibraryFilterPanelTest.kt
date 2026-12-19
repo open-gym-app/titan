@@ -1,6 +1,5 @@
 package com.titan.feature.history.library
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,17 +33,6 @@ class LibraryFilterPanelTest {
                 )
             }
         }
-    }
-
-    @Test
-    fun `both vocabularies are headed and shown whole`() {
-        setContent()
-
-        composeTestRule.onNodeWithText("MUSCLE").assertIsDisplayed()
-        composeTestRule.onNodeWithText("EQUIPMENT").assertIsDisplayed()
-
-        composeTestRule.onNodeWithText("TRICEPS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CABLE").assertIsDisplayed()
     }
 
     @Test

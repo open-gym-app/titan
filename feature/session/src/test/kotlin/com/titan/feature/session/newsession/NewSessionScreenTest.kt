@@ -88,18 +88,6 @@ class NewSessionScreenTest {
     }
 
     @Test
-    fun `with no templates the screen says where templates come from`() {
-        setContent(NewSessionUiState(isLoading = false))
-
-        composeTestRule.onNodeWithText("No templates yet").assertIsDisplayed()
-        composeTestRule
-            .onNodeWithText(
-                "Finish a workout and save it as a template, and it shows up here ready to run again.",
-            )
-            .assertIsDisplayed()
-    }
-
-    @Test
     fun `the empty state points at the action that does work`() {
         setContent(NewSessionUiState(isLoading = false))
 

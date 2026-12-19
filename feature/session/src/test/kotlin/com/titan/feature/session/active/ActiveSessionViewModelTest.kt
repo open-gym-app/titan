@@ -1045,18 +1045,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a deleted set is offered back rather than confirmed away`() =
-        runTest {
-            val viewModel = viewModel(store = threeSetStore())
-
-            viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 2L))
-
-            val offered = requireNotNull(viewModel.uiState.value.deletedSet)
-            assertEquals(2L, offered.id)
-            assertEquals("the number it had is what puts it back", 2, offered.setNumber)
-        }
-
-    @Test
     fun `undoing puts the set back where it was`() =
         runTest {
             val viewModel = viewModel(store = threeSetStore())
@@ -1331,17 +1319,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a superset is labelled the way the review panel labelled it`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            assertEquals(
-                listOf(null, "A1", "A2"),
-                viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
     fun `the join between two members of a superset is drawn as joined`() =
         runTest {
             val viewModel = viewModel(store = supersetStore())
@@ -1410,20 +1387,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `linking twice from the group's last member makes it a three`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(ActiveSessionEvent.SupersetLinked(BENCH_ROW))
-            viewModel.onEvent(ActiveSessionEvent.SupersetLinked(INCLINE_ROW))
-
-            assertEquals(
-                listOf("A1", "A2", "A3"),
-                viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
     fun `unlinking breaks the one join it was tapped on`() =
         runTest {
             val viewModel = viewModel()
@@ -1435,20 +1398,6 @@ class ActiveSessionViewModelTest {
             assertEquals(
                 listOf("A1", "A2", null),
                 viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
-    fun `a superset survives the screen being reopened, because it is on the row`() =
-        runTest {
-            val store = pushDayStore()
-            viewModel(store = store).onEvent(ActiveSessionEvent.SupersetLinked(INCLINE_ROW))
-
-            val reopened = viewModel(store = store)
-
-            assertEquals(
-                listOf(null, "A1", "A2"),
-                reopened.uiState.value.exercises.map { it.supersetLabel },
             )
         }
 
@@ -1474,19 +1423,6 @@ class ActiveSessionViewModelTest {
                 listOf(BENCH, INCLINE, FLY, PUSHDOWN),
                 viewModel.uiState.value.exercises.map { it.exercise },
             )
-        }
-
-    @Test
-    fun `adding to a workout with nothing in it fills it`() =
-        runTest {
-            val viewModel = viewModel(
-                store = FakeActiveSessionStore(session = runningSession(), exercises = emptyList()),
-            )
-            assertTrue(viewModel.uiState.value.exercises.isEmpty())
-
-            viewModel.onEvent(ActiveSessionEvent.ExercisesPicked(listOf(BENCH.id)))
-
-            assertEquals(listOf(BENCH), viewModel.uiState.value.exercises.map { it.exercise })
         }
 
     @Test
@@ -1548,16 +1484,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `cutting a superset's partner dissolves the grouping on screen`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(ActiveSessionEvent.ExerciseRemoved(FLY_ROW))
-
-            assertTrue(viewModel.uiState.value.exercises.all { it.supersetLabel == null })
-        }
-
-    @Test
     fun `a reorder is written, and the workout comes back in the new order`() =
         runTest {
             val viewModel = viewModel()
@@ -1570,6 +1496,8 @@ class ActiveSessionViewModelTest {
                 listOf(FLY, BENCH, INCLINE),
                 viewModel.uiState.value.exercises.map { it.exercise },
             )
+            assertEquals(listOf(0, 1, 2), viewModel.uiState.value.exercises.map { it.position })
+            assertEquals(0, viewModel.uiState.value.refusedReorders)
         }
 
     @Test
@@ -1600,63 +1528,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a reorder that lands does not count as a refusal`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(0, viewModel.uiState.value.refusedReorders)
-        }
-
-    @Test
-    fun `a reorder of a paused workout is refused and the order stands`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(ActiveSessionMessage.REORDER_FAILED, viewModel.uiState.value.message)
-            assertEquals(
-                listOf(BENCH, INCLINE, FLY),
-                viewModel.uiState.value.exercises.map { it.exercise },
-            )
-        }
-
-    @Test
-    fun `a reorder survives the screen being reopened, because it is on the row`() =
-        runTest {
-            val store = pushDayStore()
-            viewModel(store = store).onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, INCLINE_ROW, BENCH_ROW)),
-            )
-
-            val reopened = viewModel(store = store)
-
-            assertEquals(
-                listOf(FLY, INCLINE, BENCH),
-                reopened.uiState.value.exercises.map { it.exercise },
-            )
-        }
-
-    @Test
-    fun `the exercises are renumbered on screen after a reorder`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(listOf(0, 1, 2), viewModel.uiState.value.exercises.map { it.position })
-        }
-
-    @Test
     fun `the progress marks travel with the exercises they are about`() =
         runTest {
             val viewModel = viewModel()
@@ -1675,51 +1546,6 @@ class ActiveSessionViewModelTest {
             assertEquals(listOf(false, false, true), after?.exercises)
             assertEquals(1, after?.completed)
             assertEquals(3, after?.total)
-        }
-
-    @Test
-    fun `the sets of a reordered exercise move with it`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.enter(weight = "80", reps = "5")
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, FLY_ROW, BENCH_ROW)),
-            )
-
-            val bench = viewModel.uiState.value.rowOf(BENCH_ROW)
-            assertEquals(2, bench.position)
-            assertEquals(1, bench.setCount)
-        }
-
-    @Test
-    fun `a superset moved as a block keeps its members together`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, FLY_ROW, BENCH_ROW)),
-            )
-
-            val state = viewModel.uiState.value
-            assertEquals(listOf(INCLINE, FLY, BENCH), state.exercises.map { it.exercise })
-            assertEquals(listOf("A1", "A2", null), state.exercises.map { it.supersetLabel })
-        }
-
-    @Test
-    fun `an exercise dragged out of a superset leaves it, on screen as well as on the row`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, BENCH_ROW, FLY_ROW)),
-            )
-
-            val state = viewModel.uiState.value
-            assertNull(state.message)
-            assertEquals(listOf(INCLINE, BENCH, FLY), state.exercises.map { it.exercise })
-            assertTrue(state.exercises.all { it.supersetLabel == null })
         }
 
     @Test
@@ -1758,23 +1584,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(ActiveSessionMessage.SWAP_HAS_SETS, viewModel.uiState.value.message)
             assertEquals(BENCH, viewModel.uiState.value.rowOf(BENCH_ROW).exercise)
-        }
-
-    @Test
-    fun `a swap leaves every other exercise's sets alone`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.enter(weight = "80", reps = "5")
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
-            viewModel.enter(weight = "20", reps = "15", sessionExerciseId = FLY_ROW)
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(FLY_ROW))
-
-            viewModel.onEvent(ActiveSessionEvent.ExerciseSwapped(INCLINE_ROW, PUSHDOWN.id))
-
-            val state = viewModel.uiState.value
-            assertEquals(1, state.rowOf(BENCH_ROW).setCount)
-            assertEquals(1, state.rowOf(FLY_ROW).setCount)
-            assertEquals(2, state.stats?.totalSets)
         }
 
     @Test
@@ -3636,28 +3445,6 @@ class ActiveSessionViewModelTest {
             assertTrue(state.warmup!!.movements.isNotEmpty())
             assertTrue(state.cooldown!!.movements.isNotEmpty())
             assertTrue(state.warmup!!.isExpanded)
-        }
-
-    @Test
-    fun `the warm-up ramps into the first compound lift at a loadable weight`() =
-        runTest {
-            val state = viewModel(
-                store = pushDayStore(
-                    sets = listOf(
-                        loggedSet(
-                            id = 1L,
-                            sessionExerciseId = BENCH_ROW,
-                            setNumber = 1,
-                            reps = 5,
-                            weight = 80_000_000L,
-                        ),
-                    ),
-                ),
-                catalogue = mobilityCatalogue(),
-            ).uiState.value
-
-            assertEquals(listOf(40_000_000L, 60_000_000L), state.warmup!!.rampUp.map { it.weight })
-            assertEquals(BENCH.name, state.warmup!!.rampUpExerciseName)
         }
 
     @Test

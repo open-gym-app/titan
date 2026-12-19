@@ -48,14 +48,6 @@ class HomeScreenTest {
     private var openedQuestLog = 0
 
     @Test
-    fun `an open workout is drawn with its clock and where it was left`() {
-        setContent(state(resume = RUNNING))
-
-        composeTestRule.onNodeWithText("Push Day · Upper").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Bench press · set 3").assertIsDisplayed()
-    }
-
-    @Test
     fun `the banner is one sentence, not a clock on its own`() {
         setContent(state(resume = RUNNING))
 

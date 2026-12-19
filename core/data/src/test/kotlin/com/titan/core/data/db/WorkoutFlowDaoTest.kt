@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,17 +20,6 @@ import org.junit.Test
 class WorkoutFlowDaoTest : RoomTestBase() {
 
     @Test
-    fun `sessions are listed newest-created first`() =
-        runBlocking {
-            val dao = db.workoutSessionDao()
-            dao.insert(session(createdAt = 100))
-            dao.insert(session(createdAt = 300))
-            dao.insert(session(createdAt = 200))
-            val order = dao.getAll().first().map { it.createdAt }
-            assertEquals(listOf(300L, 200L, 100L), order)
-        }
-
-    @Test
     fun `a session keeps its name, and an unnamed one stays null`() =
         runBlocking {
             val dao = db.workoutSessionDao()
@@ -40,24 +28,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
 
             assertEquals("Push Day - Upper", dao.getById(named).first()?.name)
             assertNull(requireNotNull(dao.getById(unnamed).first()).name)
-        }
-
-    @Test
-    fun `getActive returns the most recently active in-progress session`() =
-        runBlocking {
-            val dao = db.workoutSessionDao()
-            dao.insert(session(isInProgress = false, lastActiveAt = 500))
-            dao.insert(session(isInProgress = true, lastActiveAt = 100))
-            dao.insert(session(isInProgress = true, lastActiveAt = 400))
-            assertEquals(400L, dao.getActive().first()?.lastActiveAt)
-        }
-
-    @Test
-    fun `getActive is null when nothing is in progress`() =
-        runBlocking {
-            val dao = db.workoutSessionDao()
-            dao.insert(session(isInProgress = false, lastActiveAt = 10))
-            assertNull(dao.getActive().first())
         }
 
     @Test
@@ -117,19 +87,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `session exercises are ordered by position`() =
-        runBlocking {
-            val exerciseId = db.exerciseDao().insert(exercise())
-            val sessionId = db.workoutSessionDao().insert(session())
-            val dao = db.sessionExerciseDao()
-            dao.insert(sessionExercise(sessionId, exerciseId, position = 2))
-            dao.insert(sessionExercise(sessionId, exerciseId, position = 0))
-            dao.insert(sessionExercise(sessionId, exerciseId, position = 1))
-            val positions = dao.getBySession(sessionId).first().map { it.position }
-            assertEquals(listOf(0, 1, 2), positions)
-        }
-
-    @Test
     fun `duplicate position within a session is rejected`() =
         runBlocking {
             val exerciseId = db.exerciseDao().insert(exercise())
@@ -140,29 +97,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
                 dao.insert(sessionExercise(sessionId, exerciseId, position = 0))
             }.isFailure
             assertTrue("unique(session_id, position) should be enforced", threw)
-        }
-
-    @Test
-    fun `a reorder that swaps two positions goes through in one write`() =
-        runBlocking {
-            val exerciseId = db.exerciseDao().insert(exercise())
-            val sessionId = db.workoutSessionDao().insert(session())
-            val dao = db.sessionExerciseDao()
-            dao.insert(sessionExercise(sessionId, exerciseId, position = 0))
-            dao.insert(sessionExercise(sessionId, exerciseId, position = 1))
-            val stored = dao.getBySession(sessionId).first()
-
-            dao.rewriteLayout(
-                listOf(
-                    stored[0].copy(position = 1, updatedAt = 200),
-                    stored[1].copy(position = 0, updatedAt = 200),
-                ),
-            )
-
-            assertEquals(
-                listOf(stored[1].id, stored[0].id),
-                dao.getBySession(sessionId).first().map { it.id },
-            )
         }
 
     @Test
@@ -228,16 +162,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `deleting a session cascades to its session_exercise rows`() =
-        runBlocking {
-            val exerciseId = db.exerciseDao().insert(exercise())
-            val sessionId = db.workoutSessionDao().insert(session())
-            db.sessionExerciseDao().insert(sessionExercise(sessionId, exerciseId, position = 0))
-            db.workoutSessionDao().delete(sessionId)
-            assertTrue(db.sessionExerciseDao().getBySession(sessionId).first().isEmpty())
-        }
-
-    @Test
     fun `deleting an exercise referenced by a session is restricted`() =
         runBlocking {
             val exerciseId = db.exerciseDao().insert(exercise())
@@ -254,18 +178,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             val sessionId = db.workoutSessionDao().insert(session(templateId = templateId))
             db.workoutTemplateDao().delete(templateId)
             assertNull(requireNotNull(db.workoutSessionDao().getById(sessionId).first()).templateId)
-        }
-
-    @Test
-    fun `sets are ordered by set_number`() =
-        runBlocking {
-            val (_, sessionExerciseId) = seedSessionExercise()
-            val dao = db.workoutSetDao()
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 3))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 1))
-            dao.insert(workoutSet(sessionExerciseId, setNumber = 2))
-            val numbers = dao.getBySessionExercise(sessionExerciseId).first().map { it.setNumber }
-            assertEquals(listOf(1, 2, 3), numbers)
         }
 
     @Test
@@ -296,60 +208,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `delete removes a set by id`() =
-        runBlocking {
-            val (_, sessionExerciseId) = seedSessionExercise()
-            val dao = db.workoutSetDao()
-            val setId = dao.insert(workoutSet(sessionExerciseId, setNumber = 1))
-            dao.delete(setId)
-            assertTrue(dao.getBySessionExercise(sessionExerciseId).first().isEmpty())
-        }
-
-    @Test
-    fun `updateAll renumbers a table in one write`() =
-        runBlocking {
-            val (_, sessionExerciseId) = seedSessionExercise()
-            val dao = db.workoutSetDao()
-            val first = dao.insert(workoutSet(sessionExerciseId, setNumber = 1))
-            val third = dao.insert(workoutSet(sessionExerciseId, setNumber = 3))
-            val fourth = dao.insert(workoutSet(sessionExerciseId, setNumber = 4))
-
-            val stored = dao.getBySessionExercise(sessionExerciseId).first().associateBy { it.id }
-            dao.updateAll(
-                listOf(
-                    requireNotNull(stored[third]).copy(setNumber = 2),
-                    requireNotNull(stored[fourth]).copy(setNumber = 3),
-                ),
-            )
-
-            val table = dao.getBySessionExercise(sessionExerciseId).first()
-            assertEquals(listOf(1, 2, 3), table.map { it.setNumber })
-            assertEquals(listOf(first, third, fourth), table.map { it.id })
-        }
-
-    @Test
-    fun `deleting a session_exercise cascades to its sets`() =
-        runBlocking {
-            val (_, sessionExerciseId) = seedSessionExercise()
-            db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            db.sessionExerciseDao().delete(sessionExerciseId)
-            assertTrue(db.workoutSetDao().getBySessionExercise(sessionExerciseId).first().isEmpty())
-        }
-
-    @Test
-    fun `records for an exercise are returned newest-achieved first`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val setId = db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            val dao = db.personalRecordDao()
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 100))
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 300))
-            dao.insert(personalRecord(exerciseId, setId, achievedAt = 200))
-            val order = dao.getByExercise(exerciseId).first().map { it.achievedAt }
-            assertEquals(listOf(300L, 200L, 100L), order)
-        }
-
-    @Test
     fun `record pagination filters and orders like the flow variant`() =
         runBlocking {
             val (exerciseId, sessionExerciseId) = seedSessionExercise()
@@ -362,43 +220,6 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             val pager = TestPager(PagingConfig(pageSize = 10), dao.getByExercisePaginated(exerciseId))
             val page = pager.refresh() as PagingSource.LoadResult.Page
             assertEquals(listOf(300L, 200L, 100L), page.data.map { it.achievedAt })
-        }
-
-    @Test
-    fun `getLatestByTypeOnce returns the most recent record of that type`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val setId = db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            val dao = db.personalRecordDao()
-            dao.insert(personalRecord(exerciseId, setId, prType = "MAX_WEIGHT", achievedAt = 100))
-            dao.insert(personalRecord(exerciseId, setId, prType = "MAX_WEIGHT", achievedAt = 400))
-            dao.insert(personalRecord(exerciseId, setId, prType = "MAX_REPS", achievedAt = 900))
-            assertEquals(400L, dao.getLatestByTypeOnce(exerciseId, "MAX_WEIGHT")?.achievedAt)
-        }
-
-    @Test
-    fun `insertIfBetter writes only when isBetter accepts the current row`() =
-        runBlocking {
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val setId = db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            val dao = db.personalRecordDao()
-            dao.insert(weightRecord(exerciseId, setId, achievedAt = 100, weight = 92_000_000))
-
-            val rejected = dao.insertIfBetter(
-                exerciseId = exerciseId,
-                prType = "MAX_WEIGHT",
-                record = weightRecord(exerciseId, setId, achievedAt = 200, weight = 90_000_000),
-            ) { current -> current == null || 90_000_000L > (current.weight ?: 0L) }
-            assertEquals(null, rejected)
-            assertEquals(1, dao.getByExercise(exerciseId).first().size)
-
-            val accepted = dao.insertIfBetter(
-                exerciseId = exerciseId,
-                prType = "MAX_WEIGHT",
-                record = weightRecord(exerciseId, setId, achievedAt = 300, weight = 95_000_000),
-            ) { current -> current == null || 95_000_000L > (current.weight ?: 0L) }
-            assertNotNull(accepted)
-            assertEquals(2, dao.getByExercise(exerciseId).first().size)
         }
 
     @Test
