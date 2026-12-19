@@ -1,6 +1,5 @@
 # Detekt configuration for titan
-# Suppression policy: any accepted violation committed to detekt-baseline.xml
-# must have an inline comment with the rationale at the suppression site.
+# Suppression policy: the PR that adds a suppression or a detekt-baseline.xml entry explains it.
 #
 # Schema is detekt 2.x. Three things moved when this migrated off 1.23:
 #   - the `build:` block is gone. `maxIssues: 0` was the whole of it, and 2.x has no
