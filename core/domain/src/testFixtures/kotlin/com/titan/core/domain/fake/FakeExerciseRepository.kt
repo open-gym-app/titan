@@ -91,10 +91,9 @@ class FakeExerciseRepository(
     override suspend fun insert(exercise: Exercise): Long {
         insertGate?.await()
         insertFailure?.let { throw it }
-        val duplicate = catalogue.value.values.any {
-            it.name == exercise.name && it.equipmentType == exercise.equipmentType
+        require(catalogue.value.values.none(exercise::collidesWith)) {
+            "an exercise with that name, equipment and machine brand already exists"
         }
-        require(!duplicate) { "an exercise with that name and equipment already exists" }
         val id = nextId++
         catalogue.value += id to exercise.copy(id = id)
         return id
@@ -151,3 +150,11 @@ class FakeExerciseRepository(
 /** The order [ExerciseRepository.getMuscleGroupLinks] promises: primary movers, then by name. */
 private val primaryFirst = compareByDescending<ExerciseMuscleGroupLink> { it.isPrimary }
     .thenBy { it.muscleGroup.name }
+
+/** Whether the unique index on name, equipment and machine brand rejects the pair. A null column never collides. */
+private fun Exercise.collidesWith(other: Exercise): Boolean =
+    equipmentType != null &&
+        machineBrand != null &&
+        name == other.name &&
+        equipmentType == other.equipmentType &&
+        machineBrand == other.machineBrand
