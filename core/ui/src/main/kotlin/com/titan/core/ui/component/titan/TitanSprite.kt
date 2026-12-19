@@ -1,5 +1,6 @@
 package com.titan.core.ui.component.titan
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -35,7 +36,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanSpriteColors
@@ -381,27 +381,17 @@ private const val POSE_CHANGE_MILLIS = 220
 // Previews
 
 @Preview(name = "Titan sprite, every pose", widthDp = 360, heightDp = 640)
+@Preview(name = "Titan sprite, every pose, dark", widthDp = 360, heightDp = 640, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanSpritePosesPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { SpriteCatalogue() }
-}
-
-@Preview(name = "Titan sprite, every pose, dark", widthDp = 360, heightDp = 640)
-@Composable
-fun TitanSpritePosesDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { SpriteCatalogue() }
+    TitanTheme(reducedMotion = true) { SpriteCatalogue() }
 }
 
 @Preview(name = "Titan sprite, every piece of gear, slot by slot", widthDp = 480, heightDp = 460)
+@Preview(name = "Titan sprite, every piece of gear, dark", widthDp = 480, heightDp = 460, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanSpriteGearPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { GearCatalogue() }
-}
-
-@Preview(name = "Titan sprite, every piece of gear, dark", widthDp = 480, heightDp = 460)
-@Composable
-fun TitanSpriteGearDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { GearCatalogue() }
+    TitanTheme(reducedMotion = true) { GearCatalogue() }
 }
 
 /** One row per slot, each piece worn alone. */

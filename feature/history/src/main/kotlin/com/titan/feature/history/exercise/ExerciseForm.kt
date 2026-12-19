@@ -1,5 +1,6 @@
 package com.titan.feature.history.exercise
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.ChipSection
 import com.titan.core.ui.component.SheetDragHandle
 import com.titan.core.ui.component.TitanFilterChip
@@ -237,7 +237,7 @@ private val PREVIEW_GROUPS = listOf(
 @Preview(name = "Exercise form - new", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 fun ExerciseFormPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseForm(
             draft = ExerciseDraft(
                 name = "Hammer Strength incline press",
@@ -256,7 +256,7 @@ fun ExerciseFormPreview() {
 @Preview(name = "Exercise form - editing", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 fun ExerciseFormEditPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseForm(
             draft = ExerciseDraft(
                 id = 42,
@@ -274,10 +274,16 @@ fun ExerciseFormEditPreview() {
     }
 }
 
-@Preview(name = "Exercise form - duplicate name", showBackground = true, widthDp = 360, heightDp = 900)
+@Preview(
+    name = "Exercise form - duplicate name",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 900,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ExerciseFormDuplicatePreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         Surface(color = MaterialTheme.colorScheme.surface) {
             ExerciseForm(
                 draft = ExerciseDraft(name = "Bench Press", isDuplicateName = true),

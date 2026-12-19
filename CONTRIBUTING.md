@@ -588,6 +588,14 @@ fun ExerciseLibraryScreenEmptyPreview() {
 }
 ```
 
+One function holds every variant of a state, and the annotations say how they differ:
+
+- `@ThemePreviews` draws a component at 360dp in the light and the dark theme.
+- Stacked `@Preview`s cover other sizes, `fontScale = 2f` and `uiMode = UI_MODE_NIGHT_YES`. Call
+  `TitanTheme` without a theme, so that it follows `uiMode`.
+- Three or more states that differ only in one argument are a `NamedStates` passed through
+  `@PreviewParameter`; each name ends up in its screenshot's file name.
+
 Then `make screenshots` and commit the new PNGs under the module's `src/test/screenshots`.
 
 Write a capture by hand only for what a preview cannot express — a state reached by

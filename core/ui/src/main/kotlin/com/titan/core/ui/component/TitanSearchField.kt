@@ -28,10 +28,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -127,18 +126,10 @@ private val ICON_SIZE = 18.dp
 
 // Previews
 
-@Preview(name = "Search field", widthDp = 360)
+@ThemePreviews
 @Composable
 fun TitanSearchFieldPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SearchFieldCatalogue()
-    }
-}
-
-@Preview(name = "Search field, dark", widthDp = 360)
-@Composable
-fun TitanSearchFieldDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SearchFieldCatalogue()
     }
 }

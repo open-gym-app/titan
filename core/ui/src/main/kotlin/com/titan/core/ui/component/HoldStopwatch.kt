@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsClock
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
@@ -108,7 +108,7 @@ fun HoldStopwatch(
 @Preview(name = "Hold stopwatch - idle", widthDp = 360)
 @Composable
 fun HoldStopwatchIdlePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TitanCard(modifier = Modifier.padding(TitanTheme.spacing.screen)) {
             HoldStopwatch(
                 setNumber = 2,
@@ -121,10 +121,10 @@ fun HoldStopwatchIdlePreview() {
     }
 }
 
-@Preview(name = "Hold stopwatch - running, dark", widthDp = 360)
+@Preview(name = "Hold stopwatch - running, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun HoldStopwatchRunningDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TitanCard(modifier = Modifier.padding(TitanTheme.spacing.screen)) {
             HoldStopwatch(
                 setNumber = 2,

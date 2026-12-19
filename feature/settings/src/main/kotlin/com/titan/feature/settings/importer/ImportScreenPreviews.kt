@@ -1,13 +1,15 @@
 package com.titan.feature.settings.importer
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportReport
 import com.titan.core.domain.importer.HistoryImportRequest
 import com.titan.core.domain.importer.HistoryImportSource
 import com.titan.core.domain.importer.ImportSkips
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 
 /** Tall enough for the longest stage — a report with every block — to be captured whole. */
@@ -31,11 +33,8 @@ internal val SAMPLE_REPORT = HistoryImportReport(
 )
 
 @Composable
-internal fun PreviewScreen(
-    state: ImportUiState,
-    theme: ThemePreference = ThemePreference.LIGHT,
-) {
-    TitanTheme(theme = theme) {
+internal fun PreviewScreen(state: ImportUiState) {
+    TitanTheme {
         ImportScreen(
             state = state,
             onEvent = {},
@@ -48,12 +47,6 @@ internal fun PreviewScreen(
 }
 
 @Preview(name = "Import - choose an app", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportChooseSourcePreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.ChooseSource))
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Import - choose an app, twice the font",
     showBackground = true,
@@ -61,28 +54,42 @@ fun ImportChooseSourcePreview() {
     fontScale = 2f,
 )
 @Composable
-fun ImportChooseSourceLargeFontPreview() {
+fun ImportChooseSourcePreview() {
     PreviewScreen(ImportUiState(stage = ImportStage.ChooseSource))
 }
 
-@Preview(name = "Import - Strong guide", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+internal class ImportStepStates :
+    NamedStates<ImportUiState>(
+        "Strong guide" to ImportUiState(stage = ImportStage.Guide(HistoryImportSource.STRONG)),
+        // Plain CSV, whose guide is the format and a link to its specification.
+        "plain CSV guide" to ImportUiState(stage = ImportStage.Guide(HistoryImportSource.PLAIN_CSV)),
+        "reading" to ImportUiState(
+            stage = ImportStage.Running(HistoryImportSource.STRONG, HistoryImportProgress.Reading),
+        ),
+        "writing" to ImportUiState(
+            stage = ImportStage.Running(
+                HistoryImportSource.HEVY,
+                HistoryImportProgress.Writing(workoutsWritten = 1_204, workoutsTotal = 3_120),
+            ),
+        ),
+    )
+
+@Preview(name = "Import", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
-fun ImportGuidePreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.STRONG)))
+fun ImportStepStatesPreview(@PreviewParameter(ImportStepStates::class) state: ImportUiState) {
+    PreviewScreen(state)
 }
 
 /** The FitNotes guide. */
-@Preview(name = "Import - FitNotes guide, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Import - FitNotes guide, dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ImportGuideFitNotesPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.FITNOTES)), ThemePreference.DARK)
-}
-
-/** Plain CSV, whose guide is the format and a link to its specification. */
-@Preview(name = "Import - plain CSV guide", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportGuidePlainCsvPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.PLAIN_CSV)))
+    PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.FITNOTES)))
 }
 
 @Preview(
@@ -96,32 +103,40 @@ fun ImportGuideLargeFontPreview() {
     PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.HEVY)))
 }
 
-@Preview(name = "Import - a workout in progress", showBackground = true)
-@Composable
-fun ImportActiveWorkoutPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Guide(HistoryImportSource.STRONG), pendingRequest = SAMPLE_REQUEST))
-}
-
-@Preview(name = "Import - reading", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportReadingPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Running(HistoryImportSource.STRONG, HistoryImportProgress.Reading)))
-}
-
-@Preview(name = "Import - writing", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportWritingPreview() {
-    PreviewScreen(
-        ImportUiState(
+internal class ImportDialogStates :
+    NamedStates<ImportUiState>(
+        "a workout in progress" to ImportUiState(
+            stage = ImportStage.Guide(HistoryImportSource.STRONG),
+            pendingRequest = SAMPLE_REQUEST,
+        ),
+        "cancel while writing" to ImportUiState(
             stage = ImportStage.Running(
                 HistoryImportSource.HEVY,
                 HistoryImportProgress.Writing(workoutsWritten = 1_204, workoutsTotal = 3_120),
             ),
+            confirmingCancel = true,
+        ),
+        "stop while storing photos" to ImportUiState(
+            stage = ImportStage.Running(
+                HistoryImportSource.HEVY,
+                HistoryImportProgress.StoringPhotos(photosStored = 12, photosTotal = 40),
+            ),
+            confirmingCancel = true,
         ),
     )
+
+@Preview(name = "Import", showBackground = true)
+@Composable
+fun ImportDialogStatesPreview(@PreviewParameter(ImportDialogStates::class) state: ImportUiState) {
+    PreviewScreen(state)
 }
 
-@Preview(name = "Import - storing photos, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Import - storing photos, dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ImportStoringPhotosPreview() {
     PreviewScreen(
@@ -130,35 +145,6 @@ fun ImportStoringPhotosPreview() {
                 HistoryImportSource.HEVY,
                 HistoryImportProgress.StoringPhotos(photosStored = 12, photosTotal = 40),
             ),
-        ),
-        ThemePreference.DARK,
-    )
-}
-
-@Preview(name = "Import - cancel while writing", showBackground = true)
-@Composable
-fun ImportCancelPreview() {
-    PreviewScreen(
-        ImportUiState(
-            stage = ImportStage.Running(
-                HistoryImportSource.HEVY,
-                HistoryImportProgress.Writing(workoutsWritten = 1_204, workoutsTotal = 3_120),
-            ),
-            confirmingCancel = true,
-        ),
-    )
-}
-
-@Preview(name = "Import - stop while storing photos", showBackground = true)
-@Composable
-fun ImportStopPhotosPreview() {
-    PreviewScreen(
-        ImportUiState(
-            stage = ImportStage.Running(
-                HistoryImportSource.HEVY,
-                HistoryImportProgress.StoringPhotos(photosStored = 12, photosTotal = 40),
-            ),
-            confirmingCancel = true,
         ),
     )
 }

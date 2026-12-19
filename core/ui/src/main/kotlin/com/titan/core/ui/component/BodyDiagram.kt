@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
@@ -188,7 +188,7 @@ private fun previewMuscle(name: String) = MuscleGroup(id = name.hashCode().toLon
 @Preview(name = "Body diagram - push day", widthDp = 360)
 @Composable
 fun BodyDiagramPushPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         BodyDiagram(
             primary = listOf(previewMuscle("CHEST"), previewMuscle("SHOULDERS")),
             secondary = listOf(previewMuscle("TRICEPS"), previewMuscle("ABDOMINALS")),
@@ -197,10 +197,10 @@ fun BodyDiagramPushPreview() {
     }
 }
 
-@Preview(name = "Body diagram - pull day, dark", widthDp = 360)
+@Preview(name = "Body diagram - pull day, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun BodyDiagramPullDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         BodyDiagram(
             primary = listOf(previewMuscle("LATS"), previewMuscle("MIDDLE_BACK")),
             secondary = listOf(
@@ -216,7 +216,7 @@ fun BodyDiagramPullDarkPreview() {
 @Preview(name = "Body diagram - nothing worked", widthDp = 360)
 @Composable
 fun BodyDiagramRestingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         BodyDiagram(primary = emptyList(), modifier = Modifier.fillMaxWidth())
     }
 }
@@ -224,7 +224,7 @@ fun BodyDiagramRestingPreview() {
 @Preview(name = "Body diagram - leg day, one view", widthDp = 360)
 @Composable
 fun BodyDiagramSingleViewPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         BodyDiagram(
             primary = listOf(previewMuscle("QUADRICEPS")),
             secondary = listOf(

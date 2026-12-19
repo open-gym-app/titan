@@ -1,5 +1,6 @@
 package com.titan.feature.progression.body.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.BodyDiagramDefaults
 import com.titan.core.ui.component.BodyFigure
 import com.titan.core.ui.component.BodyRegion
@@ -114,17 +114,10 @@ private val BodySite.region: BodyRegion
 // Previews
 
 @Preview(name = "Measurements card", showBackground = true, widthDp = 360)
+@Preview(name = "Measurements card - dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun MeasurementsCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MeasurementsCard(readings = previewReadings())
-    }
-}
-
-@Preview(name = "Measurements card - dark", showBackground = true, widthDp = 360)
-@Composable
-fun MeasurementsCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MeasurementsCard(readings = previewReadings())
     }
 }
@@ -132,7 +125,7 @@ fun MeasurementsCardDarkPreview() {
 @Preview(name = "Measurements card - one part", showBackground = true, widthDp = 360)
 @Composable
 fun MeasurementsCardPartialPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         MeasurementsCard(readings = previewReadings(previewEntry().copy(chest = null, arm = null, thigh = null)))
     }
 }
@@ -140,7 +133,7 @@ fun MeasurementsCardPartialPreview() {
 @Preview(name = "Measurements card - every site", showBackground = true, widthDp = 360)
 @Composable
 fun MeasurementsCardEverySitePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         MeasurementsCard(
             readings = previewReadings(
                 previewEntry().copy(neck = 390, shoulders = 1_210, hips = 980, forearm = 300, calf = 390),

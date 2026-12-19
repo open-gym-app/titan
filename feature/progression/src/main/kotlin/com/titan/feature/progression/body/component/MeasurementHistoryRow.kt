@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SwipeToDelete
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.format.formatLength
@@ -109,7 +108,7 @@ private fun part(
 @Preview(name = "Measurement history row", showBackground = true, widthDp = 360)
 @Composable
 fun MeasurementHistoryRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
             MeasurementHistoryRow(
                 measurement = BodyMeasurement(

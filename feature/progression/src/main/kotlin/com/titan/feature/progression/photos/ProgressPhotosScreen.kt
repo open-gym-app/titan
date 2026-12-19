@@ -1,6 +1,7 @@
 package com.titan.feature.progression.photos
 
 import android.content.Context
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,7 +65,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.titan.core.domain.model.ProgressPhoto
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.repository.PhotoSource
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.SectionHeading
@@ -460,7 +460,7 @@ private const val PORTRAIT = 3f / 4f
 @Preview(name = "Progress photos - empty", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 fun ProgressPhotosEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ProgressPhotosScreen(
             state = ProgressPhotosUiState(isLoading = false),
             onEvent = {},
@@ -471,7 +471,13 @@ fun ProgressPhotosEmptyPreview() {
     }
 }
 
-@Preview(name = "Progress photos - comparing", showBackground = true, widthDp = 360, heightDp = 640)
+@Preview(
+    name = "Progress photos - comparing",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 640,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ProgressPhotosComparingPreview() {
     val photos = List(PREVIEW_PHOTOS) { index ->
@@ -482,7 +488,7 @@ fun ProgressPhotosComparingPreview() {
             createdAt = PREVIEW_INSTANT,
         )
     }
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ProgressPhotosScreen(
             state = ProgressPhotosUiState(isLoading = false, photos = photos, comparingFrom = photos[2]),
             onEvent = {},

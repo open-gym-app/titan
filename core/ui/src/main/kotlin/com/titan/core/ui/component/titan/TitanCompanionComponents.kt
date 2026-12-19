@@ -1,5 +1,6 @@
 package com.titan.core.ui.component.titan
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -49,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
@@ -337,15 +337,10 @@ private const val BAR_COUNT_MILLIS = 600
 // Previews
 
 @Preview(name = "Titan components", widthDp = 360, heightDp = 720)
+@Preview(name = "Titan components, dark", widthDp = 360, heightDp = 720, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanComponentsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { ComponentCatalogue() }
-}
-
-@Preview(name = "Titan components, dark", widthDp = 360, heightDp = 720)
-@Composable
-fun TitanComponentsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { ComponentCatalogue() }
+    TitanTheme(reducedMotion = true) { ComponentCatalogue() }
 }
 
 @Composable

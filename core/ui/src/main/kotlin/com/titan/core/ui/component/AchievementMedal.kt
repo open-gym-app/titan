@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.gamification.AchievementTier
 import com.titan.core.domain.model.AchievementMetric
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanMedalColors
 import com.titan.core.ui.theme.TitanTheme
@@ -469,17 +469,10 @@ private const val TAU = 6.2831855f
 // Previews
 
 @Preview(name = "Achievement medals")
+@Preview(name = "Achievement medals - dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun AchievementMedalPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MedalRow()
-    }
-}
-
-@Preview(name = "Achievement medals - dark")
-@Composable
-fun AchievementMedalDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MedalRow()
     }
 }

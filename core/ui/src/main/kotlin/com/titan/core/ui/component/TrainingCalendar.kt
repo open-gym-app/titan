@@ -27,12 +27,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.firstDayOfWeek
 import com.titan.core.ui.format.formatDayOfMonth
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.format.weekdayInitials
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.test.TitanTestTags
 import com.titan.core.ui.theme.TitanTheme
 import java.time.DayOfWeek
@@ -230,24 +230,10 @@ private val PREVIEW_DAYS: Map<Int, TrainingDay> = mapOf(
     30 to TrainingDay(1, TrainingLoad.LIGHT),
 )
 
-@Preview(name = "Training calendar", widthDp = 360)
+@ThemePreviews
 @Composable
 fun TrainingCalendarPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TrainingCalendar(
-            month = PREVIEW_MONTH,
-            days = PREVIEW_DAYS,
-            today = PREVIEW_TODAY_DATE,
-            onDayClick = {},
-            modifier = Modifier.padding(TitanTheme.spacing.screen),
-        )
-    }
-}
-
-@Preview(name = "Training calendar - dark", widthDp = 360)
-@Composable
-fun TrainingCalendarDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TrainingCalendar(
             month = PREVIEW_MONTH,
             days = PREVIEW_DAYS,
@@ -261,7 +247,7 @@ fun TrainingCalendarDarkPreview() {
 @Preview(name = "Training calendar - empty month", widthDp = 360)
 @Composable
 fun TrainingCalendarEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TrainingCalendar(
             month = PREVIEW_MONTH,
             days = emptyMap(),
