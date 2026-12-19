@@ -4,6 +4,8 @@ import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSessionExercise
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.SessionExercise
@@ -62,13 +64,7 @@ class SessionMappersTest {
 
     @Test
     fun `an unnamed session round trips as unnamed`() {
-        val session = WorkoutSession(
-            id = 6,
-            name = null,
-            lastActiveAt = 1_700_000_000_000,
-            createdAt = 1_700_000_000_000,
-            updatedAt = 1_700_000_000_000,
-        )
+        val session = aSession(id = 6, createdAt = 1_700_000_000_000)
         val mapper = SessionMapper()
 
         assertNull(mapper.toEntity(session).name)
@@ -95,15 +91,7 @@ class SessionMappersTest {
 
     @Test
     fun `a standalone session exercise round trips outside any superset`() {
-        val sessionExercise = SessionExercise(
-            id = 10,
-            sessionId = 5,
-            exerciseId = 3,
-            position = 0,
-            supersetGroup = null,
-            createdAt = 1_700_000_000_000,
-            updatedAt = 1_700_000_000_000,
-        )
+        val sessionExercise = aSessionExercise(id = 10, sessionId = 5, exerciseId = 3, createdAt = 1_700_000_000_000)
         val mapper = SessionExerciseMapper()
 
         assertNull(mapper.toEntity(sessionExercise).supersetGroup)

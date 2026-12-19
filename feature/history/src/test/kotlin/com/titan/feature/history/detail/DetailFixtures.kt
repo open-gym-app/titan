@@ -1,5 +1,7 @@
 package com.titan.feature.history.detail
 
+import com.titan.core.domain.fake.aRecord
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.DifficultyLevel
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.EquipmentType
@@ -8,10 +10,8 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.MechanicType
 import com.titan.core.domain.model.PastPerformance
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.feature.history.library.CHEST
 import com.titan.feature.history.library.LATS
 import com.titan.feature.history.library.TRICEPS
@@ -63,15 +63,14 @@ fun customState() =
 /** Two bests on the bench: the heaviest single, and the most reps. */
 fun detailRecords() =
     listOf(
-        PersonalRecord(
+        aRecord(
             id = 1,
             exerciseId = DETAIL_BENCH.id,
-            workoutSetId = 1,
             type = PrType.MAX_WEIGHT,
             weight = 92_000_000,
             achievedAt = RECORD_ACHIEVED_AT,
         ),
-        PersonalRecord(
+        aRecord(
             id = 2,
             exerciseId = DETAIL_BENCH.id,
             workoutSetId = 2,
@@ -102,15 +101,13 @@ fun workingSet(
     setNumber: Int,
     weight: Long?,
     reps: Int,
-) = WorkoutSet(
+) = aSet(
     sessionExerciseId = PREVIOUS_ROW,
     setNumber = setNumber,
     reps = reps,
     weight = weight,
     isCompleted = true,
     completedAt = RECORD_ACHIEVED_AT,
-    createdAt = RECORD_ACHIEVED_AT,
-    updatedAt = RECORD_ACHIEVED_AT,
 )
 
 /** A `session_exercise` row of some earlier workout, which the detail screen never resolves. */

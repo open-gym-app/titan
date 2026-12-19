@@ -2,6 +2,7 @@ package com.titan.core.data.db
 
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.importer.HistoryImportError
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportReport
@@ -173,7 +174,7 @@ class HistoryImportCascadeTest : RoomTestBase() {
         runBlocking {
             val history = ImportedHistory(
                 workouts = listOf(benchWorkout(day = 1, weight = KG_100), benchWorkout(day = 2, weight = KG_110)),
-                bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
             )
 
             importHistory(history).takeWhile { it !is HistoryImportProgress.Writing || it.workoutsWritten < 1 }.toList()

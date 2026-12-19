@@ -4,11 +4,11 @@ import com.titan.core.domain.fake.FakeCollectedItemRepository
 import com.titan.core.domain.fake.FakeGamificationRepository
 import com.titan.core.domain.fake.FakePetRepository
 import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.FoodDrop
 import com.titan.core.domain.model.Collectible
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.CollectedItemRepository
 import kotlinx.coroutines.test.runTest
@@ -153,7 +153,7 @@ class LootRollFoodTest {
 
     private suspend fun session(paidSets: Int): Long {
         val id = sessions.insert(
-            WorkoutSession(completedAt = 1, isInProgress = false, lastActiveAt = 1, createdAt = 0, updatedAt = 1),
+            aSession(completedAt = 1, isInProgress = false, lastActiveAt = 1, updatedAt = 1),
         )
         val slot = sessions.addExercise(sessionId = id)
         repeat(paidSets) { sessions.addSet(slot, reps = 5) }

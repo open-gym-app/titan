@@ -1,12 +1,13 @@
 package com.titan.app.store
 
-import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.fake.aMeasurement
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.RepRange
 import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.BodyMeasurementRepository
@@ -115,14 +116,7 @@ internal class DemoHistory(
         val startedAt = clock
 
         val sessionId = sessions.insert(
-            WorkoutSession(
-                templateId = template.id,
-                name = template.name,
-                isInProgress = false,
-                lastActiveAt = startedAt,
-                createdAt = startedAt,
-                updatedAt = startedAt,
-            ),
+            aSession(templateId = template.id, name = template.name, isInProgress = false, createdAt = startedAt),
         )
         val exerciseIds = sessions.insertExercises(
             sessionId = sessionId,
@@ -187,7 +181,7 @@ internal class DemoHistory(
             clock += lift.secondsPerSet * SECOND
             val completedAt = clock
             clock += (lift.restSeconds + random.nextInt(-REST_JITTER_SECONDS, REST_JITTER_SECONDS + 1)) * SECOND
-            WorkoutSet(
+            aSet(
                 sessionExerciseId = sessionExerciseId,
                 setNumber = index + 1,
                 reps = when {
@@ -198,8 +192,6 @@ internal class DemoHistory(
                 weight = weight,
                 completedAt = completedAt,
                 isCompleted = true,
-                createdAt = completedAt,
-                updatedAt = completedAt,
             )
         }
         return Performed(sets, endsAt = clock)
@@ -225,13 +217,12 @@ internal class DemoHistory(
             val monthly = monday.dayOfMonth <= DAYS_IN_A_WEEK
             val jitter = random.nextInt(-WEIGHT_JITTER_GRAMS, WEIGHT_JITTER_GRAMS + 1)
             bodyMeasurements.insert(
-                BodyMeasurement(
+                aMeasurement(
                     weight = (lerp(BODY_WEIGHT_START_GRAMS, BODY_WEIGHT_END_GRAMS, progress) + jitter)
                         .roundToScale() * MILLIGRAMS_PER_GRAM,
                     waist = if (monthly) lerp(WAIST_START_MM, WAIST_END_MM, progress).roundToLong().toInt() else null,
                     bodyFat = if (monthly) lerp(BODY_FAT_START, BODY_FAT_END, progress).roundToLong().toInt() else null,
                     createdAt = at,
-                    updatedAt = at,
                 ),
             )
         }

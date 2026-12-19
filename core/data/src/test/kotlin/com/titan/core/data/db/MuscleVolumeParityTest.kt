@@ -1,8 +1,8 @@
 package com.titan.core.data.db
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.stats.MuscleVolumeCalculator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -174,7 +174,7 @@ class MuscleVolumeParityTest : RoomTestBase() {
     }
 
     private fun toDomain(entity: com.titan.core.data.db.entity.WorkoutSetEntity) =
-        WorkoutSet(
+        aSet(
             id = entity.id,
             sessionExerciseId = entity.sessionExerciseId,
             setNumber = entity.setNumber,

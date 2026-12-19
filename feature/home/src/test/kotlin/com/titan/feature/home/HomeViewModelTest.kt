@@ -11,6 +11,8 @@ import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.FakeTemplateRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aRecord
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.Quests
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.ActiveExercise
@@ -18,7 +20,6 @@ import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.Quest
@@ -33,21 +34,18 @@ import com.titan.core.domain.usecase.QuestProgressUseCase
 import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.VolumeTrendUseCase
-import kotlinx.coroutines.Dispatchers
+import com.titan.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -73,13 +71,8 @@ class HomeViewModelTest {
     private val volume = FakeProgressionRepository()
     private val clock = MutableClock(middayOn(TODAY))
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `nothing in progress leaves the banner off`() =
@@ -668,9 +661,8 @@ class HomeViewModelTest {
         id: Long,
         weight: Long,
     ) = PersonalRecordEntry(
-        record = PersonalRecord(
+        record = aRecord(
             id = id,
-            exerciseId = 1L,
             workoutSetId = id,
             type = PrType.MAX_WEIGHT,
             weight = weight,
@@ -742,7 +734,7 @@ class HomeViewModelTest {
         id: Long,
         date: LocalDate,
         templateId: Long? = null,
-    ) = WorkoutSession(
+    ) = aSession(
         id = id,
         templateId = templateId,
         name = "Session $id",
@@ -757,14 +749,7 @@ class HomeViewModelTest {
     private fun openSession(
         id: Long,
         startedAt: Long = clock.now,
-    ) = WorkoutSession(
-        id = id,
-        name = "Push Day",
-        isInProgress = true,
-        lastActiveAt = startedAt,
-        createdAt = startedAt,
-        updatedAt = startedAt,
-    )
+    ) = aSession(id = id, name = "Push Day", createdAt = startedAt)
 
     /** A draft holding [sets] rows on one exercise, [completed] of them ticked. */
     private fun draft(

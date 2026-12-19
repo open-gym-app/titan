@@ -15,22 +15,19 @@ import com.titan.core.domain.usecase.DeleteTemplateUseCase
 import com.titan.core.domain.usecase.GetTemplateSummariesUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.core.ui.component.TrainingLoad
 import com.titan.feature.history.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
@@ -45,13 +42,8 @@ class SessionsViewModelTest {
     private val templates = FakeTemplateRepository()
     private val deletions = FakeSessionDeletions(sessions)
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `sessions come out newest first, grouped by the month they started in`() =

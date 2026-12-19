@@ -1,6 +1,6 @@
 package com.titan.core.domain.stats
 
-import com.titan.core.domain.model.WorkoutSet
+import com.titan.core.domain.fake.aSet
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -12,15 +12,13 @@ private fun set(
     weight: Long? = 100 * KG,
     isCompleted: Boolean = true,
     sessionExerciseId: Long = 1,
-) = WorkoutSet(
+) = aSet(
     sessionExerciseId = sessionExerciseId,
-    setNumber = 1,
     reps = reps,
     weight = weight,
     isCompleted = isCompleted,
     completedAt = if (isCompleted) 1L else 0L,
     createdAt = 0,
-    updatedAt = 0,
 )
 
 /** Fixed inputs, exact expected outputs. */

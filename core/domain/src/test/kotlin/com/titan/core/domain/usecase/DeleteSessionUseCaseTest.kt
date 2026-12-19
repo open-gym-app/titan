@@ -6,13 +6,13 @@ import com.titan.core.domain.fake.FakeSessionDeletionRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -168,7 +168,7 @@ class DeleteSessionUseCaseTest {
     @Test
     fun `a session still in progress is refused and left alone`() =
         runTest {
-            val id = sessions.insert(WorkoutSession(lastActiveAt = 1_000L, createdAt = 1_000L, updatedAt = 1_000L))
+            val id = sessions.insert(aSession(createdAt = 1_000L))
 
             assertEquals(SessionError.SessionStillInProgress(id), deleteSession(id).exceptionOrNull())
             assertEquals(id, sessions.stored(id)?.id)
@@ -228,15 +228,13 @@ class DeleteSessionUseCaseTest {
             val sessionExerciseId = sessions.addExercise(sessionId = id, exerciseId = exerciseId)
             sessions.addSet(
                 sessionExerciseId,
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = sessionExerciseId,
                     setNumber = 0,
                     weight = weight,
                     reps = 5,
                     isCompleted = true,
                     completedAt = finishedAt,
-                    createdAt = finishedAt,
-                    updatedAt = finishedAt,
                 ),
             )
         }
@@ -246,7 +244,7 @@ class DeleteSessionUseCaseTest {
     private fun finished(
         startedAt: Long,
         finishedAt: Long,
-    ) = WorkoutSession(
+    ) = aSession(
         completedAt = finishedAt,
         isInProgress = false,
         lastActiveAt = finishedAt,

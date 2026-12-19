@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
@@ -216,7 +217,7 @@ class PersonalRecordsScreenTest {
             previousValue = previous,
             isRecent = true,
         )
-        val blank = PersonalRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE, achievedAt = 0)
+        val blank = aRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE)
         return listOf(
             entry(
                 id = 11,

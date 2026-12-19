@@ -6,6 +6,7 @@ import com.titan.core.domain.fake.FakeHealthConnectSessionRepository
 import com.titan.core.domain.fake.FakeHealthConnectVersions
 import com.titan.core.domain.fake.FakeSetsConsent
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
@@ -15,7 +16,6 @@ import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
 import com.titan.core.domain.healthconnect.HealthConnectBackfillStep
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectError
-import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
@@ -84,12 +84,11 @@ class BackfillHealthConnectUseCaseTest {
         fromHealthConnect: Boolean = false,
     ): Long =
         measurements.insert(
-            BodyMeasurement(
+            aMeasurement(
                 weight = weight,
                 bodyFat = bodyFat,
                 waist = waist,
                 createdAt = createdAt,
-                updatedAt = createdAt,
                 fromHealthConnect = fromHealthConnect,
             ),
         )

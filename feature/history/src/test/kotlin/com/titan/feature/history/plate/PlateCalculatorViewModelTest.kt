@@ -7,21 +7,18 @@ import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.plate.PlateSolution
 import com.titan.core.domain.plate.PlateStock
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.navigation.NO_SUGGESTED_TARGET
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,15 +31,8 @@ class PlateCalculatorViewModelTest {
 
     private val preferences = FakeUserPreferencesRepository()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `a calculator opened cold starts on a plate a side`() =

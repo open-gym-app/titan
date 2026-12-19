@@ -3,6 +3,7 @@ package com.titan.core.data.repository
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
 import com.titan.core.domain.healthconnect.HealthConnectBodyReading
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
@@ -52,7 +53,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `an entry of weight alone is stored without the rest`() =
         runBlocking {
-            val weighIn = BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100)
+            val weighIn = aMeasurement(weight = 80_000_000, createdAt = 100)
 
             val id = repository.insert(weighIn)
 
@@ -62,7 +63,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `an entry with no weight in it is stored just as readily`() =
         runBlocking {
-            val tapeOnly = BodyMeasurement(waist = 820, createdAt = 100, updatedAt = 100)
+            val tapeOnly = aMeasurement(waist = 820, createdAt = 100)
 
             val id = repository.insert(tapeOnly)
 
@@ -161,7 +162,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     fun `the measured range is half open and oldest first`() =
         runBlocking {
             listOf(99L, 100L, 150L, 200L).shuffled().forEach { at ->
-                repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = at, updatedAt = at))
+                repository.insert(aMeasurement(weight = 80_000_000, createdAt = at))
             }
 
             assertEquals(listOf(100L, 150L), repository.getMeasuredBetween(100L, 200L).map { it.createdAt })
@@ -171,16 +172,16 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     fun `a Health Connect import stores its entries, its completions and its records`() =
         runBlocking {
             val earlier = repository.insert(
-                BodyMeasurement(weight = 80_000_000, createdAt = 50, updatedAt = 50, fromHealthConnect = true),
+                aMeasurement(weight = 80_000_000, createdAt = 50, fromHealthConnect = true),
             )
 
             repository.saveHealthConnectImport(
                 added = listOf(
-                    BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100, fromHealthConnect = true),
-                    BodyMeasurement(bodyFat = 150, createdAt = 200, updatedAt = 200, fromHealthConnect = true),
+                    aMeasurement(weight = 80_000_000, createdAt = 100, fromHealthConnect = true),
+                    aMeasurement(bodyFat = 150, createdAt = 200, fromHealthConnect = true),
                 ),
                 completed = listOf(
-                    BodyMeasurement(
+                    aMeasurement(
                         id = earlier,
                         weight = 80_000_000,
                         bodyFat = 170,
@@ -215,7 +216,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     fun `imported records outlive their entries and leave with the window`() =
         runBlocking {
             repository.saveHealthConnectImport(
-                added = listOf(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100)),
+                added = listOf(aMeasurement(weight = 80_000_000, createdAt = 100)),
                 completed = emptyList(),
                 records = listOf(bodyRecord("old", 100), bodyRecord("recent", 500)),
                 forgetBefore = 0,
@@ -238,12 +239,12 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `entries to share hold a weight or a body fat, were logged here, and come newest first a page at a time`() =
         runBlocking {
-            val old = repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100))
-            val fat = repository.insert(BodyMeasurement(bodyFat = 160, createdAt = 200, updatedAt = 200))
-            val tie = repository.insert(BodyMeasurement(weight = 79_000_000, createdAt = 200, updatedAt = 200))
-            repository.insert(BodyMeasurement(waist = 820, createdAt = 300, updatedAt = 300))
+            val old = repository.insert(aMeasurement(weight = 80_000_000, createdAt = 100))
+            val fat = repository.insert(aMeasurement(bodyFat = 160, createdAt = 200))
+            val tie = repository.insert(aMeasurement(weight = 79_000_000, createdAt = 200))
+            repository.insert(aMeasurement(waist = 820, createdAt = 300))
             repository.insert(
-                BodyMeasurement(weight = 78_000_000, createdAt = 400, updatedAt = 400, fromHealthConnect = true),
+                aMeasurement(weight = 78_000_000, createdAt = 400, fromHealthConnect = true),
             )
 
             assertEquals(
@@ -267,10 +268,10 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `entries to share are only those holding a figure asked for, and an empty range counts zero`() =
         runBlocking {
-            val weight = repository.insert(BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100))
-            val fat = repository.insert(BodyMeasurement(bodyFat = 160, createdAt = 200, updatedAt = 200))
+            val weight = repository.insert(aMeasurement(weight = 80_000_000, createdAt = 100))
+            val fat = repository.insert(aMeasurement(bodyFat = 160, createdAt = 200))
             val both = repository.insert(
-                BodyMeasurement(weight = 79_000_000, bodyFat = 150, createdAt = 300, updatedAt = 300),
+                aMeasurement(weight = 79_000_000, bodyFat = 150, createdAt = 300),
             )
 
             assertEquals(

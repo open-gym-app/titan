@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.ui.format.formatLengthValue
@@ -320,8 +321,7 @@ class BodyMeasurementsScreenTest {
     private fun latestEntry(): BodyMeasurement = populated().history.first()
 
     /** A new entry with nothing in it, as the form opens for a user who has logged nothing. */
-    private fun blankEntry(): BodyMeasurement =
-        BodyMeasurement(id = NEW_ENTRY, createdAt = TAKEN_AT, updatedAt = TAKEN_AT)
+    private fun blankEntry(): BodyMeasurement = aMeasurement(id = NEW_ENTRY, createdAt = TAKEN_AT)
 
     private companion object {
         val TODAY: LocalDate = LocalDate.of(2026, 4, 28)

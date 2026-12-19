@@ -3,6 +3,7 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.fake.FakeHealthConnect
 import com.titan.core.domain.fake.FakeHealthConnectSessionRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
@@ -14,7 +15,6 @@ import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -78,7 +78,7 @@ class ImportFromHealthConnectUseCaseTest {
         exercises: List<ExerciseActivity> = listOf(ExerciseActivity(Discipline.STRENGTH, activity = null)),
     ) {
         sessions.sessions += FinishedSessionActivity(
-            session = WorkoutSession(
+            session = aSession(
                 id = sessions.sessions.size + 1L,
                 createdAt = createdAt,
                 completedAt = createdAt + 3_600_000L,

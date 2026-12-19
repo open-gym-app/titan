@@ -11,6 +11,8 @@ import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.fake.RecordingBackgroundRestTimer
 import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ActiveExercise
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.ActiveSet
@@ -25,7 +27,6 @@ import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.SuggestionReason
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.timer.RestTimerSnapshot
@@ -53,31 +54,28 @@ import com.titan.core.domain.usecase.SuggestWarmupUseCase
 import com.titan.core.domain.usecase.SwapSessionExerciseUseCase
 import com.titan.core.domain.usecase.UnlinkSupersetUseCase
 import com.titan.core.domain.validation.SetValidator
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
 import com.titan.feature.session.summary.FakeRecordStore
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -115,13 +113,8 @@ class ActiveSessionViewModelTest {
     /** The clock `viewModelScope` runs on, held. */
     private val scheduler = TestCoroutineScheduler()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher(scheduler))
 
     @Test
     fun `logging a set writes it against the exercise being worked`() =
@@ -256,15 +249,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(
                 SetValidator.validate(
-                    WorkoutSet(
-                        sessionExerciseId = 0,
-                        setNumber = 1,
-                        reps = 0,
-                        weight = 80_000_000L,
-                        completedAt = 0,
-                        createdAt = 0,
-                        updatedAt = 0,
-                    ),
+                    aSet(sessionExerciseId = 0, reps = 0, weight = 80_000_000L),
                 ).reasonOrNull(),
                 (viewModel.uiState.value.entryOf(BENCH_ROW).error as SetEntryError.Refused).reason,
             )
@@ -3352,7 +3337,7 @@ class ActiveSessionViewModelTest {
 
     /** A workout from the week before, closed out and on disk. */
     private fun finishedSession() =
-        WorkoutSession(
+        aSession(
             id = FINISHED_SESSION_ID,
             name = "Pull day",
             completedAt = STARTED_AT - 1,

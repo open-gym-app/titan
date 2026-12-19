@@ -1,8 +1,8 @@
 package com.titan.core.domain.stats
 
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ExerciseStats
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -16,15 +16,13 @@ private fun set(
     reps: Int? = 10,
     weight: Long? = 100 * KG,
     isCompleted: Boolean = true,
-) = WorkoutSet(
+) = aSet(
     sessionExerciseId = sessionExerciseId,
-    setNumber = 1,
     reps = reps,
     weight = weight,
     isCompleted = isCompleted,
     completedAt = if (isCompleted) 1L else 0L,
     createdAt = 0,
-    updatedAt = 0,
 )
 
 /** Every case is a fixed set list against exact expected counts and volumes. */
@@ -222,12 +220,5 @@ class SessionStatsCalculatorTest {
     private fun session(
         createdAt: Long,
         completedAt: Long?,
-    ) = WorkoutSession(
-        id = 1,
-        completedAt = completedAt,
-        isInProgress = completedAt == null,
-        lastActiveAt = createdAt,
-        createdAt = createdAt,
-        updatedAt = createdAt,
-    )
+    ) = aSession(id = 1, completedAt = completedAt, isInProgress = completedAt == null, createdAt = createdAt)
 }

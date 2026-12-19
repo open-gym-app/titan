@@ -2,19 +2,16 @@ package com.titan.feature.progression.achievements
 
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.model.UnlockedAchievement
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.quests.FakeGamificationReads
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 
@@ -22,15 +19,8 @@ import java.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class AchievementsViewModelTest {
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private val gamification = FakeGamificationReads()
 

@@ -10,6 +10,8 @@ import com.titan.core.domain.fake.FakeQuestRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeUnlockRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.gamification.DropRates
@@ -31,8 +33,6 @@ import com.titan.core.domain.model.StreakResult
 import com.titan.core.domain.model.StreakState
 import com.titan.core.domain.model.StreakUpdate
 import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.XpAward
 import com.titan.core.domain.model.XpEvent
 import com.titan.core.domain.random.RandomSource
@@ -851,13 +851,7 @@ class SessionCompletionPipelineTest {
         ): Long {
             val millis = completedAt.toEpochMilli()
             val sessionId = sessions.insert(
-                WorkoutSession(
-                    completedAt = millis,
-                    isInProgress = false,
-                    lastActiveAt = millis,
-                    createdAt = 0L,
-                    updatedAt = millis,
-                ),
+                aSession(completedAt = millis, isInProgress = false, lastActiveAt = millis, updatedAt = millis),
             )
             val sessionExerciseId = sessions.addExercise(sessionId = sessionId, exerciseId = exerciseId)
             repeat(warmUpSets) { addSet(sessionExerciseId, WARM_UP_WEIGHT, millis, SetType.WARMUP) }
@@ -873,7 +867,7 @@ class SessionCompletionPipelineTest {
         ) {
             sessions.addSet(
                 sessionExerciseId,
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = sessionExerciseId,
                     setNumber = 0,
                     weight = weight,
@@ -881,8 +875,6 @@ class SessionCompletionPipelineTest {
                     setType = setType,
                     isCompleted = true,
                     completedAt = completedAt,
-                    createdAt = completedAt,
-                    updatedAt = completedAt,
                 ),
             )
         }

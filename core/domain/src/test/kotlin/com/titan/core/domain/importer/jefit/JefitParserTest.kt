@@ -1,10 +1,10 @@
 package com.titan.core.domain.importer.jefit
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.importer.ExerciseRef
-import com.titan.core.domain.importer.ImportContext
+import com.titan.core.domain.importer.HistoryParserContract
 import com.titan.core.domain.importer.ImportPlanner
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
 import com.titan.core.domain.importer.ImportedTemplate
 import com.titan.core.domain.importer.ImportedTemplateExercise
@@ -21,34 +21,34 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import kotlin.random.Random
 
 /**
  * The JEFIT parser over sample exports in the layout JEFIT writes now and the one it wrote in 2024, and over the files
  * it has to turn away or survive.
  */
-class JefitParserTest {
+class JefitParserTest : HistoryParserContract("jefit", JefitParser()) {
 
-    private val parser = JefitParser()
-
-    private fun parsed(
-        sample: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.resource("jefit/$sample"), context)
-
-    private fun parsedText(
-        text: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.text(text), context)
-
-    private fun read(text: String): ParseResult = ImporterFixtures.read(parser, ImporterFixtures.text(text))
-
-    private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
-
-    private fun ImportedWorkout.names() = exercises.map { it.exercise.name }
-
-    private val plannedNow = millis("2026-11-16T00:00:00Z")
+    override val lookalikes get() = listOf(
+        "$logsHeader\n42,x,1,100x5,1,0,2026-10-05,2,Bench,0,0,0,\n",
+        "### ORDERS ###\nid,total\n1,10\n###\n### CUSTOMERS ###\nid,name\n1,Ann\n###\n",
+        "a,b\n### EXERCISE LOGS ###\n$logsHeader\n",
+        "\"### EXERCISE LOGS ###\n",
+    )
+    override val empty get() = listOf(
+        export("SETTING" to "", "EXERCISE LOGS" to "", "FAVORITE EXERCISES" to ""),
+        logs(),
+        export(
+            "PROFILE" to "_id,mydate,weight,chest\n1,2026-09-01,0,0",
+            "EXERCISE LOGS" to "$logsHeader\n42,x,1,,1,0,2026-10-05,2,Bench,0,0,0,",
+        ),
+    )
+    override val unreadable get() = Refused(
+        logs("42,x,1,100x5,1,0,last week,2,Bench,0,7,0,", "42,x,1,100x5,2,0,,2,Bench,0,0,0,"),
+        reason = "2 exercise logs",
+    )
+    override val broken get() =
+        Refused("### EXERCISE LOGS ###\n$logsHeader\n42,x,1,\"100x5,1,0,2026-10-05,2,Bench,0,0,0,\n", reason = "line 3")
+    override val importable = listOf("jefit-export.csv")
 
     /** An export of [sections], each a name and the lines under its marker. */
     private fun export(vararg sections: Pair<String, String>): String =
@@ -62,113 +62,6 @@ class JefitParserTest {
             "SETTING" to "row_id,USERID,length,mass\n1,42, cm, kg",
             "EXERCISE LOGS" to (listOf(logsHeader) + rows).joinToString("\n"),
         )
-
-    /** The sets of the only exercise of the only workout [text] holds. */
-    private fun onlySets(text: String): List<ImportedSet> = parsedText(text).workouts.single().exercises.single().sets
-
-    @Test
-    fun `anything that is not a JEFIT export is not recognised`() {
-        listOf(
-            ImporterFixtures.bytes(ByteArray(0)),
-            ImporterFixtures.text("hello world\nthis is a shopping list\n"),
-            ImporterFixtures.bytes(Random(seed = 250).nextBytes(4_096)),
-            ImporterFixtures.text("$logsHeader\n42,x,1,100x5,1,0,2026-10-05,2,Bench,0,0,0,\n"),
-            ImporterFixtures.text("### ORDERS ###\nid,total\n1,10\n###\n### CUSTOMERS ###\nid,name\n1,Ann\n###\n"),
-            ImporterFixtures.text("a,b\n### EXERCISE LOGS ###\n$logsHeader\n"),
-            ImporterFixtures.text("\"### EXERCISE LOGS ###\n"),
-        ).forEachIndexed { index, source ->
-            assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `no Strong, Hevy or FitNotes export is a JEFIT export`() {
-        listOf(
-            "strong/strong-ios.csv",
-            "strong/strong-android.csv",
-            "strong/strong-unit-columns.csv",
-            "strong/strong-early.csv",
-            "strong/strong-damaged.csv",
-            "strong/strong-header-only.csv",
-            "strong/strong-unclosed-quote.csv",
-            "hevy/hevy-workouts.csv",
-            "hevy/hevy-workouts-web.csv",
-            "hevy/hevy-workouts-de.csv",
-            "hevy/hevy-measurements.csv",
-            "hevy/hevy-damaged.csv",
-            "fitnotes/fitnotes-export.csv",
-            "fitnotes/fitnotes-export-legacy.csv",
-            "fitnotes/fitnotes-ios.csv",
-            "fitnotes/fitnotes-body-tracker.csv",
-            "fitnotes/fitnotes-damaged.csv",
-            "fitnotes/FitNotes_Backup.fitnotes",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource(sample)),
-            )
-        }
-    }
-
-    @Test
-    fun `no Fitbod export is a JEFIT export`() {
-        listOf(
-            "fitbod-export.csv",
-            "fitbod-export-resaved.csv",
-            "fitbod-support-export.csv",
-            "fitbod-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitbod/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no StrongLifts export is a JEFIT export`() {
-        listOf(
-            "stronglifts-export.csv",
-            "stronglifts-export-lb.csv",
-            "stronglifts-export-semicolon.csv",
-            "stronglifts-spreadsheet.csv",
-            "stronglifts-spreadsheet-us.csv",
-            "stronglifts-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("stronglifts/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no plain CSV file is a JEFIT export`() {
-        ImporterFixtures.plainCsvSamples.forEach { (sample, source) ->
-            assertEquals(sample, ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `an export with nothing in its sections is an empty history, not a broken file`() {
-        assertEquals(
-            ImportedHistory(),
-            parsedText(export("SETTING" to "", "EXERCISE LOGS" to "", "FAVORITE EXERCISES" to "")),
-        )
-        assertEquals(ImportedHistory(), parsedText(logs()))
-        assertEquals(
-            ImportedHistory(),
-            parsedText(
-                export(
-                    "PROFILE" to "_id,mydate,weight,chest\n1,2026-09-01,0,0",
-                    "EXERCISE LOGS" to "$logsHeader\n42,x,1,,1,0,2026-10-05,2,Bench,0,0,0,",
-                ),
-            ),
-        )
-    }
 
     @Test
     fun `sessions are workouts with their own start, length, calories and day's name`() {
@@ -473,7 +366,7 @@ class JefitParserTest {
                     createdAt = noon,
                     updatedAt = noon,
                 ),
-                BodyMeasurement(weight = 81_000_000, waist = 830, createdAt = later, updatedAt = later),
+                aMeasurement(weight = 81_000_000, waist = 830, createdAt = later),
             ),
             parsed("jefit-export.csv").bodyMeasurements,
         )
@@ -592,8 +485,8 @@ class JefitParserTest {
         val second = millis("2026-10-02T12:00:00Z")
         assertEquals(
             listOf(
-                BodyMeasurement(createdAt = first, updatedAt = first),
-                BodyMeasurement(weight = 80_000_000, createdAt = second, updatedAt = second),
+                aMeasurement(createdAt = first),
+                aMeasurement(weight = 80_000_000, createdAt = second),
             ),
             history.bodyMeasurements,
         )
@@ -623,20 +516,6 @@ class JefitParserTest {
         val result = read(export("EXERCISE LOGS" to "id,when,what\n1,today,bench", "PROFILE" to "id,when\n1,today"))
 
         assertTrue(result.toString(), result is ParseResult.Malformed)
-    }
-
-    @Test
-    fun `an export whose every log has no workout or date to go in is malformed`() {
-        val result = read(logs("42,x,1,100x5,1,0,last week,2,Bench,0,7,0,", "42,x,1,100x5,2,0,,2,Bench,0,0,0,"))
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "2 exercise logs" in result.reason)
-    }
-
-    @Test
-    fun `CSV that breaks past the first marker is malformed, naming the line`() {
-        val result = read("### EXERCISE LOGS ###\n$logsHeader\n42,x,1,\"100x5,1,0,2026-10-05,2,Bench,0,0,0,\n")
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "line 3" in result.reason)
     }
 
     @Test
@@ -709,23 +588,6 @@ class JefitParserTest {
         assertEquals(listOf("Upper, Lower - Upper", "Upper, Lower - Lower", "Home Abs"), plan.templates.map { it.name })
         assertEquals(existing("Cable Crunch"), plan.templates[2].exercises.single().exercise)
         assertEquals(2, plan.measurements.size)
-    }
-
-    @Test
-    fun `importing the same file again is a duplicate of every workout, template and measurement`() {
-        val history = parsed("jefit-export.csv")
-        val first = ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow))
-
-        val again = ImportPlanner.plan(
-            history,
-            ImporterFixtures.freshInstall(plannedNow).copy(
-                sessionStarts = first.workouts.map { it.startedAt }.toSet(),
-                measurementTimes = first.measurements.map { it.createdAt }.toSet(),
-            ),
-        )
-        assertEquals(4, again.skipped.duplicateWorkouts)
-        assertEquals(2, again.skipped.duplicateMeasurements)
-        assertTrue(again.workouts.isEmpty())
     }
 
     @Test

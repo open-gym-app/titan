@@ -1,5 +1,6 @@
 package com.titan.feature.session.active
 
+import com.titan.core.domain.fake.aSessionExercise
 import com.titan.core.domain.fake.draft
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.SessionExercise
@@ -177,14 +178,13 @@ class FakeActiveSessionStore(
     ): List<Long> {
         val start = (this.exercises.value.maxOfOrNull(SessionExercise::position) ?: -1) + 1
         val stored = exercises.mapIndexed { index, draft ->
-            SessionExercise(
+            aSessionExercise(
                 id = nextExerciseId++,
                 sessionId = sessionId,
                 exerciseId = draft.exerciseId,
                 position = start + index,
                 supersetGroup = draft.supersetGroup,
                 createdAt = createdAt,
-                updatedAt = createdAt,
             )
         }
         this.exercises.value += stored

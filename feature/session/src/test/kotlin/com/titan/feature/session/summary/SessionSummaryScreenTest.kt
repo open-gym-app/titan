@@ -16,8 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.ui.theme.TitanTheme
@@ -523,7 +523,7 @@ class SessionSummaryScreenTest {
 
     /** A 5 km run in 27:14, a 40 km ride in 1:20:00 and a 2:30 plank. */
     private fun timedRecords(): List<SummaryRecord> {
-        val record = PersonalRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE, achievedAt = 0)
+        val record = aRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE)
         return listOf(
             SummaryRecord(
                 record = record.copy(id = 21, exerciseId = 21, distance = 500_000, duration = 1_634),

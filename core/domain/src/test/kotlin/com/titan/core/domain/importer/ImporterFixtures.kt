@@ -46,18 +46,14 @@ object ImporterFixtures {
         return ImportSource { file.inputStream() }
     }
 
-    /**
-     * Every plain CSV sample, by name: the fixtures under `importer/plain/` and the example files the format's
-     * documentation publishes.
-     */
-    val plainCsvSamples: Map<String, ImportSource>
-        get() = listOf(
-            "plain-workouts.csv",
-            "plain-workouts-spreadsheet.csv",
-            "plain-measurements.csv",
-            "plain-damaged.csv",
-        ).associateWith { resource("plain/$it") } +
-            listOf("import-csv-workouts.csv", "import-csv-measurements.csv").associateWith(::document)
+    /** Every sample but those of [format], by path, the plain CSV files `docs/` publishes among the plain ones. */
+    fun samplesOutside(format: String): Map<String, ImportSource> {
+        val published = listOf("import-csv-workouts.csv", "import-csv-measurements.csv")
+        val samples = SAMPLES.walk().filter(File::isFile).map { it.relativeTo(SAMPLES).path }.toList()
+        check(samples.isNotEmpty()) { "no samples under $SAMPLES" }
+        return samples.filterNot { it.startsWith("$format/") }.associateWith(::resource) +
+            published.filter { format != "plain" }.associateWith(::document)
+    }
 
     /** [text] as the UTF-8 bytes of a file, for the cases too small to be worth one. */
     fun text(text: String): ImportSource = bytes(text.toByteArray(Charsets.UTF_8))
@@ -106,6 +102,9 @@ object ImporterFixtures {
             templates = emptyList(),
             nowMillis = nowMillis,
         )
+
+    /** The sample exports, a directory per format, from this module's directory. */
+    private val SAMPLES = File("src/test/resources/importer")
 
     /** The seed, from this module's directory. */
     private val SEED = File("../data/src/main/assets/seed/exercises.sql")

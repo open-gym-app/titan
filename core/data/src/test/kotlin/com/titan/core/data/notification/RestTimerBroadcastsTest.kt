@@ -6,9 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.fake.FakeRestSkipRequests
 import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.SessionRef
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.notification.NotificationCommand
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.timer.BackgroundRest
@@ -298,11 +298,6 @@ class RestTimerBroadcastsTest {
         )
 
         /** The draft's session as its row, in progress. */
-        val SESSION = WorkoutSession(
-            id = SESSION_ID,
-            lastActiveAt = STARTED_AT,
-            createdAt = STARTED_AT,
-            updatedAt = STARTED_AT,
-        )
+        val SESSION = aSession(id = SESSION_ID, createdAt = STARTED_AT)
     }
 }

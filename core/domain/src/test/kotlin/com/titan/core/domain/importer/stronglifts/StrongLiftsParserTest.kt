@@ -1,12 +1,11 @@
 package com.titan.core.domain.importer.stronglifts
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.importer.ExerciseRef
-import com.titan.core.domain.importer.ImportContext
+import com.titan.core.domain.importer.HistoryParserContract
 import com.titan.core.domain.importer.ImportPlanner
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
-import com.titan.core.domain.importer.ImportedWorkout
 import com.titan.core.domain.importer.ImporterFixtures
 import com.titan.core.domain.importer.ImporterFixtures.IMPERIAL_UTC
 import com.titan.core.domain.importer.ParseResult
@@ -17,33 +16,34 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import kotlin.random.Random
 
 /**
  * The StrongLifts parser over sample exports in both layouts the app has written — one row per exercise, in kilograms,
  * in pounds and with semicolons, and one row per workout, day first and month first — and over the files it has to turn
  * away or survive.
  */
-class StrongLiftsParserTest {
+class StrongLiftsParserTest : HistoryParserContract("stronglifts", StrongLiftsParser()) {
 
-    private val parser = StrongLiftsParser()
-
-    private fun parsed(
-        sample: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.resource("stronglifts/$sample"), context)
-
-    private fun parsedText(
-        text: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.text(text), context)
-
-    private fun read(text: String): ParseResult = ImporterFixtures.read(parser, ImporterFixtures.text(text))
-
-    private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
-
-    private fun ImportedWorkout.names() = exercises.map { it.exercise.name }
+    override val lookalikes get() = listOf(
+        "Date (yyyy/mm/dd),Exercise,Set 1 (KG)\n2026/09/01,Squat,60\n",
+        "Workout,Exercise,Set 1 (Reps)\n1,Squat,5\n",
+        "Date (yyyy/mm/dd),Workout,Set 1 (Reps)\n2026/09/01,1,5\n",
+        "Date,Note,Workout,Exercise 1,Set 1\n02/05/17,,A,Squat,5\n",
+        "Date,Note,Workout,Weight (KG),Set 1\n02/05/17,,A,50,5\n",
+        "Date,Note,Exercise 1,Weight (KG),Set 1\n02/05/17,,Squat,50,5\n",
+        "\"$header\n",
+    )
+    override val empty get() = listOf(header, "$oldHeader\n\n")
+    override val unreadable get() = Refused(
+        export(
+            "soon,1,Workout A,80,Squat,1×5,,,,,,5,60,,",
+            "2026/09/01,1,Workout A,80,,1×5,,,,,,5,60,,",
+        ),
+        reason = "2 rows",
+    )
+    override val broken get() =
+        Refused(export("2026/09/01,1,Workout A,80,Squat,1×5,,,,,\"never closed,5,60,,"), reason = "line 2")
+    override val importable = listOf("stronglifts-export.csv")
 
     private fun kg(kilograms: Double) = (kilograms * 1_000_000).toLong()
 
@@ -53,12 +53,10 @@ class StrongLiftsParserTest {
         weight: Long?,
     ) = List(count) { ImportedSet(reps = reps, weight = weight) }
 
-    private val plannedNow = millis("2026-11-16T00:00:00Z")
-
     private fun weighIn(
         weight: Long,
         takenAt: Long,
-    ) = BodyMeasurement(weight = weight, createdAt = takenAt, updatedAt = takenAt)
+    ) = aMeasurement(weight = weight, createdAt = takenAt)
 
     private val header = "Date (yyyy/mm/dd),Workout,Workout Name,Body Weight (KG),Exercise,Sets×Reps,Sets×Time," +
         "Duration (hours),Start Time (h:mm),End Time (h:mm),Notes,Set 1 (Reps),Set 1 (KG),Set 2 (Reps),Set 2 (KG)"
@@ -71,12 +69,6 @@ class StrongLiftsParserTest {
 
     private val oldHeader = "Date,Note,Workout,Body Weight,Exercise 1,Weight (KG),Weight (LB),Set 1,Set 2,Set 3"
 
-    /** The sets of the only exercise of the only workout [text] holds. */
-    private fun onlySets(
-        text: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): List<ImportedSet> = parsedText(text, context).workouts.single().exercises.single().sets
-
     private val lb45 = 20_411_657L
     private val lb255 = 115_666_054L
     private val lb135 = 61_234_970L
@@ -85,74 +77,6 @@ class StrongLiftsParserTest {
     private val lb140 = 63_502_932L
     private val lb65 = 29_483_504L
     private val lb200 = 90_718_474L
-
-    @Test
-    fun `anything that is not a StrongLifts export is not recognised`() {
-        listOf(
-            ImporterFixtures.bytes(ByteArray(0)),
-            ImporterFixtures.text("hello world\nthis is a shopping list\n"),
-            ImporterFixtures.bytes(Random(seed = 253).nextBytes(4_096)),
-            ImporterFixtures.text("Date (yyyy/mm/dd),Exercise,Set 1 (KG)\n2026/09/01,Squat,60\n"),
-            ImporterFixtures.text("Workout,Exercise,Set 1 (Reps)\n1,Squat,5\n"),
-            ImporterFixtures.text("Date (yyyy/mm/dd),Workout,Set 1 (Reps)\n2026/09/01,1,5\n"),
-            ImporterFixtures.text("Date,Note,Workout,Exercise 1,Set 1\n02/05/17,,A,Squat,5\n"),
-            ImporterFixtures.text("Date,Note,Workout,Weight (KG),Set 1\n02/05/17,,A,50,5\n"),
-            ImporterFixtures.text("Date,Note,Exercise 1,Weight (KG),Set 1\n02/05/17,,Squat,50,5\n"),
-            ImporterFixtures.text("\"$header\n"),
-        ).forEachIndexed { index, source ->
-            assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `no Strong, Hevy, FitNotes, JEFIT or Fitbod export is a StrongLifts export`() {
-        listOf(
-            "strong/strong-ios.csv",
-            "strong/strong-android.csv",
-            "strong/strong-unit-columns.csv",
-            "strong/strong-early.csv",
-            "strong/strong-damaged.csv",
-            "strong/strong-header-only.csv",
-            "strong/strong-unclosed-quote.csv",
-            "hevy/hevy-workouts.csv",
-            "hevy/hevy-workouts-web.csv",
-            "hevy/hevy-workouts-de.csv",
-            "hevy/hevy-measurements.csv",
-            "hevy/hevy-damaged.csv",
-            "fitnotes/fitnotes-export.csv",
-            "fitnotes/fitnotes-export-legacy.csv",
-            "fitnotes/fitnotes-ios.csv",
-            "fitnotes/fitnotes-body-tracker.csv",
-            "fitnotes/fitnotes-damaged.csv",
-            "fitnotes/FitNotes_Backup.fitnotes",
-            "jefit/jefit-export.csv",
-            "jefit/jefit-export-2024.csv",
-            "jefit/jefit-damaged.csv",
-            "fitbod/fitbod-export.csv",
-            "fitbod/fitbod-export-resaved.csv",
-            "fitbod/fitbod-support-export.csv",
-            "fitbod/fitbod-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource(sample)),
-            )
-        }
-    }
-
-    @Test
-    fun `no plain CSV file is a StrongLifts export`() {
-        ImporterFixtures.plainCsvSamples.forEach { (sample, source) ->
-            assertEquals(sample, ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `an export with no workouts in it is an empty history, not a broken file`() {
-        assertEquals(ImportedHistory(), parsedText(header))
-        assertEquals(ImportedHistory(), parsedText("$oldHeader\n\n"))
-    }
 
     @Test
     fun `the rows sharing a start are one workout, two the same day are two, in the file's order`() {
@@ -486,7 +410,7 @@ class StrongLiftsParserTest {
         )
         assertEquals(sets(1, 5, kg(70.0)), workout.exercises[1].sets)
         assertEquals(
-            listOf(BodyMeasurement(createdAt = workout.startedAt, updatedAt = workout.startedAt)),
+            listOf(aMeasurement(createdAt = workout.startedAt)),
             history.bodyMeasurements,
         )
     }
@@ -498,25 +422,6 @@ class StrongLiftsParserTest {
         assertEquals(3, plan.skipped.invalidSets)
         assertEquals(1, plan.skipped.invalidMeasurements)
         assertEquals(3, plan.setCount)
-    }
-
-    @Test
-    fun `an export whose every row has no date or exercise that reads is malformed`() {
-        val result = read(
-            export(
-                "soon,1,Workout A,80,Squat,1×5,,,,,,5,60,,",
-                "2026/09/01,1,Workout A,80,,1×5,,,,,,5,60,,",
-            ),
-        )
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "2 rows" in result.reason)
-    }
-
-    @Test
-    fun `CSV that breaks past the header is malformed, naming the line`() {
-        val result = read(export("2026/09/01,1,Workout A,80,Squat,1×5,,,,,\"never closed,5,60,,"))
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "line 2" in result.reason)
     }
 
     @Test
@@ -598,23 +503,6 @@ class StrongLiftsParserTest {
             ),
             created,
         )
-    }
-
-    @Test
-    fun `importing the same file again is a duplicate of every workout and measurement`() {
-        val history = parsed("stronglifts-export.csv")
-        val first = ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow))
-
-        val again = ImportPlanner.plan(
-            history,
-            ImporterFixtures.freshInstall(plannedNow).copy(
-                sessionStarts = first.workouts.map { it.startedAt }.toSet(),
-                measurementTimes = first.measurements.map { it.createdAt }.toSet(),
-            ),
-        )
-        assertEquals(4, again.skipped.duplicateWorkouts)
-        assertEquals(3, again.skipped.duplicateMeasurements)
-        assertTrue(again.workouts.isEmpty())
     }
 
     @Test

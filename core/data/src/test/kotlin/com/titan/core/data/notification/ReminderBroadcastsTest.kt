@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.StreakCalculator
 import com.titan.core.domain.model.StreakState
 import com.titan.core.domain.model.WorkoutSession
@@ -200,8 +201,7 @@ class ReminderBroadcastsTest {
     }
 
     /** A workout in progress. */
-    private fun session(name: String?): WorkoutSession =
-        WorkoutSession(id = 7, name = name, createdAt = NOW, lastActiveAt = NOW, updatedAt = NOW)
+    private fun session(name: String?): WorkoutSession = aSession(id = 7, name = name, createdAt = NOW)
 
     /** Monday's alarm going off, as the receiver would be handed it. */
     private fun due(): Intent = reminderBroadcast(context, DayOfWeek.MONDAY)

@@ -1,5 +1,6 @@
 package com.titan.feature.history.sessions
 
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
@@ -135,7 +136,7 @@ fun loggedSession(
 ): WorkoutSession {
     val startedAt = middayOn(date)
 
-    return WorkoutSession(
+    return aSession(
         id = id,
         name = name,
         notes = notes,
@@ -143,6 +144,5 @@ fun loggedSession(
         completedAt = (startedAt + duration.inWholeMilliseconds).takeUnless { isInProgress },
         lastActiveAt = startedAt + duration.inWholeMilliseconds,
         createdAt = startedAt,
-        updatedAt = startedAt,
     )
 }

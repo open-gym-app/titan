@@ -8,22 +8,19 @@ import com.titan.core.domain.model.RecordTally
 import com.titan.core.domain.stats.TrainingWeek
 import com.titan.core.domain.usecase.ConsistencyUseCase
 import com.titan.core.domain.usecase.VolumeTrendUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
@@ -39,13 +36,8 @@ class StatsViewModelTest {
     private var timeframe = ProgressionTimeframe()
     private val clock = MutableClock(middayOn(TODAY))
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `it opens on ninety days`() =

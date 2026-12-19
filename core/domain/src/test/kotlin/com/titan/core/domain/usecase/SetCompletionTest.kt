@@ -3,6 +3,7 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.SessionError
@@ -101,16 +102,7 @@ class SetCompletionTest {
             val exerciseId = startWithExercise()
             val planned = sessions.addSet(
                 exerciseId,
-                WorkoutSet(
-                    sessionExerciseId = exerciseId,
-                    setNumber = 1,
-                    reps = 8,
-                    weight = 70_000_000L,
-                    isCompleted = false,
-                    completedAt = 0L,
-                    createdAt = 5_000L,
-                    updatedAt = 5_000L,
-                ),
+                aSet(sessionExerciseId = exerciseId, reps = 8, weight = 70_000_000L, createdAt = 5_000L),
             )
             clock.advance(600_000L)
 

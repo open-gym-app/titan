@@ -7,6 +7,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
@@ -164,12 +165,11 @@ class HealthConnectBodySyncWorkerTest {
     /** The one entry [MEASUREMENT_ID], a weight and a body fat. */
     private class OneMeasurement : BodyMeasurementRepository by unused() {
 
-        private val entry = BodyMeasurement(
+        private val entry = aMeasurement(
             id = MEASUREMENT_ID,
             weight = 80_000_000L,
             bodyFat = 150,
             createdAt = MEASURED_AT,
-            updatedAt = MEASURED_AT,
         )
 
         override suspend fun get(id: Long): BodyMeasurement? = entry.takeIf { id == MEASUREMENT_ID }

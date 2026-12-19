@@ -1,5 +1,6 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.fake.aSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -10,15 +11,7 @@ class WorkoutSetTest {
     private fun set(
         rpe: Int? = null,
         setType: SetType = SetType.NORMAL,
-    ) = WorkoutSet(
-        sessionExerciseId = 1,
-        setNumber = 1,
-        rpe = rpe,
-        setType = setType,
-        completedAt = 0,
-        createdAt = 0,
-        updatedAt = 0,
-    )
+    ) = aSet(rpe = rpe, setType = setType)
 
     @Test
     fun `rpe null is allowed`() {
