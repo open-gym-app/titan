@@ -15,8 +15,8 @@ import org.junit.Test
 import java.io.InputStream
 
 /**
- * A backup written before the streak counted weeks restores without carrying the old units,
- * milestones or allowance into the new rule — see [WeeklyStreakUpgrade].
+ * A backup written before the streak counted weeks restores without carrying the old units, milestones or allowance
+ * into the new rule.
  */
 class WeeklyStreakUpgradeTest {
 
@@ -38,7 +38,6 @@ class WeeklyStreakUpgradeTest {
         assertEquals(0, progress.longestStreak)
         assertEquals(0, progress.weekSessions)
         assertEquals(false, progress.weekGoalMet)
-        // Kept: it is what stops the restored sessions from being counted a second time.
         assertEquals(sampleDocument().userProgress.single().lastCountedAt, progress.lastCountedAt)
         assertEquals(sampleDocument().userProgress.single().totalXp, progress.totalXp)
     }
@@ -57,7 +56,6 @@ class WeeklyStreakUpgradeTest {
         assertEquals(XpCalculator.levelForTotalXp(progress.totalXp), progress.currentLevel)
     }
 
-    /** Claimed up to the old curve's level, every level-up between the two would never drop anything. */
     @Test
     fun `a file from before the weekly streak claims the drops of the level it restores at, not the old one`() {
         val document = decode(legacyDocument(currentLevel = OLD_CURVE_LEVEL, schemaVersion = 1))
@@ -73,10 +71,6 @@ class WeeklyStreakUpgradeTest {
         assertEquals(sampleDocument().achievement.map { it.achievementId }, ids)
     }
 
-    /**
-     * A file from before the weekly streak whose total the curve cannot price (#256). The
-     * upgrade recomputes the level from the total, and a negative one made the decode throw.
-     */
     @Test
     fun `a file from before the weekly streak with a negative total decodes at the first level`() {
         val progress = decode(legacyDocument(totalXp = -5)).userProgress.single()
@@ -85,9 +79,8 @@ class WeeklyStreakUpgradeTest {
     }
 
     /**
-     * The sample document as the session-based streak wrote it: no `week_sessions` or
-     * `week_goal_met` on the progress row, the larger allowance of that rule, and its two streak
-     * milestones unlocked.
+     * The sample document as the session-based streak wrote it: no `week_sessions` or `week_goal_met` on the progress
+     * row, the larger allowance of that rule, and its two streak milestones unlocked.
      */
     private fun legacyDocument(
         currentLevel: Int? = null,

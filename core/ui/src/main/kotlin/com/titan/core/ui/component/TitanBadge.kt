@@ -11,18 +11,7 @@ import androidx.compose.ui.text.intl.Locale
 import com.titan.core.ui.theme.PillShape
 import com.titan.core.ui.theme.TitanTheme
 
-/**
- * A small capsule of text against a filled ground: `PR`, `SOON`, `DROP SET`, `3× WEEK`.
- *
- * The wireframes' chip, minus the interaction — this is a *label*, not a filter, so it has no
- * click, no selected state and no semantics of its own beyond the text it shows. Material's
- * `AssistChip` and `FilterChip` are the controls; reaching for one to render a static tag
- * gives it a 32dp minimum touch target and a role that reads to a screen reader as something
- * you can press.
- *
- * The text is uppercased in the device's locale for the same reason [Eyebrow]'s is: it is
- * typographic treatment, not content, and a translation file should not have to carry it.
- */
+/** A small capsule of text against a filled ground: `PR`, `SOON`, `DROP SET`, `3× WEEK`. */
 @Composable
 fun TitanBadge(
     text: String,
@@ -44,9 +33,6 @@ fun TitanBadge(
         text = text.uppercase(Locale.current.platformLocale),
         style = TitanTheme.typography.eyebrow,
         color = content,
-        // One line, always. A badge is a label rather than prose: wrapped, `HYPERTROPHY` comes
-        // out as a three-line lozenge that is taller than the row it is on, and what it says is
-        // no clearer for it. Where the room is not there, the thing beside it is what gives.
         maxLines = 1,
         modifier = modifier
             .background(color = container, shape = PillShape)

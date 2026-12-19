@@ -9,16 +9,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The catalogue as data: what it contains, and that every entry in it is reachable.
- *
- * The fixture below is what "defined as data, not branching logic" buys — it walks
- * [Achievements.ALL] rather than naming six milestones, so an achievement added later is
- * covered by these tests on the line that adds it.
- */
+/** The catalogue as data: what it contains, and that every entry in it is reachable. */
 class AchievementsTest {
-
-    // ─── The set itself ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `the initial set ships six achievements`() {
@@ -32,10 +24,6 @@ class AchievementsTest {
 
     @Test
     fun `the ids are the ones the achievement table holds`() {
-        // Pinned, like the persisted enum names: an id is written to
-        // `AchievementEntity.achievementId` and a rename orphans every row already under the
-        // old spelling — which re-unlocks the achievement and re-awards its XP. A failure
-        // here is the reminder that the change needs a migration.
         assertEquals(
             setOf(
                 "first_session",
@@ -74,8 +62,6 @@ class AchievementsTest {
         }
     }
 
-    // ─── Every entry unlocks, and not before it should ──────────────────────────────────
-
     @Test
     fun `each achievement unlocks on the figure it names`() {
         Achievements.ALL.forEach { achievement ->
@@ -98,8 +84,6 @@ class AchievementsTest {
 
     @Test
     fun `an achievement stays unlockable long after its threshold is passed`() {
-        // Greater-or-equal, not equal: a user who finished their tenth session while the app
-        // was killed must still be able to unlock `ten_sessions` on their eleventh.
         Achievements.ALL.forEach { achievement ->
             assertTrue(
                 "${achievement.id} is only reachable exactly on its threshold",
@@ -110,7 +94,6 @@ class AchievementsTest {
 
     @Test
     fun `an achievement reads its own metric and no other`() {
-        // A snapshot standing high on everything *except* the measured metric unlocks nothing.
         Achievements.ALL.forEach { achievement ->
             val progress = AchievementProgress(
                 sessionsFinished = 1_000,

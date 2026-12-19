@@ -4,15 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlin.math.floor
 
-/*
- * Where the sprite's grid lands in the space it is given: on the stage, the whole 64 x 40 grid
- * centred on the bottom; fitted (a roster cell), the pixels the pose draws, cropped, scaled up and
- * centred both ways. Whole device pixels per sprite pixel either way.
- */
-
 /**
- * The device pixels per sprite pixel and the grid's top-left corner in [size]: the whole
- * [gridWidth] x [gridHeight] stage's when [crop] is null, else [crop] fitted and centred.
+ * The device pixels per sprite pixel and the grid's top-left corner in [size]: the whole [gridWidth] x [gridHeight]
+ * stage's when [crop] is null, else [crop] fitted and centred.
  */
 internal fun placement(
     size: Size,
@@ -61,9 +55,8 @@ internal data class SpriteBounds(
 }
 
 /**
- * The cells [node] and its children cover in [frame], as [drawNode] places them, or null when it
- * draws nothing: what a fitted sprite is cropped to. A cut around what is held is not taken out,
- * so the box can only be as large as the pixels drawn, never smaller.
+ * The cells [node] and its children cover in [frame], as [drawNode] places them, or null when it draws nothing: what a
+ * fitted sprite is cropped to.
  */
 internal fun visibleBounds(
     node: SpriteNode,

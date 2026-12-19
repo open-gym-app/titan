@@ -27,28 +27,7 @@ import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * One workout, start to finish, through the real use cases.
- *
- * The per-use-case tests each pin one transition and its refusals in isolation. This
- * pins what none of them can: that the pieces compose. A session is started, its sets
- * go through [com.titan.core.domain.validation.SetValidator] on the way in, the rest
- * timer runs between them, the session is paused and resumed mid-workout, and the
- * summary that comes out the far end is the one
- * [SessionStatsCalculator] computes from the same sets — which is the invariant that
- * would break silently if either side of it were changed alone.
- *
- * Nothing inside `:core:domain` is mocked. The fakes stand in only for what this module
- * declares and does not implement: the repositories, the clock, and the scheduler.
- *
- * ### What is not here
- *
- * Hitting a personal record. `:core:domain` has no PR engine — that is M5-01 (#30), and
- * the `personal_record` table it will write to is so far reached only from `:core:data`.
- * The nearest thing this layer can express is the *observation* such an engine makes,
- * which the top-set test below asserts against the domain's own [VolumeCalculator].
- * When the engine lands, that test is the seam to replace with a call into it.
- */
+/** One workout, start to finish, through the real use cases. */
 class FullSessionIntegrationTest {
 
     private val clock = MutableClock(now = 1_700_000_000_000L)
@@ -57,9 +36,6 @@ class FullSessionIntegrationTest {
     private val drafts = FakeInProgressSessionRepository()
     private val catalogue = Catalogue.repository()
 
-    // A lock of this test's own rather than the shared default: these tests run in the
-    // same JVM as every other suite, and a process-wide mutex is not something a test
-    // should be sharing with one.
     private val lock = SessionLifecycleLock()
     private val startSession = StartSessionUseCase(sessions, state, clock, lock)
     private val pauseSession = PauseSessionUseCase(sessions, state, clock, lock)
@@ -69,7 +45,7 @@ class FullSessionIntegrationTest {
     /** The bench sets this workout logs: 8 and 8 at 80 kg, then a top single of 6 at 100 kg. */
     private val benchSets = listOf(8 to kg(80), 8 to kg(80), 6 to kg(100))
 
-    /** The plank holds: carrying no load, and so no volume, but still sets that happened. */
+    /** The plank holds: carrying no load. */
     private val plankHolds = listOf(60L, 45L)
 
     /** How far into the session the pause falls: every bench set, and the rest after it. */
@@ -77,8 +53,8 @@ class FullSessionIntegrationTest {
         get() = ((WORK_SET + REST) * benchSets.size).inWholeMilliseconds
 
     /**
-     * Runs the workout: three bench sets with a rest after each, then two planks, with a
-     * pause and resume in the middle. Returns the sets as the store holds them.
+     * Runs the workout: three bench sets with a rest after each, then two planks, with a pause and resume in the
+     * middle.
      */
     private suspend fun TestScope.runWorkout(): List<WorkoutSet> {
         val timeline = Timeline(this, clock)
@@ -98,16 +74,12 @@ class FullSessionIntegrationTest {
                 benchType,
             )
 
-            // The rest a set earns, counted down by the controller rather than assumed:
-            // the session clock and the timer advance together, so the session ends up
-            // as long as the work plus the rests actually took.
             timer.start(REST)
             assertEquals(RestTimerState.Running(REST, REST), timer.state.value)
             timeline.advance(REST)
             assertEquals("rest ${index + 1} should have run out", RestTimerState.Finished, timer.state.value)
         }
 
-        // The user racks the bar and takes a real break before the next exercise.
         pauseSession().getOrThrow()
         timeline.advance(BREAK)
         resumeSession().getOrThrow()
@@ -156,7 +128,6 @@ class FullSessionIntegrationTest {
 
             assertEquals(benchSets.size + plankHolds.size, summary.totalSets)
             assertEquals(2, summary.exerciseCount)
-            // Only the bench sets carry load; the planks are real sets with no volume.
             assertEquals(benchSets.sumOf { (reps, weight) -> weight * reps }, summary.totalVolume)
         }
 
@@ -170,8 +141,6 @@ class FullSessionIntegrationTest {
             timeline.advance(WORK_SET + REST + BREAK)
             val summary = finishSession().getOrThrow().summary
 
-            // Paused stretches count in, which is SessionSummary's documented choice: the
-            // figure is how long the workout took, not how long it was moving.
             assertEquals(timeline.elapsedMillis, summary.durationMillis)
         }
 
@@ -183,9 +152,6 @@ class FullSessionIntegrationTest {
 
             val finished = finishSession().getOrThrow()
 
-            // Resuming restores the original start time rather than restarting the clock, so
-            // the two Active values are the same value — which is the point of asserting on
-            // the whole sequence instead of on each transition's type.
             assertEquals(
                 listOf(
                     SessionState.Idle,
@@ -222,24 +188,13 @@ class FullSessionIntegrationTest {
 
             val byMuscle = MuscleVolumeCalculator.volumeByMuscle(logged, exercises, links)
 
-            // The primary mover carries the whole of the volume the summary reports, so the
-            // two figures reconcile — the attribution is a split of this session, not a
-            // separate count of it. Triceps take their documented half on top, which is why
-            // the map sums to more than the session's volume.
             assertEquals(summary.totalVolume, byMuscle.getValue(Catalogue.chest))
 
-            // The secondary figure is halved per *set* and then summed, while this expectation
-            // sums and then halves. The two agree only because every set volume in these
-            // fixtures is even, which is a fact about the fixtures and not about the
-            // calculator — MuscleVolumeCalculator truncates towards zero on purpose, matching
-            // SQLite's integer division. Pinned here so an odd-volume fixture fails saying
-            // that, rather than failing as an off-by-one in the attribution.
             assertTrue(
                 "these fixtures must halve exactly for the reconciliation below to hold",
                 logged.all { VolumeCalculator.setVolume(it) % 2L == 0L },
             )
             assertEquals(summary.totalVolume / 2, byMuscle.getValue(Catalogue.triceps))
-            // The planks carry no load, so abdominals are trained but earn no volume.
             assertEquals(0L, byMuscle.getValue(Catalogue.abdominals))
             assertEquals(
                 listOf(Catalogue.chest, Catalogue.triceps, Catalogue.abdominals),
@@ -250,12 +205,6 @@ class FullSessionIntegrationTest {
     @Test
     fun `the session's top set beats everything logged before it`() =
         runTest {
-            // The observation a PR engine makes, expressed with the domain primitives that
-            // exist today. See the class doc: the engine itself is M5-01.
-            //
-            // Two of PrType's questions, and deliberately both, because they do not have the
-            // same answer: the heaviest set here is the 6 at 100 kg, while the highest-volume
-            // one is an 8 at 80 kg. An engine that conflated them would report the wrong set.
             val history = listOf(
                 completedSet(completedAt = 1L, reps = 5, weight = kg(90)),
                 completedSet(completedAt = 2L, reps = 8, weight = kg(70)),
@@ -276,8 +225,6 @@ class FullSessionIntegrationTest {
     @Test
     fun `a rest still running when the session is finished is the caller's to dismiss`() =
         runTest {
-            // The two state machines are independent by design: finishing a session does not
-            // reach into the timer, so a caller that wants the countdown gone cancels it.
             val timeline = Timeline(this, clock)
             val timer = restTimer()
             val started = startSession().getOrThrow()

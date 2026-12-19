@@ -17,14 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
 
-/**
- * Both ends of what the import worker writes into WorkManager and the screen reads back.
- *
- * The worker and the screen share no memory — the screen may open in a process started after the
- * worker's ended — so a value that does not survive the round trip is a report the user never
- * sees. The second half is what each WorkManager state means to the screen, which is where an
- * import killed with its process becomes an offer to run it again.
- */
+/** Both ends of what the import worker writes into WorkManager and the screen reads back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HistoryImportWorkTest {
@@ -119,18 +112,12 @@ class HistoryImportWorkTest {
                 true,
             ),
         )
-        // Before the worker has published anything, it is reading — wherever it runs.
         assertEquals(
             HistoryImportRun.Running(request, HistoryImportProgress.Reading),
             HistoryImportWork.runOf(info(WorkInfo.State.RUNNING), runsHere = false),
         )
     }
 
-    /**
-     * WorkManager writes `RUNNING` and nothing rewrites it when the process dies. A record that
-     * published a phase, with no worker in this process to have published it, is an import whose
-     * transaction died with its process.
-     */
     @Test
     fun `running work with no worker here is an import that died with its process`() {
         val writing = HistoryImportWork.progressData(HistoryImportProgress.Writing(5, 10))

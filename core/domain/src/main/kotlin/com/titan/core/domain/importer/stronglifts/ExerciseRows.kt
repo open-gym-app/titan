@@ -14,9 +14,8 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * The layout StrongLifts exports today: one row per exercise of a workout, its sets in `Set N
- * (Reps)` and `Set N (KG)` column pairs. See [StrongLiftsParser] for the columns and what each
- * becomes.
+ * The layout StrongLifts exports today: one row per exercise of a workout, its sets in `Set N (Reps)` and `Set N (KG)`
+ * column pairs.
  */
 internal class ExerciseRows private constructor(
     private val header: CsvHeader,
@@ -57,8 +56,8 @@ internal class ExerciseRows private constructor(
     }
 
     /**
-     * The sets [record] performed. An exercise StrongLifts times, with a time summary and no rep
-     * summary, has its seconds in the reps columns.
+     * The sets [record] performed. An exercise StrongLifts times, with a time summary and no rep summary, has its
+     * seconds in the reps columns.
      */
     private fun sets(record: List<String>): List<ImportedSet> {
         val timed = cell(record, timeSummaryColumn) != null && cell(record, repsSummaryColumn) == null
@@ -73,10 +72,8 @@ internal class ExerciseRows private constructor(
     }
 
     /**
-     * How long [record]'s workout lasted: the span from its start to its end, past midnight if it
-     * ends earlier than it starts, unless the recorded duration agrees with that to within the
-     * minute the clock times are rounded to — then the recorded figure, which is the more precise.
-     * Either alone when the other is missing.
+     * How long [record]'s workout lasted: the span from its start to its end, past midnight if it ends earlier than it
+     * starts, unless the recorded duration agrees with that to within the minute the clock times are rounded to.
      */
     private fun durationSeconds(record: List<String>): Long? {
         val recorded = durationUnit?.let { unit ->
@@ -133,7 +130,6 @@ internal class ExerciseRows private constructor(
             val bodyWeight = header.qualified(BODY_WEIGHT)
             val bodyWeightUnit = bodyWeight?.qualifier?.let(SourceWeightUnit::parse)
             val duration = header.qualified(DURATION)
-            // StrongLifts writes `Duration (hours)`; a column with no unit is in the hours it always was.
             val durationUnit = duration?.qualifier
                 ?.let(SourceDurationUnit::parse)
                 ?: SourceDurationUnit.HOUR.takeIf { duration?.qualifier == null }
@@ -161,8 +157,8 @@ internal class ExerciseRows private constructor(
         }
 
         /**
-         * The summary column [key] names however the export spells it — `Sets×Reps`, `SetsxReps`,
-         * `Sets x Reps` — or null when the header has none.
+         * The summary column [key] names however the export spells it — `Sets×Reps`, `SetsxReps`, `Sets x Reps` — or
+         * null when the header has none.
          */
         private fun summary(
             header: CsvHeader,

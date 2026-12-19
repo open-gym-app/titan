@@ -15,17 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val NOW: Long = 1_700_000_000_000L
 
-/**
- * The persisted rest timer: a deadline going in, a remainder coming out.
- *
- * The case that matters most is the one a literal round trip would get wrong — a draft
- * written with 45 seconds left and read ten minutes later must restore a rest that is
- * *over*, not one still counting down 45 seconds. Everything else here exists to pin
- * the arithmetic around that.
- *
- * The last two tests close the loop by handing the result to a real
- * [RestTimerController], which is what a restoring caller actually does.
- */
+/** The persisted rest timer: a deadline going in, a remainder coming out. */
 class RestTimerSnapshotTest {
 
     @Test
@@ -102,10 +92,6 @@ class RestTimerSnapshotTest {
         assertEquals(RestTimerSnapshot.Running(deadline = NOW + 45_000, total = 90.seconds), snapshot)
     }
 
-    /**
-     * The remainder's milliseconds added to the clock wrapped past `Long.MAX_VALUE` into a
-     * deadline in the past, and the rest read back as already over.
-     */
     @Test
     fun `a remainder too long to add to the clock is held at the latest deadline`() {
         val snapshot = RestTimerSnapshot.of(RestTimerState.Running(Duration.INFINITE, Duration.INFINITE), NOW)

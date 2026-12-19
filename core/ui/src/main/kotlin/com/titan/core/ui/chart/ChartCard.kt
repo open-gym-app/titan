@@ -25,45 +25,11 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * A chart in a card, under its own heading and between its two axes.
  *
- * ```text
- * ┌──────────────────────────────────┐
- * │ 1RM ESTIMATE            [ kg ]   │
- * │      ┌──────────┐                │
- * │  95 ·│12 APR · 92.5│· · · ·╭──╮  │
- * │      └─────┬────┘      ╭───╯  ●  │
- * │  88 · · · ·●· · · ╭────╯         │
- * │  82 ─╭─────╯                     │
- * │       FEB       MAR       APR    │
- * └──────────────────────────────────┘
- * ```
- *
- * Everything that always travels together — the bordered surface, the eyebrow that names the
- * series, the plot, the figures it is read against and the periods it runs over — and the
- * reason they are one component is that none of the four can be built without the series and
- * the scale. Handing them over once is what makes it impossible for the months to sit over
- * marks they do not cover, or for a rail to be labelled against a band the plot was not drawn
- * to. [ChartPlot] is the same thing without the card, for a caller that has its own heading.
- *
- * **This is the stateful half.** It remembers which mark the tooltip is open on, which is the
- * right default for a card whose selection is nobody else's business, and resets it when the
- * series changes — a timeframe switched under an open tooltip would otherwise leave it
- * pointing at whatever now happens to be mark seven. Drive [ChartPlot] directly to hoist it.
- *
- * **Not what a hero card is.** [SeriesHeroCard] carries a large figure and a change chip
- * *between* the eyebrow and the plot, which is a different arrangement rather than this one
- * with a slot added: the chip belongs to the figure's baseline, not to the heading, and the
- * figure is what its marks are read against, so it draws no value rail.
- *
- * @param label what the series is, in sentence case. Drawn as the eyebrow, which uppercases
- *   it, and handed to the plot for the description a screen reader is given — so the card and
- *   the chart inside it cannot end up calling the series two different things.
- * @param entries the series. Given to the chart, to both axes and to the tooltip.
- * @param scale which band the chart is read against, and so which chart it is — see
- *   [ChartScale], and [ChartPlot] for why this is not a slot.
+ * @param label what the series is, in sentence case.
+ * @param entries the series.
+ * @param scale which band the chart is read against.
  * @param formatValue the caller's own formatter for the figures down the left, without a unit.
- *   Null draws no value axis; see [chartValueTicks].
- * @param trailing a tag at the end of the heading row: the unit the plot is in, a count. Null
- *   draws nothing and the eyebrow takes the width.
+ * @param trailing a tag at the end of the heading row: the unit the plot is in, a count.
  */
 @Composable
 fun ChartCard(
@@ -103,7 +69,7 @@ fun ChartCard(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Chart card", widthDp = 360)
 @Composable

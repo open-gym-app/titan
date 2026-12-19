@@ -10,13 +10,7 @@ import com.titan.feature.settings.component.NotificationPermissionEffects
 import com.titan.feature.settings.component.startAppNotificationSettings
 import com.titan.feature.settings.component.startExactAlarmSettings
 
-/**
- * The reminder screen, wired to its ViewModel.
- *
- * Everything platform-shaped is here rather than in [ReminderScreen], which stays a function
- * of its state — see [NotificationPermissionEffects], which the settings list uses for the
- * same three effects.
- */
+/** The reminder screen, wired to its ViewModel. */
 @Composable
 fun ReminderRoute(
     onBack: () -> Unit,
@@ -37,8 +31,6 @@ fun ReminderRoute(
         onEvent = viewModel::onEvent,
         onBack = onBack,
         onOpenNotificationSettings = { context.startAppNotificationSettings() },
-        // A different page of the system settings from the one above: notifications and exact
-        // alarms are two permissions, and the row for each has to lead where its own answer is.
         onOpenExactAlarmSettings = { context.startExactAlarmSettings() },
         modifier = modifier,
     )

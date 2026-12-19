@@ -7,12 +7,7 @@ import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.UnlockRepository
 import kotlinx.coroutines.flow.first
 
-/**
- * Picks the habitat drawn behind a pet, or clears it.
- *
- * A habitat is a backdrop, not gear: one per pet, chosen among the owned ones, and kept apart from
- * what the pet wears. A locked habitat cannot be shown and says how it is found.
- */
+/** Picks the habitat drawn behind a pet, or clears it. */
 class ChooseBackdropUseCase(
     private val petRepository: PetRepository,
     private val unlockRepository: UnlockRepository,
@@ -32,6 +27,6 @@ class ChooseBackdropUseCase(
         return BackdropResult.Shown
     }
 
-    /** Shows nothing behind [petId]. A backdrop that is not owned — restored — can still be cleared. */
+    /** Shows nothing behind [petId]. */
     suspend fun clear(petId: Long) = loadoutRepository.setBackdrop(petId, null)
 }

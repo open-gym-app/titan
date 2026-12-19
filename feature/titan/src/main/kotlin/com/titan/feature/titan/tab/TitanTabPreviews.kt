@@ -20,7 +20,7 @@ import com.titan.core.domain.model.UnseenDrop
 import com.titan.core.ui.theme.TitanTheme
 import java.time.Instant
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 internal fun previewTitan(tab: SuppliesTab = SuppliesTab.FOOD) =
     TitanTabUiState.Titan(
@@ -190,7 +190,7 @@ private val PREVIEW_LOADOUT = mapOf(
     GearSlot.BACK.key to Gear.CAPE.key,
 )
 
-/** A fixed day, so the times on the stage and in the recent list draw the same every run. */
+/** A fixed day. */
 private fun at(time: String): Long = Instant.parse("2026-11-12T$time:00Z").toEpochMilli()
 
 /** The canvas's pantry, food by food. */

@@ -21,9 +21,9 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The StrongLifts parser over sample exports in both layouts the app has written — one row per
- * exercise, in kilograms, in pounds and with semicolons, and one row per workout, day first and
- * month first — and over the files it has to turn away or survive.
+ * The StrongLifts parser over sample exports in both layouts the app has written — one row per exercise, in kilograms,
+ * in pounds and with semicolons, and one row per workout, day first and month first — and over the files it has to turn
+ * away or survive.
  */
 class StrongLiftsParserTest {
 
@@ -77,7 +77,6 @@ class StrongLiftsParserTest {
         context: ImportContext = ImporterFixtures.METRIC_UTC,
     ): List<ImportedSet> = parsedText(text, context).workouts.single().exercises.single().sets
 
-    // Pound figures as Titan stores them.
     private val lb45 = 20_411_657L
     private val lb255 = 115_666_054L
     private val lb135 = 61_234_970L
@@ -87,23 +86,18 @@ class StrongLiftsParserTest {
     private val lb65 = 29_483_504L
     private val lb200 = 90_718_474L
 
-    // ------------------------------------------------------------------ recognising the file
-
     @Test
     fun `anything that is not a StrongLifts export is not recognised`() {
         listOf(
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 253).nextBytes(4_096)),
-            // The newer layout's columns without a set's reps, a date or an exercise.
             ImporterFixtures.text("Date (yyyy/mm/dd),Exercise,Set 1 (KG)\n2026/09/01,Squat,60\n"),
             ImporterFixtures.text("Workout,Exercise,Set 1 (Reps)\n1,Squat,5\n"),
             ImporterFixtures.text("Date (yyyy/mm/dd),Workout,Set 1 (Reps)\n2026/09/01,1,5\n"),
-            // The older layout's columns without a weight, an exercise group or the workout.
             ImporterFixtures.text("Date,Note,Workout,Exercise 1,Set 1\n02/05/17,,A,Squat,5\n"),
             ImporterFixtures.text("Date,Note,Workout,Weight (KG),Set 1\n02/05/17,,A,50,5\n"),
             ImporterFixtures.text("Date,Note,Exercise 1,Weight (KG),Set 1\n02/05/17,,Squat,50,5\n"),
-            // A first record that is not CSV at all.
             ImporterFixtures.text("\"$header\n"),
         ).forEachIndexed { index, source ->
             assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
@@ -160,8 +154,6 @@ class StrongLiftsParserTest {
         assertEquals(ImportedHistory(), parsedText("$oldHeader\n\n"))
     }
 
-    // ------------------------------------------------------------------ one row per exercise
-
     @Test
     fun `the rows sharing a start are one workout, two the same day are two, in the file's order`() {
         val workouts = parsed("stronglifts-export.csv").workouts
@@ -171,7 +163,6 @@ class StrongLiftsParserTest {
                 millis("2026-09-01T18:05:00Z"),
                 millis("2026-09-03T07:30:00Z"),
                 millis("2026-09-03T21:50:00Z"),
-                // No start time: noon.
                 millis("2026-09-05T12:00:00Z"),
             ),
             workouts.map { it.startedAt },
@@ -180,7 +171,6 @@ class StrongLiftsParserTest {
         assertEquals(listOf("Squat", "Bench Press", "Barbell Row"), workouts[0].names())
         assertEquals(listOf("Squat", "Overhead Press", "Deadlift", "Chinups"), workouts[1].names())
         assertEquals(listOf("Squat", "Dips", "Dumbbell Curl", "Planks"), workouts[2].names())
-        // A row whose every set was skipped is no exercise of the workout.
         assertEquals(listOf("Front Squat", "Incline Bench Press"), workouts[3].names())
     }
 
@@ -190,13 +180,9 @@ class StrongLiftsParserTest {
 
         assertEquals(
             listOf(
-                // 0.9480556 h is 3,413 s, within a minute of 18:05 to 19:02.
                 3_413L,
-                // 0.8 h is three minutes off 07:30 to 08:15: the clock times win.
                 2_700L,
-                // 21:50 to 00:20 runs past midnight.
                 9_000L,
-                // Neither: the planner estimates.
                 null,
             ),
             workouts.map { it.durationSeconds },
@@ -210,10 +196,8 @@ class StrongLiftsParserTest {
         assertEquals(sets(5, 5, kg(60.0)), first.exercises[0].sets)
         assertEquals(sets(3, 5, kg(45.0)) + sets(1, 4, kg(45.0)) + sets(1, 3, kg(45.0)), first.exercises[1].sets)
         assertEquals(sets(4, 5, kg(50.0)), first.exercises[2].sets)
-        // A set failed outright is written 0 and is not one, and the deadlift is one set.
         assertEquals(sets(4, 5, kg(32.5)), second.exercises[1].sets)
         assertEquals(sets(1, 5, kg(90.0)), second.exercises[2].sets)
-        // The assistance is passed on as written, for the planner to drop.
         assertEquals(sets(3, 8, kg(-5.0)), second.exercises[3].sets)
     }
 
@@ -289,7 +273,6 @@ class StrongLiftsParserTest {
             byName["Dumbbell Curl"],
         )
         assertEquals(ImportedExercise(name = "Planks"), byName["Planks"])
-        // Every exercise named, once, in the order it first appears.
         assertEquals(
             listOf(
                 "Squat", "Bench Press", "Barbell Row", "Overhead Press", "Deadlift", "Chinups", "Dips",
@@ -311,11 +294,9 @@ class StrongLiftsParserTest {
         assertEquals(listOf(sets(5, 5, lb45), sets(5, 5, lb45)), old.exercises.map { it.sets })
 
         assertEquals(millis("2026-04-30T07:00:00Z"), recent.startedAt)
-        // 0.6 h is a minute off 07:00 to 07:35.
         assertEquals(2_100L, recent.durationSeconds)
         assertEquals(sets(1, 5, lb255), recent.exercises[0].sets)
         assertEquals(sets(3, 10, -4_535_924L), recent.exercises[1].sets)
-        // The sixth set has columns of its own.
         assertEquals(sets(5, 3, 0L) + sets(1, 2, 0L), recent.exercises[2].sets)
 
         assertEquals(listOf(87_089_735L, 97_749_156L), history.bodyMeasurements.map { it.weight })
@@ -352,12 +333,10 @@ class StrongLiftsParserTest {
 
         assertEquals(
             listOf(
-                // Summer time in Paris until the 25th: two hours ahead.
                 millis("2026-10-23T22:30:00Z"),
                 millis("2026-10-23T10:15:00Z"),
                 millis("2026-10-22T16:04:00Z"),
                 millis("2026-10-21T16:04:00Z"),
-                // A start that does not read is noon.
                 millis("2026-10-20T10:00:00Z"),
             ),
             history.workouts.map { it.startedAt },
@@ -373,11 +352,9 @@ class StrongLiftsParserTest {
 
         val unlabelled = "Date (yyyy/mm/dd),Body Weight,Exercise,Set 1 (Reps),Set 1 (KG),Set 2 (Reps)\n" +
             "2026/09/01,184,Push Up,10,0,12"
-        // A body weight without a unit is the user's, and so is a set with no weight column.
         assertEquals(listOf(83_460_996L), parsedText(unlabelled, IMPERIAL_UTC).bodyMeasurements.map { it.weight })
         assertEquals(listOf(184_000_000L), parsedText(unlabelled).bodyMeasurements.map { it.weight })
         assertEquals(listOf(ImportedSet(reps = 10, weight = 0), ImportedSet(reps = 12)), onlySets(unlabelled))
-        // A duration in minutes, as a column could name it.
         assertEquals(
             listOf(5_400L),
             parsedText(
@@ -400,8 +377,6 @@ class StrongLiftsParserTest {
         }
     }
 
-    // ------------------------------------------------------------------ one row per workout
-
     @Test
     fun `the older layout's rows are workouts at noon, read day first, two on one day one workout`() {
         val workouts = parsed("stronglifts-spreadsheet.csv").workouts
@@ -412,13 +387,11 @@ class StrongLiftsParserTest {
         )
         assertEquals(listOf("Workout A", "Workout B", "Workout A"), workouts.map { it.name })
         assertTrue(workouts.all { it.durationSeconds == null })
-        // The assistance work past the header's three groups is read in groups of their shape.
         assertEquals(listOf("Squat", "Bench Press", "Barbell Row", "Dips", "Planks"), workouts[0].names())
         assertEquals(
             listOf("Squat", "Overhead Press", "Deadlift", "Chinups", "Hanging Knee Raises"),
             workouts[1].names(),
         )
-        // The second row of the 15th joins the first; its squat had no sets.
         assertEquals(
             listOf("Squat", "Bench press", "Barbell row", "Dips", "Overhead press", "Deadlift"),
             workouts[2].names(),
@@ -431,14 +404,12 @@ class StrongLiftsParserTest {
     fun `an older row's weight is the exercise's, in the unit the body weight is written in`() {
         val (first, second, third) = parsed("stronglifts-spreadsheet.csv").workouts
 
-        // Kilograms, as the body weight says, and not the pounds rounded to a plate beside them.
         assertEquals(sets(5, 5, kg(50.0)), first.exercises[0].sets)
         assertEquals(sets(3, 10, 0L), first.exercises[3].sets)
         assertEquals(sets(3, 30, 0L), first.exercises[4].sets)
         assertEquals(sets(5, 5, kg(52.5)), second.exercises[0].sets)
         assertEquals(sets(1, 5, kg(40.0)), second.exercises[2].sets)
         assertEquals(listOf(10, 5, 5), second.exercises[3].sets.map { it.reps })
-        // Failed sets keep their reps, a 0 is no set, and a dip's added weight is kept.
         assertEquals(sets(3, 5, kg(66.0)) + sets(1, 4, kg(66.0)) + sets(1, 3, kg(66.0)), third.exercises[0].sets)
         assertEquals(sets(4, 5, kg(48.0)), third.exercises[2].sets)
         assertEquals(sets(3, 5, kg(8.5)), third.exercises[3].sets)
@@ -450,7 +421,6 @@ class StrongLiftsParserTest {
             listOf(
                 weighIn(kg(64.5), millis("2017-05-02T12:00:00Z")),
                 weighIn(kg(64.25), millis("2017-05-03T12:00:00Z")),
-                // The first row of the 15th says 0kg, the second 65kg.
                 weighIn(kg(65.0), millis("2017-05-15T12:00:00Z")),
             ),
             parsed("stronglifts-spreadsheet.csv").bodyMeasurements,
@@ -497,8 +467,6 @@ class StrongLiftsParserTest {
         }
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad figure costs its set, which the planner counts`() {
         val history = parsed("stronglifts-damaged.csv")
@@ -517,7 +485,6 @@ class StrongLiftsParserTest {
             workout.exercises[0].sets,
         )
         assertEquals(sets(1, 5, kg(70.0)), workout.exercises[1].sets)
-        // A body weight that is not a number is an entry with nothing in it.
         assertEquals(
             listOf(BodyMeasurement(createdAt = workout.startedAt, updatedAt = workout.startedAt)),
             history.bodyMeasurements,
@@ -571,7 +538,6 @@ class StrongLiftsParserTest {
         assertEquals("<b>note</b>", injection.notes)
         assertEquals(listOf(ImportedSet(), ImportedSet()), injection.sets)
         assertEquals("Bench Press‮\u0000", overflow.exercise.name)
-        // Read as written and clamped; the planner refuses what Titan's bounds do not allow.
         assertEquals(Int.MAX_VALUE, overflow.sets.single().reps)
         assertEquals(Long.MAX_VALUE, overflow.sets.single().weight)
         assertEquals(Long.MAX_VALUE, workout.durationSeconds)
@@ -593,8 +559,6 @@ class StrongLiftsParserTest {
         assertEquals(sets(3, reps = 5, weight = kg(60.0)), older.workouts.single().exercises.single().sets)
     }
 
-    // ------------------------------------------------------------------ through the planner
-
     @Test
     fun `a parsed export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
         val plan = ImportPlanner.plan(parsed("stronglifts-export.csv"), ImporterFixtures.freshInstall(plannedNow))
@@ -615,7 +579,6 @@ class StrongLiftsParserTest {
             listOf("Barbell Squat", "Standing Military Press", "Barbell Deadlift", "Chin-Up").map(::existing),
             second.exercises.map { it.exercise },
         )
-        // The assisted chin-ups keep their reps and drop the assistance.
         assertEquals(listOf(8, 8, 8), second.exercises[3].sets.map { it.reps })
         assertTrue(second.exercises[3].sets.all { it.weight == null })
         assertEquals(existing("Barbell Squat"), third.exercises[0].exercise)

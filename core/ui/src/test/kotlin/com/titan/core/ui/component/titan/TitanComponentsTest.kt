@@ -137,7 +137,6 @@ class TitanComponentsTest {
             }
         }
 
-        // The tile is one node: its drawn lines are read only through what it speaks.
         composeTestRule.onNodeWithContentDescription("Crown, Head, Worn").assertIsSelected()
     }
 

@@ -26,13 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/**
- * [TemplateDraftRepositoryImpl] against a real file in a Robolectric app's private storage.
- *
- * Robolectric rather than a temporary folder for `InProgressSessionRepositoryImplTest`'s reason:
- * the class takes the application context on purpose, where the draft lives is part of what is
- * being asserted, and a hand-supplied directory would test a path production never uses.
- */
+/** [TemplateDraftRepositoryImpl] against a real file in a Robolectric app's private storage. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class TemplateDraftRepositoryImplTest {
@@ -46,8 +40,6 @@ class TemplateDraftRepositoryImplTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        // The real IO dispatcher rather than a TestDispatcher: what is under test is a file on
-        // disk, and `concurrent saves` below needs writers that genuinely overlap.
         repository = TemplateDraftRepositoryImpl(context, Dispatchers.IO)
     }
 
@@ -80,7 +72,6 @@ class TemplateDraftRepositoryImplTest {
 
             repository.save(draft)
 
-            // The format is the domain's; all this owes is storing it verbatim.
             assertEquals(draft, TemplateDraftFormat.decode(document.readText()))
         }
 
@@ -162,7 +153,7 @@ class TemplateDraftRepositoryImplTest {
             assertEquals("Leg day", repository.load()?.name)
         }
 
-    /** A draft with something in every field, so nothing can be dropped unnoticed. */
+    /** A draft with something in every field. */
     private fun draft(name: String = "Push day") =
         TemplateDraft(
             templateId = 7,

@@ -116,16 +116,7 @@ fun InventoryRoute(
     InventoryScreen(state = state, onEvent = viewModel::onEvent, onBack = onBack)
 }
 
-/**
- * The inventory: the titan dressed at the top, a button for each body slot around it, and the bag
- * below — every piece of gear and every backdrop, found or not, and the food the titan eats.
- *
- * A slot button filters the bag to that slot, as its chip does. A cell opens the piece's sheet,
- * which previews the titan wearing it and equips or removes it; equipping swaps it onto the slot
- * button with a short animation, or none with reduced motion.
- *
- * Pushed from the Titan tab, outside the tabs, so it draws its own bar.
- */
+/** The inventory: the titan dressed at the top, a button for each body slot around it, and the bag below. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryScreen(
@@ -229,7 +220,7 @@ private fun LazyGridScope.bag(
     BagCell(item, form, onClick = { onEvent(InventoryEvent.Open(item.item.key)) })
 }
 
-// ─── The dressed titan ───────────────────────────────────────────────────────────────────────
+// The dressed titan
 
 /** The titan in front of its backdrop, its five slots around it, and its fuel. */
 @Composable
@@ -272,7 +263,6 @@ private fun SlotColumn(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm)) {
         slots.forEach { slot ->
-            // The filter outlives a switch to another tab, where no slot reads as selected.
             val selected = state.tab == InventoryTab.GEAR && state.slot == slot
             SlotButton(
                 slot = slot,
@@ -286,11 +276,10 @@ private fun SlotColumn(
 }
 
 /**
- * One body slot: the piece worn there, or an empty outline. A tap filters the bag to the slot; a
- * second tap shows every slot again. A new piece swaps in with a short pop.
+ * One body slot: the piece worn there, or an empty outline.
  *
- * @param look the titan the slot belongs to: the piece is drawn as its form wears it, and the
- *   button carries it as [TitanLookKey].
+ * @param look the titan the slot belongs to: the piece is drawn as its form wears it, and the button carries it as
+ *   [TitanLookKey].
  */
 @Composable
 private fun SlotButton(
@@ -369,7 +358,7 @@ private fun SlotButton(
     }
 }
 
-// ─── The bag ─────────────────────────────────────────────────────────────────────────────────
+// The bag
 
 /** All, then a chip per slot with how much of it is found: "Head 3/6". */
 @Composable
@@ -424,12 +413,7 @@ private fun SortRow(
     }
 }
 
-/**
- * One piece in the bag. Its rarity is its border's emphasis — the accent for rare, a heavier accent
- * for epic — and its word in the spoken line, never a hue of its own. A dot while it is new, a
- * check while it is worn or shown, and its slot always written under it. A piece not found yet is
- * its grey silhouette and a "?", and says nothing of how it is found.
- */
+/** One piece in the bag. */
 @Composable
 private fun BagCell(
     entry: InventoryItem,
@@ -545,14 +529,13 @@ private fun PieceArt(
     }
 }
 
-// ─── The piece sheet ─────────────────────────────────────────────────────────────────────────
+// The piece sheet
 
 /**
- * One piece, opened: the titan wearing it (or in front of it) before anything is stored, its
- * name, rarity, slot and where it came from, and Equip or Remove.
+ * One piece, opened: the titan wearing it (or in front of it) before anything is stored, its name, rarity, slot and
+ * where it came from, and Equip or Remove.
  *
- * @param look the titan as it looks now, its species form and trim; it is drawn in the sheet's
- *   preview gear rather than its own.
+ * @param look the titan as it looks now, its species form and trim; it is drawn in the sheet's preview gear.
  */
 @Composable
 internal fun PieceSheetContent(
@@ -665,10 +648,7 @@ private fun originLine(entry: InventoryItem): String {
     return stringResource(R.string.titan_inventory_origin_dated, origin, formatSessionDate(at))
 }
 
-/**
- * The milestone's name. The progression feature owns these words; the inventory carries its own
- * copy rather than depend on that feature, and names an id it does not know generically.
- */
+/** The milestone's name. */
 @Composable
 private fun achievementName(id: String): String =
     stringResource(
@@ -683,7 +663,7 @@ private fun achievementName(id: String): String =
         },
     )
 
-// ─── Food ────────────────────────────────────────────────────────────────────────────────────
+// Food
 
 @Composable
 private fun FoodRow(
@@ -692,7 +672,6 @@ private fun FoodRow(
     onEvent: (InventoryEvent) -> Unit,
 ) {
     val name = foodLabel(entry.food.id)
-    // What a feed would add now, not the food's nominal value: fuel stops at the maximum.
     val gain = minOf(entry.food.fuel ?: 0, TitanFuel.MAX - fuel)
     val detail: String
     val spoken: String
@@ -733,7 +712,6 @@ private fun FoodRow(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            // The name and its line are one node, read as the name and the spoken line.
             val line = listOf(name, spoken).joinToString(stringResource(UiR.string.spoken_separator))
             Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = line }) {
                 Text(name, style = MaterialTheme.typography.titleSmall, color = ink)
@@ -743,7 +721,6 @@ private fun FoodRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Hidden rather than disabled at full fuel: there is nothing to do, not something refused.
             if (entry.count > 0 && fuel < TitanFuel.MAX) {
                 val description = stringResource(R.string.titan_feed_description, name)
                 OutlinedButton(

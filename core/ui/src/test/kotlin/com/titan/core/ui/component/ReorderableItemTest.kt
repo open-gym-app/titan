@@ -34,20 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Picking an item up, moving it, and letting go.
- *
- * The rows here are plain boxes of a fixed height, which is the shape the arithmetic cares
- * about — where a row is and how tall it is. What a caller's rows *look* like, and what they
- * collapse to while one is held, is that caller's own test.
- *
- * ### The clock is the subject as much as the finger is
- *
- * A hold is a press that outlasts [DEFAULT_HOLD] without moving, so half of what these assert is
- * about time: a tap does nothing, a press cut short does nothing, and a press that waits picks
- * the item up. `advanceEventTime` is what moves both clocks — the one the events are stamped
- * with and the one the hold is counted on.
- */
+/** Picking an item up, moving it, and letting go. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class ReorderableItemTest {
@@ -104,7 +91,6 @@ class ReorderableItemTest {
         composeTestRule.onNodeWithText("Bench press").performTouchInput {
             down(center)
             advanceEventTime(TOO_SHORT)
-            // Past the touch slop: whatever this was, it was not somebody holding still.
             moveBy(Offset(0f, ROW_HEIGHT.value * 2))
             advanceEventTime(HELD_LONG_ENOUGH)
             up()
@@ -137,9 +123,6 @@ class ReorderableItemTest {
         setList()
 
         val row = rowStep()
-        // In separate blocks, because a crossing is only decided once the layout it caused has
-        // happened: on a device the frames between two touch events are what does that, and
-        // here it is `waitForIdle`. A gesture carries on across the calls.
         composeTestRule.onNodeWithText("Bench press").performTouchInput {
             down(center)
             advanceEventTime(HELD_LONG_ENOUGH)
@@ -152,7 +135,6 @@ class ReorderableItemTest {
         }
         composeTestRule.waitForIdle()
 
-        // What the user meant is where the finger came up, not each row it passed on the way.
         assertEquals(listOf(0 to 1, 1 to 2), moves)
         assertEquals(1, commits)
     }
@@ -180,14 +162,10 @@ class ReorderableItemTest {
         composeTestRule.onNodeWithText("Bench press").performTouchInput {
             down(center)
             advanceEventTime(HELD_LONG_ENOUGH)
-            // Far past the bottom of the list, and then some: a finger is allowed to leave the
-            // list, the exercise it is holding is not.
             moveBy(Offset(0f, rowStep() * 10))
         }
         composeTestRule.waitForIdle()
 
-        // It went to the end, and it is drawn *in* the end slot rather than eight rows below
-        // the last one.
         assertEquals(listOf(0 to 2), moves)
         assertEquals(0f, reorder!!.translation, 1f)
     }
@@ -309,14 +287,7 @@ class ReorderableItemTest {
         assertFalse(held != null)
     }
 
-    // ─── Support ────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Three rows of a fixed height, with the list hoisted the way a caller's is.
-     *
-     * The move is applied to it as it is reported, because that is the contract: the component
-     * reads its own order back out of what it is given.
-     */
+    /** Three rows of a fixed height, with the list hoisted the way a caller's is. */
     private fun setList(enabled: Boolean = true) {
         composeTestRule.setContent {
             TitanTheme {
@@ -342,9 +313,6 @@ class ReorderableItemTest {
 
         Column(modifier = Modifier.reorderable(state)) {
             items.forEachIndexed { index, name ->
-                // Keyed, the way a `LazyColumn`'s items are: without it the composables stay
-                // where they are and take on each other's data as the list reorders, which
-                // restarts the gesture handler on the row a finger is holding.
                 key(name) {
                     ReorderableItem(state = state, key = name, index = index) { isHeld ->
                         Box(
@@ -390,12 +358,7 @@ class ReorderableItemTest {
     private fun SemanticsNodeInteraction.moveLabels(): List<String> =
         moveActions().map(CustomAccessibilityAction::label)
 
-    /**
-     * How far apart two rows' middles are, in the pixels a touch is expressed in.
-     *
-     * Measured off the item rather than off the text inside it: the text is twenty pixels tall
-     * in a row of sixty-four, and a drag scaled to the wrong one of those crosses nothing.
-     */
+    /** How far apart two rows' middles are, in the pixels a touch is expressed in. */
     private fun rowStep(): Float = items().first().fetchSemanticsNode().size.height.toFloat()
 
     private companion object {

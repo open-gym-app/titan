@@ -41,44 +41,8 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 
 /**
- * How the workout went, as a whole: a 1–5 star rating, the calories it burned and, when a watch
- * recorded it, its heart rate.
- *
- * ### Two figures, two ways of entering them
- *
- * The rating saves on the tap, the way the set row's RPE menu does: a star *is* the answer, and a
- * save button under five stars would be a second question about a choice already made. Tapping the
- * star that is already the rating clears it, which is the only way back to "not rated" and costs
- * no extra control.
- *
- * Calories are a number somebody types, so they get the note's shape instead — a read row with a
- * pencil, then a field with Cancel and Save — and a half-typed figure is never written.
- *
- * ### Quiet until used
- *
- * A workout nobody rated reads as five outline stars and "Not recorded", which is one row each and
- * the same height as a rated one: the card does not grow or reflow when a figure arrives.
- *
- * ### An estimate says so, and so does a measurement
- *
- * The figure the finish worked out is labelled "Estimate", on the same line as the figure, so a
- * user can tell it from one their watch measured, and the label goes when they type their own. A
- * figure read from Health Connect is labelled with its name instead: it replaced the estimate
- * without the user doing anything, and a number that changed on its own needs to say where it came
- * from. Either label is read out where it is drawn, between the name and the figure, so what is
- * spoken holds what is on screen in its order (WCAG 2.5.3).
- * Nothing else is labelled: a figure typed in, read from a file, or stored before the app kept
- * track of where figures came from is shown as it is.
- *
- * ### Heart rate, only when there is one
- *
- * The average and the highest heart rate are read from Health Connect, never typed, so they have
- * no pencil and no empty state: a workout with no heart rate recorded draws neither row, rather
- * than a "Not recorded" that would offer nothing to do about it. The rating and the calories keep
- * theirs because the user can fill them in. Each figure is its own row, named in full, so the
- * two never have to share a line with a label beside them at 360dp; and they carry no "Health
- * Connect" label as a measured calorie figure does, because a heart rate has no other source to be
- * told apart from.
+ * How the workout went, as a whole: a 1–5 star rating, the calories it burned and, when a watch recorded it, its heart
+ * rate.
  *
  * @param caloriesLabel what to say beside [calories] about where it came from, or null for nothing.
  * @param caloriesDraft the text being typed, or null when the calories row is not being edited.
@@ -126,10 +90,10 @@ fun EffortCard(
     }
 }
 
-/** Where a calorie figure came from, as far as the card says so beside it. */
+/** Where a calorie figure came from, as far as the card says. */
 enum class CaloriesLabel {
 
-    /** Titan's estimate, labelled so it is not taken for a measurement. */
+    /** Titan's estimate, labelled. */
     ESTIMATE,
 
     /** Read from another app's records in Health Connect. */
@@ -146,11 +110,7 @@ sealed interface CaloriesInput {
 
     companion object {
 
-        /**
-         * Reads [text] as whole kilocalories. Blank clears the figure; anything that is not a whole
-         * number inside [SessionEffortValidator]'s bounds is refused, so the save button can be
-         * dead rather than the save silently failing.
-         */
+        /** Reads [text] as whole kilocalories. */
         fun of(text: String): CaloriesInput {
             val trimmed = text.trim()
             if (trimmed.isEmpty()) return Empty
@@ -205,11 +165,7 @@ private fun RatingRow(
     }
 }
 
-/**
- * The figure as stored, with a pencil; the whole row is the target, as on the notes card. An
- * estimate, or a figure from Health Connect, carries its label beside the figure and in what is
- * read out.
- */
+/** The figure as stored, with a pencil; the whole row is the target, as on the notes card. */
 @Composable
 private fun CaloriesReadRow(
     calories: Int?,
@@ -345,7 +301,6 @@ private fun CaloriesEditor(
             }
             Button(
                 onClick = onSave,
-                // Enabled on an empty field, which clears the figure, for the note's reason.
                 enabled = !isSaving && input != CaloriesInput.Invalid,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.weight(1f),
@@ -356,7 +311,7 @@ private fun CaloriesEditor(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Effort card", widthDp = 360, heightDp = 960)
 @Composable

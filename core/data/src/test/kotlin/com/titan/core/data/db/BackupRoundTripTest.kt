@@ -32,20 +32,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Export, wipe, import — over the real pipeline, over a real (Robolectric) SQLite, with every
- * one of the twenty tables carrying rows.
- *
- * ### What only this test can see
- *
- * The domain tests pin the format and the rules with fakes standing in for the database, which
- * is the right place for them: they are about JSON and about `ImportError`. What they cannot
- * see is whether the *stored* schema agrees — whether a column reaches the row it belongs in,
- * whether the insert order actually satisfies the foreign keys SQLite is enforcing, whether a
- * `DELETE FROM` in the wrong order trips a `RESTRICT`, whether a rollback rolls back. Every
- * assertion below goes through `BackupRepositoryImpl` onto a database with
- * `PRAGMA foreign_keys = ON` and the `user_progress` `CHECK` in place, because those two are
- * callbacks rather than schema and a test database without them is one the constraints do not
- * hold in.
+ * Export, wipe, import — over the real pipeline, over a real (Robolectric) SQLite, with every one of the twenty tables
+ * carrying rows.
  */
 class BackupRoundTripTest : RoomTestBase() {
 
@@ -76,7 +64,6 @@ class BackupRoundTripTest : RoomTestBase() {
         )
     }
 
-    /** The acceptance criterion, whole: seed everything, export, wipe, import, compare row for row. */
     @Test
     fun `every table survives an export and an import, row for row`() =
         runBlocking {
@@ -94,7 +81,6 @@ class BackupRoundTripTest : RoomTestBase() {
             }
         }
 
-    /** Not just the counts: a column dropped on the way through has to fail this. */
     @Test
     fun `a row comes back with every column it went in with`() =
         runBlocking {
@@ -112,7 +98,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(FINISHED_AT.toString(), performed["completed_at"])
         }
 
-    /** A template's planned holds and runs come back with their time and distance (#M7-17). */
     @Test
     fun `a planned time and distance survive an export and an import`() =
         runBlocking {
@@ -132,12 +117,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(null, hold["distance"])
         }
 
-    /**
-     * The timed records (#225) come back as the kinds they were written as. The file stores the
-     * enum's name, so this is the guard against a rename that an older file would then fail to
-     * read — and the read goes through the repository, where an unreadable `pr_type` is dropped
-     * rather than failing, so a dump comparison alone would not notice.
-     */
     @Test
     fun `the timed record kinds survive an export and an import`() =
         runBlocking {
@@ -174,7 +153,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(20_000_000L, restored.single { it.type == PrType.MAX_WEIGHTED_HOLD }.holdLoad)
         }
 
-    /** Null is not blank, and a restore must not normalise it into one. */
     @Test
     fun `a null column comes back null rather than defaulted`() =
         runBlocking {
@@ -190,10 +168,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(null, unnamed["completed_at"])
         }
 
-    /**
-     * Import replaces. A row on the device and absent from the file is gone afterwards — which
-     * is the whole semantics, and the one a merge would have got wrong.
-     */
     @Test
     fun `importing over a populated database removes what the file does not carry`() =
         runBlocking {
@@ -208,7 +182,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertTrue(db.dumpTable(BackupTable.TAG).none { it["name"] == "added later" })
         }
 
-    /** A device with every row deleted exports an empty document, and it has to restore onto a populated one. */
     @Test
     fun `importing an empty document empties the database`() =
         runBlocking {
@@ -225,12 +198,6 @@ class BackupRoundTripTest : RoomTestBase() {
             BackupTable.entries.forEach { assertEquals("${it.tableName} is not empty", 0, db.dumpTable(it).size) }
         }
 
-    /**
-     * The second acceptance criterion, and the reason the two claim tables are in the format at
-     * all: re-running the cascade over a restored session must award nothing. It lives in
-     * [BackupIdempotencyTest], which drives the real pipeline; this is the half that proves the
-     * rows the fence is made of came back.
-     */
     @Test
     fun `the claim rows that fence a session come back with it`() =
         runBlocking {
@@ -244,7 +211,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(listOf(mapOf("session_id" to "1")), db.dumpTable(BackupTable.SESSION_LOOT_CLAIM))
         }
 
-    /** PERSISTENCE.md: a row from a newer version is a record, not a corruption. */
     @Test
     fun `an achievement this build does not recognise survives`() =
         runBlocking {
@@ -257,7 +223,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertTrue(db.dumpTable(BackupTable.ACHIEVEMENT).any { it["achievement_id"] == "from_a_newer_version" })
         }
 
-    /** Two drops of one collectible are two things the user holds; an import must not merge them. */
     @Test
     fun `a collectible held twice comes back twice`() =
         runBlocking {
@@ -270,10 +235,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(2, db.dumpTable(BackupTable.COLLECTED_ITEM).count { it["collectible_id"] == "steel_shaker" })
         }
 
-    /**
-     * The roster: several titans, one active, each with the fuel it was paused on and the gear it
-     * wears. A restore brings every one back as it was, the active flag on the same titan.
-     */
     @Test
     fun `several titans come back, the same one active, each with its own fuel and gear`() =
         runBlocking {
@@ -292,7 +253,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(2, db.dumpTable(BackupTable.PET_STATE).size)
         }
 
-    /** A species from a newer build is a pet the user owns; a restore must not lose or rename it. */
     @Test
     fun `a pet of a species this build does not recognise survives`() =
         runBlocking {
@@ -307,13 +267,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertTrue(before.any { it["species_id"] == "from_a_newer_version" })
         }
 
-    /**
-     * A file written before the Titans milestone: version 1, and none of the keys version 2 added.
-     * Everything it held comes back, it owns what version 2's milestones give its training, every
-     * other version 2 table is empty, and every finished session has its pet growth spent — the
-     * fixture's one finished session is the one its pet claim names, so that table comes back as
-     * it was too.
-     */
     @Test
     fun `a version 1 export restores on this build`() =
         runBlocking {
@@ -332,9 +285,6 @@ class BackupRoundTripTest : RoomTestBase() {
                 "expected the restore to complete, was ${progress.last()}",
                 progress.last() is ImportProgress.Complete,
             )
-            // The pet claims are derived from the sessions, so they are the one version 2 table
-            // that comes back as it was; the unlocks and the drop claims, derived from the training
-            // the file holds, are checked below.
             val derived = setOf(BackupTable.UNLOCK_DROP, BackupTable.PET_UNLOCK)
             val (absent, held) = BackupTable.entries.filter { it !in derived }.partition {
                 it.tableName in VERSION_TWO_TABLES + VERSION_THREE_TABLES && it != BackupTable.SESSION_PET_CLAIM
@@ -347,7 +297,6 @@ class BackupRoundTripTest : RoomTestBase() {
                 "the fixture stopped claiming its session",
                 db.dumpTable(BackupTable.SESSION_PET_CLAIM).isNotEmpty(),
             )
-            // The fixture's best streak is eleven weeks: version 2's sauna, and nothing else.
             assertEquals(listOf("sauna"), db.petUnlockDao().keys())
             val claims = db.query("SELECT item_key, seen FROM unlock_drop", emptyArray()).use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.isNull(0) to cursor.getInt(1)) }
@@ -356,11 +305,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertTrue("a claim dropped something", claims.all { it == (true to 1) })
         }
 
-    /**
-     * An unrecognised `schema_version` leaves **every** table byte-identical to before the
-     * attempt — asserted against a dump taken first, not against the fixture, so a wipe that
-     * happened and was undone would still fail.
-     */
     @Test
     fun `a document at an unknown schema version changes nothing`() =
         runBlocking {
@@ -397,11 +341,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
-    /**
-     * The other acceptance criterion: a `workout_set` pointing at a `session_exercise` that is
-     * not in the file. Refused, and the database is untouched — because the check happens
-     * before the wipe, which is only possible because import replaces rather than merges.
-     */
     @Test
     fun `a document with a dangling foreign key changes nothing`() =
         runBlocking {
@@ -426,7 +365,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
-    /** The live session and its draft name ids from before the wipe, so a restore forgets both. */
     @Test
     fun `a successful import ends the live session and clears its draft`() =
         runBlocking {
@@ -440,7 +378,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(1, draft.clearCount)
         }
 
-    /** The envelope is diagnostic, and has to survive being written and read. */
     @Test
     fun `the exported document carries the moment and the build that wrote it`() =
         runBlocking {
@@ -453,7 +390,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(ExportDocument.SCHEMA_VERSION, document.schemaVersion)
         }
 
-    /** Two exports of one database are the same file — nothing in the format depends on read order. */
     @Test
     fun `exporting twice produces the same document`() =
         runBlocking {
@@ -462,7 +398,6 @@ class BackupRoundTripTest : RoomTestBase() {
             assertEquals(exportToText(), exportToText())
         }
 
-    /** A sanity check on the fixture: the wipe really does empty everything it is compared against. */
     @Test
     fun `the wipe used by these tests leaves nothing behind`() =
         runBlocking {
@@ -489,17 +424,12 @@ class BackupRoundTripTest : RoomTestBase() {
 
     private fun decode(text: String) = (ExportFormat.decode(source(text)) as ExportFormat.Decoded.Success).document
 
-    /**
-     * [text] as the importer takes it: something to open, not something to hold.
-     *
-     * A test has the document as a string because it just built it; a screen will hand over a
-     * content URI and never materialise one. See [ImportSource].
-     */
+    /** [text] as the importer takes it: something to open, not something to hold. */
     private fun source(text: String) = ImportSource { text.byteInputStream() }
 
     private fun rowCount(dump: Map<BackupTable, List<Map<String, String?>>>) = dump.values.sumOf { it.size.toLong() }
 
-    /** The settings as the store holds them today — what an export of this device would carry. */
+    /** The settings as the store holds them today. */
     private suspend fun preferencesPayload() = preferences.observe().first().toPayload()
 
     private companion object {

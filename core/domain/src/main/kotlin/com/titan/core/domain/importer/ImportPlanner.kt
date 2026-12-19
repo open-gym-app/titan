@@ -14,76 +14,20 @@ import com.titan.core.domain.validation.SessionEffortValidator
 import com.titan.core.domain.validation.SetValidator
 
 /**
- * Decides what an [ImportedHistory] becomes on this device: the one place an import applies
- * Titan's rules, for every source at once.
- *
- * PERSISTENCE.md lists what the schema does not hold and the domain does — set bounds, dense set
- * numbering, the superset rules, the all-null measurement, the enum-like columns — and says an
- * importer has to decide what to do about each. The backup restore preserves them verbatim,
- * because a backup is Titan's own data. This import is the opposite case: the data is another
- * app's, nothing vouches for it, and what it is promised to become is a history indistinguishable
- * from one logged here. So it holds the data to exactly what logging holds it to, and leaves out
- * what it cannot hold — counted in [ImportSkips], never silently.
- *
- * ### Repaired rather than refused
- *
- * Where the source's value has an obvious reading in Titan's terms, it is read that way rather
- * than costing the set:
- *
- * - an RPE outside `10..100`, and a rest or a heart rate out of `SetValidator`'s bounds: not
- *   recorded;
- * - a climb or a step count on a set that is not cardio, or out of `SetValidator`'s bounds, and
- *   a workout's calories or rating out of `SessionEffortValidator`'s: not recorded. Like the
- *   rest and the heart rate, they describe the set or the workout; they are not what makes it
- *   one;
- * - zero reps or a zero duration: not recorded, which leaves the set valid if its exercise is not
- *   logged by that dimension, and invalid if it is;
- * - a negative weight: not recorded. Several apps write an assisted pull-up's assistance as a
- *   negative load, and Titan has no column for assistance; the reps are still the set;
- * - a zero distance, or a zero weight on an exercise not logged by reps: not recorded. Exporters
- *   fill every column of every row, and "0 kg" on a run is a column, not a measurement. A zero
- *   weight on a rep-counted exercise is kept: that is a bodyweight set;
- * - a superset grouping that breaks the rules: [Supersets.tear], the repair a reorder uses;
- * - a workout with no duration, or an implausible one: [ESTIMATED_SECONDS_PER_SET] per set;
- * - a workout that would finish in the future: finished now.
- *
- * ### Refused
- *
- * A set `SetValidator` refuses after those repairs; a workout left with no sets, or that started
- * before 1970 — the weekly analytics cannot bucket one, see PERSISTENCE.md — or after now; a
- * template with no name or no lines; a measurement `BodyMeasurementValidator` refuses or dated
- * outside the same window.
- *
- * ### Duplicates
- *
- * A workout that started at the same millisecond as a session on the device, or as an earlier
- * workout in the file, is the same workout; a measurement taken at the same millisecond likewise.
- * Which sessions count is [ImportBaseline.sessionStarts]'s to say.
- * Millisecond equality is deliberately the whole test: two real workouts never share one, and
- * anything looser (same day, same name) would merge two sessions somebody genuinely did. A
- * template is a duplicate only when one of the same name plans the same exercises in the same
- * order; one that merely shares a name — with a default template, say — is imported under a
- * numbered name instead, since a template's name is its identity in every list that shows it.
- *
- * ### Set timestamps
- *
- * No source this was designed against records when each set was finished, only when the workout
- * started and how long it lasted. A set's `completed_at` is therefore spread evenly across the
- * workout in the order the sets were performed, the last one at the finish: a record's date is
- * the day it was set, the sets keep their order, and the volume record anchors to the last set
- * as it does for a logged session.
+ * Decides what an [ImportedHistory] becomes on this device: the one place an import applies Titan's rules, for every
+ * source at once.
  */
 object ImportPlanner {
 
     /**
-     * Two minutes a set, for a workout whose source records no duration: the thirty seconds of work
-     * and ninety of rest `TemplateDuration` prices a set at with the app's default rest.
+     * Two minutes a set, for a workout whose source records no duration: the thirty seconds of work and ninety of rest
+     * `TemplateDuration` prices a set at with the app's default rest.
      */
     const val ESTIMATED_SECONDS_PER_SET = 120L
 
     /**
-     * Past a day, a recorded duration is a timer somebody forgot to stop, not a workout, and an
-     * estimate is the closer reading.
+     * Past a day, a recorded duration is a timer somebody forgot to stop, not a workout, and an estimate is the closer
+     * reading.
      */
     const val MAX_WORKOUT_SECONDS = 24L * 60 * 60
 
@@ -100,15 +44,7 @@ object ImportPlanner {
         baseline: ImportBaseline,
     ): ImportPlan = Planning(history, baseline).run()
 
-    /**
-     * How an exercise is logged, read off the shapes of every set recorded against it.
-     *
-     * Reps win if at least as many sets carry them as are timed without them, because a
-     * rep-counted movement with the occasional timed set is far commoner than the reverse, and
-     * a tie has no better evidence. Otherwise the sets are timed: a distance on any of them
-     * makes it [ExerciseType.ENDURANCE], none makes it [ExerciseType.ISOMETRIC]. No evidence at
-     * all reads as [ExerciseType.STRENGTH], the catalogue's own default.
-     */
+    /** How an exercise is logged, read off the shapes of every set recorded against it. */
     internal fun inferType(shapes: List<SetShape>): ExerciseType =
         ShapeTally().apply { shapes.forEach { add(it.reps, it.duration, it.distance) } }.type()
 
@@ -119,12 +55,7 @@ object ImportPlanner {
         val distance: Long?,
     )
 
-    /**
-     * [inferType]'s evidence, counted as the sets go by rather than kept: the planner sees every
-     * set of the history, and a shape held for each would be a copy of the history's size. A
-     * parser that has to know the type before the planner does (JEFIT's routines) counts with
-     * this too, so the two cannot judge one exercise differently.
-     */
+    /** [inferType]'s evidence, counted as the sets go by. */
     internal class ShapeTally {
         private var counted = 0
         private var timed = 0
@@ -170,8 +101,6 @@ object ImportPlanner {
         fun run(): ImportPlan {
             val workouts = planWorkouts()
             val templates = planTemplates()
-            // After the workouts and templates, so an exercise they name is already resolved and
-            // the library entry for it resolves to the same thing.
             history.exercises.forEach(::resolve)
             val measurements = planMeasurements()
             val photos = planPhotos()
@@ -187,7 +116,7 @@ object ImportPlanner {
             )
         }
 
-        // ------------------------------------------------------------------ exercises
+        // exercises
 
         private fun inferTypes(): Map<ImportedExercise, ExerciseType> {
             val shapes = HashMap<ImportedExercise, ShapeTally>()
@@ -211,8 +140,8 @@ object ImportPlanner {
         private fun typeOf(exercise: ImportedExercise): ExerciseType = types.getValue(exercise)
 
         /**
-         * The exercise [imported] resolves to, decided once per source exercise; null when it
-         * matches nothing and has no usable name to create one under.
+         * The exercise [imported] resolves to, decided once per source exercise; null when it matches nothing and has
+         * no usable name to create one under.
          */
         private fun resolve(imported: ImportedExercise): ExerciseRef? {
             if (imported in refs) return refs[imported]
@@ -222,23 +151,12 @@ object ImportPlanner {
             return ref
         }
 
-        /**
-         * A new custom exercise for [imported], or the one already planned for the same name,
-         * equipment and type — two source keys that differ only in a hint are one exercise, and
-         * the first to be resolved supplies the hints.
-         *
-         * Created for every exercise the source names, including one whose every set was
-         * refused and one only its library lists: the user had it in the other app, and finding
-         * it missing here would be a loss, where an exercise with no history is just a row in
-         * the library.
-         */
+        /** A new custom exercise for [imported], or the one already planned for the same name, equipment and type. */
         private fun create(
             imported: ImportedExercise,
             type: ExerciseType,
         ): ExerciseRef.New? {
             val name = cleanName(imported.name) ?: return null
-            // Never NULL, for the reason `EquipmentType.OTHER` documents: the unique index stops
-            // deduplicating a column that is.
             val equipment = imported.equipment ?: EquipmentType.OTHER
             val identity = Triple(ExerciseMatcher.normalised(name), equipment, type)
             val index = newByIdentity.getOrPut(identity) {
@@ -247,8 +165,6 @@ object ImportPlanner {
                         name = name,
                         type = type,
                         equipmentType = equipment,
-                        // Bounded as `RestDurations` reads the column: anything outside it would
-                        // be stored and then ignored by the timer.
                         defaultRest = imported.defaultRestSeconds
                             ?.takeIf { it in 1..UserPreferences.MAX_REST_DURATION.inWholeSeconds },
                         notes = cleanNotes(imported.notes),
@@ -263,7 +179,7 @@ object ImportPlanner {
             return ExerciseRef.New(index)
         }
 
-        // ------------------------------------------------------------------ workouts
+        // workouts
 
         private fun planWorkouts(): List<PlannedWorkout> {
             val starts = baseline.sessionStarts.toHashSet()
@@ -321,10 +237,7 @@ object ImportPlanner {
             )
         }
 
-        /**
-         * Which of one exercise's sets survive, or null when none does. The sets themselves are
-         * left where the parser put them; see [PlannedSets].
-         */
+        /** Which of one exercise's sets survive, or null when none does. */
         private fun planLine(line: ImportedWorkoutExercise): LinePlan? {
             val ref = resolve(line.exercise)
             if (ref == null) {
@@ -349,11 +262,7 @@ object ImportPlanner {
             )
         }
 
-        /**
-         * The indices of [valid] that are true, [count] of them, written straight into the array
-         * rather than boxed into a list first: the planner does this for every line with a refused
-         * set, and the point of [PlannedSets] is not to allocate per set.
-         */
+        /** The indices of [valid] that are true, [count] of them, written straight into the array. */
         private fun keptIndices(
             valid: BooleanArray,
             count: Int,
@@ -376,7 +285,7 @@ object ImportPlanner {
             val setCount: Int get() = kept?.size ?: source.size
         }
 
-        // ------------------------------------------------------------------ templates
+        // templates
 
         private fun planTemplates(): List<PlannedTemplate> {
             val taken = baseline.templates.mapTo(HashSet()) { it.name.trim().lowercase() }
@@ -423,7 +332,7 @@ object ImportPlanner {
             exercises: List<ExerciseRef>,
         ): Pair<String, List<ExerciseRef>> = name.trim().lowercase() to exercises
 
-        /** [name], or `name (2)`, `name (3)`... — the first no template already carries. */
+        /** [name], or `name (2)`, `name (3)`... */
         private fun uniqueName(
             name: String,
             taken: Set<String>,
@@ -442,12 +351,11 @@ object ImportPlanner {
                 distance = set.distance?.takeIf { it in SetValidator.DISTANCE_MIN_CM..SetValidator.DISTANCE_MAX_CM },
             )
 
-        // ------------------------------------------------------------------ photos
+        // photos
 
         /**
-         * Photos dated inside the import's window, oldest first, without one already on the device
-         * or earlier in the file at the same millisecond — the measurement rule, for the same
-         * reason. Whether the bytes are an image is the store's to find out, when it reads them.
+         * Photos dated inside the import's window, oldest first, without one already on the device or earlier in the
+         * file at the same millisecond.
          */
         private fun planPhotos(): List<ImportedPhoto> {
             val times = baseline.photoTimes.toHashSet()
@@ -470,7 +378,7 @@ object ImportPlanner {
                 }
         }
 
-        // ------------------------------------------------------------------ measurements
+        // measurements
 
         private fun planMeasurements(): List<BodyMeasurement> {
             val times = baseline.measurementTimes.toHashSet()
@@ -495,11 +403,7 @@ object ImportPlanner {
         }
     }
 
-    /**
-     * [this] set as the row it is written as: the repairs the class doc lists applied, numbered
-     * [setNumber] and finished [at]. Pure, so [PlannedSets] can build the same row every time it is
-     * read.
-     */
+    /** [this] set as the repaired row it is written as, numbered [setNumber] and finished [at]. */
     internal fun ImportedSet.toWorkoutSet(
         type: ExerciseType,
         setNumber: Int = 0,
@@ -548,8 +452,8 @@ object ImportPlanner {
 }
 
 /**
- * When a workout's sets finished: spread evenly from [startedAt] across [span] milliseconds, in the
- * order the [setCount] of them were performed, the last at the finish. See the planner's class doc.
+ * When a workout's sets finished: spread evenly from [startedAt] across [span] milliseconds, in the order the
+ * [setCount] of them were performed, the last at the finish.
  */
 internal class SetStamp(
     private val startedAt: Long,
@@ -561,15 +465,9 @@ internal class SetStamp(
 }
 
 /**
- * One planned exercise's sets, built from the parsed sets each time one is read rather than held.
+ * One planned exercise's sets, built from the parsed sets each time one is read.
  *
- * The parsed history is held until the import has written it, so a plan that copied every set
- * into a row of its own would hold the history twice, and the copy costs more than the original.
- * This keeps only which of [source] survived validation, [kept] (null when all of them did), and
- * how to number and date them. A set read twice is built twice, equal both times.
- *
- * @property before how many sets of the workout come before these, which is where their
- *   timestamps start.
+ * @property before how many sets of the workout come before these.
  */
 internal class PlannedSets(
     private val source: List<ImportedSet>,

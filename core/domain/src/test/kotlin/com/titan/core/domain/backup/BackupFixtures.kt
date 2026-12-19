@@ -33,24 +33,10 @@ import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
 import com.titan.core.domain.backup.model.WorkoutTemplateRow
 
-/**
- * [this] as an [ImportSource], for a test that just built the document it wants decoded.
- *
- * The one place a string becomes a source, so the awkwardness stays in the tests where it
- * belongs: a test holds the whole document because it wrote it a line ago, and nothing on a
- * phone ever will — see [ImportSource] for what that costs at 50,000 sets.
- */
+/** [this] as an [ImportSource], for a test that just built the document it wants decoded. */
 fun String.asSource(): ImportSource = ImportSource { byteInputStream() }
 
-/**
- * A document with **every table non-empty** and every reference resolving, for the tests that
- * need a valid whole rather than one interesting row.
- *
- * Every table populated is the point rather than a convenience: a fixture that left three of
- * twenty empty would let the streaming writer, the validator and the round trip all pass
- * while silently dropping them. Tests that want a violation start here and break one thing, so
- * what they assert on is that one difference.
- */
+/** A document with every table non-empty and every reference resolving, for the tests that need a valid whole. */
 fun sampleDocument(
     exportedAt: Long = EXPORTED_AT,
     appVersion: String = APP_VERSION,
@@ -91,7 +77,6 @@ fun sampleDocument(
             ),
         ),
         bodyMeasurement = sampleBodyMeasurements(),
-        // An imported session the user deleted: it names nothing, and the import still skips it.
         deletedHealthConnectSession = listOf(DeletedHealthConnectSessionRow("3f1c-deleted-run", STARTED_AT)),
         sessionXpClaim = listOf(SessionXpClaimRow(sessionId = 1)),
         sessionLootClaim = listOf(SessionLootClaimRow(sessionId = 1)),
@@ -99,8 +84,6 @@ fun sampleDocument(
         userProgress = listOf(sampleProgress()),
         achievement = listOf(
             AchievementRow(achievementId = "first_workout", unlockedAt = FINISHED_AT),
-            // A milestone this build has never heard of. PERSISTENCE.md says a restore must
-            // preserve it, so no test may treat it as corrupt.
             AchievementRow(achievementId = "from_a_newer_version", unlockedAt = FINISHED_AT),
         ),
         questCompletion = listOf(
@@ -108,14 +91,10 @@ fun sampleDocument(
         ),
         collectedItem = sampleCollectedItems(),
         pet = samplePets(),
-        // A headband and shades on the first pet, and on the second a piece and a slot this build
-        // does not know.
         petLoadout = samplePetLoadout(),
-        // A habitat behind the first pet, and behind the second one this build does not know.
         petBackdrop = listOf(PetBackdropRow(1, "sauna"), PetBackdropRow(2, "a_newer_habitat")),
         petFeed = listOf(PetFeedRow(collectedItemId = 5, petId = 1, fedAt = FINISHED_AT)),
         foodSeen = listOf(FoodSeenRow(collectibleId = "steak", seenUpTo = 5)),
-        // One this build knows and one it does not: both are kept.
         petUnlock = listOf(PetUnlockRow("from_a_newer_version", FINISHED_AT), PetUnlockRow("sauna", FINISHED_AT)),
         unlockDrop = sampleUnlockDrops(),
         petState = listOf(
@@ -138,15 +117,15 @@ private fun sampleUnlockDrops() =
     )
 
 /**
- * What version 2's milestones give the sample's training, as a version 1 [document] restores it:
- * the sauna, for a best streak of eleven weeks, and nothing for its level or its distance.
+ * What version 2's milestones give the sample's training, as a version 1 [document] restores it: the sauna, for a best
+ * streak of eleven weeks, and nothing for its level or its distance.
  */
 fun versionTwoUnlocksOf(document: ExportDocument): List<PetUnlockRow> =
     listOf(PetUnlockRow("sauna", document.exportedAt, origin = null, seenAt = document.exportedAt))
 
 /**
- * The claims a version 2 [document] gains on its way up: one per level from the second to its
- * own and per achievement, dropping nothing, seen, stamped with the file's moment.
+ * The claims a version 2 [document] gains on its way up: one per level from the second to its own and per achievement,
+ * dropping nothing, seen, stamped with the file's moment.
  */
 fun claimedMilestonesOf(document: ExportDocument): List<UnlockDropRow> {
     val level = document.userProgress.maxOfOrNull { it.currentLevel } ?: 1
@@ -169,18 +148,14 @@ private fun sampleCollectedItems() =
             source = "session_finished",
             acquiredAt = FINISHED_AT,
         ),
-        // The same collectible again: the inventory is a bag, not a set, and an import must
-        // not collapse these into one row.
         CollectedItemRow(
             id = 2,
             collectibleId = "steel_shaker",
             source = "session_finished",
             acquiredAt = FINISHED_AT,
         ),
-        // Two eggs, each hatched below.
         CollectedItemRow(id = 3, collectibleId = "pet_egg", source = "session_finished", acquiredAt = FINISHED_AT),
         CollectedItemRow(id = 4, collectibleId = "pet_egg", source = "session_finished", acquiredAt = FINISHED_AT),
-        // A steak, eaten below.
         CollectedItemRow(
             id = 5,
             collectibleId = "steak",
@@ -204,8 +179,6 @@ private fun samplePets() =
             nickname = "Brick",
             isActive = true,
         ),
-        // A species this build has never heard of: a pet from a newer version, which a
-        // restore must carry through unchanged.
         PetRow(
             id = 2,
             speciesId = "from_a_newer_version",
@@ -255,9 +228,8 @@ private fun sampleExercises() =
     )
 
 /**
- * One finished session, and one that is unnamed, still running and from no template — the three
- * nullable columns whose null is not the same as a blank. A round trip has to give back nulls. The
- * finished one came from another app's file, so the flag has something to lose on the way through.
+ * One finished session, and one that is unnamed, still running and from no template — the three nullable columns whose
+ * null is not the same as a blank.
  */
 private fun sampleSessions() =
     listOf(
@@ -281,7 +253,7 @@ private fun sampleSessions() =
         WorkoutSessionRow(id = 2, lastActiveAt = STARTED_AT, createdAt = STARTED_AT, updatedAt = STARTED_AT),
     )
 
-/** Two exercises of one session, linked as a superset — the grouping has to survive too. */
+/** Two exercises of one session, linked as a superset. */
 private fun sampleSessionExercises() =
     listOf(
         SessionExerciseRow(
@@ -307,8 +279,8 @@ private fun sampleSessionExercises() =
     )
 
 /**
- * A performed strength set, and a planned-but-unperformed cardio one — `completed_at = 0` with
- * `is_completed = 0`, the placeholder PERSISTENCE.md documents and which a restore must keep.
+ * A performed strength set, and a planned-but-unperformed cardio one — `completed_at = 0` with `is_completed = 0`, the
+ * placeholder PERSISTENCE.md documents and which a restore must keep.
  */
 private fun sampleSets() =
     listOf(
@@ -381,7 +353,7 @@ private fun sampleProgress() =
         protectionConsumedAt = STARTED_AT,
     )
 
-/** Settings with every field set to something other than its default, so a lost one shows up. */
+/** Settings with every field set to something other than its default. */
 fun samplePreferences(): PreferencesPayload =
     PreferencesPayload(
         unitSystem = "IMPERIAL",

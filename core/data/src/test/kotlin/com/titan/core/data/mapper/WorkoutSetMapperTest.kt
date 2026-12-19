@@ -60,8 +60,6 @@ class WorkoutSetMapperTest {
 
     @Test
     fun `an out of range RPE reads as unrated instead of throwing`() {
-        // SQLite cannot express the CHECK, so an import or an older build can leave
-        // one behind; the set itself still has to come back.
         assertNull(mapper.toDomain(entity(rpe = WorkoutSet.RPE_MAX + 1)).rpe)
         assertNull(mapper.toDomain(entity(rpe = 0)).rpe)
     }

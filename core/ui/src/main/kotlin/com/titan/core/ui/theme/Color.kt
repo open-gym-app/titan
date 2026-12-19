@@ -5,50 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/*
- * The palette, and the map from the wireframes' token names onto Material 3's slots.
- *
- * The wireframes are drawn around a *single* accent — a burnt orange — on a neutral,
- * ruled surface. Everything that matters (a PR badge, the active set row, the running
- * rest timer, the primary action) is that one colour, and everything else is a neutral.
- * That is the whole idea: if a second hue starts competing, the accent stops meaning
- * "this is the thing" and starts meaning "this is decorated". Secondary and tertiary are
- * therefore warm and cool *neutrals* rather than a second and third hue — see below.
- *
- * | Wireframe token | Material 3 slot                | Light     | Dark      |
- * | --------------- | ------------------------------ | --------- | --------- |
- * | `accent`        | `primary`                      | `#CC4226` | `#FF6B3D` |
- * | `accent-soft`   | `primaryContainer`             | `#F6DFD6` | `#4A1E0E` |
- * | `paper`         | `background` / `surface`       | `#FAFAF7` | `#101014` |
- * | `card`          | `surfaceContainerLow`          | `#FFFFFF` | `#191920` |
- * | `fill`          | `surfaceContainer`             | `#EDEDEA` | `#22222A` |
- * | `fill-deep`     | `surfaceContainerHigh`         | `#D8D8D4` | `#2C2C35` |
- * | `ink`           | `onSurface`                    | `#1A1A1A` | `#ECECEA` |
- * | `ink-soft`      | `onSurfaceVariant`             | `#4F4F4C` | `#B4B4B0` |
- * | `ink-faint`     | `outline`                      | `#6E6E6A` | `#8A8A84` |
- * | `rule`          | `outlineVariant`               | `#C8C8C8` | `#3A3A40` |
- * | `rule-soft`     | `outlineVariant` at 50% alpha  | —         | —         |
- *
- * Three deliberate departures from the wireframes, all of them forced by contrast:
- *
- * - **The accent is a step darker in light** (`#CC4226`, not the wireframes' `#D24727`).
- *   The wireframe value is 4.50:1 against paper and 4.497:1 under white text — it misses
- *   AA by a rounding error in exactly the two places it is used most, as a filled button
- *   and as accent text. `#CC4226` is the nearest value that clears both.
- * - **A filled accent button carries dark text in dark mode.** The wireframes put white on
- *   `#FF6B3D`, which is 2.83:1. An accent bright enough to read as *hot* on a near-black
- *   surface is by construction too bright to sit under white text; `onPrimary` is a very
- *   dark brown instead.
- * - **`ink-faint` is darker than drawn** (`#6E6E6A` rather than `#8A8A8A`). It maps to
- *   `outline`, which draws the boundary of controls — outlined buttons, unselected chips —
- *   and those need 3:1. The hairline *rules* keep the drawn weight via `outlineVariant`,
- *   which WCAG exempts as decorative.
- *
- * Every pair is asserted, not asserted-once-and-hoped: `ColorSchemeContrastTest` fails the
- * build if any text pair drops below 4.5:1 or any control boundary below 3:1.
- */
-
-// ─── Light ──────────────────────────────────────────────────────────────────────────
+// Light
 
 private val AccentLight = Color(0xFFCC4226)
 private val AccentSoftLight = Color(0xFFF6DFD6)
@@ -68,14 +25,11 @@ internal val TitanLightColorScheme: ColorScheme = lightColorScheme(
     onPrimaryContainer = Color(0xFF4A1408),
     inversePrimary = Color(0xFFFF8A5E),
 
-    // Warm taupe rather than a second hue: it is the accent's own hue drained of chroma,
-    // so a secondary surface still belongs to the same family without competing with it.
     secondary = Color(0xFF6F5A52),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFEFE5E0),
     onSecondaryContainer = Color(0xFF2A1C16),
 
-    // Cool stone, and deliberately not a third hue — see the note at the top of the file.
     tertiary = Color(0xFF5C5C57),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFE6E6E1),
@@ -89,8 +43,6 @@ internal val TitanLightColorScheme: ColorScheme = lightColorScheme(
     onSurfaceVariant = InkSoftLight,
     surfaceTint = AccentLight,
 
-    // `surfaceContainerLow` is the card level in both schemes. `Lowest` matches it here
-    // because in a paper-white design there is nothing *below* a card to distinguish.
     surfaceContainerLowest = CardLight,
     surfaceContainerLow = CardLight,
     surfaceContainer = FillLight,
@@ -100,9 +52,6 @@ internal val TitanLightColorScheme: ColorScheme = lightColorScheme(
     inverseSurface = Color(0xFF2A2A28),
     inverseOnSurface = Color(0xFFF2F2EE),
 
-    // A crimson, not the obvious brick red: destructive actions sit next to accent-coloured
-    // ones ("Discard" beside "Resume"), and two reds a hue apart is not a distinction
-    // anybody makes at a glance in a gym.
     error = Color(0xFFA4123A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFE1E7),
@@ -113,16 +62,7 @@ internal val TitanLightColorScheme: ColorScheme = lightColorScheme(
     scrim = Color(0xFF000000),
 )
 
-// ─── Dark ───────────────────────────────────────────────────────────────────────────
-
-/*
- * Not an inversion of the light scheme. The light scheme is paper — warm, near-white,
- * hairlines you have to look for. The dark scheme is an instrument panel: a blue-black
- * ground the orange reads as *heat* against, with the surface levels stepping up in even
- * increments so a card, a fill and a raised fill stay distinguishable on a phone held at
- * arm's length under gym lighting. The blue cast is what does that work — a neutral grey
- * ground makes the same orange look muddy.
- */
+// Dark
 
 private val AccentDark = Color(0xFFFF6B3D)
 private val PaperDark = Color(0xFF101014)

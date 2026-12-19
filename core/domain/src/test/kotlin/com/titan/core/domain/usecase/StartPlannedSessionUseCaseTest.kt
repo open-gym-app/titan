@@ -83,8 +83,6 @@ class StartPlannedSessionUseCaseTest {
     @Test
     fun `starting from a template lays down its planned holds and runs as targets`() =
         runTest {
-            // `3 × 0:45` of a plank and a `5 km` run (#M7-17): the session opens with those
-            // figures already in the rows, unticked, the way a planned 80 kg is.
             val templateId = templates.seed(
                 "Core and a run",
                 listOf(
@@ -133,8 +131,6 @@ class StartPlannedSessionUseCaseTest {
     @Test
     fun `starting dissolves a superset left with one member`() =
         runTest {
-            // What removing one of a pair from the review panel does. The grouping is repaired
-            // on the way in rather than asked of the caller, matching the template write path.
             val plan = SessionPlan(
                 exercises = listOf(
                     SessionExerciseDraft(exerciseId = 1L, supersetGroup = 7),
@@ -145,7 +141,6 @@ class StartPlannedSessionUseCaseTest {
 
             val sessionId = startPlannedSession(plan).getOrThrow()
 
-            // Group 7 dissolved; group 9 survived and was renumbered to the ordinal 0.
             assertEquals(
                 listOf(null, 0, 0),
                 sessions.storedExercises(sessionId).map(SessionExercise::supersetGroup),
@@ -180,8 +175,6 @@ class StartPlannedSessionUseCaseTest {
             val result = startPlannedSession(SessionPlan.fromExercises(listOf(1L)))
 
             assertTrue(result.isFailure)
-            // The row the start had already written is gone, so the next attempt is not
-            // refused by a session nobody can see.
             assertNull(sessions.stored(1L))
         }
 

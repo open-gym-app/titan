@@ -36,25 +36,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-/**
- * The window of time the history is narrowed to, in a bottom sheet.
- *
- * Four windows and a picker, rather than a picker alone. "The last month" is the question a
- * lifter actually asks of their history and it should not cost six taps in a calendar grid;
- * the picker is there for the one case the presets cannot express — a training block with
- * ends the user remembers.
- *
- * The presets are *rolling* rather than resolved when they are picked (see
- * [DateFilter.LastDays]), so a filter left on overnight still means the last thirty days in
- * the morning and not the thirty days that ended yesterday.
- *
- * Selecting applies immediately and leaves the sheet up, matching `LibraryFilterSheet`: the
- * list behind it re-narrows as each preset is tried, which is what lets somebody find the
- * window they wanted without closing and reopening the control.
- *
- * [DateFilterPanel] is the part with the layout in it, so a test can drive the presets without
- * a sheet's animation and window behaviour in the way — the split `LibraryFilterSheet` makes.
- */
+/** The window of time the history is narrowed to, in a bottom sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateFilterSheet(
@@ -66,7 +48,6 @@ internal fun DateFilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        // A half-expanded stop would cut the presets in half, which is the whole content.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { SheetDragHandle() },
@@ -79,13 +60,7 @@ internal fun DateFilterSheet(
     }
 }
 
-/**
- * The presets, the picker, and the way out.
- *
- * One selection rather than a set: the windows are alternatives, and "the last week or the
- * last year" is not a question. The chips announce themselves as such — see
- * `TitanFilterChip`.
- */
+/** The presets, the picker, and the way out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateFilterPanel(
@@ -109,9 +84,6 @@ internal fun DateFilterPanel(
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        // Wrapped rather than in a scrolling row, for `ChipSection`'s reason: five windows in
-        // a sideways scroller is a control that hides its own options, and a user who cannot
-        // see "all time" is a user who cannot get back to it.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
@@ -129,9 +101,6 @@ internal fun DateFilterPanel(
                 )
             }
             TitanFilterChip(
-                // A chosen window labels itself with its own ends, so the chip that opens the
-                // picker is also the one that says what came out of it. A separate "custom"
-                // chip beside a range nobody can read is two controls for one fact.
                 label = (filter as? DateFilter.Between)?.label()
                     ?: stringResource(R.string.sessions_dates_custom),
                 selected = filter is DateFilter.Between,
@@ -163,21 +132,7 @@ internal fun DateFilterPanel(
     }
 }
 
-/**
- * Material's own range picker, in a dialog.
- *
- * Not hand-rolled, unlike [com.titan.core.ui.component.TrainingCalendar]: that one is a
- * *read* — a heatmap with no selection model and no keyboard handling — and this is a two-ended
- * date entry with a text mode, an input validator and a locale-aware header, none of which is
- * worth rebuilding to change the corner radii on.
- *
- * The picker works in UTC epoch millis and this app stores UTC too, but the two are not the
- * same thing: a date picked here is a *calendar day*, and converting it through the device's
- * zone would move it by a day for anybody far enough east or west. So the conversion is
- * pinned to [ZoneOffset.UTC] on the way in and out, and the comparison against a session's
- * own local day happens on `LocalDate`s where a zone has already been applied — see
- * `SessionsViewModel`.
- */
+/** Material's own range picker, in a dialog. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateRangeDialog(
@@ -198,9 +153,6 @@ private fun DateRangeDialog(
             TextButton(
                 onClick = {
                     if (start != null) {
-                        // A single tap selects a start and no end, which is a legal thing to
-                        // mean: "that day". Requiring the second tap would make the picker
-                        // refuse the commonest reason to open it.
                         onConfirm(
                             DateFilter.Between(
                                 start = start.toUtcDate(),
@@ -237,18 +189,12 @@ private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInsta
 
 private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
-/**
- * The windows worth a chip: a week, a month, a training block.
- *
- * Days rather than months, so the arithmetic is one subtraction and the label is one plural —
- * "last 30 days" is also the more honest phrasing, since nobody means the 28th through the
- * 31st when they say "this month".
- */
+/** The windows offered as chips, in days. */
 private val PRESET_WINDOWS = listOf(7, 30, 90)
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
-/** A whole month, picked by hand — the one shape the presets cannot express. */
+/** A whole month, picked by hand. */
 private val PREVIEW_RANGE = DateFilter.Between(
     start = YearMonth.of(2026, 4).atDay(1),
     end = YearMonth.of(2026, 4).atEndOfMonth(),

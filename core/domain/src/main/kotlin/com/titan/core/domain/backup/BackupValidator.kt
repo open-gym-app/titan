@@ -8,97 +8,11 @@ import com.titan.core.domain.backup.model.UserProgressRow
 import com.titan.core.domain.model.SessionHeartRate
 import com.titan.core.domain.model.WorkoutSet
 
-/**
- * Checks a parsed [ExportDocument] against the constraints the database would enforce, *before*
- * anything is wiped.
- *
- * ### Why this can be done at all
- *
- * Because import replaces rather than merges. The document is the whole database afterwards, so
- * every foreign key in it has to resolve *inside* it — which makes referential integrity a
- * property of the file alone, checkable with nothing but the file. A merging importer could not
- * do this: whether `workout_set` 42's parent exists would depend on rows already on the device.
- *
- * That property is what pays for the acceptance criterion behind it. A dangling reference is
- * caught while the database is still untouched, so [ImportError.ConstraintViolation] means "and
- * nothing happened" rather than "and we rolled back, probably". The import transaction is still
- * there and still catches what this does not model — see
- * `com.titan.core.domain.repository.BackupRepository.replaceAll` — but it is the backstop,
- * not the mechanism.
- *
- * ### What is checked, and what deliberately is not
- *
- * Checked: everything SQLite itself would refuse, which is the set of failures that would
- * otherwise arrive as an untyped exception — every foreign key, every primary key, every unique
- * index, and the `CHECK` that pins `user_progress` to one row.
- *
- * Also checked: the ranges the format itself defines, which no build of the app has ever
- * written outside of — row ids in `1..MAX_ROW_ID`, timestamps in `0..MAX_TIMESTAMP`, a set's
- * RPE in `WorkoutSet.RPE_MIN..RPE_MAX` and its `set_number` from 1, and a session's heart rate in
- * `SessionHeartRate.MIN_BPM..MAX_BPM`. A value outside them is not a record of anything; it is a
- * file somebody else wrote, and each one breaks the app rather than reading oddly. An id of
- * `Long.MAX_VALUE` leaves `AUTOINCREMENT` nothing to assign, so every later insert fails; an id
- * of zero or below is one the draft of a workout refuses to be built around; a session dated
- * before 1970 opens an all-time chart of millions of weeks; a heart rate no heart beats at is
- * drawn on the recap as one the user reached.
- *
- * And four rules of the same kind that are about shape rather than range:
- *
- * - **At most one session in progress.** The app holds that invariant on every start
- *   (`StartSessionUseCase`), and an export only ever carries the one it had. A file with two
- *   would restore a device where resume picks one by `last_active_at` and the other stays
- *   open, uncounted and unfinishable, for good.
- * - **A session's average heart rate no higher than its highest.** Both come from one read of
- *   Health Connect, which never hands back an average above the highest sample it averaged, and
- *   the user cannot type either; a pair the other way round is not a heart rate the recap can
- *   show.
- * - **A session from one place.** `imported_from_file` and `health_connect_id` each say where a
- *   session came from, and no build writes both: the file import stores its workouts without a
- *   record id, and the Health Connect import never sets the flag. A row with both contradicts
- *   itself, and every reader would settle it silently by the record id — sharing past workouts
- *   and the sync would leave it out as Health Connect's own, and the next file import with a
- *   workout at its start would delete it as one to replace — so it is refused rather than
- *   guessed at.
- * - **Well-formed text in every text column a unique key covers.** This compares keys as
- *   Kotlin strings, which are UTF-16, and SQLite's index compares the UTF-8 it stores. For
- *   well-formed text the two agree, since the encodings map one to one. For a string holding
- *   an unpaired surrogate — which JSON can spell as `\ud800` — they do not: SQLite's own
- *   conversion pairs a lone high surrogate with whatever follows it, so two names that differ
- *   here can be one name there, pass this check and then fail the insert. Refusing the
- *   ill-formed string is what keeps the check and the index agreeing.
- *
- * Not checked: every invariant docs/PERSISTENCE.md says lives in the domain rather than the
- * schema — `SetValidator`'s value bounds, dense set numbering, the superset rules,
- * `BodyMeasurementValidator`'s all-null rule, and whether an enum-like column holds a name this
- * build recognises — `workout_session.calories_source` among them, which is not checked against
- * its `calories` either: a figure with no source reads back as one of unknown origin, and a source
- * with no figure as no figure at all — `USER` there being a figure the user cleared, which a read
- * from Health Connect leaves cleared. Those are not skipped out of laziness. A backup is *the
- * user's own data coming back*, and PERSISTENCE.md is explicit that a row naming a collectible or
- * an achievement from a newer version is a record rather than a corruption, which a restore must
- * preserve. Refusing a file because a set carries a weight this build's `SetValidator` would
- * not accept would make an export unrestorable on the very build that wrote it, the day a bound
- * moved. The readers degrade on such a value instead — see docs/export-schema.md, which states
- * this as the format's rule rather than leaving it here.
- */
-@Suppress("TooManyFunctions") // One check per family of constraints, each kept under the complexity bound.
+/** Checks a parsed [ExportDocument] against the constraints the database would enforce, before anything is wiped. */
+@Suppress("TooManyFunctions")
 object BackupValidator {
 
-    /**
-     * The first constraint [document] breaks, or **null** if it describes a database SQLite
-     * would accept.
-     *
-     * First rather than all: a document with one dangling reference usually has thousands of
-     * them — a truncated file loses the tail of every table — and a screen shows one sentence.
-     * The message names the table, the column, the offending value and what it pointed at, so
-     * it is worth putting in a bug report as it stands.
-     *
-     * The checks are grouped by the part of the schema they cover and chained with elvis, so
-     * the first failure short-circuits the rest: nothing after it is evaluated, including the
-     * id sets it would have built — which is why those are `by lazy` rather than locals. At the
-     * scale the app targets, `workoutSets` alone is a fifty-thousand-entry set built for one
-     * check that a malformed document usually never reaches.
-     */
+    /** The first constraint [document] breaks, or null if it describes a database SQLite would accept. */
     fun validate(document: ExportDocument): ImportError.ConstraintViolation? =
         catalogueConstraints(document)
             ?: templateConstraints(document)
@@ -112,22 +26,11 @@ object BackupValidator {
             ?: sessionsInProgress(document)
             ?: textKeys(document)
 
-    /**
-     * The largest row id a file may carry: 2^53.
-     *
-     * `AUTOINCREMENT` numbers the next row one past the largest id the table has ever held, so
-     * an id near `Long.MAX_VALUE` leaves it nothing to assign and every later insert fails with
-     * `SQLITE_FULL` — and the counter survives a wipe, so deleting the rows does not help. 2^53
-     * is far above any id a device numbers in its life and far below that ceiling, and it is
-     * also the largest integer a JSON reader that parses numbers as doubles reads exactly.
-     */
+    /** The largest row id a file may carry: 2^53. */
     const val MAX_ROW_ID: Long = 9_007_199_254_740_992L
 
     /**
-     * The latest timestamp a file may carry: the last millisecond of the year 9999, UTC.
-     *
-     * The earliest is 0, the epoch. `workout_set.completed_at` holds 0 as the placeholder of a
-     * set that has not been performed, and nothing in the app is dated earlier.
+     * The latest timestamp a file may carry: the last millisecond of the year 9999, UTC. The earliest is 0, the epoch.
      */
     const val MAX_TIMESTAMP: Long = 253_402_300_799_999L
 
@@ -191,14 +94,7 @@ object BackupValidator {
             )
     }
 
-    /**
-     * `workout_session`, `session_exercise`, `workout_set`, `personal_record`, and
-     * `deleted_health_connect_session`.
-     *
-     * A deleted session's record id that is also on a session in the file is not refused: the
-     * import skips the id either way, and both say the same thing about the record — that it is
-     * not to be brought in again.
-     */
+    /** `workout_session`, `session_exercise`, `workout_set`, `personal_record`, and `deleted_health_connect_session`. */
     private fun historyConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
         val templates by lazy { document.workoutTemplate.mapTo(mutableSetOf()) { it.id } }
         val exercises by lazy { document.exercise.mapTo(mutableSetOf()) { it.id } }
@@ -208,7 +104,6 @@ object BackupValidator {
         val workoutSets by lazy { document.workoutSet.mapTo(mutableSetOf()) { it.id } }
 
         return unique(BackupTable.WORKOUT_SESSION, "id", document.workoutSession.map { it.id })
-            // Nulls skipped: every session logged here has none, and SQLite's index lets them be.
             ?: unique(
                 BackupTable.WORKOUT_SESSION,
                 "health_connect_id",
@@ -268,13 +163,9 @@ object BackupValidator {
     }
 
     /**
-     * What the keys, unique indexes and foreign keys of the Titans milestone's tables will
-     * demand: `pet`, `pet_feed`, `food_seen`, `pet_unlock`, `unlock_drop`, and through
-     * [perPetConstraints] `pet_loadout`, `pet_backdrop` and `pet_state`.
-     *
-     * The unique `hatched_from_item_id` is what makes an egg hatch once, and `pet_feed`'s key is
-     * what makes an item eaten once, so a file naming one egg from two pets or one item eaten
-     * twice is refused here, before the wipe, rather than by SQLite after it.
+     * What the keys, unique indexes and foreign keys of the Titans milestone's tables will demand: `pet`, `pet_feed`,
+     * `food_seen`, `pet_unlock`, `unlock_drop`, and through [perPetConstraints] `pet_loadout`, `pet_backdrop` and
+     * `pet_state`.
      */
     private fun petConstraints(document: ExportDocument): ImportError.ConstraintViolation? {
         val collectedItems by lazy { document.collectedItem.mapTo(mutableSetOf()) { it.id } }
@@ -319,7 +210,7 @@ object BackupValidator {
             )
     }
 
-    /** Every autogenerated `id`, inside `1..MAX_ROW_ID`. Foreign keys follow, since they must resolve. */
+    /** Every autogenerated `id`, inside `1..MAX_ROW_ID`. */
     private fun rowIdRanges(document: ExportDocument): ImportError.ConstraintViolation? =
         firstOutside(
             1..MAX_ROW_ID,
@@ -391,12 +282,8 @@ object BackupValidator {
         )
 
     /**
-     * Every present `workout_session.heart_rate_avg` and `.heart_rate_max` inside
-     * [SessionHeartRate]'s bounds, and no average above the highest beside it.
-     *
-     * Each figure is checked on its own, and the pair only when both are there: a session holds
-     * both or neither as the app writes them, but one alone still says something true about the
-     * workout, and is not a reason to refuse the user's history.
+     * Every present `workout_session.heart_rate_avg` and `.heart_rate_max` inside [SessionHeartRate]'s bounds, and no
+     * average above the highest beside it.
      */
     private fun sessionHeartRates(document: ExportDocument): ImportError.ConstraintViolation? {
         val sessions = document.workoutSession
@@ -437,9 +324,8 @@ object BackupValidator {
     }
 
     /**
-     * Every text column a primary key or unique index covers, free of unpaired surrogates.
-     *
-     * A nullable column's null is skipped: it is the absence of text, not ill-formed text.
+     * Every text column a primary key or unique index covers, free of unpaired surrogates. A nullable column's null is
+     * skipped: it is the absence of text, not ill-formed text.
      */
     private fun textKeys(document: ExportDocument): ImportError.ConstraintViolation? {
         val exercises = document.exercise
@@ -468,8 +354,6 @@ object BackupValidator {
             if (row < 0) {
                 null
             } else {
-                // The value itself is left out of the message: it is the one string in the file
-                // known not to be printable, and a log line is where it would be printed.
                 ImportError.ConstraintViolation(
                     "${column.table.tableName}.${column.name} of row ${row + 1} holds an unpaired " +
                         "surrogate, which SQLite would not store as written",
@@ -478,10 +362,7 @@ object BackupValidator {
         }
     }
 
-    /**
-     * Whether every surrogate in this string is half of a pair, which is what makes its UTF-8
-     * encoding — the form SQLite stores and compares — a faithful copy of it.
-     */
+    /** Whether every surrogate in this string is half of a pair. */
     private fun String.isWellFormedUtf16(): Boolean {
         var index = 0
         while (index < length) {
@@ -500,12 +381,7 @@ object BackupValidator {
         return true
     }
 
-    /**
-     * The first value in [columns] outside [range], as a violation naming its column, or null.
-     *
-     * The columns are read in order, and only up to the first one that fails, for the reason
-     * [validate] chains its groups: a column's values are a list as long as its table.
-     */
+    /** The first value in [columns] outside [range], as a violation naming its column, or null. */
     private fun firstOutside(
         range: LongRange,
         vararg columns: Column,
@@ -513,10 +389,8 @@ object BackupValidator {
         columns.firstNotNullOfOrNull { column -> inRange(column.table, column.name, range, column.values()) }
 
     /**
-     * Refuses [values] if one of them is outside [range].
-     *
-     * A **null** value is not a violation: it is a nullable column saying the row holds nothing
-     * there, which every range below allows.
+     * Refuses [values] if one of them is outside [range]. A null value is not a violation: it is a nullable column
+     * saying the row holds nothing there, which every range below allows.
      */
     private fun inRange(
         table: BackupTable,
@@ -530,13 +404,7 @@ object BackupValidator {
         )
     }
 
-    /**
-     * Refuses [keys] if two of them are equal.
-     *
-     * A **null** key is skipped rather than compared, which is how a caller expresses SQLite's
-     * "NULLs are distinct" rule for a unique index with a nullable component. `exercise` is the
-     * only index in the schema that needs it — see [exerciseNaturalKey].
-     */
+    /** Refuses [keys] if two of them are equal. */
     private fun unique(
         table: BackupTable,
         label: String,
@@ -548,10 +416,8 @@ object BackupValidator {
     }
 
     /**
-     * Refuses [values] if one of them names a row [parentIds] does not hold.
-     *
-     * A **null** value is not a violation: it is a nullable foreign key saying the row points at
-     * nothing, which every `SET NULL` column in the schema allows.
+     * Refuses [values] if one of them names a row [parentIds] does not hold. A null value is not a violation: it is a
+     * nullable foreign key saying the row points at nothing, which every `SET NULL` column in the schema allows.
      */
     private fun references(
         edge: ForeignKey,
@@ -565,15 +431,7 @@ object BackupValidator {
         )
     }
 
-    /**
-     * Refuses anything but the one row `user_progress` can hold.
-     *
-     * The table carries a `CHECK (id = 1)` that Room cannot express and
-     * `TitanDatabase.singleRowProgressCallback` applies by hand, so a document with two rows
-     * in it — or one row numbered 2 — would fail at the insert with a constraint error naming
-     * none of the twenty tables it could have come from. Catching it here is what turns that
-     * into a sentence.
-     */
+    /** Refuses anything but the one row `user_progress` can hold. */
     private fun singleRowProgress(rows: List<UserProgressRow>): ImportError.ConstraintViolation? =
         when {
             rows.size > 1 ->
@@ -587,15 +445,7 @@ object BackupValidator {
             else -> null
         }
 
-    /**
-     * `exercise`'s natural key, or **null** for a row the unique index cannot collide on.
-     *
-     * SQLite treats NULLs as distinct in a unique index, so two rows that agree on the name and
-     * hold no equipment or no brand do *not* clash — docs/PERSISTENCE.md calls that out, and it
-     * is what keeps a custom movement from colliding with a seeded one. Keying such a row on a
-     * triple containing null would report a clash the database would have allowed, and refuse a
-     * document it would have taken.
-     */
+    /** `exercise`'s natural key, or null for a row the unique index cannot collide on. */
     private fun exerciseNaturalKey(row: ExerciseRow): Triple<String, String, String>? {
         val equipment = row.equipmentType ?: return null
         val brand = row.machineBrand ?: return null
@@ -625,11 +475,6 @@ object BackupValidator {
 
     private const val EXERCISE_NATURAL_KEY = "(name, equipment_type, machine_brand)"
 
-    /*
-     * Every foreign key docs/PERSISTENCE.md's referential-actions table lists, named once here
-     * so the checks above read as a list of edges rather than a wall of arguments. The order
-     * matches that table.
-     */
     private val EXERCISE_MUSCLE_GROUP_TO_EXERCISE =
         ForeignKey(BackupTable.EXERCISE_MUSCLE_GROUP, "exercise_id", BackupTable.EXERCISE)
     private val EXERCISE_MUSCLE_GROUP_TO_GROUP =

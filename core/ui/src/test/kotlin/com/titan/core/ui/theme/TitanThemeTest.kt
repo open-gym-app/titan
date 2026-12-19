@@ -20,9 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
 /**
- * Also the smoke test for the Compose unit-test harness the `titan.android.compose`
- * convention wires up: if `createComposeRule()` can build and drive a composable here, a
- * feature module's screen tests can too.
+ * Also the smoke test for the Compose unit-test harness the `titan.android.compose` convention wires up: if
+ * `createComposeRule()` can build and drive a composable here, a feature module's screen tests can too.
  */
 @RunWith(RobolectricTestRunner::class)
 class TitanThemeTest {
@@ -62,9 +61,6 @@ class TitanThemeTest {
 
     @Test
     fun `changing the stored theme repaints without the composition being rebuilt`() {
-        // #M4-23's "theme changes apply immediately across the app without a restart", at the
-        // level it is actually implemented: `:app` re-renders the same `TitanTheme` call
-        // with a new preference, and everything below it has to follow.
         val captured = mutableStateOf<Color?>(null)
         val preference = mutableStateOf(ThemePreference.DARK)
 
@@ -101,25 +97,18 @@ class TitanThemeTest {
         preference.value = UnitSystem.IMPERIAL
         composeTestRule.waitForIdle()
 
-        // The reason `LocalUnitSystem` is a `compositionLocalOf` and not the static variant:
-        // a weight on screen has to change unit the moment the setting does.
         assertEquals(UnitSystem.IMPERIAL, captured.value)
     }
 
     @Test
     fun `the formatters read the published unit system without being handed it`() {
         val preference = mutableStateOf(UnitSystem.METRIC)
-        // Pinned, because the assertions below contain a decimal separator and the formatter
-        // is deliberately locale-aware — see `WeightFormatTest`.
         val previousLocale = Locale.getDefault()
         Locale.setDefault(Locale.UK)
 
         composeTestRule.setContent {
             val units by preference
             TitanTheme(unitSystem = units) {
-                // No `UnitSystem` argument anywhere: this is the claim the local exists to
-                // make good on, and the thing a screen would otherwise thread through every
-                // composable between the preference and the number.
                 Text(formatWeight(20_000_000))
             }
         }

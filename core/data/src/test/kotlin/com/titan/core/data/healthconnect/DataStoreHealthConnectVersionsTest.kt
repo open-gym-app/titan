@@ -18,8 +18,8 @@ import java.io.File
 
 /**
  * [DataStoreHealthConnectVersions] against a real Preferences DataStore over a real file, with
- * `AutoBackupRepositoryImplTest`'s process-death rig: what matters is that the sequence outlives
- * the process, which is a property of the file.
+ * `AutoBackupRepositoryImplTest`'s process-death rig: what matters is that the sequence outlives the process, which is
+ * a property of the file.
  */
 class DataStoreHealthConnectVersionsTest {
 
@@ -64,10 +64,7 @@ class DataStoreHealthConnectVersionsTest {
             assertEquals((NOW until NOW + 20).toList(), issued.sorted())
         }
 
-    /**
-     * Runs [block] against versions over [storeFile], then shuts the store down, which makes the
-     * next call a cold read off disk.
-     */
+    /** Runs [block] against versions over [storeFile], then shuts the store down. */
     private fun withVersions(block: suspend CoroutineScope.(DataStoreHealthConnectVersions) -> Unit) =
         runBlocking {
             val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())

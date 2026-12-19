@@ -7,27 +7,7 @@ import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.model.PlannedSet
 import kotlin.math.roundToInt
 
-/**
- * Turns the ROUTINES section into templates.
- *
- * ROUTINES holds three kinds of row, each under a header of its own: a routine (`_id`, `name`),
- * the days of a routine (`package` is the routine's `_id`), and the exercises of a day
- * (`belongplan` is the day's `_id`). JEFIT plans a week of days; Titan has templates, so each day
- * with an exercise becomes one, named after its routine and the day — "Push Pull Legs - Push" —
- * or after the routine alone when it has only that day.
- *
- * Each exercise of a day plans `setcount` sets, in `mysort` order. A lift plans the reps
- * `targetrep` sets out: one figure for every set (`8`), as older exports write it, or one a set
- * (`12,10,8`), as newer ones do. A timed exercise — cardio, or one whose logged sets are mostly
- * timed, such as a plank — plans the time JEFIT's interval timer runs (`interval_time`, in
- * `interval_unit`) instead, because JEFIT keeps a `targetrep` on it that means nothing, and a
- * plan in reps would have the planner take the exercise for a lift and refuse every timed set
- * logged of it. Exercises sharing a `superset` value other than `0` are one superset. `timer`,
- * the rest after the exercise, is the exercise's rest; see [JefitExercises].
- *
- * The weights in a line's `logs` are not planned: they are the last performance, which JEFIT
- * copies into the next session, and Titan shows the previous performance beside every set itself.
- */
+/** Turns the ROUTINES section into templates. */
 internal class JefitRoutines(tables: JefitTables) {
 
     private val routines = tables.rows(JefitSection.ROUTINES, JefitColumn.ID, JefitColumn.NAME)
@@ -37,7 +17,7 @@ internal class JefitRoutines(tables: JefitTables) {
     /** The exercises of every day, in file order. */
     val lines: List<JefitRow> = tables.rows(JefitSection.ROUTINES, JefitColumn.DAY)
 
-    /** Every day's name, by its `_id`, which is what a workout session's `day_id` names. */
+    /** Every day's name, by its `_id`. */
     val dayNames: Map<String, String> = buildMap {
         days.forEach { day ->
             val id = day[JefitColumn.ID]
@@ -47,8 +27,8 @@ internal class JefitRoutines(tables: JefitTables) {
     }
 
     /**
-     * The templates the routines' days make, with [exercises] resolving each line's exercise and
-     * [isTimed] saying which exercises are planned in time rather than in reps.
+     * The templates the routines' days make, with [exercises] resolving each line's exercise and [isTimed] saying which
+     * exercises are planned in time.
      */
     fun templates(
         exercises: JefitExercises,
@@ -113,16 +93,12 @@ internal class JefitRoutines(tables: JefitTables) {
         val enabled = line[JefitColumn.INTERVAL_ENABLED]?.let { it != DISABLED } ?: true
         val time = line.whole(JefitColumn.INTERVAL_TIME)?.takeIf { enabled && it > 0 } ?: return null
         val unit = line[JefitColumn.INTERVAL_UNIT] ?: return time
-        // A time too long to count in seconds saturates rather than wrapping; it is no time at all.
         return SourceDurationUnit.parse(unit)?.toSeconds(time.toDouble())?.takeIf { it < Long.MAX_VALUE }
     }
 
     private companion object {
 
-        /**
-         * No plan has a hundred sets of one exercise. A count past that is a damaged row, and
-         * planning it would build a list as long as the row claims.
-         */
+        /** No plan has a hundred sets of one exercise. */
         const val MAX_PLANNED_SETS = 100
 
         const val NO_SUPERSET = "0"

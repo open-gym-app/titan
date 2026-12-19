@@ -19,23 +19,12 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * An in-memory stand-in for the store onboarding writes to.
- *
- * Hand-written rather than mocked, because the contract under test here is *behaviour over
- * time*: a step writes, the flow re-emits, the next step renders the value that was written.
- * A mock returning a fixed flow cannot express that. It honours the real contract — the
- * current value on subscribe, again on every change, and an [IOException] from any setter when
- * the store cannot be written.
- *
- * [writeFailure] fails every write. That is the shape of the failure that matters here: a
- * store that cannot be written is not selective about which preference it refuses.
- */
+/** An in-memory stand-in for the store onboarding writes to. */
 class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)
 
-    /** When set, every write throws it — the store that cannot be written. */
+    /** When set, every write throws it. */
     var writeFailure: IOException? = null
 
     /** What is stored right now, for an assertion that does not want to collect a flow. */

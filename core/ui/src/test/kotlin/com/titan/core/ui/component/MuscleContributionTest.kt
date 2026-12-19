@@ -5,15 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * How a muscle breakdown becomes bars.
- *
- * The one decision worth testing here is the scaling, because it is the one that could quietly
- * become wrong in a way nobody sees: `MuscleVolumeCalculator` credits a full share to every
- * primary link and half to every secondary one, so its figures sum to more than the volume that
- * produced them. A bar drawn as a share of that sum would state a whole that does not exist,
- * and would look perfectly reasonable doing it.
- */
+/** How a muscle breakdown becomes bars. */
 class MuscleContributionTest {
 
     private val chest = MuscleGroup(id = 1, name = "CHEST")
@@ -27,8 +19,6 @@ class MuscleContributionTest {
             primaryMuscleIds = setOf(chest.id),
         )
 
-        // Were these shares of the sum they would be 0.8 and 0.2. Against the top muscle they
-        // say the thing the data supports: the triceps took a quarter of what the chest did.
         assertEquals(1f, contributions[0].share)
         assertEquals(0.25f, contributions[1].share)
     }
@@ -56,8 +46,6 @@ class MuscleContributionTest {
 
     @Test
     fun `a window where nothing carried load draws every bar full rather than dividing by zero`() {
-        // A session of bodyweight holds attributes zero everywhere. Nothing distinguishes those
-        // muscles, and drawing them all full is the honest reading of that.
         val contributions = muscleContributions(
             volumeByMuscle = linkedMapOf(chest to 0L, triceps to 0L),
             primaryMuscleIds = emptySet(),
@@ -73,8 +61,6 @@ class MuscleContributionTest {
 
     @Test
     fun `every group is kept, because how many fit is the card's question and not this one's`() {
-        // `SessionMusclesCard` trims to what it has room for and counts the rest as `+3 more`,
-        // which it can only do if it is handed all of them.
         val contributions = muscleContributions(
             volumeByMuscle = linkedMapOf(chest to 900L, shoulders to 600L, triceps to 300L),
             primaryMuscleIds = emptySet(),

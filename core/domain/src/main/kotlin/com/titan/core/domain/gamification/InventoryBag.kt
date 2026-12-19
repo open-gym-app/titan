@@ -12,9 +12,8 @@ import com.titan.core.domain.model.UnlockCondition
 import com.titan.core.domain.model.Unlockable
 
 /**
- * The inventory's bag, worked out from what is stored: every piece of gear or habitat, owned or
- * not, which one is new, what is worn, how the bag filters, counts and sorts. Pure: the screen
- * only draws what this returns.
+ * The inventory's bag, worked out from what is stored: every piece of gear or habitat, owned or not, which one is new,
+ * what is worn, how the bag filters, counts and sorts.
  */
 object InventoryBag {
 
@@ -39,14 +38,11 @@ object InventoryBag {
         slot: GearSlot?,
     ): List<InventoryItem> = if (slot == null) items else items.filter { it.slot == slot }
 
-    /** How much of the bag, then of each slot, is owned: "All 8/29", "Head 3/6"... */
+    /** How much of the bag, then of each slot, is owned: "All 8/29", "Head 3/6". */
     fun counts(items: List<InventoryItem>): List<CollectionCount> =
         listOf(count(null, items)) + GearSlot.entries.map { slot -> count(slot, items.filter { it.slot == slot }) }
 
-    /**
-     * [items] in [sort] order. Owned before not owned either way, so what the user has comes first,
-     * and catalogue order breaks every tie, so the order never moves on its own.
-     */
+    /** [items] in [sort] order. */
     fun sort(
         items: List<InventoryItem>,
         sort: InventorySort,
@@ -59,8 +55,8 @@ object InventoryBag {
     }
 
     /**
-     * The loadout a titan wearing [loadout] would have with [gear] on: it takes its slot, and
-     * whatever was there comes off. What the piece sheet previews, and what wearing it stores.
+     * The loadout a titan wearing [loadout] would have with [gear] on: it takes its slot, and whatever was there comes
+     * off.
      */
     fun wearing(
         loadout: Map<String, String>,

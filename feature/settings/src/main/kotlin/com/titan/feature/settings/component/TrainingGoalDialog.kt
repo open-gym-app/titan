@@ -38,22 +38,8 @@ import com.titan.feature.settings.R
 /**
  * The training goal, and — under CUSTOM — the rep range and weight step it runs on.
  *
- * A [ChoiceDialog] with a Save button, which the plain one deliberately lacks: three of the
- * four choices are complete the moment they are tapped, but the fourth asks two more
- * questions, and a dialog that saved on the tap and then kept asking would have written a goal
- * the user was still describing. So every choice waits for Save, and the fields only appear
- * once CUSTOM is the selected row — a strength lifter never sees them.
- *
- * The step field is seeded with the increment the engine would use anyway (the rack's own
- * smallest step when the user has never set one), so saving without touching it writes down
- * the same number the suggestion was already using. It is typed and parsed in the current unit
- * system through the same conversions as `BarWeightDialog`, and the bound is applied on the
- * stored milligrams for the same reason that dialog gives.
- *
- * @param customIncrement the step to seed the field with, in milligrams — the stored value or
- *   the derived one, whichever the engine would read; the screen decides which.
- * @param onConfirm the goal, and under CUSTOM the range and the step in milligrams; null for
- *   both under any other goal, since nothing was asked.
+ * @param customIncrement the step to seed the field with, in milligrams.
+ * @param onConfirm the goal, and under CUSTOM the range and the step in milligrams; null for both under any other goal.
  */
 @Composable
 fun TrainingGoalDialog(
@@ -65,8 +51,6 @@ fun TrainingGoalDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Local and `rememberSaveable`, per `BarWeightDialog`: a half-typed range is nobody else's
-    // business, and a rotation must not throw it away.
     var selected by rememberSaveable(goal) { mutableStateOf(goal) }
     var minText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.min.toString()) }
     var maxText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.max.toString()) }
@@ -75,7 +59,6 @@ fun TrainingGoalDialog(
     }
 
     val range = repRangeOrNull(minText, maxText)
-    // Bounded by what `setCustomIncrement` accepts, for the reason `BarWeightDialog` bounds the bar.
     val step = parseWeightMilligrams(stepText, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
     val isCustom = selected == TrainingGoal.CUSTOM
     val isValid = !isCustom || (range != null && step != null)
@@ -136,15 +119,11 @@ fun TrainingGoalDialog(
 }
 
 /**
- * The two questions CUSTOM asks: the rep range as a pair of whole numbers side by side, and
- * the weight step in the user's unit.
- *
- * One error line for the pair rather than one per field, because the failure is usually
- * *between* them — `10` to `6` is two valid numbers and no range — and two fields each
- * claiming to be fine while the Save button stays grey is a dialog that will not say why.
+ * The two questions CUSTOM asks: the rep range as a pair of whole numbers side by side, and the weight step in the
+ * user's unit.
  */
 @Composable
-@Suppress("LongParameterList") // Nine values for three fields; a state holder would be the same nine with a name.
+@Suppress("LongParameterList")
 private fun CustomFields(
     minText: String,
     maxText: String,
@@ -218,10 +197,7 @@ private fun CustomFields(
     }
 }
 
-/**
- * The range the two fields describe, or null while they do not describe one — a blank, a
- * non-number, or a pair [RepRange] refuses. Parsed the way the set log parses a rep count.
- */
+/** The range the two fields describe, or null while they do not describe one. */
 private fun repRangeOrNull(
     minText: String,
     maxText: String,

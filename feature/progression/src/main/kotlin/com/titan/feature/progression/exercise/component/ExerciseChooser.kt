@@ -30,35 +30,11 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 
 /**
- * The lifts the user has actually trained, most recent first — what this screen opens on when
- * nobody named one, and what the top bar's switcher puts back up.
- *
- * ### From the history, not from the catalogue
- *
- * 873 seeded exercises would be a search problem with a filter sheet behind it, which is what
- * the Library tab already is. This is the handful somebody has logged, ordered so that the lift
- * they trained this week is the first row — the answer, most of the time, without reading.
- *
- * ### A state of the screen, not a destination
- *
- * Picking a row does not navigate; it changes what this screen is reading. A push per lift
- * would fill the back stack with screens the user was flicking through, and backing out of the
- * chooser would then land on whichever one they looked at first. See
- * `ExerciseProgressionEvent.ExerciseSelected`.
- *
- * ### Its own scroll, and lazy
- *
- * The list has no upper bound — `getTrainedExercises` returns every lift in the history, with
- * no `LIMIT`, and a lifter of a few years has a hundred of them — so it composes the rows on
- * screen rather than all of them. That is why it is the scrolling container itself instead of
- * a block inside the drill-down's column: a lazy list cannot measure inside a parent that
- * offers it infinite height. Capping the list was the other way out and it is the wrong one,
- * since the row a cap would drop is a lift the user trained and cannot otherwise reach.
+ * The lifts the user has actually trained, most recent first.
  *
  * @param choices the lifts, in the order the store returned them.
  * @param onSelect a row was tapped.
- * @param contentPadding the screen margin, spent inside the scroll rather than on it, so the
- *   rows pass under the top and bottom edges instead of stopping short of them.
+ * @param contentPadding the screen margin, spent inside the scroll.
  */
 @Composable
 fun ExerciseChooser(
@@ -84,16 +60,10 @@ fun ExerciseChooser(
     }
 }
 
-/** The heading's key, so it is not confused with a row's when the list changes under it. */
+/** The heading's key. */
 private const val HEADING_KEY = "heading"
 
-/**
- * One lift: its name, how much of it there is, and when it was last done.
- *
- * `mergeDescendants` rather than a hand-written description, for the reason the hub's explore
- * rows give: the name and the caption are already the sentence a reader wants, in the order
- * they are drawn, and `clearAndSetSemantics` here would wipe the click along with the text.
- */
+/** One lift: its name, how much of it there is, and when it was last done. */
 @Composable
 private fun ChooserRow(
     choice: TrainedExercise,
@@ -111,9 +81,6 @@ private fun ChooserRow(
         shape = MaterialTheme.shapes.small,
     ) {
         Row(
-            // Inside the card and before the padding, the way every other row in this feature
-            // builds its click: outside the `Surface`'s clip it would ripple square over a
-            // rounded card, and after the padding it would leave a dead border.
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
@@ -143,8 +110,6 @@ private fun ChooserRow(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                // The row already announces itself as a control; a chevron that named itself
-                // would be a second thing to swipe past on every lift in the list.
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
             )

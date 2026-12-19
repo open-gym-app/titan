@@ -12,10 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Laying a plan into an exercise's existing table: where it lands, what moves to make room, and
- * what stays put.
- */
+/** Laying a plan into an exercise's existing table: where it lands, what moves to make room, and what stays put. */
 class AddPlannedSetsUseCaseTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -99,8 +96,6 @@ class AddPlannedSetsUseCaseTest {
             addPlannedSets(bench, rampUp).getOrThrow()
 
             val table = table(bench)
-            // The ticked set keeps its number — a set somebody has performed is not moved out
-            // from under them — and the plan goes between it and the two still to come.
             assertEquals(listOf(1, 2, 3, 4, 5), table.map(WorkoutSet::setNumber))
             assertEquals(
                 listOf(SetType.NORMAL, SetType.WARMUP, SetType.WARMUP, SetType.NORMAL, SetType.NORMAL),
@@ -112,18 +107,12 @@ class AddPlannedSetsUseCaseTest {
     @Test
     fun `an out-of-order tick still puts the plan in front of everything unperformed`() =
         runTest {
-            // Four working sets, and the lifter ticks the third before the second — nothing
-            // about ticking is ordered. The second set is still unperformed and must not be
-            // left sitting in front of the plan just because its number is lower.
             val bench = startBench(working = 4)
             tick(bench, table(bench)[2])
 
             addPlannedSets(bench, rampUp).getOrThrow()
 
             val table = table(bench)
-            // Only set 3 was ticked; it is renumbered to close the gap its out-of-order
-            // completion would otherwise leave, the plan follows it, and every unperformed set —
-            // including the one originally numbered lower — follows the plan.
             assertEquals(listOf(1, 2, 3, 4, 5, 6), table.map(WorkoutSet::setNumber))
             assertEquals(listOf(true, false, false, false, false, false), table.map(WorkoutSet::isCompleted))
             assertEquals(
@@ -152,7 +141,6 @@ class AddPlannedSetsUseCaseTest {
 
             addPlannedSets(bench, rampUp).getOrThrow()
 
-            // Sets 2 and 3 moved to 4 and 5; set 1 was performed and stays where it is.
             assertEquals(listOf(4, 5), sessions.setUpdates.map(WorkoutSet::setNumber))
             assertEquals(listOf(9_000L, 9_000L), sessions.setUpdates.map(WorkoutSet::updatedAt))
         }

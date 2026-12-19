@@ -13,16 +13,7 @@ import com.titan.feature.settings.R
 /**
  * "Restore default templates?", naming what would come back.
  *
- * A plain confirmation rather than [TypedConfirmationDialog]: restoring only adds, and what it
- * adds the user can delete again from the template list. The names are in the body because
- * they are the whole of the decision — "adds 3 templates" asks the user to remember which
- * three they deleted, and "Legs, Push, Swim" does not.
- *
- * @param missing the names of the defaults that would be added, in the order the app defines
- *   them. The row that opens this is disabled when nothing is missing, but the dialog can still
- *   be up with an empty list: it is saved across process death and drawn before the first read
- *   of the template list arrives, and the defaults can come back some other way while it is
- *   open. It then says there is nothing to restore rather than "Adds 0 templates".
+ * @param missing the names of the defaults that would be added, in the order the app defines them.
  */
 @Composable
 fun RestoreTemplatesDialog(

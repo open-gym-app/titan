@@ -1,16 +1,14 @@
 package com.titan.core.domain.model
 
 /**
- * One stored unlock as the inventory reads it: a piece of gear or a habitat the user owns, with
- * where and when it came from. Owned by the user, shared by every titan; what a titan wears is its
- * own loadout.
+ * One stored unlock as the inventory reads it: a piece of gear or a habitat the user owns, with where and when it came
+ * from.
  *
  * @property key the gear's or the habitat's key; one this build does not know is still returned.
  * @property acquiredAt epoch millis, UTC: when it was first owned.
- * @property origin the [DropEvent.key] that dropped it, or null for one owned before drops
- *   existed (a version 2 milestone unlock).
- * @property seenAt epoch millis, UTC: when the user first opened it in the inventory, or null
- *   while it is new.
+ * @property origin the [DropEvent.key] that dropped it, or null for one owned before drops existed (a version 2
+ *   milestone unlock).
+ * @property seenAt epoch millis, UTC: when the user first opened it in the inventory, or null while it is new.
  */
 data class OwnedItem(
     val key: String,
@@ -55,9 +53,6 @@ sealed interface ItemOrigin {
 
 /**
  * One cell of the inventory: a piece of gear or a habitat, owned or not.
- *
- * A piece not owned yet carries nothing about how it is found: the inventory shows it as a
- * silhouette, and the drop is the surprise.
  *
  * @property owned whether the user has it.
  * @property acquiredAt when it was first owned, or null for one owned from hatch or not owned.

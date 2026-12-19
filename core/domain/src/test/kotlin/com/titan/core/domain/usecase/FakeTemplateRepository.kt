@@ -11,15 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * In-memory [TemplateRepository], hand-written for the same reason as
- * [FakeSessionRepository]: these tests assert on what the store ends up holding
- * after a write, which is shorter and stricter than stubbing each call in turn.
- *
- * It honours the parts of the contract the use cases lean on — name ordering,
- * position numbering from list order, cascade on delete — so a test that passes here
- * is testing the rule and not the fake.
- */
+/** In-memory [TemplateRepository], hand-written. */
 class FakeTemplateRepository : TemplateRepository {
 
     private val templates = MutableStateFlow<Map<Long, WorkoutTemplate>>(emptyMap())
@@ -27,7 +19,7 @@ class FakeTemplateRepository : TemplateRepository {
     private var nextTemplateId = 1L
     private var nextExerciseId = 1L
 
-    /** Writes seen, so a test can pin down that a refused call wrote nothing. */
+    /** Writes seen. */
     var insertCount = 0
         private set
     var updateCount = 0
@@ -38,15 +30,7 @@ class FakeTemplateRepository : TemplateRepository {
     /** Total writes of any kind — the assertion for "this was a pure read". */
     val writeCount: Int get() = insertCount + updateCount + deleteCount
 
-    /**
-     * Whether [getExercises] honours the ordering its contract promises.
-     *
-     * Set it false to have the fake hand its list back out of position order on purpose.
-     * [ApplyTemplateUseCase] re-sorts rather than trusting the repository, precisely so an
-     * implementation that stopped ordering could not silently reorder a user's workout —
-     * and that defence is only testable against a store that breaks the promise, because
-     * one that keeps it makes the sort a no-op.
-     */
+    /** Whether [getExercises] honours the ordering its contract promises. */
     var honoursPositionOrder = true
 
     override fun getAll(): Flow<List<WorkoutTemplate>> =
@@ -86,7 +70,6 @@ class FakeTemplateRepository : TemplateRepository {
     override suspend fun delete(id: Long) {
         deleteCount++
         templates.value -= id
-        // Mirrors the ON DELETE CASCADE on template_exercise.template_id.
         exercises.value -= id
     }
 
@@ -126,10 +109,7 @@ class FakeTemplateRepository : TemplateRepository {
 
     fun storedCount(): Int = templates.value.size
 
-    /**
-     * Seeds a template straight into the store without counting as a write, so the
-     * write assertions only see what the use case under test did.
-     */
+    /** Seeds a template straight into the store without counting as a write. */
     fun seed(
         name: String,
         drafts: List<TemplateExerciseDraft> = listOf(draft(exerciseId = 1L)),
@@ -155,13 +135,7 @@ fun draft(
         supersetGroup = supersetGroup,
     )
 
-/**
- * [count] identical sets, which is what a template used to be able to say and is now one plan
- * among many.
- *
- * Most tests care that a line plans *n* sets rather than what is in them, and this keeps them
- * reading that way; a test about the warm-up, the ramp or the drop set builds its own list.
- */
+/** [count] identical sets. */
 fun plannedSets(
     count: Int,
     reps: Int? = null,

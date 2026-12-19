@@ -158,6 +158,7 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         sessionStartedAt: Long,
         sessionEndedAt: Long,
     ): Set<Long> {
+        // The write permission alone allows a read of this app's own records only.
         val origin = setOf(DataOrigin(context.packageName))
         val records = readAll(metric.recordType, sessionStartedAt, sessionEndedAt, origin)
         return records.mapNotNullTo(mutableSetOf()) {

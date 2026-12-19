@@ -36,18 +36,11 @@ import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.roundToInt
 
-/*
- * How a titan's training shapes it: the lean before it branches, and the forms it takes.
- */
-
-// ─── Lean ───────────────────────────────────────────────────────────────────────────────
+// Lean
 
 /**
- * Which way a titan that has not branched yet is leaning: "Leaning Engine", then each branch's
- * share of the scores as a bar in its mark colour. Shown from level 20, so the branch at 25 is
- * never a surprise the user could not have steered.
- *
- * One node to a screen reader, saying the lean and the three shares.
+ * Which way a titan that has not branched yet is leaning: "Leaning Engine", then each branch's share of the scores as a
+ * bar in its mark colour.
  */
 @Composable
 fun TitanLean(
@@ -118,7 +111,7 @@ private val BRANCH_MARK = mapOf(
 private const val PERCENT = 100
 private val LEAN_LABEL = 72.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 /** Every species, each in its eight forms: hatchling, juvenile, then adult and titan per branch. */
 @Preview(name = "Titan forms, every species", widthDp = 400, heightDp = 540)
@@ -152,8 +145,8 @@ fun TitanHatchlingPosesPreview() {
 }
 
 /**
- * Every species small, grown and fully grown, each in a set of gear: every slot fitted to bodies
- * of every size and shape.
+ * Every species small, grown and fully grown, each in a set of gear: every slot fitted to bodies of every size and
+ * shape.
  */
 @Preview(name = "Titan lean", widthDp = 360)
 @Composable

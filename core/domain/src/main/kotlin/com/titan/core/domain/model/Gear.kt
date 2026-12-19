@@ -1,13 +1,9 @@
 package com.titan.core.domain.model
 
 /**
- * The part of the titan a piece of gear is worn on. One piece per slot, and the sprite draws each
- * slot on its own part, in every pose.
+ * The part of the titan a piece of gear is worn on.
  *
- * Version 2 stored a pair of shades under `face` and a medal under `chest`; schema 3 moved them to
- * [EYES] and [NECK].
- *
- * @property key the stable id a loadout row stores. Pinned by a test; not validated on restore.
+ * @property key the stable id a loadout row stores.
  */
 enum class GearSlot(val key: String) {
 
@@ -28,12 +24,7 @@ enum class GearSlot(val key: String) {
 }
 
 /**
- * One piece of gear. **Gear is cosmetic**: it changes how the titan looks, never how strong it
- * is — neither power, fuel nor what the titan picks to do reads it.
- *
- * Owned from hatch, or found in a drop when the user levels up or unlocks an achievement
- * ([com.titan.core.domain.gamification.Drops]). Found pieces are stored in the one unlock table
- * the habitats share, so their keys and the habitats' are one key space.
+ * One piece of gear.
  *
  * @property key the stable id the loadout and the unlock table store, and the string-resource key.
  */
@@ -88,8 +79,8 @@ enum class Gear(
         fun byKey(key: String): Gear? = entries.firstOrNull { it.key == key }
 
         /**
-         * Every piece, as the supplies list it for a pet wearing [loadout] with [unlocked]
-         * stored: slot by slot, owned first within a slot, each half in catalogue order.
+         * Every piece, as the supplies list it for a pet wearing [loadout] with [unlocked] stored: slot by slot, owned
+         * first within a slot, each half in catalogue order.
          */
         fun entriesFor(
             unlocked: Set<String>,
@@ -117,7 +108,7 @@ data class GearEntry(
     val worn: Boolean,
 )
 
-/** The answer to putting a piece of gear on. Every answer is returned, none thrown. */
+/** The answer to putting a piece of gear on. */
 sealed interface WearResult {
 
     /** On, in its slot, replacing whatever was there ([replaced], if anything). */

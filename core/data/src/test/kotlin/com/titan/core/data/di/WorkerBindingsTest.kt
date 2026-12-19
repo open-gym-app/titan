@@ -19,13 +19,8 @@ import org.robolectric.annotation.Config
 import javax.inject.Inject
 
 /**
- * That `HiltWorkerFactory` — the factory `TitanApplication` hands WorkManager — can build every
- * worker in this module from the real graph.
- *
- * A worker is constructed by WorkManager, not by anything Dagger checks at compile time against
- * a caller, so a dependency nobody binds is first seen when the job runs: at three in the morning
- * for the weekly backup, and as an import that never starts for the import from another app.
- * Building each one here is the earliest that can fail.
+ * That `HiltWorkerFactory` — the factory `TitanApplication` hands WorkManager — can build every worker in this module
+ * from the real graph.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)

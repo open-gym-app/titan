@@ -14,18 +14,10 @@ import java.time.Instant
 import java.time.YearMonth
 
 /**
- * The weekly rule — [StreakCalculator.advance] over sessions that never need the protection
- * allowance, and [StreakCalculator.isLive].
- *
- * `StreakProtectionTest` pins what happens once a break is revealed and the allowance may pay
- * for it; every break here is one the allowance cannot touch, because the streak is too short or
- * there is nothing left to spend.
- *
- * The calendar is March 2026, whose Mondays are the 2nd, 9th, 16th, 23rd and 30th.
+ * The weekly rule — [StreakCalculator.advance] over sessions that never need the protection allowance, and
+ * [StreakCalculator.isLive].
  */
 class StreakCalculatorTest {
-
-    // ─── A week joins the streak on the session that meets its goal ─────────────────────
 
     @Test
     fun `a first session ever counts towards its week without a streak yet`() {
@@ -97,14 +89,10 @@ class StreakCalculatorTest {
 
     @Test
     fun `a Monday-to-Friday lifter meeting a goal of three never loses the streak to rest days`() {
-        // What the old 36-hour rule broke every week: Wednesday to Friday is fine, Friday to
-        // Monday is three days, and nothing was missed.
         val update = train(goal = 3, "2026-03-06", "2026-03-09", "2026-03-11", "2026-03-13")
 
         assertEquals(StreakResult.Incremented(1), update.result)
     }
-
-    // ─── Weeks are Monday to Sunday, in UTC ─────────────────────────────────────────────
 
     @Test
     fun `Sunday night and Monday morning are different weeks`() {
@@ -114,11 +102,8 @@ class StreakCalculatorTest {
         assertEquals(StreakResult.Incremented(2), monday.result)
     }
 
-    // ─── Breaking ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a week that fell short breaks the streak at the next session`() {
-        // A one-week streak, below the protection threshold, then two of three the week after.
         val short = train(goal = 3, "2026-03-02", "2026-03-04", "2026-03-06", "2026-03-09", "2026-03-11")
 
         val update = StreakCalculator.advance(short.state, at("2026-03-16"), weeklyGoal = 3)
@@ -134,8 +119,6 @@ class StreakCalculatorTest {
 
         val update = StreakCalculator.advance(met.state, at("2026-03-16"), weeklyGoal = 1)
 
-        // Reset rather than Counted: the week of the 9th held nothing. The session in hand meets
-        // a goal of one on its own, so the next streak starts at one.
         assertEquals(StreakResult.Reset(newStreak = 1), update.result)
     }
 
@@ -158,8 +141,6 @@ class StreakCalculatorTest {
         assertEquals(3, update.state.longestStreak)
     }
 
-    // ─── A session counts once ──────────────────────────────────────────────────────────
-
     @Test
     fun `the same session applied twice counts once`() {
         val once = train(goal = 4, "2026-03-02")
@@ -179,8 +160,6 @@ class StreakCalculatorTest {
         assertEquals(StreakResult.Unchanged, backfill.result)
         assertEquals(1, backfill.state.weekSessions)
     }
-
-    // ─── The goal in force is the goal at the time ──────────────────────────────────────
 
     @Test
     fun `a goal lowered mid-week is met by the next session`() {
@@ -218,8 +197,6 @@ class StreakCalculatorTest {
         }
     }
 
-    // ─── Whether a stored streak is still standing ──────────────────────────────────────
-
     @Test
     fun `a user with no streak history has nothing live`() {
         assertFalse(StreakCalculator.isLive(lastCountedAt = null, weekGoalMet = true, asOf = at("2026-03-02")))
@@ -250,8 +227,6 @@ class StreakCalculatorTest {
         assertTrue(StreakCalculator.isLive(at("2026-03-16"), weekGoalMet = false, asOf = at("2026-03-02")))
     }
 
-    // ─── This week's count ──────────────────────────────────────────────────────────────
-
     @Test
     fun `this week's count is the stored one while the anchor is this week`() {
         assertEquals(3, StreakCalculator.sessionsThisWeek(at("2026-03-02"), weekSessions = 3, asOf = at("2026-03-06")))
@@ -273,7 +248,6 @@ class StreakCalculatorTest {
 
     @Test
     fun `a goal lowered mid-week does not meet the week until a session applies it`() {
-        // Three sessions against a goal of four, then the goal is lowered to three.
         val state = train(4, "2026-03-02", "2026-03-03", "2026-03-04").state
         assertFalse(StreakCalculator.isWeekGoalMet(state.lastCountedAt, state.weekGoalMet, asOf = at("2026-03-05")))
 

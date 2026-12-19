@@ -25,18 +25,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
-/**
- * [AutoBackupRepositoryImpl] against a real Preferences DataStore over a real file.
- *
- * Not a fake store, for `UserPreferencesRepositoryImplTest`'s reason: the two properties that
- * matter most here — that the toggle survives a relaunch and that a background job's record of
- * itself outlives the process that was not there for it — are properties of DataStore's file
- * handling, and a fake would only assert that the fake has them.
- *
- * [withStore] uses the same process-death rig: build a store over [storeFile], run the block,
- * then cancel its scope and wait, which releases the file and drops the in-memory copy so the
- * next store reads cold off disk.
- */
+/** [AutoBackupRepositoryImpl] against a real Preferences DataStore over a real file. */
 class AutoBackupRepositoryImplTest {
 
     @get:Rule
@@ -44,7 +33,6 @@ class AutoBackupRepositoryImplTest {
 
     private val storeFile: File get() = File(temporaryFolder.root, "auto-backup.preferences_pb")
 
-    /** Off, which is the only safe default for something that writes files unattended. */
     @Test
     fun `a device that has never been asked reads it off, with no runs`() =
         withStore { repository ->
@@ -67,12 +55,6 @@ class AutoBackupRepositoryImplTest {
             assertFalse(repository.observe().first().enabled)
         }
 
-    /**
-     * The record a worker leaves for a screen that was not running when it ran.
-     *
-     * Written by one process and read by the next, which is the whole reason this is on disk
-     * rather than in the ViewModel that draws it.
-     */
     @Test
     fun `a run recorded in one process is read back in the next`() {
         withStore { repository -> repository.recordSuccess(LAST_SUCCESS_AT) }
@@ -82,7 +64,6 @@ class AutoBackupRepositoryImplTest {
         }
     }
 
-    /** A failure says something is wrong; the earlier success says how much it has cost. */
     @Test
     fun `a failure keeps the last success beside it`() =
         withStore { repository ->
@@ -95,7 +76,6 @@ class AutoBackupRepositoryImplTest {
             assertTrue(schedule.hasFailed)
         }
 
-    /** A run that worked supersedes the one that did not: the row stops warning about it. */
     @Test
     fun `a success clears the failure before it`() =
         withStore { repository ->
@@ -108,7 +88,6 @@ class AutoBackupRepositoryImplTest {
             assertEquals(LAST_SUCCESS_AT, schedule.lastSuccessAt)
         }
 
-    /** Recording a run does not turn the feature on, and turning it off does not erase the record. */
     @Test
     fun `the flag and the timestamps are independent`() =
         withStore { repository ->
@@ -120,7 +99,6 @@ class AutoBackupRepositoryImplTest {
             assertEquals(LAST_SUCCESS_AT, repository.observe().first().lastSuccessAt)
         }
 
-    /** The strict read agrees with the flow whenever there is nothing wrong with the file. */
     @Test
     fun `the strict read returns what the flow shows`() =
         withStore { repository ->
@@ -130,14 +108,6 @@ class AutoBackupRepositoryImplTest {
             assertEquals(repository.observe().first(), repository.read())
         }
 
-    /**
-     * The two reads over a file neither of them can parse, which is the point of having two.
-     *
-     * `observe()` falls back so the backup screen has a first frame to draw. `read()` throws so
-     * the worker retries instead of mistaking an unreadable store for a toggle the user turned
-     * off — which would cost that week's backup with nothing anywhere saying so. Asserted
-     * together, because it is the *pair* that is the contract.
-     */
     @Test
     fun `an unreadable store falls back for the flow and fails for the strict read`() {
         withStore { repository -> repository.setEnabled(true) }
@@ -151,13 +121,6 @@ class AutoBackupRepositoryImplTest {
         }
     }
 
-    /**
-     * The corrupt-file case, which no setter could have produced.
-     *
-     * A stamp at or before the epoch is not an instant this app wrote, and reading it as one
-     * would put "Last backup 1 Jan" under a switch that has never run. Absent is the honest
-     * answer and the one the row already draws.
-     */
     @Test
     fun `a stored timestamp that is not a plausible instant reads as no run`() =
         withRawStore { repository, store ->
@@ -171,13 +134,6 @@ class AutoBackupRepositoryImplTest {
             assertNull(schedule.lastFailureAt)
         }
 
-    /**
-     * The key names are a persisted format.
-     *
-     * Asserted as the keys themselves, not only through the repository: renaming one turns the
-     * schedule off on every device that already had it on, and forgets when it last ran, with
-     * nothing in the diff saying so.
-     */
     @Test
     fun `the store is keyed by the names the format documents`() =
         withRawStore { repository, store ->
@@ -194,10 +150,7 @@ class AutoBackupRepositoryImplTest {
     private fun withStore(block: suspend CoroutineScope.(AutoBackupRepositoryImpl) -> Unit) =
         withRawStore { repository, _ -> block(repository) }
 
-    /**
-     * Runs [block] against a repository over [storeFile] and the store behind it, then shuts
-     * the store down — the shutdown is what makes the next call a genuinely cold read.
-     */
+    /** Runs [block] against a repository over [storeFile] and the store behind it, then shuts the store down. */
     private fun withRawStore(
         block: suspend CoroutineScope.(AutoBackupRepositoryImpl, DataStore<Preferences>) -> Unit,
     ) = runBlocking {
@@ -215,10 +168,10 @@ class AutoBackupRepositoryImplTest {
 
     private companion object {
 
-        /** 2026-04-26, the Sunday the wireframe's "last: APR 26" names. */
+        /** 2026-04-26. */
         const val LAST_SUCCESS_AT = 1_777_161_600_000L
 
-        /** A week later, so a failure is the newer of the two facts. */
+        /** A week later. */
         const val LAST_FAILURE_AT = 1_777_766_400_000L
 
         const val TEST_TIMEOUT_MILLIS = 10_000L

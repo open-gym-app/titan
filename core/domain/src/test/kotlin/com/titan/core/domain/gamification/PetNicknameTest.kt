@@ -32,7 +32,6 @@ class PetNicknameTest {
 
     @Test
     fun `length is counted in code points rather than utf-16 units`() {
-        // Each of these is one code point and two UTF-16 units.
         val emoji = "💪".repeat(PetNickname.MAX_LENGTH)
 
         assertEquals(PetNicknameResult.Valid(emoji), PetNickname.validate(emoji))

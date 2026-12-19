@@ -6,10 +6,6 @@ import androidx.compose.ui.graphics.Color
 /**
  * The titan sprite's colours, in the app's own ink, paper and accent (canvas *02 Color tokens*).
  *
- * The sprite is the app's only pixel drawing, so it has no slot in the Material scheme. Its
- * accent pixels — the feet and the sparks — are the scheme's accent, so the titan never adds a
- * hue of its own.
- *
  * @property ink the outline.
  * @property head the face, the paper the eyes sit on.
  * @property headShade the face's shadow.

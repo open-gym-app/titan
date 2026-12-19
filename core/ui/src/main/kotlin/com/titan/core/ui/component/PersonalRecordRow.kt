@@ -21,42 +21,15 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * A record as a row: what kind it is on top, when it was set under it, and what it reads in the
- * accent on the end.
+ * A record as a row: what kind it is on top, when it was set under it, and what it reads in the accent on the end.
  *
- * The list form of [PrValue], which is the same record as a figure on the end of somebody else's
- * row. Two screens draw a record as a row of its own — the exercise's own bests, and the records
- * list across every exercise — and they are the same three pieces in the same three type roles.
- * A second copy of that is a copy that drifts: the date creeps to `bodyMedium` on one screen, the
- * figure loses the accent on the other, and a user who has seen both is looking at two designs.
- *
- * ### Strings, not a [com.titan.core.domain.model.PersonalRecord]
- *
- * The two callers hold different models — a bare record on one screen, a record joined to its
- * exercise and to what it beat on the other — and there is no type here that both of them have.
- * Formatting is the caller's, through `formattedValue` and `formatDayAndMonth`, so this stays a
- * layout and every screen keeps the units the user chose.
- *
- * ### The whole row is one node to a screen reader
- *
- * Semantics are cleared and replaced with [contentDescription], because a reader moving through
- * two hundred records should hear one sentence per row rather than five fragments to assemble.
- * That takes every child's text with it — the [badge] and [trailing] slots included — so a
- * caller's sentence has to say what its slots draw. See `PrValue`, which makes the same call.
- *
- * @param kind what the record is of, as an eyebrow — `Heaviest`, `Most reps`. From `PrType.label`.
+ * @param kind what the record is of, as an eyebrow — `Heaviest`, `Most reps`.
  * @param date when it was set, in the quiet line under the kind.
- * @param contentDescription the whole row as one sentence. See above.
- * @param value the record's own figure — `92 kg` — in the accent. **Null draws nothing**, which
- *   is the honest answer for a record whose type and populated column disagree; see
- *   `formattedValue`, whose null this is meant to be passed straight through.
- * @param name the exercise the record is on, between the kind and the date. For the list that
- *   crosses exercises; null on a screen that is already about one, where repeating it down the
- *   rows says nothing.
- * @param badge beside the kind, for what marks a row out from its neighbours — the records list
- *   flags the ones set in the last session there.
- * @param trailing under the figure, for what qualifies it — the improvement over the record it
- *   beat.
+ * @param contentDescription the whole row as one sentence.
+ * @param value the record's own figure — `92 kg` — in the accent.
+ * @param name the exercise the record is on, between the kind and the date.
+ * @param badge beside the kind, for what marks a row out from its neighbours.
+ * @param trailing under the figure, for what qualifies it.
  */
 @Composable
 fun PersonalRecordRow(
@@ -103,11 +76,6 @@ fun PersonalRecordRow(
             )
         }
 
-        // The figure in the accent, as every record in this app is drawn — see `PrValue`, whose
-        // treatment this matches so a best in a list and the same best on a library row read
-        // alike. The padding and the click, if there is one, are the caller's: a row inside a
-        // card and a row in a full-bleed list are inset differently, and only the caller knows
-        // which it is.
         Column(horizontalAlignment = Alignment.End) {
             if (value != null) {
                 Text(
@@ -122,7 +90,7 @@ fun PersonalRecordRow(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Personal record row", widthDp = 360)
 @Composable

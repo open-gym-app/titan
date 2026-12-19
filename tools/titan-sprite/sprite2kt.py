@@ -80,7 +80,7 @@ def emit(n,ind):
 
 lines=emit(p.root,0)
 count=sum(1 for l in lines if 'px(' in l)
-# import exactly the inks drawn: a missing one would not compile, an unused one fails detekt
+# imports exactly the inks drawn
 def inks(n): return {px[4] for px in n.pixels}.union(*(inks(c) for c in n.children))
 imports='\n'.join(f'import com.titan.core.ui.component.titan.SpriteInk.{i}' for i in sorted(inks(p.root)))
 print(f'''package com.titan.core.ui.component.titan

@@ -8,22 +8,7 @@ import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.flow.first
 
-/**
- * Suspends the running session, moving the state machine to [SessionState.Paused].
- *
- * Only [SessionState.Active] can be paused; `Idle`, `Paused` and `Finished` are
- * refused with [SessionError.SessionNotActive].
- *
- * The session row stays `is_in_progress = 1` — pausing is a UI-facing distinction,
- * not a persistence one — but its `last_active_at` is stamped, because that is what
- * resume-after-restart orders on.
- *
- * A caller about a particular session passes it as `expected`, and the pause is refused
- * with [SessionError.NotTheOpenSession] when the running session is another — see
- * [SessionRef].
- *
- * Runs under [SessionLifecycleLock] so it cannot interleave with another transition.
- */
+/** Suspends the running session, moving the state machine to [SessionState.Paused]. */
 class PauseSessionUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,

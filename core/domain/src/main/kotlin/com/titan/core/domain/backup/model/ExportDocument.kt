@@ -4,46 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A whole device's data as one versioned JSON document: every table in the schema, plus the
- * user's settings, plus enough about the writer to diagnose a file that will not restore.
- *
- * ### What it carries, and the three decisions behind that
- *
- * - **`personal_record` is exported, not re-derived.** Re-running the PR engine over imported
- *   history would produce a *plausible* record set rather than *the user's*: the detection
- *   rules can change between the build that wrote the file and the one that reads it, and a
- *   restore that silently rewrites somebody's PR history is a worse failure than a larger file.
- * - **The two claim tables are exported.** `session_xp_claim` and `session_loot_claim` are what
- *   make the post-session cascade idempotent. Dropping them would let a restored session be
- *   paid XP again and rolled for loot again the next time anything touches it.
- * - **[preferences] is exported** and restored *last*. A restore is meant to reproduce a
- *   device, and the unit system in particular changes how every stored weight is read back;
- *   applying it after the rows means the app re-themes once, at the end, rather than mid-write.
- *   This reverses what docs/PERSISTENCE.md said while nothing consumed the store — that note
- *   has been updated to point here.
- *
- * **Not carried:** the in-progress session draft. An interrupted workout is device state rather
- * than history — importing one would drop the user into a live session that never happened on
- * this phone — and the rows it overlaps are exported anyway, so nothing logged is lost. The
- * importer clears whatever draft the target device holds, because a draft naming a session id
- * from before the wipe is a pointer into data that no longer exists.
- *
- * ### The envelope
- *
- * [schemaVersion] is read before anything else is interpreted, which is the whole point of
- * having it: a document written by a build that laid the tables out differently is *refused*,
- * not misread. `ExportFormat` does that literally — it reads the version with the rest of the
- * document left as raw JSON — for the reason `ActiveSessionFormat` does the same with a draft.
- * A Room migration ladder upgrades a database *file* and has nothing to say about a JSON
- * document, so a document's versions have their own up-converters in
- * [com.titan.core.domain.backup.SchemaUpgrade]. A reader accepts its own version and the older
- * ones listed there, and refuses everything else. See docs/export-schema.md for the version
- * history and the compatibility rule.
- *
- * [exportedAt] is epoch milliseconds UTC, like every other timestamp in the schema.
- * [appVersion] is diagnostic only: nothing reads it, nothing branches on it, and a document
- * that disagrees with the running build about it still restores. It is there so a bug report
- * with a file attached says which build wrote it.
+ * A whole device's data as one versioned JSON document: every table in the schema and the user's settings. [exportedAt]
+ * is epoch milliseconds UTC. See docs/export-schema.md for the version history.
  */
 @Serializable
 data class ExportDocument(
@@ -83,14 +45,7 @@ data class ExportDocument(
     @SerialName("unlock_drop") val unlockDrop: List<UnlockDropRow> = emptyList(),
 ) {
 
-    /**
-     * The rows this document holds for [table].
-     *
-     * The one place a [BackupTable] is turned back into a typed list, so the validator, the
-     * importer and the streaming writer all agree about which field belongs to which table
-     * rather than each restating the mapping. Exhaustive over the enum: a table added there and
-     * not here does not compile.
-     */
+    /** The rows this document holds for [table]. */
     fun rows(table: BackupTable): List<BackupRow> =
         when (table) {
             BackupTable.MUSCLE_GROUP -> muscleGroup
@@ -124,35 +79,12 @@ data class ExportDocument(
             BackupTable.UNLOCK_DROP -> unlockDrop
         }
 
-    /** How many rows the whole document holds, across every table. What a progress bar divides by. */
+    /** How many rows the whole document holds, across every table. */
     val rowCount: Long get() = BackupTable.entries.sumOf { rows(it).size.toLong() }
 
     companion object {
 
-        /**
-         * The version stamped into every document written, and the newest a reader accepts.
-         *
-         * Bump it when a change would make an existing file restore into something other than
-         * what was exported: a table added or dropped, a column renamed or retyped, a unit
-         * changed. Adding a *nullable* column does not need a bump — it reads back as null on
-         * an older file, which is what the row would have held. Every bump owes a row in
-         * docs/export-schema.md's version-history table and, if older files are to keep
-         * restoring, an up-converter listed there. A reader refuses every older version that
-         * has no converter.
-         *
-         * Version 2 added the Titans milestone's tables: `pet`, `pet_state`, `pet_loadout`, `pet_feed`,
-         * `food_seen`, `pet_unlock`, `session_pet_claim` and `deleted_health_connect_session`. A
-         * version 1 file still restores, through [com.titan.core.domain.backup.SchemaUpgrade].
-         *
-         * Version 3 made the titan's life a simulation: `pet_state` keeps only `fuel` and
-         * `updated_at`. Gear and habitats drop on level-ups and achievements, claimed once per
-         * event in `unlock_drop`; `pet_loadout`'s slots are body parts; and a titan's home became
-         * the habitat drawn behind it, in `pet_backdrop`. Version 1 and 2 files still restore,
-         * through the same converter.
-         *
-         * Version 4 is the titan's evolution: `pet.branch`, `pet.steadfast` and `pet.form_seen`.
-         * Older files still restore, their pets settled into a branch from their history after it.
-         */
+        /** The version stamped into every document written, and the newest a reader accepts. */
         const val SCHEMA_VERSION: Int = 4
     }
 }

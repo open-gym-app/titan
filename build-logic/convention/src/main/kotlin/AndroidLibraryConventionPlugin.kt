@@ -7,12 +7,8 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 
 /**
- * `titan.android.library` — the baseline every `:core:*` and `:feature:*` Android
- * module shares: SDK levels, the JVM toolchain, the project-wide lint configuration and
- * the JVM unit-test dependencies.
- *
- * Deliberately not applied to `:app` (an application module with signing config and
- * build variants) or `:core:domain` (a plain Kotlin JVM library).
+ * `titan.android.library` — the baseline every `:core:*` and `:feature:*` Android module shares: SDK levels, the JVM
+ * toolchain, the project-wide lint configuration and the JVM unit-test dependencies.
  */
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
@@ -27,15 +23,6 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
 
-                // No `htmlReport`/`xmlReport` here: AGP deprecated both and now writes every
-                // report format unconditionally, so setting them said nothing and warned. The
-                // XML one is still consumed — `sonar.androidLint.reportPaths` in the root
-                // build script points at `build/reports/lint-results-debug.xml`, which is
-                // exactly where AGP puts it on its own.
-                //
-                // `ignoreTestSources` keeps lint to the code that ships. Without it AGP runs a
-                // second and a third analysis per module, over the unit tests and the
-                // instrumented tests: sources detekt already checks and no user ever executes.
                 lint {
                     abortOnError = true
                     lintConfig = rootProject.file("lint.xml")

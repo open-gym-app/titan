@@ -19,15 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [PersonalRecordRepositoryImpl] against a real (Robolectric) SQLite.
- *
- * The behaviour under test is entirely in the query — which of an exercise's records is *the*
- * one — so a mocked DAO would assert nothing but that the class calls the method it obviously
- * calls. Records are written straight through the DAO rather than through the PR engine,
- * so each case can lay out exactly the rows it is about; the repository does not care where a
- * row came from.
- */
+/** [PersonalRecordRepositoryImpl] against a real (Robolectric) SQLite. */
 class PersonalRecordRepositoryImplTest : RoomTestBase() {
 
     private val repository by lazy {
@@ -37,7 +29,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
         )
     }
 
-    /** A set to hang records off. Records cascade from one, so they need a real row. */
+    /** A set to hang records off. */
     private suspend fun seedSet(exerciseName: String): Pair<Long, Long> {
         val exerciseId = db.exerciseDao().insert(exercise(name = exerciseName))
         val sessionId = db.workoutSessionDao().insert(session())
@@ -89,8 +81,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
     fun `the heaviest lift outranks every other kind of record`() =
         runBlocking {
             val (exerciseId, setId) = seedSet("Bench Press")
-            // The reps record is the most recent, so a query that only ordered by date would
-            // pick it. It is also the less interesting of the two on a row.
             record(exerciseId, setId, PrType.MAX_REPS, achievedAt = 200, reps = 12)
             record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 100, weight = 92_000_000)
             record(exerciseId, setId, PrType.ESTIMATED_1RM, achievedAt = 300, weight = 104_000_000)
@@ -192,8 +182,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
                 ),
             )
 
-            // The type says which figure carries the value, so a fallback would put a weight
-            // under the wrong heading. Showing nothing is the honest outcome.
             assertTrue(repository.getHeadlineRecords().first().isEmpty())
         }
 
@@ -210,7 +198,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             val records = repository.getRecordsForExercise(bench).first()
 
             assertEquals(listOf(300L, 200L, 100L), records.map(PersonalRecord::achievedAt))
-            // The first row of a kind is that kind's best, which is what callers take.
             assertEquals(85_000_000L, records.first { it.type == PrType.MAX_WEIGHT }.weight)
         }
 
@@ -230,7 +217,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
 
             val records = repository.getRecordsForExercise(bench).first()
 
-            // Dropped rather than guessed at, and the ordering survives it.
             assertEquals(listOf(PrType.MAX_WEIGHT), records.map(PersonalRecord::type))
         }
 
@@ -257,9 +243,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a faster row over the same distance is this session's record although the headline is not`() =
         runBlocking {
-            // 5 km in 6:30, then 5 km in 6:15. The second ties the first on distance and is
-            // shorter on time, so only its pace beat anything — and the exercise's headline stays
-            // the first session's distance.
             val rowing = db.exerciseDao().insert(exercise(name = "Rowing, Stationary"))
             val first = db.workoutSessionDao().insert(session())
             val second = db.workoutSessionDao().insert(session())
@@ -285,7 +268,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             val sessionId = db.workoutSessionDao().insert(session())
             val rowingSet = setIn(sessionId, rowing, position = 0)
             val benchSet = setIn(sessionId, bench, position = 1)
-            // Inserted out of every order the read promises, so only the query can put them right.
             record(bench, benchSet, PrType.MAX_VOLUME, achievedAt = 300, weight = 1_000_000_000)
             record(bench, benchSet, PrType.MAX_WEIGHT, achievedAt = 300, weight = 100_000_000)
             record(rowing, rowingSet, PrType.MAX_DURATION, achievedAt = 100, duration = 390)
@@ -320,8 +302,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             record(bench, benchSet, PrType.MAX_REPS, achievedAt = 100, reps = 8)
             record(pullUp, pullUpSet, PrType.MAX_REPS, achievedAt = 100, reps = 14)
 
-            // Three records, two exercises, one session — the figure is per record, matching
-            // the one `XpEvent.PrBroken` event each one emits.
             assertEquals(3, repository.count())
         }
 
@@ -339,8 +319,6 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
                 ),
             )
 
-            // A record broken on a newer version is still a record broken. Dropping it here
-            // would make an achievement threshold move with the app version.
             assertEquals(1, repository.count())
         }
 

@@ -17,14 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * The progression aggregates read through the repository, which is where the epoch days the
- * queries speak in become the [LocalDate]s the domain does.
- *
- * The translation the tests are really about is the range: callers hand over a period with
- * **both ends inclusive** and the queries take a half-open one, so a bucket landing on the
- * last day of a period is the case a dropped `+ 1` would lose.
- */
+/** The progression aggregates read through the repository. */
 class ProgressionRepositoryImplTest : RoomTestBase() {
 
     private companion object {
@@ -37,7 +30,7 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
 
         fun kg(value: Long): Long = value * 1_000_000L
 
-        /** Midday on [date], so a bucket that ignored the time of day would show. */
+        /** Midday on [date]. */
         fun at(date: LocalDate): Long = date.toEpochDay() * MILLIS_PER_DAY + 12 * 3_600_000L
     }
 
@@ -52,7 +45,6 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `weekly volume comes back as domain buckets keyed by their Monday`() =
         runBlocking {
-            // week 1: 100kg x 10. week 3: 60kg x 5.
             logSet(workoutOn(WEEK_1.plusDays(2)), 1, at(WEEK_1.plusDays(2)), reps = 10, weight = kg(100))
             logSet(workoutOn(WEEK_3), 1, at(WEEK_3), reps = 5, weight = kg(60))
 
@@ -67,7 +59,6 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a bucket on the last day of the period is inside it`() =
         runBlocking {
-            // The Sunday that closes week 2, which is also the last day asked for.
             val day = WEEK_2.plusDays(6)
             logSet(workoutOn(day), 1, at(day), reps = 10, weight = kg(100))
 
@@ -97,7 +88,6 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
     @Test
     fun `weekly training comes back as domain buckets carrying both counts`() =
         runBlocking {
-            // Week 1: two sessions on the Monday, one on the Thursday - two days, three sessions.
             finishSession(at(WEEK_1))
             finishSession(at(WEEK_1) + 8 * 3_600_000L)
             finishSession(at(WEEK_1.plusDays(3)))
@@ -128,14 +118,12 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
             logSet(slot, 1, at(WEEK_3.plusDays(6)), reps = 5, weight = kg(80))
             logSet(slot, 2, at(WEEK_3.plusDays(6)), reps = 8, weight = kg(70))
 
-            // The Sunday that closes the period, which a dropped `+ 1` would lose.
             val attempts = repository
                 .getExerciseAttempts(sharedExercise!!, WEEK_1..WEEK_3.plusDays(6))
                 .first()
 
             val attempt = attempts.single()
             assertEquals(2, attempt.sets)
-            // 80x5 + 70x8 = 400 + 560.
             assertEquals(kg(960), attempt.volume)
             assertEquals(kg(80), attempt.topSet?.weight)
             assertEquals(5, attempt.topSet?.reps)
@@ -145,7 +133,6 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
     fun `an attempt with neither a weight nor a rep count carries no top set at all`() =
         runBlocking {
             val slot = workoutOn(WEEK_1)
-            // A timed hold: the row exists, and there is nothing to quote it by.
             db.workoutSetDao().insert(
                 workoutSet(slot, 1, completedAt = at(WEEK_1), reps = null, weight = null),
             )
@@ -188,8 +175,6 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
                 .getRecentPerformances(sharedExercise!!, excludingSessionId = null, limit = 2)
                 .first()
 
-            // The DAO's ordering is the grouping: one performance per slot, the newest first,
-            // and each one's sets in the order they were done — nothing re-sorted here.
             assertEquals(listOf(listOf(3), listOf(6, 4)), performances.map { it.sets.map { set -> set.reps } })
             assertEquals(listOf(kg(85), kg(82)), performances.map { it.sets.first().weight })
         }
@@ -208,11 +193,7 @@ class ProgressionRepositoryImplTest : RoomTestBase() {
 
     private var sharedExercise: Long? = null
 
-    /**
-     * A workout finished on [day], returning the session_exercise id its sets go under. The
-     * volume aggregate reads closed-out sessions only and buckets them by their close-out,
-     * so a week is a workout rather than a stamp on a set.
-     */
+    /** A workout finished on [day], returning the session_exercise id its sets go under. */
     private suspend fun workoutOn(day: LocalDate): Long {
         val exerciseId = sharedExercise
             ?: db.exerciseDao().insert(exercise()).also { sharedExercise = it }

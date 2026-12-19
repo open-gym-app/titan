@@ -39,17 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The template editor's ViewModel against in-memory stores.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background first:
- * without a collector the flow never starts and the state stays at its initial value, which
- * would make every assertion here pass for the wrong reason.
- *
- * Under Robolectric because the ViewModel reads its template id off the destination, and
- * `SavedStateHandle.toRoute` decodes through a real `Bundle` — the same reason
- * `ExerciseDetailViewModelTest` gives.
- */
+/** The template editor's ViewModel against in-memory stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class TemplateEditorViewModelTest {
@@ -62,15 +52,11 @@ class TemplateEditorViewModelTest {
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so the load has run by the time the
-        // constructor returns.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
-
-    // ─── Opening one ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the plan is seeded from the stored template, in position order`() =
@@ -85,7 +71,6 @@ class TemplateEditorViewModelTest {
                 state.exercises.map { it.exercise?.name },
             )
             assertEquals(listOf(4, 3, 3), state.exercises.map { it.sets.size })
-            // Milligrams formatted back into the unit the field is typed in.
             assertEquals("80", state.exercises.first().sets.first().weight)
             assertFalse(state.isLoading)
             assertFalse(state.isDirty)
@@ -112,8 +97,6 @@ class TemplateEditorViewModelTest {
             assertFalse(state.isLoading)
         }
 
-    // ─── Building one ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `opening on no template at all is an empty editor asking for a name`() =
         runTest {
@@ -122,14 +105,10 @@ class TemplateEditorViewModelTest {
             val state = viewModel.uiState.value
             assertTrue(state.isNew)
             assertFalse(state.isLoading)
-            // Emphatically not the dead end: nothing is missing, there is simply nothing yet.
             assertFalse(state.isMissing)
             assertEquals("", state.name)
             assertEquals(emptyList<TemplateExerciseRow>(), state.exercises)
-            // The name is the one thing the use case will not do without, and the row that opens
-            // this dialog is blank at this point.
             assertEquals(TemplateNamingDraft(name = ""), state.naming)
-            // Nothing typed is nothing to lose: backing straight out has to be free.
             assertFalse(state.isDirty)
         }
 
@@ -152,8 +131,6 @@ class TemplateEditorViewModelTest {
                 listOf(FLY.id, PUSHDOWN.id),
                 templates.exercisesOf(written.id).map(TemplateExercise::exerciseId),
             )
-            // The template the editor was *not* opened on is untouched, which is what says this
-            // went through the insert and not the rewrite.
             assertEquals(3, templates.exercisesOf(1).size)
         }
 
@@ -163,8 +140,6 @@ class TemplateEditorViewModelTest {
             val viewModel = viewModel(templateId = NEW_TEMPLATE)
 
             viewModel.pick(listOf(FLY.id))
-            // Dirty, and still refused: `CreateTemplateUseCase` would answer `EmptyName`, and a live
-            // SAVE whose only outcome is a refusal is a button that lies.
             assertTrue(viewModel.uiState.value.isDirty)
             assertFalse(viewModel.uiState.value.canSave)
 
@@ -186,11 +161,8 @@ class TemplateEditorViewModelTest {
 
             assertEquals(true, viewModel.uiState.value.naming?.nameTaken)
             assertFalse(viewModel.uiState.value.isSaved)
-            // Nothing was inserted, so the tab still holds the two it started with.
             assertEquals(2, templates.templates().size)
         }
-
-    // ─── Editing the plan ───────────────────────────────────────────────────────────────
 
     @Test
     fun `adding a set makes the draft dirty and reprices the estimate`() =
@@ -259,8 +231,6 @@ class TemplateEditorViewModelTest {
     @Test
     fun `an exercise with every set removed is still a line of the plan`() =
         runTest {
-            // "Do this, sets to be decided" is a legitimate template line, so it does not take the
-            // exercise out of the plan and does not block the save.
             val viewModel = viewModel()
 
             repeat(4) {
@@ -328,7 +298,6 @@ class TemplateEditorViewModelTest {
             )
 
             val state = viewModel.uiState.value
-            // On the set that was typed into, and on no other.
             assertEquals(
                 listOf(emptySet(), setOf(TemplateSetField.REPS), emptySet(), emptySet()),
                 state.exercises.first().sets.map { it.errors },
@@ -368,7 +337,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The bench dropped between the two members of A.
             viewModel.onEvent(
                 TemplateEditorEvent.ExercisesReordered(listOf(KEY_FLY, KEY_BENCH, KEY_PUSHDOWN)),
             )
@@ -401,9 +369,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The pushdown pulled to the front. The screen redraws in the new order a frame before
-            // the draft does, so an index would name a different pair on each side of that frame —
-            // the key names the same exercise on both.
             viewModel.onEvent(
                 TemplateEditorEvent.ExercisesReordered(listOf(KEY_PUSHDOWN, KEY_BENCH, KEY_FLY)),
             )
@@ -411,7 +376,6 @@ class TemplateEditorViewModelTest {
 
             val rows = viewModel.uiState.value.exercises
             assertEquals(listOf("Tricep pushdown", "Bench press", "Cable fly"), rows.map { it.exercise?.name })
-            // The bench and the fly, which is what the key asked for.
             assertEquals(listOf(null, "A1", "A2"), rows.map { it.supersetLabel })
         }
 
@@ -423,8 +387,6 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.ExerciseRemoved(KEY_BENCH))
             viewModel.onEvent(TemplateEditorEvent.SupersetLinked(KEY_BENCH))
 
-            // The fly and the pushdown are still the one superset they were, and nothing was
-            // joined to a row that is not there.
             assertEquals(
                 listOf("A1", "A2"),
                 viewModel.uiState.value.exercises.map { it.supersetLabel },
@@ -434,9 +396,6 @@ class TemplateEditorViewModelTest {
     @Test
     fun `picked exercises are appended with one blank set`() =
         runTest {
-            // A table to type into, with nothing in it. Three sets of ten would be the screen
-            // putting numbers in the user's mouth; no table at all would put a tap in front of the
-            // thing they came here to do.
             val viewModel = viewModel(
                 exercises = listOf(
                     TemplateExercise(id = KEY_BENCH, templateId = 1, exerciseId = BENCH.id, position = 0),
@@ -459,9 +418,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // An answer with no request behind it — a redelivery of one already consumed, or one
-            // belonging to a screen this is not. Appending would put exercises into a plan nobody
-            // asked to put them in. See TemplateEditorViewModel.pickRequest.
             viewModel.onEvent(TemplateEditorEvent.ExercisesPicked(listOf(FLY.id)))
 
             val state = viewModel.uiState.value
@@ -487,10 +443,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The picker is the library in selecting mode and it can create one, so the answer
-            // can name an id that did not exist when this editor read the catalogue. Judged
-            // against that read it would be dropped — and the user told the exercise they had
-            // just written was no longer in their library.
             val landmine = exercises.insert(Exercise(name = "Landmine press"))
             viewModel.pick(listOf(landmine))
 
@@ -508,7 +460,6 @@ class TemplateEditorViewModelTest {
             viewModel.swap(KEY_FLY, PUSHDOWN.id)
 
             val rows = viewModel.uiState.value.exercises
-            // The middle slot, still the middle slot, still the first half of the superset it was in.
             assertEquals(
                 listOf("Bench press", "Tricep pushdown", "Tricep pushdown"),
                 rows.map { it.exercise?.name },
@@ -522,9 +473,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // Three sets of twelve, written against the fly. A lifter swapping one cable movement for
-            // another is nearly always keeping the shape and retyping the weight, and there is no undo
-            // on this page — see `TemplateEditorViewModel.swapExercise`.
             val before = viewModel.uiState.value.exercises[1].sets
 
             viewModel.swap(KEY_FLY, PUSHDOWN.id)
@@ -540,7 +488,6 @@ class TemplateEditorViewModelTest {
             viewModel.swap(KEY_FLY, 999)
 
             val state = viewModel.uiState.value
-            // Not EXERCISES_UNAVAILABLE: nothing was "left out", the plan is exactly as it was.
             assertEquals(TemplateEditorMessage.EXERCISE_UNAVAILABLE, state.message)
             assertEquals("Cable fly", state.exercises[1].exercise?.name)
             assertFalse(state.isDirty)
@@ -551,8 +498,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The picker opened from ⇄, backed out of, then reopened from ADD EXERCISES. The last
-            // control tapped is the one the answer belongs to.
             viewModel.onEvent(TemplateEditorEvent.ExerciseSwapRequested(KEY_FLY))
             viewModel.onEvent(TemplateEditorEvent.ExercisesPickClosed)
             viewModel.pick(listOf(PUSHDOWN.id))
@@ -568,8 +513,6 @@ class TemplateEditorViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            // The same unrequested answer reached through the other control: the request is read
-            // before the slot is, so there is no slot to rewrite.
             viewModel.onEvent(TemplateEditorEvent.ExercisesPicked(listOf(PUSHDOWN.id)))
 
             val state = viewModel.uiState.value
@@ -577,8 +520,6 @@ class TemplateEditorViewModelTest {
             assertFalse(state.isDirty)
             assertEquals(TemplateEditorMessage.EDITOR_RESTARTED, state.message)
         }
-
-    // ─── Naming ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the name dialog changes the draft and writes nothing`() =
@@ -624,10 +565,6 @@ class TemplateEditorViewModelTest {
             viewModel.onEvent(TemplateEditorEvent.SaveRequested)
             assertTrue(viewModel.uiState.value.isSaving)
 
-            // The header is drawn inert while the write is out, but the event has to be refused
-            // here too: the save took its copy of the draft before it launched, so a name applied
-            // now would be one the store never sees — and the save landing closes the screen over
-            // the difference.
             viewModel.onEvent(TemplateEditorEvent.NameEditRequested)
             assertNull(viewModel.uiState.value.naming)
 
@@ -635,8 +572,6 @@ class TemplateEditorViewModelTest {
             assertEquals("Push Day", templates.templates().single { it.id == 1L }.name)
             assertTrue(viewModel.uiState.value.isSaved)
         }
-
-    // ─── Saving ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `saving writes the whole template and closes the screen`() =
@@ -652,7 +587,6 @@ class TemplateEditorViewModelTest {
             assertEquals(listOf(BENCH.id, FLY.id), stored.map(TemplateExercise::exerciseId))
             assertEquals(listOf(0, 1), stored.map(TemplateExercise::position))
             assertEquals(5, stored.first().sets.size)
-            // The pair lost a member, so the group dissolved on the way in.
             assertEquals(listOf(null, null), stored.map(TemplateExercise::supersetGroup))
             assertTrue(viewModel.uiState.value.isSaved)
         }
@@ -771,8 +705,6 @@ class TemplateEditorViewModelTest {
             assertFalse(state.canSave)
         }
 
-    // ─── Leaving ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `backing out of an untouched editor leaves without asking`() =
         runTest {
@@ -798,8 +730,6 @@ class TemplateEditorViewModelTest {
             assertEquals(4, templates.exercisesOf(1).first().sets.size)
         }
 
-    // ─── Timed exercises (#M7-17) ─────────────────────────────────────────────────────────
-
     @Test
     fun `a planned hold and run are seeded into the fields they are typed in`() =
         runTest {
@@ -810,9 +740,6 @@ class TemplateEditorViewModelTest {
             assertEquals(listOf("0:45", "0:45", "0:45"), plank.sets.map(TemplateSetRow::duration))
             assertEquals("5", run.sets.single().distance)
             assertEquals("30:00", run.sets.single().duration)
-            // The estimate reads the planned time rather than a rep tempo: three 45 s holds, each
-            // followed by the plank's own 30 s rest, and a 30 min run — with no rest after the run,
-            // which ends the workout.
             assertEquals(45.seconds * 3 + 30.seconds * 3 + 30.minutes, viewModel.uiState.value.estimatedDuration)
         }
 
@@ -867,8 +794,6 @@ class TemplateEditorViewModelTest {
             val templates = templateStore(timedBody())
             val viewModel = viewModel(templates = templates)
 
-            // The run's `5` is kilometres, and so is the swim's: every distance field is typed in
-            // the same unit, so the text needs no re-expressing.
             viewModel.swap(KEY_FLY, SWIM.id)
 
             val swim = viewModel.uiState.value.exercises.last()
@@ -887,7 +812,6 @@ class TemplateEditorViewModelTest {
             val viewModel = viewModel(exercises = timedBody())
             val run = viewModel.uiState.value.exercises.last()
 
-            // A bare `20` in a run's field is twenty minutes; in a plank's it would be twenty seconds.
             viewModel.onEvent(
                 TemplateEditorEvent.SetFieldChanged(run.key, run.sets.single().key, TemplateSetField.DURATION, "20"),
             )
@@ -896,7 +820,7 @@ class TemplateEditorViewModelTest {
             assertEquals("20:00", viewModel.uiState.value.exercises.last().sets.single().duration)
         }
 
-    /** `3 × 0:45` of a plank and a `5 km` run, the issue's own example plan. */
+    /** `3 × 0:45` of a plank and a `5 km` run. */
     private fun timedBody() =
         listOf(
             TemplateExercise(
@@ -952,13 +876,7 @@ class TemplateEditorViewModelTest {
             ),
         )
 
-    /**
-     * The key of one set of one exercise, read off the state rather than assumed.
-     *
-     * Set keys come from a counter inside the ViewModel — see `TemplateEditorViewModel` — so a
-     * test that hard-coded them would be asserting on the order the seed happened to be walked
-     * in, which is not a contract.
-     */
+    /** The key of one set of one exercise, read off the state. */
     private fun TemplateEditorViewModel.setKeyAt(
         exercise: Int,
         set: Int,
@@ -978,8 +896,6 @@ class TemplateEditorViewModelTest {
         ),
     )
 
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
-
     @Test
     fun `a half-built new template comes back after the task itself is gone`() =
         runTest {
@@ -996,8 +912,6 @@ class TemplateEditorViewModelTest {
                 ),
             )
 
-            // Not `afterProcessDeath`: the saved state goes too, which is the case a `Bundle`
-            // cannot cover and the whole reason the plan is a file.
             val state = viewModel(templateId = NEW_TEMPLATE, savedState = newTemplateArguments()).uiState.value
 
             assertEquals("Leg day", state.name)
@@ -1017,7 +931,6 @@ class TemplateEditorViewModelTest {
 
             val state = restored.uiState.value
             assertEquals(listOf("Bench press", "Cable fly"), state.exercises.map { it.exercise?.name })
-            // The seed is the stored template, not the draft, so backing out still asks.
             assertTrue(state.isDirty)
         }
 
@@ -1051,8 +964,6 @@ class TemplateEditorViewModelTest {
                 ),
             )
 
-            // The setting changes while the app is dead. Reformatting the column would turn a
-            // hundred kilos into a hundred pounds without anybody touching the field.
             preferences.setUnitSystem(UnitSystem.IMPERIAL)
             val state = viewModel(templateId = NEW_TEMPLATE, savedState = newTemplateArguments()).uiState.value
 
@@ -1154,10 +1065,6 @@ class TemplateEditorViewModelTest {
             val restored = viewModel(templates = store, savedState = SavedStateHandle(mapOf("templateId" to 1L)))
             restored.setReps(exercise = 0, set = 0, text = "8")
 
-            // The seed a restored editor measures against has to be numbered exactly as the
-            // first open numbered it, or every key in it differs from the draft's and the
-            // comparison says "changed" whatever the user does. Put back, the plan *is* what is
-            // stored: SAVE goes inert, backing out asks nothing, and the file goes.
             assertFalse(restored.uiState.value.isDirty)
             assertNull(drafts.saved)
         }
@@ -1170,9 +1077,6 @@ class TemplateEditorViewModelTest {
 
             viewModel(savedState = SavedStateHandle(mapOf("templateId" to 1L)))
 
-            // The slot holds one plan and the next save overwrites it — but a half-written
-            // template is minutes of work that a later visit to *that* editor still restores,
-            // and opening a second one to look at it is not the user throwing the first away.
             assertEquals("Leg day", drafts.saved?.name)
         }
 
@@ -1185,18 +1089,11 @@ class TemplateEditorViewModelTest {
             viewModel.name("Leg day")
             viewModel.pick(listOf(BENCH.id))
 
-            // The plan is still on screen and still saveable; only the safety net is gone.
             assertEquals("Leg day", viewModel.uiState.value.name)
             assertTrue(viewModel.uiState.value.canSave)
         }
 
-    /**
-     * The ViewModel for one template, with its state already flowing.
-     *
-     * The id arrives the way it does in the app — decoded off the destination's arguments in the
-     * `SavedStateHandle` — rather than as a constructor parameter, so a rename of the route's
-     * field is a failure here rather than a blank screen at runtime.
-     */
+    /** The ViewModel for one template, with its state already flowing. */
     private fun TestScope.viewModel(
         templateId: Long = 1,
         templates: FakeTemplateStore = templateStore(),
@@ -1221,16 +1118,15 @@ class TemplateEditorViewModelTest {
     }
 
     /**
-     * A pick, delivered the way the screen delivers one: the request that pushes the picker,
-     * then the answer that comes back from it. The two are a pair — an answer without its
-     * request is one from before a process restart, and is refused.
+     * A pick, delivered the way the screen delivers one: the request that pushes the picker, then the answer that comes
+     * back from it.
      */
     private fun TemplateEditorViewModel.pick(exerciseIds: List<Long>) {
         onEvent(TemplateEditorEvent.ExercisesPickRequested)
         onEvent(TemplateEditorEvent.ExercisesPicked(exerciseIds))
     }
 
-    /** The ⇄ on one slot, then the picker's single answer. The screen dispatches the same pair. */
+    /** The ⇄ on one slot, then the picker's single answer. */
     private fun TemplateEditorViewModel.swap(
         key: Long,
         exerciseId: Long,
@@ -1239,12 +1135,7 @@ class TemplateEditorViewModelTest {
         onEvent(TemplateEditorEvent.ExercisesPicked(listOf(exerciseId)))
     }
 
-    /**
-     * The arguments a *new* editor is recreated with after the task record has gone.
-     *
-     * The route arguments come back because navigation rebuilds the destination from the back
-     * stack; nothing else does, which is the difference this exercises.
-     */
+    /** The arguments a new editor is recreated with after the task record has gone. */
     private fun newTemplateArguments() = SavedStateHandle(mapOf("templateId" to NEW_TEMPLATE))
 
     /** Names the template the way the dialog does: type it, then confirm. */

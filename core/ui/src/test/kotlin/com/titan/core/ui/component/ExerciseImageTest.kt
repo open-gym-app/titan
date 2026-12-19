@@ -13,13 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The letter under the photo.
- *
- * The image itself has nothing to load in a JVM test, so what is checked here is the fallback
- * and what it does to the semantics tree — the two things the screenshots cannot see, since a
- * reference image says nothing about what TalkBack reads.
- */
+/** The letter under the photo. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseImageTest {
 
@@ -58,9 +52,6 @@ class ExerciseImageTest {
             }
         }
 
-        // The row merges its descendants, so an uncleared letter would be announced as
-        // "B, Barbell bench press, Barbell" — and would stay there once the photo loaded
-        // over it, since nothing removes it.
         composeTestRule.onNodeWithText("B").assertDoesNotExist()
     }
 

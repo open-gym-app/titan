@@ -59,9 +59,7 @@ class HistoryImportWorker @AssistedInject constructor(
         announce(outcome)
         return when (outcome) {
             is HistoryImportProgress.Complete -> Result.success(HistoryImportWork.reportOutput(outcome.report))
-
             is HistoryImportProgress.Failed -> Result.failure(HistoryImportWork.failureOutput(outcome.error))
-
             else -> Result.failure(HistoryImportWork.failureOutput(HistoryImportError.StorageFailure("no outcome")))
         }
     }

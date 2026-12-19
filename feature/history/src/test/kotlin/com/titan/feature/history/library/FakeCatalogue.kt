@@ -23,16 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 
-/**
- * An in-memory catalogue behind the two repositories the library reads.
- *
- * Hand-written rather than mocked, because the contract under test is *behaviour over time*:
- * half the assertions below are about the list re-emitting after an insert, and a mock
- * returning a fixed flow cannot express that. It honours the parts of the contract the screen
- * depends on — rows come back sorted by name, links come back primary-first, the search is
- * the same case-insensitive substring match SQLite's `LIKE` performs, and the unique index on
- * (name, equipment) is enforced.
- */
+/** An in-memory catalogue behind the two repositories the library reads. */
 class FakeExerciseRepository(
     exercises: List<Exercise> = emptyList(),
     links: Map<Long, List<ExerciseMuscleGroupLink>> = emptyMap(),
@@ -42,35 +33,22 @@ class FakeExerciseRepository(
     private val exercises = MutableStateFlow(exercises.sortedBy { it.name })
     private val links = MutableStateFlow(links)
 
-    /** When set, every insert throws it — the write the store refuses. */
+    /** When set, every insert throws it. */
     var insertFailure: Throwable? = null
 
-    /** When set, every update throws it. The detail screen's two writes go through here. */
+    /** When set, every update throws it. */
     var updateFailure: Throwable? = null
 
-    /** When set, every delete throws it — a row the schema will not let go of. */
+    /** When set, every delete throws it. */
     var deleteFailure: Throwable? = null
 
-    /**
-     * When set, an insert waits on it before doing anything.
-     *
-     * A real write is slow enough for the user to act while it is in flight — dismissing the
-     * sheet, most importantly — and an insert that resolves the instant it is called cannot
-     * express that. Complete it to let the write finish.
-     */
+    /** When set, an insert waits on it before doing anything. */
     var insertGate: CompletableDeferred<Unit>? = null
 
-    /** The next id an insert hands out. Above any fixture's, so ids stay unique. */
+    /** The next id an insert hands out. */
     private var nextId = INSERT_ID_BASE
 
-    /**
-     * Whether `getAll()` has anything to say yet.
-     *
-     * The four reads behind the library are four separate queries that answer independently,
-     * and the catalogue is not reliably the first — which is the whole reason the screen has
-     * to tell "not loaded yet" apart from "loaded, and empty". A fake whose catalogue is
-     * always instantly present cannot express the difference.
-     */
+    /** Whether `getAll()` has anything to say yet. */
     private val catalogueArrived = MutableStateFlow(true)
 
     /** Hold `getAll()` silent, as if the query had not come back yet. */
@@ -142,8 +120,6 @@ class FakeExerciseRepository(
         muscleGroups: List<ExerciseMuscleGroupLink>,
     ) {
         update(exercise)
-        // Replaced rather than merged, and dropped rather than stored empty — both are what
-        // the contract says and what `getAllMuscleGroupLinks` depends on.
         links.update { stored ->
             if (muscleGroups.isEmpty()) {
                 stored - exercise.id
@@ -174,9 +150,7 @@ class FakePersonalRecordRepository(records: Map<Long, PersonalRecord> = emptyMap
     override suspend fun count(): Int = throw UnsupportedOperationException("no test here counts records")
 
     /**
-     * The exercise's own records, newest first — the order the contract promises and the order
-     * `bestByType` depends on, so a test that seeds two of a kind gets the same answer the store
-     * would give.
+     * The exercise's own records, newest first — the order the contract promises and the order `bestByType` depends on.
      */
     override fun getRecordsForExercise(exerciseId: Long): Flow<List<PersonalRecord>> =
         records.map { held ->
@@ -208,8 +182,6 @@ class FakePersonalRecordRepository(records: Map<Long, PersonalRecord> = emptyMap
 
     override fun observeRecordCount(): Flow<Int> = flowOf(0)
 }
-
-// ─── Fixtures ───────────────────────────────────────────────────────────────────────────
 
 val CHEST = MuscleGroup(id = 1, name = "CHEST")
 val LATS = MuscleGroup(id = 2, name = "LATS")

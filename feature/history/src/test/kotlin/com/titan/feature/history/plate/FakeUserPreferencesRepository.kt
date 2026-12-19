@@ -19,19 +19,12 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * The settings store, in memory.
- *
- * Hand-written rather than mocked, because what the calculator's ViewModel does with it is
- * *behaviour over time*: it writes and then waits for the store to re-emit, and a mock handing
- * back a fixed flow cannot express the half of that which matters. The setters validate what the
- * real ones validate, so a ViewModel that writes a value the store would refuse fails here too.
- */
+/** The settings store, in memory. */
 class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
 
     private val preferences = MutableStateFlow(initial)
 
-    /** When set, every write throws it — the store that cannot be written. */
+    /** When set, every write throws it. */
     var writeFailure: IOException? = null
 
     override fun observe(): Flow<UserPreferences> = preferences
@@ -52,14 +45,7 @@ class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()
 
     override suspend fun setPlateInventory(inventory: PlateInventory?) = write { it.copy(plateInventory = inventory) }
 
-    /**
-     * The rack edited *inside* the update, the way the real one edits inside `edit`.
-     *
-     * Modelled rather than simplified to a `setPlateInventory` of a rack read off the current
-     * value, because the composing is the property under test: a caller that does its own
-     * read-modify-write reverts an edit that has not been published yet, and a fake that read
-     * the rack out here first would agree with it.
-     */
+    /** The rack edited inside the update, the way the real one edits inside `edit`. */
     override suspend fun setPlatePairs(
         weight: Long,
         pairs: Int,

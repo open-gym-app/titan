@@ -10,16 +10,8 @@ import com.titan.core.domain.stats.CalorieEstimate
 import kotlinx.coroutines.flow.first
 
 /**
- * Gathers what [CalorieEstimate] needs to price a session — its exercises, their catalogue
- * entries, the user's default rest and their weight on the day — and returns the estimate.
- *
- * Reads only; [FinishSessionUseCase] decides whether the figure is written, which it is only
- * when the session has none yet.
- *
- * The body measurement history is read whole rather than through a "weight at" query: it is a
- * few hundred rows at most (see [BodyMeasurementRepository.getAll]) read once per finished
- * workout, and a query of its own would be a new method on an interface with a fake in every
- * module that tests against it.
+ * Gathers what [CalorieEstimate] needs to price a session — its exercises, their catalogue entries, the user's default
+ * rest and their weight on the day — and returns the estimate.
  */
 class EstimateSessionCaloriesUseCase(
     private val sessionRepository: SessionRepository,
@@ -29,8 +21,8 @@ class EstimateSessionCaloriesUseCase(
 ) {
 
     /**
-     * The estimate for session [sessionId], performed as [sets] and finished at [at] (epoch
-     * milliseconds), or null when [CalorieEstimate] has none to give.
+     * The estimate for session [sessionId], performed as [sets] and finished at [at] (epoch milliseconds), or null when
+     * [CalorieEstimate] has none to give.
      */
     suspend operator fun invoke(
         sessionId: Long,

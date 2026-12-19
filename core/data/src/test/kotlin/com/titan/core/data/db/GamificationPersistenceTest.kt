@@ -22,18 +22,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.YearMonth
 
-/**
- * That gamification progress is on the disk rather than in the process.
- *
- * Every other test in this package runs against an in-memory database, which cannot tell a row
- * that was written from one that was merely remembered. This one writes through a real file,
- * closes the database, opens the same file again and reads back — the closest a JVM test gets
- * to the app being killed, and the only shape that would catch progress living somewhere that
- * does not survive it.
- *
- * Robolectric rather than an instrumented test, per the project's testing strategy (#85):
- * `DatabaseMigrationTest` builds databases from files the same way.
- */
+/** That gamification progress is on the disk. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class GamificationPersistenceTest {
@@ -48,7 +37,7 @@ class GamificationPersistenceTest {
         val THIRD_MONDAY: Instant = Instant.parse("2026-03-16T19:00:00Z")
         val FIFTH_MONDAY: Instant = Instant.parse("2026-03-30T19:00:00Z")
 
-        /** A goal of one, so every session that counts is a week met and the streak moves. */
+        /** A goal of one. */
         const val GOAL = 1
     }
 
@@ -137,7 +126,6 @@ class GamificationPersistenceTest {
             gamification.updateStreak { state -> StreakCalculator.advance(state, MONDAY_EVENING, GOAL) }
             gamification.updateStreak { state -> StreakCalculator.advance(state, SECOND_MONDAY, GOAL) }
             gamification.updateStreak { state -> StreakCalculator.advance(state, THIRD_MONDAY, GOAL) }
-            // The week of the 23rd missed: one protection buys the streak back.
             gamification.updateStreak { state -> StreakCalculator.advance(state, FIFTH_MONDAY, GOAL) }
             first.close()
 
@@ -145,8 +133,6 @@ class GamificationPersistenceTest {
             val state = reopened.gamification().observeStreak().first()
             reopened.close()
 
-            // The point of the test: an allowance held only in memory would come back full,
-            // and a user could break a streak once a boot for free.
             assertEquals(StreakProtection.MONTHLY_ALLOWANCE - 1, state.protection.remaining)
             assertEquals(YearMonth.of(2026, 3), state.protection.period)
             assertEquals(FIFTH_MONDAY, state.protection.lastConsumedAt)
@@ -165,8 +151,6 @@ class GamificationPersistenceTest {
             val held = reopened.inventory().observeRecent(limit = 10).first()
             reopened.close()
 
-            // Two rows rather than one: an inventory that came back deduplicated would be a
-            // set, and the second pull of a collectible would be lost on every restart.
             assertEquals(listOf("pet_egg", "pet_egg"), held.map { it.collectibleId })
             assertEquals(listOf("new_gym_explored", "session_finished"), held.map { it.source })
             assertEquals(listOf(TUESDAY_EVENING, MONDAY_EVENING), held.map { it.acquiredAt })
@@ -180,8 +164,6 @@ class GamificationPersistenceTest {
             first.close()
 
             val reopened = open()
-            // Raw SQL, because the constraint is what is under test rather than the DAO: the
-            // table on the file has to refuse this whoever writes it.
             val failure = runCatching {
                 reopened.openHelper.writableDatabase.execSQL(
                     "INSERT INTO user_progress " +

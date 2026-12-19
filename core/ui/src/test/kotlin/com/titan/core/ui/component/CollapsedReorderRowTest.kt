@@ -10,14 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The row every list collapses to while one of its items is held.
- *
- * What it *looks* like is a screenshot's question — the workout's own previews cover both
- * schemes. What is asserted here is the thing a screenshot cannot see: that the whole row is one
- * node to a screen reader, read as its place and its name, so a list being dragged is a list of
- * positions rather than four stops per item that mean nothing apart.
- */
+/** The row every list collapses to while one of its items is held. */
 @RunWith(RobolectricTestRunner::class)
 class CollapsedReorderRowTest {
 

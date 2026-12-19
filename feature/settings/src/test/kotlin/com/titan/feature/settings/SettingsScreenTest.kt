@@ -42,14 +42,7 @@ import java.time.LocalTime
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The settings screen, driven stateless with hand-built states — no ViewModel, no Hilt, no
- * store. See CONTRIBUTING.md § Compose tests.
- *
- * Rows are found by the label a user reads, which is deliberate: it is the same string a
- * translator will see and a screen reader will speak, so a test that stops finding a row is
- * telling us the row's name changed rather than that a test id was renamed.
- */
+/** The settings screen, driven stateless with hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
 
@@ -71,8 +64,6 @@ class SettingsScreenTest {
     /** How many times the Health Connect row asked to navigate. */
     private var healthConnectOpened = 0
 
-    // --- reading the stored values ----------------------------------------
-
     @Test
     fun `every enabled row shows the value that is stored`() {
         setContent(
@@ -87,10 +78,6 @@ class SettingsScreenTest {
             ),
         )
 
-        // `performScrollTo` on each: the screen is longer than a phone, and a row that is
-        // merely composed is not a row the user can read. By state, not by text: a picker row
-        // announces its value as its `stateDescription` — "Dark, Theme, button" — and clears
-        // the drawn value from the tree so it is not said twice. See `PreferenceRow`.
         listOf("Dark", "Metric", "2:30", "15 kg", "Endurance", "Intermediate", "Brzycki").forEach { value ->
             composeTestRule.onNode(hasStateDescription(value)).performScrollTo().assertIsDisplayed()
         }
@@ -98,8 +85,6 @@ class SettingsScreenTest {
 
     @Test
     fun `the bar weight is shown in the stored unit system`() {
-        // The AC that units apply to "every displayed weight", at the one place this screen
-        // displays one: nothing about the stored value changes, only how it reads.
         setContent(UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = 20_411_657))
 
         composeTestRule.onNode(hasStateDescription("45 lb")).performScrollTo().assertIsDisplayed()
@@ -109,9 +94,6 @@ class SettingsScreenTest {
     fun `the font scale row is information, not a control`() {
         setContent()
 
-        // It reports the system's text size and cannot change it, so it must not announce as a
-        // button: a row that offers a tap and does nothing is a control that lied. Its value is
-        // read as text, since an info row has no state to be in — compare the pickers above.
         composeTestRule.onNodeWithText("Font scale").performScrollTo().assert(hasClickAction().not())
         composeTestRule.onNodeWithText("System").assertIsDisplayed()
         composeTestRule.onNodeWithText("Follows your device text size").assertIsDisplayed()
@@ -121,11 +103,8 @@ class SettingsScreenTest {
     fun `the version row shows the running build`() {
         setContent(appVersion = "1.4.2")
 
-        // Text, not state: an info row is not a control and its value is what it says.
         composeTestRule.onNodeWithText("1.4.2").performScrollTo().assertIsDisplayed()
     }
-
-    // --- writing ----------------------------------------------------------
 
     @Test
     fun `tapping a settings row asks for its picker`() {
@@ -133,8 +112,6 @@ class SettingsScreenTest {
 
         composeTestRule.onNodeWithText("Theme").performClick()
 
-        // The screen does not open the dialog itself. It reports the tap and renders whatever
-        // state comes back, which is what lets a picker survive a rotation.
         assertEquals(listOf(SettingsEvent.DialogRequested(SettingsDialog.THEME)), events)
     }
 
@@ -170,7 +147,6 @@ class SettingsScreenTest {
         setContent(dialog = SettingsDialog.TRAINING_GOAL)
 
         composeTestRule.onNodeWithText("Hypertrophy").performClick()
-        // Unlike the other pickers, a tap is not a choice here: CUSTOM has more to ask.
         assertTrue(events.isEmpty())
         composeTestRule.onNodeWithText("Save").performClick()
 
@@ -184,7 +160,6 @@ class SettingsScreenTest {
             dialog = SettingsDialog.TRAINING_GOAL,
         )
 
-        // The fields are not there for a named goal.
         composeTestRule.onNodeWithText("Reps from").assertDoesNotExist()
 
         composeTestRule.onNodeWithText("Custom").performClick()
@@ -220,8 +195,6 @@ class SettingsScreenTest {
 
     @Test
     fun `the CUSTOM step field is seeded with the rack's own step when none is stored`() {
-        // 2.5 kg: a pair of the metric rack's 1.25 kg change plates, which is what the engine
-        // adds when the user has never typed a step. Saving untouched writes that same number.
         setContent(UserPreferences(trainingGoal = TrainingGoal.CUSTOM), dialog = SettingsDialog.TRAINING_GOAL)
 
         composeTestRule.onNodeWithText("Save").performClick()
@@ -263,8 +236,6 @@ class SettingsScreenTest {
             dialog = SettingsDialog.BAR_WEIGHT,
         )
 
-        // A preset chip rather than the field: the presets are the whole reason the dialog is
-        // not a plain number entry.
         composeTestRule.onNodeWithText("15 kg").performClick()
         composeTestRule.onNodeWithText("Save").performClick()
 
@@ -281,15 +252,11 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("45 lb").performClick()
         composeTestRule.onNodeWithText("Save").performClick()
 
-        // 45 lb, in the milligrams every weight is stored in.
         assertEquals(listOf(SettingsEvent.BarWeightSelected(20_411_657)), events)
     }
 
     @Test
     fun `the dialog opens usable in a locale whose digits are not ASCII`() {
-        // Persian renders 20 as `۲۰`, so the field is seeded with characters `toDouble` does
-        // not accept. Reading it back with the ASCII parser alone left the dialog in its own
-        // error state, on a value the app itself had just written, with Save dead.
         withLocale(Locale.forLanguageTag("fa")) {
             setContent(
                 UserPreferences(unitSystem = UnitSystem.METRIC, barWeight = 20_000_000),
@@ -299,7 +266,6 @@ class SettingsScreenTest {
             composeTestRule.onNodeWithText("Enter a weight above zero", substring = true).assertDoesNotExist()
             composeTestRule.onNodeWithText("Save").assertIsEnabled().performClick()
 
-            // Saving without touching anything stores the weight it opened with.
             assertEquals(listOf(SettingsEvent.BarWeightSelected(20_000_000)), events)
         }
     }
@@ -311,8 +277,6 @@ class SettingsScreenTest {
             dialog = SettingsDialog.BAR_WEIGHT,
         )
 
-        // Positive in kilograms, zero in the milligrams it is stored in — and the repository
-        // rejects a bar weight of zero. The field is what has to catch it.
         composeTestRule.onNode(hasSetTextAction()).performTextClearance()
         composeTestRule.onNode(hasSetTextAction()).performTextInput("0.0000001")
 
@@ -320,17 +284,11 @@ class SettingsScreenTest {
         assertEquals(emptyList<SettingsEvent>(), events)
     }
 
-    // --- rows that are not available yet ----------------------------------
-
     @Test
     fun `a row for an unshipped feature is announced as disabled, not merely greyed`() {
         setContent()
 
-        // `assertIsNotEnabled` reads the semantics tree, which is what TalkBack reads. A row
-        // that was only dimmed would pass a screenshot test and fail a blind user.
         listOf(
-            // "Marketplace deals" is the last row left in the notifications group that has
-            // nothing behind it — it belongs to the Community and Marketplace milestone (#52). Every other row there is a live switch.
             "Marketplace deals",
             "Donate",
         ).forEach { label ->
@@ -346,8 +304,6 @@ class SettingsScreenTest {
 
         assertEquals(emptyList<SettingsEvent>(), events)
     }
-
-    // --- Health Connect ---------------------------------------------------
 
     @Test
     fun `the Health Connect row is hidden where Health Connect is not offered`() {
@@ -366,11 +322,6 @@ class SettingsScreenTest {
         assertEquals(emptyList<SettingsEvent>(), events)
     }
 
-    /**
-     * #38's first acceptance criterion, from the settings side: the row is a way in rather
-     * than a promise. It navigates instead of reporting an event, because where the user goes
-     * is `:app`'s decision and not the ViewModel's.
-     */
     @Test
     fun `the backup row navigates rather than reporting an event`() {
         setContent()
@@ -392,8 +343,6 @@ class SettingsScreenTest {
         assertEquals(emptyList<SettingsEvent>(), events)
     }
 
-    // --- notifications ----------------------------------------------------
-
     @Test
     fun `every notification kind gets a switch that reads the stored value`() {
         setContent(
@@ -404,9 +353,6 @@ class SettingsScreenTest {
             ),
         )
 
-        // `assertIsOn`/`assertIsOff` read the toggleable state out of the semantics tree,
-        // which is what TalkBack reads. A switch drawn in the right position with no state on
-        // it would pass a screenshot test and tell a blind user nothing.
         composeTestRule.onNodeWithText("Rest timer alerts").performScrollTo().assertIsOn()
         composeTestRule.onNodeWithText("Streaks and rewards").performScrollTo().assertIsOn()
         composeTestRule.onNodeWithText("Unfinished sessions").performScrollTo().assertIsOff()
@@ -464,18 +410,12 @@ class SettingsScreenTest {
                 ),
             )
 
-            // Pinned to a 24-hour locale, because the value is rendered through the same
-            // localized pattern every other time in the app is: on an American phone the same
-            // schedule reads `MWF · 6:00 PM`, and asserting one of the two would be asserting the
-            // machine the test runs on.
             composeTestRule.onNode(hasStateDescription("MWF · 18:00")).performScrollTo().assertIsDisplayed()
         }
 
     @Test
     fun `a reminder that is switched off reads as off, whatever is scheduled`() =
         withLocale(Locale.UK) {
-            // The schedule is still stored and still shown on the screen behind the row. What this
-            // row reports is whether anything is going to arrive.
             setContent(
                 UserPreferences(
                     notifications = NotificationPreferences(enabled = emptySet()),
@@ -499,8 +439,6 @@ class SettingsScreenTest {
 
     @Test
     fun `the whole row is the switch, not just the switch`() {
-        // The row is a 360dp target rather than a 52dp one, and it is one node rather than a
-        // label beside an unlabelled control.
         setContent(
             UserPreferences(notifications = NotificationPreferences(enabled = setOf(NotificationKind.REST_TIMER))),
         )
@@ -521,9 +459,6 @@ class SettingsScreenTest {
         )
 
         composeTestRule.onNodeWithText("Notifications are blocked").performScrollTo().assertIsDisplayed()
-        // One badge, on the one switch that is on: flagging an off one would be telling the
-        // user that something they turned off is not being delivered. Upper case because
-        // `TitanBadge` treats capitals as typography rather than as content.
         composeTestRule.onAllNodesWithText("BLOCKED").assertCountEquals(1)
     }
 
@@ -541,8 +476,6 @@ class SettingsScreenTest {
     fun `a permission nobody has asked for offers to ask`() {
         setContent(notificationPermission = NotificationPermissionState.NOT_REQUESTED)
 
-        // Not the blocked wording: nothing has been refused, and telling somebody they are
-        // blocked when they have never been asked is how a settings screen loses their trust.
         composeTestRule.onNodeWithText("Notifications are blocked").assertDoesNotExist()
         composeTestRule.onNodeWithText("Allow notifications").performScrollTo().performClick()
 
@@ -557,8 +490,6 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Allow notifications").assertDoesNotExist()
         composeTestRule.onAllNodesWithText("BLOCKED").assertCountEquals(0)
     }
-
-    // --- restoring the default templates ----------------------------------
 
     @Test
     fun `the restore row counts what is missing and asks for its dialog`() {
@@ -575,7 +506,6 @@ class SettingsScreenTest {
         setContent(missingDefaultTemplates = emptyList())
 
         composeTestRule.onNodeWithText("Every default template is in your list").performScrollTo().assertIsDisplayed()
-        // Disabled in the semantics tree, which is what TalkBack announces — not merely dimmed.
         composeTestRule.onNodeWithText("Restore default templates").assertIsNotEnabled().performClick()
 
         assertEquals(emptyList<SettingsEvent>(), events)
@@ -623,8 +553,6 @@ class SettingsScreenTest {
         }
     }
 
-    // --- the destructive path ---------------------------------------------
-
     @Test
     fun `the delete row opens the confirmation`() {
         setContent()
@@ -644,11 +572,6 @@ class SettingsScreenTest {
             }
     }
 
-    /**
-     * The backups in Titan's own storage go with everything else (#258). Somebody planning to
-     * delete everything and restore from last week's automatic backup has to read that first,
-     * and has to learn that a copy saved somewhere else is the one that survives.
-     */
     @Test
     fun `the confirmation says the backups on this phone go too`() {
         setContent(dialog = SettingsDialog.DELETE_ALL, footprint = FOOTPRINT)
@@ -659,7 +582,6 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Copies saved elsewhere stay", substring = true).assertIsDisplayed()
     }
 
-    /** Even with nothing logged: a phone that held history once can still hold its backups. */
     @Test
     fun `the confirmation with nothing logged still says the backups go`() {
         setContent(dialog = SettingsDialog.DELETE_ALL, footprint = DataFootprint())
@@ -686,8 +608,6 @@ class SettingsScreenTest {
 
         composeTestRule.onNodeWithText("Delete everything").assertIsNotEnabled()
 
-        // A near miss is not the word. This is the whole safeguard: the button cannot be
-        // reached by tapping, only by reading and typing.
         composeTestRule.onNodeWithText("Type DELETE to confirm").performScrollTo().assertIsDisplayed()
         typeConfirmation("DELET")
         composeTestRule.onNodeWithText("Delete everything").assertIsNotEnabled()
@@ -718,8 +638,6 @@ class SettingsScreenTest {
     fun `cancelling reports a dismissal and never a deletion`() {
         setContent(dialog = SettingsDialog.DELETE_ALL, footprint = FOOTPRINT)
 
-        // Armed first, so the test covers the case that actually matters: backing out *after*
-        // typing the word, which must still delete nothing.
         typeConfirmation("DELETE")
         composeTestRule.onNodeWithText("Cancel").performClick()
 
@@ -733,8 +651,6 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Deleting…").assertIsNotEnabled()
         composeTestRule.onNodeWithText("Cancel").assertIsNotEnabled()
     }
-
-    // --- links ------------------------------------------------------------
 
     @Test
     fun `the GitHub row opens the repository`() {
@@ -755,8 +671,6 @@ class SettingsScreenTest {
         assertEquals(1, licencesOpened)
         assertEquals(emptyList<SettingsEvent>(), events)
     }
-
-    // --- helpers ----------------------------------------------------------
 
     /** Runs [block] with [locale] as the default, and puts the previous one back. */
     private fun withLocale(

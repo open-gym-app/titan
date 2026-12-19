@@ -8,15 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The single progress row: what the schema will hold, and what watching it emits.
- *
- * The constraint tests are the ones worth having. `user_progress` is the only table in the
- * database whose correctness rests on something Room cannot express — see
- * [TitanDatabase.singleRowProgressCallback] — so if the callback stops being applied,
- * nothing else in the suite would notice: every read here filters on `id = 1` and would go on
- * returning the right row while a second one sat beside it.
- */
+/** The single progress row: what the schema will hold, and what watching it emits. */
 class UserProgressDaoTest : RoomTestBase() {
 
     private val dao by lazy { db.userProgressDao() }
@@ -59,9 +51,6 @@ class UserProgressDaoTest : RoomTestBase() {
         runBlocking {
             dao.upsert(UserProgressEntity(totalXp = 100))
 
-            // Not an upsert conflict Room could resolve by updating: a CHECK failure is not a
-            // uniqueness failure, so it comes back out rather than being turned into a write
-            // against the row that is already there.
             val failure = runCatching { dao.upsert(UserProgressEntity(id = 2, totalXp = 999)) }.exceptionOrNull()
 
             assertTrue(
@@ -75,8 +64,6 @@ class UserProgressDaoTest : RoomTestBase() {
     @Test
     fun `observe emits the new value after an XP write`() =
         runBlocking {
-            // Asserted on the emission itself rather than against a millisecond budget: a
-            // threshold on a JVM flow test measures the test runner, not the DAO.
             dao.observe().test {
                 assertNull(awaitItem())
 

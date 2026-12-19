@@ -1,7 +1,3 @@
-/*
- * Pixel art, drawn block by block on the sprite's grid: its coordinates are the drawing, the way
- * the generated sprite's are, and naming each would only rename the picture.
- */
 @file:Suppress("MagicNumber")
 
 package com.titan.core.ui.component.titan
@@ -17,30 +13,17 @@ import com.titan.core.ui.component.titan.SpriteInk.S
 import com.titan.core.ui.component.titan.SpriteInk.W
 import com.titan.core.ui.component.titan.SpriteInk.WATER
 
-/*
- * The gear the generated sprite ([TITAN_SPRITE]) does not draw, one layer per piece, drawn by hand
- * on the same 64 x 40 grid. The headband, the shades and the crown are the sprite's own.
- *
- * Each layer hangs under the same path of groups as the sprite's head (root, me, lean, upper,
- * head), with no pixels of their own, so every pose moves, hides and fades a piece exactly as it
- * moves the body it is worn on. What is worn on the back (the cape, the backpack, the yoga mat, the
- * wings and the jetpack) is drawn before the sprite, so the body covers it and only what reaches
- * past the body shows; everything else is drawn after, on top.
- */
-
 /** Drawn under the sprite: what is worn on the back, one layer per piece. */
 internal val TITAN_GEAR_BEHIND: SpriteNode =
     onTheHead(
         node(
             SpritePart.CAPE,
             pixels = listOf(
-                // The cloth behind the body, and the flare beside the plates.
                 px(16, 19, 32, 14, ACCENT),
                 px(15, 24, 1, 9, ACCENT),
                 px(48, 24, 1, 9, ACCENT),
                 px(14, 29, 1, 4, ACCENT),
                 px(49, 29, 1, 4, ACCENT),
-                // Its outline, stepping out as it falls, and the hem.
                 px(15, 19, 1, 5, K),
                 px(48, 19, 1, 5, K),
                 px(14, 24, 1, 5, K),
@@ -50,7 +33,6 @@ internal val TITAN_GEAR_BEHIND: SpriteNode =
                 px(13, 33, 38, 1, K),
             ),
         ),
-        // A backpack: its two side bags beside the body, the straps hidden behind it.
         node(
             SpritePart.BACKPACK,
             pixels = listOf(
@@ -84,7 +66,6 @@ internal val TITAN_GEAR_BEHIND: SpriteNode =
                 px(49, 27, 4, 1, K),
             ),
         ),
-        // A rolled yoga mat slung across the back: only its two ends show past the body.
         node(
             SpritePart.YOGA_MAT,
             pixels = listOf(
@@ -139,7 +120,6 @@ internal val TITAN_GEAR_BEHIND: SpriteNode =
                 px(59, 34, 1, 1, K),
             ),
         ),
-        // A pair of white wings spread either side of the body.
         node(
             SpritePart.WINGS,
             pixels = listOf(
@@ -261,7 +241,6 @@ internal val TITAN_GEAR_BEHIND: SpriteNode =
                 px(48, 27, 2, 1, K),
             ),
         ),
-        // A jetpack: two tanks beside the body, a flame under each.
         node(
             SpritePart.JETPACK,
             pixels = listOf(
@@ -306,7 +285,6 @@ internal val TITAN_GEAR_BEHIND: SpriteNode =
 /** Drawn over the sprite: what is worn on the head, the eyes, the neck and the hands, one layer per piece. */
 internal val TITAN_GEAR_FRONT: SpriteNode =
     onTheHead(
-        // A cap between the ears, its peak to the right.
         node(
             SpritePart.CAP,
             pixels = listOf(
@@ -321,7 +299,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(26, 17, 17, 1, K),
             ),
         ),
-        // A band round the neck, under the mouth, its tail hanging on the right.
         node(
             SpritePart.SCARF,
             pixels = listOf(
@@ -333,7 +310,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(42, 29, 1, 2, K),
             ),
         ),
-        // A gold medal on a ribbon, hanging under the mouth.
         node(
             SpritePart.MEDAL,
             pixels = listOf(
@@ -347,7 +323,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(31, 31, 4, 1, K),
             ),
         ),
-        // Chalk on the plates the titan grips, and a little dust beside them.
         node(
             SpritePart.CHALK,
             pixels = listOf(
@@ -363,7 +338,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(48, 24, 1, 1, FAINT),
             ),
         ),
-        // A ribbed beanie between the ears, a pom-pom on top.
         node(
             SpritePart.BEANIE,
             pixels = listOf(
@@ -393,7 +367,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(36, 17, 1, 1, W),
             ),
         ),
-        // A steel helmet between the ears, a horn either side.
         node(
             SpritePart.HELMET,
             pixels = listOf(
@@ -431,7 +404,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(26, 17, 12, 1, K),
             ),
         ),
-        // A gold laurel, a sprig of leaves at either side of the head.
         node(
             SpritePart.LAUREL,
             pixels = listOf(
@@ -451,7 +423,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(38, 17, 2, 1, FOOD),
             ),
         ),
-        // Swim goggles over both eyes, the strap round the head.
         node(
             SpritePart.GOGGLES,
             pixels = listOf(
@@ -474,7 +445,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(34, 24, 4, 1, K),
             ),
         ),
-        // Thin round glasses, their arms back to the ears.
         node(
             SpritePart.GLASSES,
             pixels = listOf(
@@ -491,7 +461,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(34, 24, 4, 1, K),
             ),
         ),
-        // A patch over the right eye, its strap across the brow.
         node(
             SpritePart.EYE_PATCH,
             pixels = listOf(
@@ -501,7 +470,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(38, 21, 6, 1, K),
             ),
         ),
-        // A gold monocle round the right eye, on a short chain.
         node(
             SpritePart.MONOCLE,
             pixels = listOf(
@@ -515,7 +483,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(39, 26, 1, 2, FOOD),
             ),
         ),
-        // Star-shaped shades, their arms back to the ears.
         node(
             SpritePart.STAR_SHADES,
             pixels = listOf(
@@ -538,7 +505,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(38, 24, 1, 1, ACCENT),
             ),
         ),
-        // A bandana knotted round the neck, its point hanging under the mouth.
         node(
             SpritePart.BANDANA,
             pixels = listOf(
@@ -566,7 +532,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(30, 32, 4, 1, K),
             ),
         ),
-        // A coach's whistle on a lanyard under the mouth.
         node(
             SpritePart.WHISTLE,
             pixels = listOf(
@@ -582,7 +547,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(37, 28, 1, 1, K),
             ),
         ),
-        // A gym towel over the shoulders, its ends hanging either side.
         node(
             SpritePart.TOWEL,
             pixels = listOf(
@@ -602,7 +566,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(39, 32, 5, 1, K),
             ),
         ),
-        // A gold chain hanging under the mouth, a pendant at its middle.
         node(
             SpritePart.CHAIN,
             pixels = listOf(
@@ -634,7 +597,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(30, 33, 4, 1, K),
             ),
         ),
-        // Lifting gloves over both grips.
         node(
             SpritePart.GLOVES,
             pixels = listOf(
@@ -658,7 +620,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(43, 26, 6, 1, K),
             ),
         ),
-        // Wrist wraps round both grips.
         node(
             SpritePart.WRAPS,
             pixels = listOf(
@@ -672,7 +633,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(45, 26, 2, 1, ACCENT),
             ),
         ),
-        // A protein shaker held up on the right.
         node(
             SpritePart.SHAKER,
             pixels = listOf(
@@ -692,7 +652,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(48, 27, 6, 1, K),
             ),
         ),
-        // A kettlebell held out on the left.
         node(
             SpritePart.KETTLEBELL,
             pixels = listOf(
@@ -712,7 +671,6 @@ internal val TITAN_GEAR_FRONT: SpriteNode =
                 px(9, 28, 6, 1, K),
             ),
         ),
-        // Boxing gloves over both grips.
         node(
             SpritePart.BOXING_GLOVES,
             pixels = listOf(

@@ -4,10 +4,7 @@ import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.Unlockable
 
-/**
- * Everything the titan can have: the gear and the habitats, one catalogue, so one key space for the
- * one stored table. A test keeps the keys apart.
- */
+/** Everything the titan can have: the gear and the habitats, one catalogue. */
 object Unlocks {
 
     /** Every unlockable this build knows about. */

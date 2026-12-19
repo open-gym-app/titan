@@ -45,37 +45,11 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * What kind of set this is, picked from the cell that already shows the answer.
  *
- * ### Why the leading cell, and not a row of chips
- *
- * Because the cell is where the answer is *read*. A marked set draws its initial in place of its
- * number — `W`, `D`, `F`, `I`, see [SetMarker] — so the control and its own output are the same
- * 28dp of screen, and choosing a type costs no layout at all.
- *
- * What this replaces was a scrolling row of five chips under the row being typed. Five labels do
- * not fit across a 360dp screen, so it scrolled, which hides two of the five behind a gesture; and
- * it was drawn on every exercise of the workout, which put a third row of chrome between each pair
- * of set tables on a page whose whole job is that the workout can be read at a glance. A closed
- * vocabulary of five, picked rarely, is what a menu is for.
- *
- * ### The affordance
- *
- * An editable cell is drawn on the same faint fill the weight and rep fields use, so the leading
- * cell of a row that can be typed into looks like the rest of that row's controls. Once a type is
- * set, the chip's own tint takes that ground over — which is the whole point of the tints, and is
- * why there is no chevron: at this width a chevron costs a character of the initial it is pointing
- * at.
- *
- * @param setNumber the set's place in its table, from 1. Shown when the type is [SetType.NORMAL],
- *   and named in what a screen reader says either way, so it says *which* set is being marked.
+ * @param setNumber the set's place in its table, from 1.
  * @param selected the type currently set, which is [SetType.NORMAL] for a set nobody has marked.
- *   There is no null: every set has a type, and "not marked" *is* the standard set.
- * @param onSelect the type picked. Emitted for the already-selected item too, which a caller may
- *   treat as a no-op — the menu closes either way, which is what the tap was for.
- * @param isActive whether this is the row being worked. Passed through to [SetMarker], and only
- *   affects the number.
- * @param enabled false leaves the cell readable and inert — a paused or finished session, whose
- *   writes the domain refuses anyway. The menu cannot be opened, so there is no state to hold
- *   closed.
+ * @param onSelect the type picked.
+ * @param isActive whether this is the row being worked.
+ * @param enabled false leaves the cell readable and inert.
  */
 @Composable
 fun SetTypePicker(
@@ -89,11 +63,6 @@ fun SetTypePicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    // `enabled` closes the menu as well as withholding it. A menu is a popup, so one opened just
-    // before the workout was paused would otherwise stay up over a card that can no longer be
-    // written to — and take a value out of the one gap in the read-only state. It is *closed*
-    // rather than hidden: leaving the flag set behind a hidden popup is a menu that springs back
-    // open over a row nobody touched, the moment the workout resumes.
     LaunchedEffect(enabled) {
         if (!enabled) expanded = false
     }
@@ -112,9 +81,6 @@ fun SetTypePicker(
             .semantics { contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {
-        // The unmarked case gets the fields' own fill, so the cell reads as a control before it
-        // has been used. A marked one already has a ground — its tint — and a second one under it
-        // would be two squares of nearly the same size in the same cell.
         Box(
             modifier = Modifier
                 .size(MARKER_SIZE)
@@ -139,8 +105,6 @@ fun SetTypePicker(
                         expanded = false
                         onSelect(type)
                     },
-                    // The chip the row will carry, so the menu is read in the language the table
-                    // is written in rather than in words alone.
                     leadingIcon = {
                         SetTypeChip(setType = type, modifier = Modifier.width(INDEX_COLUMN_WIDTH))
                     },
@@ -155,8 +119,6 @@ fun SetTypePicker(
                     },
                 )
             }
-            // Below a rule, because it is not a type: the menu is the set's own, and this is the
-            // one more thing that set can be asked — see [SetMenuAction].
             if (extraAction != null) {
                 HorizontalDivider()
                 DropdownMenuItem(
@@ -172,14 +134,7 @@ fun SetTypePicker(
     }
 }
 
-/**
- * One more thing a set's menu offers beyond its type.
- *
- * The leading cell's menu is the set's own, and it is where a row puts what it can be asked
- * without a column of its own: the climb and the steps of an endurance set are the first, and
- * they are why this exists. A field on every row for two figures most sets never carry would
- * widen a table that already fits six columns into 360dp, so they live a tap away instead.
- */
+/** One more thing a set's menu offers beyond its type. */
 @Immutable
 data class SetMenuAction(
     val label: String,
@@ -187,17 +142,10 @@ data class SetMenuAction(
     val onClick: () -> Unit,
 )
 
-/**
- * How tall the tappable cell is.
- *
- * Matched to the height a `SetValueField` comes out at rather than to the 24dp chip inside it, so
- * the leading cell of a row is as easy to hit as the field next to it. The row is not tall enough
- * for the 48dp a standalone control would take — it is a table, on purpose — and the whole logged
- * row is a second, larger target for the same set.
- */
+/** How tall the tappable cell is. */
 private val PICKER_MIN_HEIGHT: Dp = 40.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Set type picker", widthDp = 360)
 @Composable

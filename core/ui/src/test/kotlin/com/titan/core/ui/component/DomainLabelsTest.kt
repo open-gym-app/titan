@@ -21,17 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The display names of the domain enums.
- *
- * They are composables because they read string resources, so this is a Compose test that
- * renders the label into a `Text` and reads it back — the cheapest way to assert a
- * `stringResource` without standing up a `Context` by hand.
- *
- * Every enum is walked exhaustively rather than spot-checked. The whole risk with a table of
- * labels is the value somebody added and did not label, and a test that checks three of
- * seventeen does not catch it.
- */
+/** The display names of the domain enums. */
 @RunWith(RobolectricTestRunner::class)
 class DomainLabelsTest {
 
@@ -80,9 +70,6 @@ class DomainLabelsTest {
 
     @Test
     fun `a discipline and an exercise type of the same name are told apart`() {
-        // Both enums have a STRENGTH, and they answer different questions — one is the
-        // tradition, one is how a set is recorded. Labelling them the same way would make the
-        // detail screen's metadata grid read "Type: Strength / Tracked: Strength".
         val labels = mutableListOf<String>()
         composeTestRule.setContent {
             TitanTheme {

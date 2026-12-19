@@ -15,10 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The Health Connect screen, driven stateless with hand-built states. Rows are found by the label
- * a user reads, as in `SettingsScreenTest`.
- */
+/** The Health Connect screen, driven stateless with hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class HealthConnectScreenTest {
 
@@ -31,7 +28,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refusal adds the way to Health Connect's settings and keeps Connect`() {
-        // Backing out of the dialog answers as a refusal does, and the dialog still shows then.
         setContent(HealthConnectUiState(granted = emptySet(), refused = true))
 
         composeTestRule.onNodeWithText("Access not granted").performClick()
@@ -43,8 +39,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refused body request adds the way to Health Connect's settings and keeps Connect`() {
-        // Connected for workouts alone: the body group is where the figures are asked for, and a
-        // dialog the user only backed out of answers as a refusal does there too.
         setContent(
             HealthConnectUiState(
                 granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE),
@@ -72,8 +66,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refused calories request adds the way to Health Connect's settings and keeps Connect`() {
-        // Connected before the calories: their row is where they are asked for, and a dialog the
-        // user only backed out of answers as a refusal does there too.
         setContent(
             HealthConnectUiState(
                 granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,
@@ -90,7 +82,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refused calories read with sharing granted adds the way to Health Connect's settings and keeps Connect`() {
-        // Sharing the calories is allowed, so the reading row is the only one left to ask again.
         setContent(
             HealthConnectUiState(
                 granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED,
@@ -121,8 +112,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refused heart rate read adds the way to Health Connect's settings and keeps Connect`() {
-        // Everything else is allowed, so the heart rate row is the only one left to ask again, and
-        // a dialog the user only backed out of answers as a refusal does.
         setContent(
             HealthConnectUiState(
                 granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_HEART_RATE,
@@ -154,8 +143,6 @@ class HealthConnectScreenTest {
 
     @Test
     fun `a refused steps write adds the way to Health Connect's settings and keeps Connect`() {
-        // Everything else is allowed, so the cardio figures are the only thing left to ask again,
-        // and a dialog the user only backed out of answers as a refusal does.
         setContent(
             HealthConnectUiState(
                 granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS,

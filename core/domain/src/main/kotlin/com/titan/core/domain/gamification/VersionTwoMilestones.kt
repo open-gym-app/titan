@@ -1,13 +1,6 @@
 package com.titan.core.domain.gamification
 
-/**
- * The milestones schema version 2 unlocked the titan's places and gear by, frozen.
- *
- * Gear and habitats drop at random instead ([Drops]). These are only for training that predates
- * version 2 — a version 1 install upgrading, a version 1 backup restored — which keeps what
- * version 2 would have given it. Version 2 also unlocked the dojo and the scarf by spars won; no
- * version 1 training holds a spar, so neither is listed.
- */
+/** The milestones schema version 2 unlocked the titan's places and gear by, frozen. */
 object VersionTwoMilestones {
 
     private const val CENTIMETRES_PER_KILOMETRE = 100_000L
@@ -18,8 +11,8 @@ object VersionTwoMilestones {
     private const val LEGEND_LEVEL = 100
 
     /**
-     * The keys unlocked by a best weekly streak of [bestStreakWeeks], [distanceCentimetres]
-     * covered in all and [level], in version 2's catalogue order.
+     * The keys unlocked by a best weekly streak of [bestStreakWeeks], [distanceCentimetres] covered in all and [level],
+     * in version 2's catalogue order.
      */
     fun earned(
         level: Int,

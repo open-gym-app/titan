@@ -35,32 +35,11 @@ import com.titan.core.ui.R
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * The search box the browsing screens open with — a glyph, a line of text, and a way to
- * clear it.
+ * The search box the browsing screens open with.
  *
- * Not Material's `SearchBar`, and not an `OutlinedTextField`. `SearchBar` is a whole
- * expanding surface that takes the screen over and owns a results slot; this design searches
- * *in place*, with the list and its filters staying where they were. `TextField` in either
- * flavour brings a 56dp container, a floating label and Material's own container colours,
- * which is three things to override and a height this layout has not got to spare above two
- * rows of chips.
- *
- * So: a [BasicTextField] inside an [TitanCard], the same bordered surface every other box
- * on the screen is drawn as.
- *
- * The field is **fully hoisted and single-line**. One that kept its own text would be a
- * second copy of the query the caller is already filtering on, and the two would disagree
- * the first time the query was cleared from anywhere but here.
- *
- * @param onSearch the keyboard's search key. Null leaves it dismissing the keyboard and
- *   nothing else, which is right where results update as the user types.
- * @param focusRequester a handle on the caret, for a box that is *opened* rather than always
- *   there: a screen that reveals this from a search button has to be able to put the cursor
- *   in it, or the user taps twice to type once. It goes on the text field itself rather than
- *   being left to the caller's [modifier], which lands on the surface around it and has no
- *   focus target to give.
- * @param trailing drawn after the clear button — a sort or filter affordance. Nothing by
- *   default.
+ * @param onSearch the keyboard's search key.
+ * @param focusRequester a handle on the caret, for a box that is opened.
+ * @param trailing drawn after the clear button.
  */
 @Composable
 fun TitanSearchField(
@@ -85,8 +64,6 @@ fun TitanSearchField(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Search,
-                // The field beside it is already labelled; a screen reader announcing
-                // "search" twice per box is reading the decoration.
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(ICON_SIZE),
@@ -129,8 +106,6 @@ fun TitanSearchField(
                 },
             )
 
-            // Present only when there is something to clear. A permanently visible clear
-            // button on an empty field is a control that does nothing, and it reads as one.
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
@@ -147,10 +122,10 @@ fun TitanSearchField(
     }
 }
 
-/** Sized to the body text beside it rather than to Material's 24dp default. */
+/** Sized to the body text beside it. */
 private val ICON_SIZE = 18.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Search field", widthDp = 360)
 @Composable

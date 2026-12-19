@@ -6,12 +6,7 @@ import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How much of a rest the progress bar draws as gone, without a composition to draw it in.
- *
- * The bar's own rendering is `RestTimerSheetTest`'s; this pins the arithmetic, and above all
- * that no state the timer can be restored into makes it throw.
- */
+/** How much of a rest the progress bar draws as gone, without a composition to draw it in. */
 class RestProgressFractionTest {
 
     @Test
@@ -25,10 +20,6 @@ class RestProgressFractionTest {
         assertEquals(0f, RestTimerState.Idle.elapsedFraction())
     }
 
-    /**
-     * A workout draft written while a restored backup's rest was running reopens with both
-     * figures infinite, and `∞ − ∞` threw on every recomposition of the sheet (#256).
-     */
     @Test
     fun `an infinite rest is an empty bar rather than a crash`() {
         assertEquals(

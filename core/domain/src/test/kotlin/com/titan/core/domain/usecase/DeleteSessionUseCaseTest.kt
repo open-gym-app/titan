@@ -51,7 +51,6 @@ class DeleteSessionUseCaseTest {
 
             deleteSession(first).getOrThrow()
 
-            // What a history the first session was never logged in would hold.
             assertEquals(listOf(90_000_000L), maxWeights())
             assertEquals(setsOf(second), records.inserted.map { it.workoutSetId }.toSet())
         }
@@ -67,14 +66,12 @@ class DeleteSessionUseCaseTest {
             deleteSession(deleted).getOrThrow()
 
             assertEquals(listOf(80_000_000L, 110_000_000L), maxWeights())
-            // Up to the record that beat it, and no further: from there on nothing changed.
             assertEquals(listOf(BENCH to 2_000L..4_000L), deletions.forgotten)
         }
 
     @Test
     fun `each exercise is replayed up to the next record of every kind it held, or to the end`() =
         runTest {
-            // The first session sets the reps records, which every later set of five only ties.
             val earlier = finishedSession(500L, 600L, BENCH to 50_000_000L, SQUAT to 50_000_000L)
             val deleted = finishedSession(1_000L, 2_000L, BENCH to 100_000_000L, SQUAT to 150_000_000L)
             val shortOfIt = finishedSession(3_000L, 4_000L, BENCH to 90_000_000L, SQUAT to 140_000_000L)
@@ -85,15 +82,12 @@ class DeleteSessionUseCaseTest {
 
             deleteSession(deleted).getOrThrow()
 
-            // The bench's records were beaten at 6,000; the squat's never were.
             assertEquals(
                 setOf(BENCH to 2_000L..6_000L, SQUAT to 2_000L..Long.MAX_VALUE),
                 deletions.forgotten.toSet(),
             )
-            // The stretch is judged against the records before it, not the one set after it.
             assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(BENCH))
             assertEquals(listOf(50_000_000L, 140_000_000L, 145_000_000L), maxWeights(SQUAT))
-            // And the bench's records past the stretch are the very rows they were.
             assertTrue(records.inserted.containsAll(benchAfterTheStretch))
         }
 
@@ -129,7 +123,6 @@ class DeleteSessionUseCaseTest {
 
             deleteSession(deleted).getOrThrow()
 
-            // The squat's records are the very rows they were, not rows written again.
             assertEquals(squatRecords, records.inserted.filter { it.exerciseId == SQUAT })
             assertEquals(listOf(90_000_000L), maxWeights())
         }
@@ -264,9 +257,9 @@ class DeleteSessionUseCaseTest {
 }
 
 /**
- * The delete's store over [sessions] and [records], holding the rules the database holds: the
- * row's cascade takes the records its sets set, a forget is bounded by the sessions' finish, and
- * the replay's sessions come back in finishing order.
+ * The delete's store over [sessions] and [records], holding the rules the database holds: the row's cascade takes the
+ * records its sets set, a forget is bounded by the sessions' finish, and the replay's sessions come back in finishing
+ * order.
  */
 class FakeSessionDeletionRepository(
     private val sessions: FakeSessionRepository,
@@ -279,7 +272,7 @@ class FakeSessionDeletionRepository(
     /** Every [replayRecords], as each exercise to the finishes its records were forgotten between. */
     val forgotten = mutableListOf<Pair<Long, LongRange>>()
 
-    /** Thrown from [delete] instead of deleting, when set. */
+    /** Thrown from [delete]. */
     var failure: Throwable? = null
 
     override suspend fun <T> atomically(block: suspend () -> T): T = block()

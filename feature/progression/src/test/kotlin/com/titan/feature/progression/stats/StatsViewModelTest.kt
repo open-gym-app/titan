@@ -25,26 +25,14 @@ import org.junit.Test
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
 
-/**
- * What the stats hub makes of the stores behind it.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow never starts and the state stays at its initial value,
- * which would make every assertion here pass for the wrong reason.
- *
- * The clock is pinned to a fixed Tuesday, which is what makes "the last ninety days" a range
- * the assertions can be written against.
- */
+/** What the stats hub makes of the stores behind it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatsViewModelTest {
 
     private val progression = FakeProgressionStore()
     private val records = FakeRecordStore()
 
-    /**
-     * The shared holder. A `var` because one test replaces it: a process death gives the app a
-     * new singleton on its default, and that is the state the restore has to speak into.
-     */
+    /** The shared holder. */
     private var timeframe = ProgressionTimeframe()
     private val clock = FixedClock(middayOn(TODAY))
 
@@ -55,8 +43,6 @@ class StatsViewModelTest {
 
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
-
-    // ─── The window ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `it opens on ninety days`() =
@@ -75,13 +61,6 @@ class StatsViewModelTest {
             val window = TrainingWeek.snap(StatsTimeframe.QUARTER.period(TODAY))
             val previous = TrainingWeek.preceding(window)
 
-            // Five reads, one window. A muscle map over thirty days beside a chart over five weeks
-            // would be two answers to one question, and the ranges are where that would show.
-            //
-            // The two *series* reads legitimately ask for more: `VolumeTrendUseCase` and
-            // `ConsistencyUseCase` fetch the comparison period by widening the query rather than
-            // by making a second one, so their range opens on the previous period's Monday. Every
-            // range still closes on the window's own last day, and no read opens anywhere else.
             assertTrue(progression.requestedRanges.isNotEmpty())
             assertTrue(progression.requestedRanges.all { it.endInclusive == window.endInclusive })
             assertEquals(
@@ -111,16 +90,11 @@ class StatsViewModelTest {
         runTest {
             seedAQuarter()
             val state = collect()
-            // A year's worth of training does not come back in the frame the tap happened in.
             progression.readLatencyMillis = SLOW_READ_MILLIS
 
             state.viewModel.onEvent(StatsEvent.TimeframeSelected(StatsTimeframe.YEAR))
 
-            // The segment lights on the tap. Taking this off the assembled readings left the
-            // control looking dead for the length of the query.
             assertEquals(StatsTimeframe.YEAR, state().timeframe)
-            // And the figures under it are not the previous window's, relabelled: ninety days'
-            // numbers under a selector reading `1Y` is a wrong answer, not a slow one.
             assertTrue(state().isLoading)
             assertNull(state().volume)
             assertNull(state().summary)
@@ -139,7 +113,6 @@ class StatsViewModelTest {
 
             state.viewModel.onEvent(StatsEvent.TimeframeSelected(StatsTimeframe.YEAR))
 
-            // #102 reads this same object. A copy held in the ViewModel is the copy that goes stale.
             assertEquals(StatsTimeframe.YEAR, timeframe.selected.value)
         }
 
@@ -158,13 +131,9 @@ class StatsViewModelTest {
             )
         }
 
-    // ─── The readings ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `the hero carries the period's total, its weeks and its change`() =
         runTest {
-            // Two weeks in the window at 10 and 20, against two before it at 5 apiece: 30 against
-            // 10 is a doubling and a half.
             progression.setVolume(
                 TODAY.minusWeeks(1) to 10_000L,
                 TODAY to 20_000L,
@@ -187,9 +156,6 @@ class StatsViewModelTest {
             val state = collect()
 
             val weeks = requireNotNull(state().volume).weeks
-            // Thirteen or fourteen buckets, contiguous, with the untrained ones present at zero —
-            // a rest week drawn as a gap would join the weeks either side with a line claiming
-            // training continued.
             assertEquals(TrainingWeek.countIn(TrainingWeek.snap(StatsTimeframe.QUARTER.period(TODAY))), weeks.size)
             assertTrue(weeks.any { it.totalVolume == 0L })
         }
@@ -205,7 +171,6 @@ class StatsViewModelTest {
             assertEquals(9, summary.sessions)
             assertEquals(RecordTally(records = 7, exercises = 5), summary.records)
             assertEquals(4.hours.inWholeMilliseconds, summary.trainingMillis)
-            // Nine training days over the window's whole width, empty weeks included.
             assertEquals(9.0 / weeksInWindow(), summary.averagePerWeek, 1e-6)
         }
 
@@ -222,8 +187,6 @@ class StatsViewModelTest {
             assertEquals(listOf("CHEST", "TRICEPS"), state().muscles.map { it.muscle.name })
         }
 
-    // ─── The empty windows ──────────────────────────────────────────────────────────────
-
     @Test
     fun `a user who has never trained gets the first-run state and no cards`() =
         runTest {
@@ -237,8 +200,6 @@ class StatsViewModelTest {
     @Test
     fun `a lapsed user gets a quiet window rather than a prompt to start training`() =
         runTest {
-            // Three years of history, none of it inside a ninety-day window: nothing in the window
-            // itself can tell this apart from a first run.
             progression.setHasTrainingHistory(value = true, since = FIRST_TRAINING_DAY)
             val state = collect()
 
@@ -248,8 +209,6 @@ class StatsViewModelTest {
     @Test
     fun `a window of sessions that lifted nothing is not an empty window`() =
         runTest {
-            // All cardio: sessions were finished and no volume was moved. Keying the empty state
-            // off volume would tell somebody who trained nine times that they had not trained.
             progression.setTraining(Triple(TODAY, 3, 3), Triple(TODAY.minusWeeks(1), 3, 3))
 
             val state = collect()
@@ -269,8 +228,6 @@ class StatsViewModelTest {
             assertFalse(state().isLoading)
         }
 
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
-
     @Test
     fun `the selected timeframe comes back after process death`() =
         runTest {
@@ -278,8 +235,6 @@ class StatsViewModelTest {
             val handle = SavedStateHandle()
             collect(savedState = handle).viewModel.onEvent(StatsEvent.TimeframeSelected(StatsTimeframe.YEAR))
 
-            // A new process: the shared holder is a fresh singleton on its default, and the
-            // handle is the only thing that crossed.
             timeframe = ProgressionTimeframe()
             val state = collect(savedState = handle.afterProcessDeath())()
 
@@ -294,8 +249,6 @@ class StatsViewModelTest {
             assertEquals(StatsTimeframe.DEFAULT, collect()().timeframe)
         }
 
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
-
     private fun TestScope.collect(savedState: SavedStateHandle = SavedStateHandle()): StateHandle {
         val viewModel = StatsViewModel(
             savedStateHandle = savedState,
@@ -306,9 +259,6 @@ class StatsViewModelTest {
             personalRecordRepository = records,
             clock = clock,
         )
-        // Unconfined, so the first assembled value has arrived by the time the test reads it:
-        // `stateIn(WhileSubscribed)` never starts without a collector, and a queued one would
-        // leave every assertion below passing against the initial state.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
@@ -330,11 +280,11 @@ class StatsViewModelTest {
         progression.setTrainingMillis(4.hours.inWholeMilliseconds)
     }
 
-    /** How many whole weeks the default window covers — what the average divides by. */
+    /** How many whole weeks the default window covers. */
     private fun weeksInWindow(): Double =
         TrainingWeek.countIn(TrainingWeek.snap(StatsTimeframe.QUARTER.period(TODAY))).toDouble()
 
-    /** The ViewModel and the current state, so a test reads `state()` rather than re-collecting. */
+    /** The ViewModel and the current state. */
     private class StateHandle(val viewModel: StatsViewModel) {
         operator fun invoke(): StatsUiState = viewModel.uiState.value
     }
@@ -343,7 +293,7 @@ class StatsViewModelTest {
         /** Long enough that a test can look at the screen while the reads are still in flight. */
         const val SLOW_READ_MILLIS = 500L
 
-        /** A Tuesday, so a seven-day window crosses a Monday. */
+        /** A Tuesday. */
         val TODAY: LocalDate = LocalDate.of(2026, 4, 28)
 
         /** Long before any window this screen asks for. */

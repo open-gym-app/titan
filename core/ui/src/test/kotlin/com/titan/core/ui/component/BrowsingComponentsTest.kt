@@ -21,12 +21,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The three components a browsing screen is assembled from — the search field, the filter
- * chip and the empty state — and the personal-record figure that ends a row.
- *
- * One class rather than four, because they are one *set*: the library, the session list and
- * the template picker all use the same four, and a change that breaks one of them is a change
- * to how browsing works everywhere.
+ * The three components a browsing screen is assembled from — the search field, the filter chip and the empty state —
+ * and the personal-record figure that ends a row.
  */
 @RunWith(RobolectricTestRunner::class)
 class BrowsingComponentsTest {
@@ -38,14 +34,11 @@ class BrowsingComponentsTest {
         composeTestRule.setContent { TitanTheme { Column { content() } } }
     }
 
-    // ─── The search field ───────────────────────────────────────────────────────────────
-
     @Test
     fun `an empty field shows its placeholder and no way to clear it`() {
         setContent { TitanSearchField(query = "", onQueryChange = {}) }
 
         composeTestRule.onNodeWithText("Search…").assertIsDisplayed()
-        // A clear button on an empty field is a control that does nothing, and reads as one.
         composeTestRule.onNodeWithContentDescription("Clear the search").assertDoesNotExist()
     }
 
@@ -66,7 +59,6 @@ class BrowsingComponentsTest {
 
         composeTestRule.onNodeWithContentDescription("Clear the search").performClick()
 
-        // The field holds nothing of its own — clearing is a value reported upwards.
         assertEquals(listOf(""), typed)
     }
 
@@ -77,8 +69,6 @@ class BrowsingComponentsTest {
         composeTestRule.onNodeWithText("bench").assertIsDisplayed()
         composeTestRule.onNodeWithText("Search…").assertDoesNotExist()
     }
-
-    // ─── The filter chip ────────────────────────────────────────────────────────────────
 
     @Test
     fun `a chip shouts its label and reports its taps`() {
@@ -101,8 +91,6 @@ class BrowsingComponentsTest {
         composeTestRule.onNodeWithText("CHEST").assertIsSelected()
         composeTestRule.onNodeWithText("BACK").assertIsNotSelected()
     }
-
-    // ─── The empty state ────────────────────────────────────────────────────────────────
 
     @Test
     fun `an empty state with an action offers it`() {
@@ -129,11 +117,8 @@ class BrowsingComponentsTest {
         setContent { EmptyState(title = "Nothing logged yet") }
 
         composeTestRule.onNodeWithText("Nothing logged yet").assertIsDisplayed()
-        // An action label with no action is not half a button; it is no button.
         composeTestRule.onNodeWithText("CLEAR FILTERS").assertDoesNotExist()
     }
-
-    // ─── The record figure ──────────────────────────────────────────────────────────────
 
     @Test
     fun `a weight record is announced as one phrase, not as a tag and a number`() {
@@ -160,7 +145,6 @@ class BrowsingComponentsTest {
             EmptyState(title = "Marker")
         }
 
-        // Not a `0 kg` record the user never set: the row simply has no figure on it.
         composeTestRule.onNodeWithText("Marker").assertIsDisplayed()
         composeTestRule.onNodeWithText("PR").assertDoesNotExist()
     }

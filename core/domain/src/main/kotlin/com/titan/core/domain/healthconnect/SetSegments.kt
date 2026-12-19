@@ -5,11 +5,7 @@ import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.validation.SetValidator
 
-/**
- * A completed set with what its exercise says about it, which is what its segment is made from.
- * Set indexes count within the set's [WorkoutSet.sessionExerciseId]: the exercise as it appears in
- * the session.
- */
+/** A completed set with what its exercise says about it. */
 data class PerformedSet(
     val set: WorkoutSet,
     val exerciseName: String,
@@ -41,28 +37,8 @@ data class HealthConnectSegment(
 }
 
 /**
- * The segments of one finished session: one per completed set.
- *
- * ### When a set was
- *
- * Titan records when a set was ticked off and not when it began, so every segment ends at the tick.
- * A timed set reaches back its duration from there. A counted set reaches back one second
- * ([COUNTED_SET_MILLIS]) and no more: Health Connect needs a span, and any longer one would be a
- * guess at how fast the reps went. The end is what was recorded; the second before it is the least
- * that can be said around it.
- *
- * A session imported from another app's file is the exception: those files say which sets were done
- * but not when, so the import spaces their ticks evenly across the workout and the segments follow
- * those. That is still an estimate, but writing them is better than leaving the sets out of Health
- * Connect, and the sets dialog and the privacy policy say so.
- *
- * ### Never overlapping, never outside the session
- *
- * Health Connect refuses the whole session record otherwise. The spans are laid from the last set
- * back, as [SetFigures] lays them: a set that would run into one ticked after it — a superset
- * logged in one go, sets ticked off in a hurry — ends where that one starts. Each keeps at least a
- * millisecond for every set before it, so none is squeezed out. Only a session with more sets than
- * it has milliseconds loses any, the earliest first.
+ * The segments of one finished session: one per completed set. Only a session with more sets than it has milliseconds
+ * loses any, the earliest first.
  */
 object SetSegments {
 
@@ -98,7 +74,6 @@ object SetSegments {
         return inOrder.indices.reversed().map { position ->
             val performed = inOrder[position]
             val set = performed.set
-            // The millisecond each earlier set is owed.
             val earliest = sessionStartedAt + position
             val end = minOf(set.completedAt, laterStart).coerceAtLeast(earliest + 1)
             val start = (end - lengthOf(set)).coerceAtLeast(earliest)
@@ -108,7 +83,6 @@ object SetSegments {
                 endedAt = end,
                 type = HealthConnectSegmentType.of(performed),
                 repetitions = set.reps ?: 0,
-                // A load Titan accepts and Health Connect would refuse the whole session over.
                 weight = set.weight?.takeIf { it <= MAX_SEGMENT_WEIGHT_MG },
                 setIndex = indexes.getValue(set.id),
                 rpe = set.rpe,

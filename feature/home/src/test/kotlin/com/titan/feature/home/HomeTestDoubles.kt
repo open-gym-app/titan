@@ -66,20 +66,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/*
- * The stores behind everything Home reads, in memory.
- *
- * Hand-written rather than mocked, for the reason the other screens' doubles give: what is
- * under test is the state that comes out — a banner assembled from three reads, and a week
- * counted off a history — and asserting on that is both shorter and stricter than stubbing
- * each read in turn. The discard path is the strictest case of all: it runs two real use cases
- * over these stores, so "the banner goes away" is the row actually being deleted rather than a
- * verified call.
- *
- * Methods Home never reaches are left unsupported rather than given a plausible body nobody
- * has checked.
- */
-
 /** A clock whose reading only changes when a test says so. */
 class FixedClock(var now: Long) : Clock {
     override fun nowMillis(): Long = now
@@ -91,7 +77,7 @@ class FakeSessionStore(sessions: List<WorkoutSession> = emptyList()) : SessionRe
     private val stored = MutableStateFlow(sessions.associateBy(WorkoutSession::id))
     private val sets = MutableStateFlow<Map<Long, List<WorkoutSet>>>(emptyMap())
 
-    /** When set, deleting a session throws it — the workout that cannot be thrown away. */
+    /** When set, deleting a session throws it. */
     var deleteFailure: Throwable? = null
 
     override fun getAll(): Flow<List<WorkoutSession>> = stored.map { it.values.toList() }
@@ -117,7 +103,7 @@ class FakeSessionStore(sessions: List<WorkoutSession> = emptyList()) : SessionRe
 
     override suspend fun <T> atomically(block: suspend () -> T): T = block()
 
-    /** [count] logged sets against [sessionId] — what discarding it would cost. */
+    /** [count] logged sets against [sessionId]. */
     fun seedSets(
         sessionId: Long,
         count: Int,
@@ -172,11 +158,11 @@ class FakeSessionStore(sessions: List<WorkoutSession> = emptyList()) : SessionRe
     override suspend fun updateExercises(exercises: List<SessionExercise>) = unsupported()
     override suspend fun deleteExercise(sessionExerciseId: Long) = unsupported()
 
-    /** Home reads sessions and deletes one. Anything else is a change of behaviour. */
+    /** Home reads sessions and deletes one. */
     private fun unsupported(): Nothing = throw UnsupportedOperationException("home reads sessions and discards one")
 }
 
-/** The in-progress draft: one slot, which is what the contract says it is. */
+/** The in-progress draft: one slot. */
 class FakeDraftStore(initial: ActiveSession? = null) : InProgressSessionRepository {
 
     private var draft: ActiveSession? = initial
@@ -196,7 +182,7 @@ class FakeDraftStore(initial: ActiveSession? = null) : InProgressSessionReposito
     }
 }
 
-/** The session state machine. In memory, exactly as the real one is. */
+/** The session state machine. */
 class FakeSessionStateStore(initial: SessionState = SessionState.Idle) : SessionStateRepository {
 
     private val state = MutableStateFlow(initial)
@@ -211,8 +197,8 @@ class FakeSessionStateStore(initial: SessionState = SessionState.Idle) : Session
 }
 
 /**
- * The catalogue, read for the one name the resume banner puts in its position line and for the
- * exercise types the template estimate reads.
+ * The catalogue, read for the one name the resume banner puts in its position line and for the exercise types the
+ * template estimate reads.
  */
 class FakeExerciseCatalogue(private val exercises: List<Exercise> = emptyList()) : ExerciseRepository {
 
@@ -248,7 +234,7 @@ class FakeExerciseCatalogue(private val exercises: List<Exercise> = emptyList())
     private fun unsupported(): Nothing = throw UnsupportedOperationException("home reads one exercise by id")
 }
 
-/** The saved templates. Only the two reads `GetTemplateSummariesUseCase` makes are real. */
+/** The saved templates. */
 class FakeTemplateStore(
     templates: List<WorkoutTemplate> = emptyList(),
     exercises: List<TemplateExercise> = emptyList(),
@@ -367,23 +353,16 @@ class FakeProgressStore(progress: UserProgress? = null) : GamificationRepository
     override suspend fun claimSessionPet(sessionId: Long): Boolean = unsupported()
     override suspend fun updateStreak(advance: (state: StreakState) -> StreakUpdate): StreakUpdate = unsupported()
 
-    /**
-     * Home draws its streak off [observeProgress], never off this — the row carries the count
-     * the screen needs, and a second flow would be a second thing to keep in step with it.
-     */
+    /** Home draws its streak off [observeProgress], never off this. */
     override fun observeStreak(): Flow<StreakState> = unsupported()
 
-    /** Home reads the standing. Writing to it is the cascade's, and never this screen's. */
+    /** Home reads the standing. */
     private fun unsupported(): Nothing = throw UnsupportedOperationException("home only reads progress")
 }
 
 /**
- * The records table, as far as `LatestPersonalRecordUseCase` reads it: a count to watch, and a
- * page to take the newest off.
- *
- * The page is served from the same list the count is taken of, so a test that seeds two records
- * cannot end up with a count and a row that disagree — which is the one thing the use case's
- * two reads could get wrong.
+ * The records table, as far as `LatestPersonalRecordUseCase` reads it: a count to watch, and a page to take the newest
+ * off.
  */
 class FakeRecordStore(records: List<PersonalRecordEntry> = emptyList()) : PersonalRecordRepository {
 
@@ -421,13 +400,7 @@ class FakeRecordStore(records: List<PersonalRecordEntry> = emptyList()) : Person
     private fun unsupported(): Nothing = throw UnsupportedOperationException("home reads the newest record")
 }
 
-/**
- * The weekly aggregates, as far as `VolumeTrendUseCase` reads them.
- *
- * [setWeeks] takes whole weeks and the read filters them by the period it is asked for, exactly
- * as the query does — which is what lets a test seed nine weeks and assert that the card draws
- * eight.
- */
+/** The weekly aggregates, as far as `VolumeTrendUseCase` reads them. */
 class FakeVolumeStore(weeks: List<WeeklyVolume> = emptyList()) : ProgressionRepository {
 
     private val stored = MutableStateFlow(weeks)
@@ -437,14 +410,7 @@ class FakeVolumeStore(weeks: List<WeeklyVolume> = emptyList()) : ProgressionRepo
 
     override fun hasTrainingHistory(): Flow<Boolean> = stored.map { it.isNotEmpty() }
 
-    /**
-     * [volumes] in milligram-reps, the most recent week last, ending on [lastWeekOf]'s week.
-     *
-     * A zero is stored as **no row**, which is what the query does: the aggregate is a `GROUP
-     * BY` over sets that exist, and a week nobody trained in has none. Filling those gaps back
-     * in is `VolumeTrendUseCase`'s job, so a fake that stored the zeroes would be doing the
-     * work under test.
-     */
+    /** [volumes] in milligram-reps, the most recent week last, ending on [lastWeekOf]'s week. */
     fun setWeeks(
         lastWeekOf: LocalDate,
         volumes: List<Long>,
@@ -482,7 +448,7 @@ class FakeVolumeStore(weeks: List<WeeklyVolume> = emptyList()) : ProgressionRepo
     private fun unsupported(): Nothing = throw UnsupportedOperationException("home reads volume by week")
 }
 
-/** A saved template, with [exerciseCount] rows under it so its estimate is not zero. */
+/** A saved template, with [exerciseCount] rows under it. */
 fun template(
     id: Long,
     name: String,
@@ -498,18 +464,6 @@ fun template(
             sets = List(3) { PlannedSet() },
         )
     }
-
-/*
- * The three reads the quest board is built from.
- *
- * Only the aggregates `QuestProgressUseCase` actually calls are implemented; every other member
- * throws, on the same terms as the stores above — a stub that quietly returned a plausible value
- * would let a screen that started reading one pass this suite unnoticed.
- *
- * Home's own suite runs with an **empty catalogue** by default, so none of these is touched and
- * the card is absent. The tests that are about the card pass a catalogue in — see
- * [HomeViewModelTest].
- */
 
 /** The session and volume aggregates, as flows a test writes to. */
 class FakeQuestAggregates : ProgressionRepository {

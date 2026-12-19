@@ -71,37 +71,9 @@ import org.robolectric.annotation.Config
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the workout screen draws, and what it emits when it is touched.
- *
- * Driven through the stateless half with a hand-built state — no ViewModel, no Hilt, no Room —
- * which is the whole reason the two-composable split exists. What the stores end up holding is
- * `ActiveSessionViewModelTest`'s question.
- *
- * ### Why this class sets a screen size
- *
- * Robolectric's default device is 320 x 470 dp, which is smaller than any phone shipped this
- * decade and is not the screen this layout was designed against: the exercise card alone is
- * taller than it, so the set-type chips and the button under them are off the bottom before the
- * test has done anything. A qualifier pinning a mid-range phone is not the same thing as a
- * `@Config(sdk = ...)` — the SDK level is pinned once for every module and must stay that way,
- * while the *viewport* is part of what a layout test is asserting about. Pinned rather than
- * inherited so the assertions do not move when Robolectric's default does.
- */
+/** What the workout screen draws, and what it emits when it is touched. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
-/*
- * Over the size threshold, for the reason `ActiveSessionViewModelTest` is over its own: this is
- * the one screen a workout is logged, edited, paced, named, finished and thrown away on, and the
- * tests for those are one subject each under a heading of its own.
- *
- * A split would cost the support block at the bottom, which is what makes the failures readable:
- * `state()` builds the push day every test starts from, `scrollTo` composes a node inside a lazy
- * list before touching it, and `hold`/`drag`/`release` carry one gesture across a list that
- * changes shape underneath it. A second class would either duplicate all of that or hoist it
- * somewhere both could reach, which is more machinery between a failure and its meaning than a
- * heading is.
- */
 @Suppress("LargeClass")
 class ActiveSessionScreenTest {
 
@@ -110,16 +82,12 @@ class ActiveSessionScreenTest {
 
     private val events = mutableListOf<ActiveSessionEvent>()
 
-    // ─── What is on screen ──────────────────────────────────────────────────────────────
-
     @Test
     fun `an exercise is drawn with the sets already logged against it`() {
         setScreen(state())
 
         composeTestRule.onNode(inWorkout("Bench press")).assertIsDisplayed()
 
-        // Each logged set is a row of fields with its values already in them: there is no editor
-        // to open, so what is drawn is what can be typed into. See `LoggedSetTable`.
         scrollToField("Weight, set 1", "60").assertIsDisplayed()
         scrollToField("Reps, set 1", "10").assertIsDisplayed()
         scrollToDescription("Weight, set 2").assert(hasText("70"))
@@ -130,8 +98,6 @@ class ActiveSessionScreenTest {
     fun `the header carries the elapsed clock and the workout's name`() {
         setScreen(state())
 
-        // One node, name and clock together: the title block is the rename control, and a
-        // merged control speaks once — see `SessionTitle` in `:core:ui`.
         composeTestRule.onNodeWithContentDescription("Push day · Upper, Elapsed 0:23:14").assertIsDisplayed()
     }
 
@@ -146,8 +112,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `an exercise other than the first shows every set logged against it`() {
-        // Nothing is tapped first. There is nothing to tap: the fold, and the selection it
-        // existed for, are what this asserts are gone.
         setScreen(
             state(
                 exercises = listOf(
@@ -171,8 +135,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `every exercise has a row to type its next set into`() {
-        // The other half of there being no current exercise, and what makes a superset
-        // loggable: two exercises alternated set for set both take sets.
         setScreen(
             state(
                 exercises = listOf(
@@ -187,10 +149,6 @@ class ActiveSessionScreenTest {
             ),
         )
 
-        // Asserted on each card's own button rather than on a field: every row of every table is
-        // a field now, so "Weight, set 2" is on the bench's second logged set as well as on the
-        // incline's next one. The button names the set the card is *waiting* for, which is the
-        // question here.
         scrollToText("Complete set 3").assertIsDisplayed()
         scrollToText("Complete set 2").assertIsDisplayed()
     }
@@ -212,8 +170,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a page whose workout is not running offers a way back and nothing that acts on a workout`() {
-        // The page a link to a missing or finished session opens (#255). END, pause and DISCARD
-        // would land on the workout that is running somewhere else, so none of them is drawn.
         var left = 0
         composeTestRule.setContent {
             TitanTheme {
@@ -235,14 +191,10 @@ class ActiveSessionScreenTest {
         assertTrue(events.isEmpty())
     }
 
-    // ─── Previous performance ───────────────────────────────────────────────────────────
-
     @Test
     fun `each set row carries what the same set did last time`() {
         setScreen(state(exercises = listOf(benchedBefore())))
 
-        // Announced as a sentence with the unit in it, where the cell itself draws `60×10`: the
-        // column is 52dp wide and a screen reader has all the room it needs. See `PreviousCell`.
         scrollToDescription("Previously 60 kg × 10").assertIsDisplayed()
         scrollToDescription("Previously 70 kg × 8").assertIsDisplayed()
     }
@@ -251,8 +203,6 @@ class ActiveSessionScreenTest {
     fun `an exercise with no history says so instead of drawing an empty column`() {
         setScreen(state(exercises = listOf(benchRow())))
 
-        // Said once beside the name. A column of dashes down a card reads as a fault rather
-        // than as a first attempt, which is the whole reason this state has words of its own.
         scrollToText("FIRST TIME").assertIsDisplayed()
         assertMissing(hasContentDescription("Previously", substring = true))
     }
@@ -268,31 +218,19 @@ class ActiveSessionScreenTest {
     fun `an exercise with a record shows the mark to beat`() {
         setScreen(state(exercises = listOf(benchedBefore().copy(record = benchRecord()))))
 
-        // The number the lifter is trying to pass, not the date they set it — a card mid-set has
-        // no room for history it cannot act on. Asserted through the description because the
-        // line is one node whose semantics are replaced, the way every record row in the app
-        // is — see `PrValue`, whose description string this shares.
         scrollToDescription("Personal record, Heaviest, 92 kg").assertIsDisplayed()
     }
 
     @Test
     fun `a first attempt says so rather than quoting a record it cannot have`() {
-        // The record is *present on the row* and the history is not, which is the only shape
-        // that tests the exclusivity: a row with no record at all would draw no line whatever
-        // the branch did.
         setScreen(state(exercises = listOf(benchRow().copy(record = benchRecord()))))
 
-        // Mutually exclusive with the badge: an exercise with no history has no record either,
-        // and the two stacked would be a line saying "never done" over a line quoting a best.
         scrollToText("FIRST TIME").assertIsDisplayed()
         assertMissing(hasContentDescription("Personal record, Heaviest, 92 kg"))
     }
 
     @Test
     fun `sets beyond last time's count are left empty rather than repeating it`() {
-        // Three sets today against one last time, and the exercise still has history: the two
-        // extra rows have nothing to compare against, which is not the same as never having
-        // done the movement.
         setScreen(
             state(
                 exercises = listOf(
@@ -313,14 +251,10 @@ class ActiveSessionScreenTest {
             .assertCountEquals(1)
     }
 
-    // ─── The next target ────────────────────────────────────────────────────────────────
-
     @Test
     fun `with history, the entry row says what the next set should be and why`() {
         setScreen(state(exercises = listOf(benchedBefore().copy(target = benchTarget()))))
 
-        // One node, the whole sentence, the button role: the figures, how far they moved, the
-        // reason, and — from the click label — what a tap does. See `SetTargetLine`.
         scrollTo(targetLine())
             .assertIsDisplayed()
             .assert(expectValue(SemanticsProperties.Role, Role.Button))
@@ -335,9 +269,6 @@ class ActiveSessionScreenTest {
     fun `the target is offered, not typed - the fields stay empty until the line is tapped`() {
         setScreen(state(exercises = listOf(benchedBefore().copy(target = benchTarget()))))
 
-        // The placeholders are drawn in the two fields and nowhere in the tree: the field's
-        // own text is still empty, so nothing is logged on the strength of a suggestion, and
-        // a reader hears the target once, from the line, rather than twice more on the fields.
         scrollToDescription("Weight, set 3").assert(hasText(""))
         scrollToDescription("Reps, set 3").assert(hasText(""))
         assertMissing(hasText("82.5"))
@@ -350,7 +281,6 @@ class ActiveSessionScreenTest {
 
         scrollTo(targetLine()).performClick()
 
-        // The one event, and not `SetLogged`: the tick is still the lifter's to press.
         assertEquals(listOf<ActiveSessionEvent>(ActiveSessionEvent.TargetFilled(BENCH_ROW)), events)
     }
 
@@ -372,8 +302,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `at twice the font on a narrow phone, the target line is whole and the fields keep their room`() {
-        // 320dp is where the previous column gives way — see `setTableFitsPrevious` — and 2x
-        // is the scale #40 holds every screen to. The line is not a column and stays.
         setScreen(
             state(exercises = listOf(benchedBefore().copy(target = benchTarget()))),
             fontScale = 2f,
@@ -382,16 +310,12 @@ class ActiveSessionScreenTest {
 
         val line = scrollTo(targetLine()).assertIsDisplayed().fetchSemanticsNode()
         val root = composeTestRule.onRoot().fetchSemanticsNode()
-        // Whole: inside the page sideways, with nothing cut off either edge.
         assertTrue(line.boundsInRoot.left >= root.boundsInRoot.left)
         assertTrue(line.boundsInRoot.right <= root.boundsInRoot.right)
-        // The column went, and the fields are still there to type into.
         assertMissing(hasContentDescription("Previously", substring = true))
         scrollToDescription("Weight, set 3").assertIsDisplayed()
         scrollToDescription("Reps, set 3").assertIsDisplayed()
     }
-
-    // ─── Logging a set ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `typing a weight reports it as text`() {
@@ -452,8 +376,6 @@ class ActiveSessionScreenTest {
         scrollToText("Complete set 3").assertIsNotEnabled()
     }
 
-    // ─── Timed exercises (#M7-17) ─────────────────────────────────────────────────────────
-
     @Test
     fun `a plank draws a time field and a stopwatch, and no rep field`() {
         setScreen(state(exercises = listOf(plankRow())))
@@ -497,8 +419,6 @@ class ActiveSessionScreenTest {
             clocks = SessionClocks(stopwatch = 47.seconds),
         )
 
-        // The figure is drawn and not spoken on its own — the stop control says it, once, which
-        // is when it matters. See `HoldStopwatch`.
         scrollToDescription("Stop timer, set 1, 0:47 elapsed")
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
@@ -508,8 +428,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a second passing redraws the stopwatch and the header with the state untouched`() {
-        // The clocks are read where they are drawn rather than handed down in the state — see
-        // `SessionClocks` — so they have to move without the state they sit beside moving.
         var clocks by mutableStateOf(SessionClocks(elapsed = 10.minutes, stopwatch = 47.seconds))
         val state = state(exercises = listOf(plankRow())).copy(timedExerciseId = BENCH_ROW)
         composeTestRule.setContent {
@@ -545,7 +463,6 @@ class ActiveSessionScreenTest {
         scrollToField("Distance in km, set 1", "5").assertIsDisplayed()
         scrollToField("Time, set 1", "27:14").assertIsDisplayed()
         scrollToDescription("Distance in km, set 2").assertIsDisplayed()
-        // A time alone is a complete run.
         scrollToText("Complete set 2").assertIsEnabled()
         composeTestRule.onAllNodesWithContentDescription("Start timer, set 2").assertCountEquals(0)
     }
@@ -565,8 +482,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a set with no rep count yet leaves the fields live and the tick inert`() {
-        // Half way through typing is not a refusal: the weight field is still the user's to
-        // fill in, and `LogSetUseCase` would refuse the set behind the tick.
         setScreen(state(entry = SetEntry(weight = "80")))
 
         scrollToText("Complete set 3").assertIsNotEnabled()
@@ -581,15 +496,11 @@ class ActiveSessionScreenTest {
         scrollToText("That weight is not a number").assertIsDisplayed()
     }
 
-    // ─── Rating and set type ────────────────────────────────────────────────────────────
-
     @Test
     fun `the rating cell opens the scale, and picking one reports it`() {
         setScreen(state())
 
         scrollToDescription("Rate of perceived exertion, set 3, not set").performClick()
-        // Not scrolled to: the menu is a popup, which is the whole reason the scale is one now —
-        // it costs the page no room and pushes nothing off the bottom of it.
         composeTestRule.onNodeWithContentDescription("Rate of perceived exertion 8.5").performClick()
 
         assertEquals(listOf(ActiveSessionEvent.RpeChanged(BENCH_ROW, 85)), events)
@@ -609,8 +520,6 @@ class ActiveSessionScreenTest {
     fun `picking a set type reports it`() {
         setScreen(state(entry = SetEntry(weight = "80")))
 
-        // The leading cell is the control: it is where the type is read, so it is where it is
-        // changed. No chips under the row — see `SetTypePicker`.
         scrollToDescription("Set type, set 3, Standard set").performClick()
         composeTestRule.onNodeWithText("Warm-up").performClick()
 
@@ -625,8 +534,6 @@ class ActiveSessionScreenTest {
             .onNodeWithContentDescription("Set type, set 3, Warm-up")
             .assertIsDisplayed()
     }
-
-    // ─── Notes ──────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the note field is offered before it is opened`() {
@@ -645,11 +552,6 @@ class ActiveSessionScreenTest {
 
         assertEquals(listOf(ActiveSessionEvent.NotesChanged(BENCH_ROW, "left elbow")), events)
     }
-
-    // ─── Correcting a logged set ────────────────────────────────────────────────────────
-    //
-    // There is nothing to open. Every logged row is already the row it is corrected in, so what
-    // these assert is the typing itself, and what the row does when it is left.
 
     @Test
     fun `typing over a logged value reports it against that row`() {
@@ -670,10 +572,6 @@ class ActiveSessionScreenTest {
         scrollToField("Reps, set 1", "10").performTextReplacement("9")
         scrollToDescription("Reps, set 2").performTextReplacement("7")
 
-        // The old editor could hold one row, so the events named none. They all name one now,
-        // because all of them are live at once. Asserted by membership rather than as the whole
-        // list: the rows are driven from outside, so a field whose state does not follow what was
-        // typed reports its way back to what it was told to show.
         val reported = events.filterIsInstance<ActiveSessionEvent.SetEditRepsChanged>()
         assertTrue(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, 1L, "9") in reported)
         assertTrue(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, 2L, "7") in reported)
@@ -684,8 +582,6 @@ class ActiveSessionScreenTest {
         setScreen(state())
 
         scrollToDescription("Weight, set 2").performTextReplacement("72.5")
-        // Focus moved off the row, which is the gesture: a tap on another set, on the entry row,
-        // or anywhere off the fields.
         scrollToField("Weight, set 1", "60").requestFocus()
         composeTestRule.waitForIdle()
 
@@ -699,7 +595,6 @@ class ActiveSessionScreenTest {
         setScreen(state())
 
         scrollToDescription("Weight, set 2").performTextReplacement("72.5")
-        // The exercise's title: page, not a control.
         scrollToText("Bench press").performClick()
         composeTestRule.waitForIdle()
 
@@ -715,16 +610,11 @@ class ActiveSessionScreenTest {
         scrollToDescription("Reps, set 2").requestFocus()
         composeTestRule.waitForIdle()
 
-        // What has been left is a field, not the row. A commit per field would write the same
-        // correction twice on the way across it.
         assertTrue(events.none { it is ActiveSessionEvent.SetEditCommitted })
     }
 
     @Test
     fun `a row taken out of the composition with typing in it is written on its way out`() {
-        // The case focus does not cover. The workout is a lazy list and it collapses to its
-        // titles for a reorder, so a card can be taken out of the composition with a half-typed
-        // correction still in it — and a row that leaves that way never reports losing focus.
         val corrected = state(
             sets = listOf(
                 loggedRow(id = 1L, weight = "60", reps = "10"),
@@ -763,8 +653,6 @@ class ActiveSessionScreenTest {
         present = false
         composeTestRule.waitForIdle()
 
-        // A table nobody has typed into leaves the composition several times in an ordinary
-        // workout — every scroll, every reorder — and none of those is a correction.
         assertTrue(events.none { it is ActiveSessionEvent.SetEditCommitted })
     }
 
@@ -804,9 +692,6 @@ class ActiveSessionScreenTest {
     fun `the sets around the one being corrected are still readable, and still live`() {
         setScreen(state())
 
-        // The whole argument for there being no editor: a mistyped weight is *noticed* against
-        // the sets above and below it — 60, 70, 85, 80 — and nothing on this screen ever covers
-        // them or takes them out of reach.
         scrollToField("Weight, set 1", "60").assertIsDisplayed()
         scrollToDescription("Weight, set 2").assert(hasText("70"))
         scrollToDescription("Weight, set 3").assertIsDisplayed()
@@ -816,8 +701,6 @@ class ActiveSessionScreenTest {
     fun `negative - there is no save, no cancel and no delete on a logged row`() {
         setScreen(state())
 
-        // The three words the editor put under the fields. Saving is leaving the row, the way
-        // back from a correction is typing the old number in, and deleting is a drag.
         composeTestRule.onNodeWithText("Cancel").assertDoesNotExist()
         composeTestRule.onNodeWithText("Delete set").assertDoesNotExist()
         assertMissing(hasContentDescription("Save set 2"))
@@ -827,10 +710,6 @@ class ActiveSessionScreenTest {
     fun `dragging a logged row off to the left deletes it`() {
         setScreen(state())
 
-        // Started on the row's leading cell rather than on a value: the two value cells are
-        // fields, and a drag across a field is how a cursor gets moved. Dragged well past the
-        // left edge — the component clamps, so overshooting is exactly the "off the screen" the
-        // gesture is.
         scrollToDescription("Set type, set 2, Standard set").performTouchInput {
             down(centerRight)
             moveBy(Offset(-OFF_THE_SCREEN, 0f))
@@ -884,7 +763,6 @@ class ActiveSessionScreenTest {
             ),
         )
 
-        // The values are still there — this is not a deletion — and the tick is the way back.
         scrollToDescription("Weight, set 2").assert(hasText("70"))
         scrollTo(tick(setNumber = 2, completed = false)).performClick()
 
@@ -911,9 +789,6 @@ class ActiveSessionScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        // The values stay on screen, because they are still the user's copy of them, and nothing
-        // about the row can be written: `EditSetUseCase` refuses a session that is not running,
-        // so a field that still took keystrokes would be collecting them for a refusal.
         scrollToDescription("Weight, set 2").assert(hasText("70")).assertIsNotEnabled()
         scrollTo(tick(setNumber = 2, completed = true)).assertIsNotEnabled()
         assertTrue(events.isEmpty())
@@ -939,8 +814,6 @@ class ActiveSessionScreenTest {
         )
 
         scrollToText("reps must be within 1..10,000, was 0").assertIsDisplayed()
-        // And what was typed is still in the row: it is the only copy of it, and dropping it
-        // would silently undo a correction the moment the user looked away from a typo.
         scrollToDescription("Reps, set 2").assert(hasText("0"))
     }
 
@@ -957,8 +830,6 @@ class ActiveSessionScreenTest {
 
         assertEquals(listOf(ActiveSessionEvent.SetDeleteUndone), events)
     }
-
-    // ─── Supersets ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the gap between two exercises offers to pair them up`() {
@@ -983,9 +854,6 @@ class ActiveSessionScreenTest {
     @Test
     fun `the last exercise has no join under it, because there is nothing after it`() {
         setScreen(state())
-        // Scrolled to the end first, so everything under the last card has been composed at all:
-        // a lazy list lays out nothing that is off the bottom, and "not composed" would prove
-        // nothing about what is drawn there.
         scrollToText("Add more exercises")
 
         val joinsBelowTheLast = composeTestRule
@@ -994,8 +862,6 @@ class ActiveSessionScreenTest {
 
         assertTrue(joinsBelowTheLast.isEmpty())
     }
-
-    // ─── Editing the layout ─────────────────────────────────────────────────────────────
 
     @Test
     fun `the add action opens the picker and says so`() {
@@ -1013,7 +879,6 @@ class ActiveSessionScreenTest {
         scrollToText("Add more exercises").performClick()
 
         assertEquals(listOf(ActiveSessionEvent.AddExercisesRequested), events)
-        // Adding to the workout, which takes as many exercises as the user ticks.
         assertEquals(listOf(false), opened)
     }
 
@@ -1045,8 +910,6 @@ class ActiveSessionScreenTest {
             listOf(ActiveSessionEvent.ExerciseSwapRequested(sessionExerciseId = 3L)),
             events,
         )
-        // Replacing: the slot holds one exercise, and the picker is opened asking for one
-        // rather than for a list it would come back from with an answer to spare.
         assertEquals(listOf(true), opened)
     }
 
@@ -1075,9 +938,6 @@ class ActiveSessionScreenTest {
 
         hold("Bench press")
 
-        // Every exercise still on the page, and nothing else: no set tables, no stat chips, no
-        // way to add more. What is left is what a reorder needs to see — see
-        // `CollapsedExerciseRow`.
         composeTestRule.onNodeWithContentDescription("1. Bench press").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("2. Incline dumbbell press").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("3. Cable fly").assertIsDisplayed()
@@ -1133,18 +993,12 @@ class ActiveSessionScreenTest {
         hold("Bench press")
         drag(rows = 1.2f)
 
-        // The bench is second now, and the incline it passed is first. The numbers are the
-        // order being made rather than the one stored, which has not been written yet.
         composeTestRule.onNodeWithContentDescription("1. Incline dumbbell press").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("2. Bench press").assertIsDisplayed()
     }
 
     @Test
     fun `a refused reorder puts the workout back in the order the store kept`() {
-        // The one outcome the re-seed off `storedOrder` cannot see: the write changed nothing,
-        // so the stored order is the list it already was and a `remember` keyed on it does not
-        // re-run. Left alone, the screen goes on drawing an order the database rejected, and a
-        // lifter works down a list the log disagrees with.
         var refused by mutableStateOf(0)
         composeTestRule.setContent {
             TitanTheme {
@@ -1157,16 +1011,12 @@ class ActiveSessionScreenTest {
 
         hold("Bench press")
         drag(rows = 1.2f)
-        // The order under the finger: the bench has passed the incline.
         composeTestRule.onNodeWithContentDescription("2. Bench press").assertIsDisplayed()
         release()
 
-        // The store refuses, and its exercises come back exactly as they went in.
         refused = 1
         composeTestRule.waitForIdle()
 
-        // Picked up again — the numbered list is how the drawn order is readable — the workout
-        // is in the order the store kept.
         hold("Bench press")
         composeTestRule.onNodeWithContentDescription("1. Bench press").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("2. Incline dumbbell press").assertIsDisplayed()
@@ -1174,8 +1024,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a reorder that lands is left drawn as it was made`() {
-        // The other half of the pair above: anything happening on the screen that is *not* a
-        // reorder refusal must not reach in and re-seed the list under a gesture that succeeded.
         var message by mutableStateOf<ActiveSessionMessage?>(null)
         composeTestRule.setContent {
             TitanTheme {
@@ -1200,8 +1048,6 @@ class ActiveSessionScreenTest {
 
         hold("Bench press")
 
-        // Still the whole card: a paused session is read-only, and `ReorderSessionExercisesUseCase`
-        // would refuse the write anyway.
         scrollToDescription("Weight, set 2").assert(hasText("70"))
     }
 
@@ -1218,10 +1064,6 @@ class ActiveSessionScreenTest {
     fun `an exercise offers move up and move down without anything being held`() {
         setScreen(state())
 
-        // A drag is a gesture an assistive technology cannot perform, so the same two moves are
-        // actions on every exercise, at all times. Two of them here rather than three because
-        // the workout is a lazy list and the third card is below the fold — which is the
-        // ordinary case, and the reason the moves are on the exercises rather than on a mode.
         val actions = reorderableItems().map { item ->
             item.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
         }
@@ -1264,8 +1106,6 @@ class ActiveSessionScreenTest {
             .assertIsDisplayed()
     }
 
-    // ─── Naming ─────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the header's name is the way to change it`() {
         setScreen(state())
@@ -1275,26 +1115,14 @@ class ActiveSessionScreenTest {
         assertEquals(listOf(ActiveSessionEvent.NameEditRequested), events)
     }
 
-    /*
-     * What the dialog does once it is up is `SessionNameDialogTest`'s, in `:core:ui`. It cannot
-     * be driven from here: an `AlertDialog` composed over a whole screen does not reach idle
-     * under Robolectric — the dialog and the screen behind it remeasure each other until the
-     * test JVM runs out of heap. What this screen owes is the tap above and the fallback title
-     * below, and both are asserted.
-     */
-
     @Test
     fun `a session with no name falls back to the day it happened`() {
         setScreen(state().copy(header = state().header?.copy(name = null)))
 
-        // The date the fixture's session started, as the merged title block announces it — the
-        // eyebrow's uppercase is typography, and the description carries the name as written.
         composeTestRule
             .onNodeWithContentDescription(formatSessionDate(STARTED_AT), substring = true)
             .assertIsDisplayed()
     }
-
-    // ─── Pause ──────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the pause control reports the toggle`() {
@@ -1315,9 +1143,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a paused session cannot be sent off to add exercises`() {
-        // `AddSessionExercisesUseCase` refuses a session that is not active, so a live button
-        // here would walk the user through the whole picker to refuse what they chose at the
-        // end of it.
         setScreen(state().copy(isPaused = true))
 
         scrollToText("Add more exercises").assertIsNotEnabled()
@@ -1325,9 +1150,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a paused session's set-type menu does not open`() {
-        // The whole card goes read-only, the leading cell included: `editEntry` saves a draft on
-        // every change and has no pause of its own to check, so a live picker is a paused workout
-        // still taking edits.
         setScreen(state(entry = SetEntry(weight = "80", reps = "5")).copy(isPaused = true))
 
         scrollToDescription("Set type, set 3, Standard set").performClick()
@@ -1338,10 +1160,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a rating menu left open across a pause stops taking ratings`() {
-        // The tap that *opens* the menu is withheld while paused, so the only way to be looking
-        // at one on a paused session is to have opened it first — which is what a lifter who is
-        // interrupted mid-set does. It shuts rather than staying up over a card that can no
-        // longer be written to.
         var paused by mutableStateOf(false)
         composeTestRule.setContent {
             TitanTheme {
@@ -1366,11 +1184,8 @@ class ActiveSessionScreenTest {
     fun `a paused clock is announced as paused`() {
         setScreen(state().copy(isPaused = true))
 
-        // Inside the merged title block — see `SessionTitle` — so by substring.
         composeTestRule.onNodeWithContentDescription("Paused at 0:23:14", substring = true).assertIsDisplayed()
     }
-
-    // ─── Finishing ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `END reports the finish`() {
@@ -1409,9 +1224,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `the header's controls go inert while the workout is being closed out`() {
-        // The bar stays on screen for as long as the write takes. A pause dispatched into that
-        // window either mutates a session being closed out or is refused and reported over a
-        // screen on its way to the recap.
         setScreen(state().copy(isFinishing = true))
 
         composeTestRule.onNodeWithContentDescription("Pause the session").assertIsNotEnabled()
@@ -1428,11 +1240,8 @@ class ActiveSessionScreenTest {
         composeTestRule
             .onNodeWithText("Log at least one set before finishing, or discard the workout.")
             .assertIsDisplayed()
-        // Still on the screen: the refusal is a state, not an exit.
         composeTestRule.onNode(inWorkout("Bench press")).assertIsDisplayed()
     }
-
-    // ─── Discarding ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the discard control asks rather than discarding`() {
@@ -1490,16 +1299,8 @@ class ActiveSessionScreenTest {
         assertEquals(listOf(ActiveSessionEvent.DiscardDismissed), events)
     }
 
-    // ─── Surviving a configuration change ───────────────────────────────────────────────
-
     @Test
     fun `the screen keeps no entry state of its own, so a restore redraws the fields`() {
-        // Rotation is answered in two halves. The ViewModel outlives the activity and is what
-        // holds the fields — `ActiveSessionViewModelTest` covers that half. This is the other:
-        // that the screen puts nothing of the entry into a plain `remember`, which is the way
-        // it *could* still lose a half-typed set across a configuration change. `StateRestorationTester`
-        // recreates the composition the way the framework does, and the fields come back because
-        // they were never here to begin with.
         val restorationTester = StateRestorationTester(composeTestRule)
         val entered = state(entry = SetEntry(weight = "82.5", reps = "5", rpe = 85))
 
@@ -1517,26 +1318,11 @@ class ActiveSessionScreenTest {
         scrollToText("Complete set 3").assertIsEnabled()
     }
 
-    // ─── The rest between two sets ──────────────────────────────────────────────────────
-
-    /*
-     * The sheet is a `ModalBottomSheet`, which draws into a window of its own — and Robolectric
-     * does not lay that window out: its nodes are in the tree, and they are at a rect no finger
-     * could reach. So these assert existence rather than display, and press through the
-     * semantics action rather than through a touch. What is being asserted is the wiring — which
-     * control raises which event — and none of that is about where the sheet ends up on screen.
-     * How the sheet itself is drawn is `RestTimerSheetTest`'s subject, in `:core:ui`.
-     */
-
     @Test
     fun `the rest sheet shows the countdown and the set that ends it`() {
         setScreen(resting(), clocks = restingClocks())
 
-        // Twice over: the sheet's figure and the dock's countdown behind it, which have to be the
-        // same reading — two clocks for one rest, one of them rounded the other way, is the bug
-        // `RestCountdown` and `RestTimerDock` share a formatter to prevent.
         composeTestRule.onAllNodesWithContentDescription("1:23 left").assertCountEquals(2)
-        // The supporting line under the figure: how long the rest is, and what is coming.
         composeTestRule.onNodeWithText("of 2:00 · Next 80 kg × 5").assertExists()
     }
 
@@ -1562,19 +1348,14 @@ class ActiveSessionScreenTest {
     fun `dismissing the sheet asks for it to be hidden, and not for the rest to end`() {
         setScreen(resting(), clocks = restingClocks())
 
-        // The scrim, which is what a tap outside the sheet and a swipe down both land on.
         composeTestRule.onNodeWithContentDescription("Close sheet").invoke()
         composeTestRule.waitForIdle()
 
-        // Dismissed, not skipped. The countdown is untouched by the gesture — which is the
-        // whole point of it: what the user is reaching for is the set underneath.
         assertEquals(listOf(ActiveSessionEvent.RestSheetDismissed), events)
     }
 
     @Test
     fun `the sheet waits for its countdown rather than opening on a zeroed clock`() {
-        // The flag is the screen state's and the countdown the clocks', on two flows, so a rest
-        // that has just started can raise the one a frame before the other arrives.
         val clocks = mutableStateOf(SessionClocks())
         composeTestRule.setContent {
             TitanTheme {
@@ -1592,10 +1373,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `a rest that ends takes the sheet off screen, and does not strand it there`() {
-        // The sheet is not dropped straight out of composition any more — it is asked to hide
-        // and stays composed until the animation is done, which is what makes a skip and an
-        // expiry slide down instead of blinking out. This is the other half of that: a hide
-        // that never completed would leave a panel sitting over the workout for good.
         val state = mutableStateOf(resting())
         val clocks = mutableStateOf(restingClocks())
         composeTestRule.setContent {
@@ -1616,9 +1393,6 @@ class ActiveSessionScreenTest {
     fun `the dock carries the countdown once the sheet is away, and a tap brings it back`() {
         setScreen(resting().copy(isRestSheetOpen = false), clocks = restingClocks())
 
-        // With the sheet away the dock is the live region, and a live region says the
-        // quarter-minute — "1:30", not "1:23" — because what it says is what it announces every
-        // time the text changes. See `RestTimerDock`'s `announces`.
         composeTestRule
             .onNodeWithContentDescription("Resting, 1:30 left")
             .assertIsDisplayed()
@@ -1630,7 +1404,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `the dock sits at the bottom of the screen, under the workout`() {
-        // The whole point of the dock: the thumb's end of the screen, not the header's.
         setScreen(resting().copy(isRestSheetOpen = false), clocks = restingClocks())
 
         val pill = composeTestRule.onNodeWithContentDescription("Resting, 1:30 left").fetchSemanticsNode()
@@ -1656,8 +1429,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `reopened with nothing remembered, the dock picks up where the last set was logged`() {
-        // The fly holds the newest set, so it is where the lifter was when the process went —
-        // not the bench at the top of the workout.
         val fly = SessionExerciseRow(
             sessionExerciseId = FLY_ROW,
             position = 2,
@@ -1678,8 +1449,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `the dock's validate goes inert over a slot whose exercise is being swapped`() {
-        // The card's own button is read-only while the swap is written; a set validated from
-        // the dock would land on whichever exercise won the race.
         setScreen(state(entry = SetEntry(weight = "80", reps = "5")).copy(swappingExerciseId = BENCH_ROW))
 
         composeTestRule.onNode(dockAction("Complete set 3", "Bench press")).assertIsNotEnabled()
@@ -1718,8 +1487,6 @@ class ActiveSessionScreenTest {
 
         composeTestRule.onNodeWithText("0:23:14", useUnmergedTree = true).performClick()
 
-        // The title block around it is inert too, so the tap starts nothing: no rest the finish
-        // has already taken down, and no rename of a session already stamped closed.
         assertTrue(ActiveSessionEvent.RestWindowRequested !in events)
         assertTrue(ActiveSessionEvent.NameEditRequested !in events)
     }
@@ -1745,9 +1512,6 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `the clock is a full-size target, edge to edge`() {
-        // Measured here because the accessibility gate cannot: the clock's node is cleared into
-        // the merged title block, so ATF never sees it. A touch at either edge of its 48dp is
-        // the clock's, the top one included — that is the side the rename target sits on.
         setScreen(state())
         val clock = composeTestRule.onNodeWithText("0:23:14", useUnmergedTree = true)
 
@@ -1769,14 +1533,12 @@ class ActiveSessionScreenTest {
 
     @Test
     fun `nothing on the header says rest when no rest is running`() {
-        // The pill is the one thing on this screen wearing the accent and changing on its own.
-        // One that sat there reading 0:00 between sets would spend that on nothing.
         setScreen(state())
 
         composeTestRule.onAllNodesWithContentDescription("0:00 left").assertCountEquals(0)
     }
 
-    /** [text] on a card in the workout, rather than on the rest dock under it. */
+    /** [text] on a card in the workout. */
     private fun inWorkout(text: String): SemanticsMatcher = hasText(text) and hasAnyAncestor(hasScrollToNodeAction())
 
     /** The dock's primary button: the one node carrying both its action and its exercise. */
@@ -1785,44 +1547,18 @@ class ActiveSessionScreenTest {
         exercise: String,
     ): SemanticsMatcher = hasText(label) and hasText(exercise, substring = true)
 
-    // ─── Support ────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Brings [matcher]'s node into view before touching it.
-     *
-     * The workout is a scrolling list on a phone-sized screen, so the set-type chips, the note
-     * and the two lists below the card are all off the bottom of a 360x640 viewport — and a node
-     * that is not displayed cannot be clicked or asserted on. Scrolling first is what the user
-     * does, so it is what the test does.
-     *
-     * Two steps, because they do different things. `performScrollToNode` on the outer
-     * `LazyColumn` composes the item the node is in — a lazy list does not lay out what is off
-     * the bottom, so nothing else can find it first. `performScrollTo` on the node itself then
-     * brings the node into view through *every* scrollable above it, which is what the card
-     * being taller than the viewport and the set-type chips being a `LazyRow` both need.
-     */
+    /** Brings [matcher]'s node into view before touching it. */
     private fun scrollTo(matcher: SemanticsMatcher): SemanticsNodeInteraction {
         composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(matcher)
         return composeTestRule.onNode(matcher).performScrollTo()
     }
 
-    /**
-     * Presses an exercise and keeps holding it, which is what picks it up.
-     *
-     * The gesture carries on across calls — `hold`, then [drag], then [release] — the way it
-     * does under a finger. Compose keeps the pointer state per root, so a list that has changed
-     * shape in between is not a new gesture, which is exactly the case this screen is built for.
-     */
+    /** Presses an exercise and keeps holding it. */
     private fun hold(exercise: String) {
-        // Pressed at the exercise's own position but dispatched through the root, and every
-        // step of the gesture after it goes the same way: the card the press lands on stops
-        // existing the moment the hold takes — that is the point of it — and a gesture cannot
-        // be continued through a node that has gone.
         val target = composeTestRule.onNodeWithText(exercise).fetchSemanticsNode().boundsInRoot
         composeTestRule.onRoot().performTouchInput {
             down(target.center)
             advanceEventTime(HELD_LONG_ENOUGH)
-            // A move of nothing, to deliver an event the hold can be measured against.
             moveBy(Offset.Zero)
         }
         composeTestRule.waitForIdle()
@@ -1834,9 +1570,6 @@ class ActiveSessionScreenTest {
         var travelled = 0f
         while (travelled < rows) {
             val next = minOf(1f, rows - travelled)
-            // One row at a time, with a frame in between: a crossing is only decided once the
-            // layout it caused has happened, which on a device is what the frames between two
-            // touch events do.
             composeTestRule.onRoot().performTouchInput { moveBy(Offset(0f, step * next)) }
             composeTestRule.waitForIdle()
             travelled += next
@@ -1850,9 +1583,6 @@ class ActiveSessionScreenTest {
 
     /** The exercises as they are while one is held, in the order they are drawn. */
     private fun reorderableItems(): List<SemanticsNodeInteraction> {
-        // The moves rather than "anything with a custom action": every logged set row carries one
-        // of its own now — the delete the drag stands in for — so having actions no longer means
-        // being an exercise.
         val matcher = SemanticsMatcher("has a move action") { node ->
             node.config.getOrNull(SemanticsActions.CustomActions)
                 .orEmpty()
@@ -1862,28 +1592,21 @@ class ActiveSessionScreenTest {
         return (0 until count).map { composeTestRule.onAllNodes(matcher)[it] }
     }
 
-    /** How tall a collapsed row is, which is how far the finger travels to cross one. */
+    /** How tall a collapsed row. */
     private fun collapsedRowHeight(): Float = reorderableItems().first().fetchSemanticsNode().size.height.toFloat()
 
-    /** Fails unless nothing on the screen matches, which is how a gone thing is asserted. */
+    /** Fails unless nothing on the screen matches. */
     private fun assertMissing(matcher: SemanticsMatcher) {
         assertTrue(composeTestRule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty())
     }
 
-    /**
-     * The node in the workout with [text] — in the list, so the rest dock under it, which names
-     * the set and the exercise being worked, is not a second match.
-     */
+    /** The node in the workout with [text]. */
     private fun scrollToText(text: String): SemanticsNodeInteraction = scrollTo(inWorkout(text))
 
     private fun scrollToDescription(description: String): SemanticsNodeInteraction =
         scrollTo(hasContentDescription(description))
 
-    /**
-     * A set's tick, by its number and its state — "Completed, Set 2, checkbox". The label alone
-     * is not unique on a screen of three exercises; the label and the state together name the
-     * one row the test means, exactly as the old state-bearing labels did.
-     */
+    /** A set's tick, by its number and its state — "Completed, Set 2, checkbox". */
     private fun tick(
         setNumber: Int,
         completed: Boolean,
@@ -1891,24 +1614,16 @@ class ActiveSessionScreenTest {
         hasContentDescription("Set $setNumber") and
             hasStateDescription(if (completed) "Completed" else "Not completed")
 
-    /**
-     * The field called [description] that currently holds [value].
-     *
-     * A set is named by its number *within its exercise* — "Weight, set 1" — and this screen holds
-     * the whole workout, so the low numbers are not unique: an exercise with nothing logged
-     * against it puts its entry row under the same name as the first card's first set. Naming the
-     * value as well is what picks one out, and it is what these tests mean anyway.
-     */
+    /** The field called [description] that currently holds [value]. */
     private fun scrollToField(
         description: String,
         value: String,
     ): SemanticsNodeInteraction = scrollTo(hasContentDescription(description) and hasText(value))
 
     /**
-     * @param fontScale the system font scale the screen is drawn at, for the one bar every
-     *   screen is held to — see docs/ACCESSIBILITY.md.
-     * @param widthDp narrower than the class's own viewport, for a layout that changes shape
-     *   with the width; null draws at the viewport.
+     * @param fontScale the system font scale the screen is drawn at, for the one bar every screen is held to.
+     * @param widthDp narrower than the class's own viewport, for a layout that changes shape with the width; null draws
+     *   at the viewport.
      */
     private fun setScreen(
         state: ActiveSessionUiState,
@@ -1944,13 +1659,7 @@ class ActiveSessionScreenTest {
             ),
         )
 
-    /**
-     * A push day two sets into its first exercise, with three exercises in it.
-     *
-     * [sets] and [entry] belong to the *first* exercise, which is the one most of these tests
-     * touch; [exercises] replaces the whole list for the ones that are about the shape of the
-     * workout rather than about logging a set.
-     */
+    /** A push day two sets into its first exercise, with three exercises in it. */
     private fun state(
         sets: List<LoggedSet> = listOf(
             loggedRow(id = 1L, weight = "60", reps = "10"),
@@ -1979,15 +1688,12 @@ class ActiveSessionScreenTest {
         isLoading = false,
     )
 
-    // ─── The warm-up and the cool-down (#214) ───────────────────────────────────────────
-
     @Test
     fun `the warm-up card lists what it would add`() {
         setScreen(state().copy(warmup = warmupCard()))
 
         scrollToText("Arm circles").assertIsDisplayed()
         scrollToText("Band pull-apart").assertIsDisplayed()
-        // The ramp-up, under the lift it belongs to.
         scrollToText("Bench press ramp-up").assertIsDisplayed()
         scrollToText("40 kg × 5").assertIsDisplayed()
     }
@@ -2067,17 +1773,11 @@ class ActiveSessionScreenTest {
             rampUpExerciseName = "Bench press",
         )
 
-    /**
-     * Presses a node through its click *action* rather than through a finger.
-     *
-     * For the rest sheet, whose window Robolectric leaves at a rect outside the screen — a
-     * touch aimed at it is refused before the handler is ever reached. The action is the same
-     * one a tap ends up invoking, and the same one a screen reader uses.
-     */
+    /** Presses a node through its click action. */
     private fun SemanticsNodeInteraction.invoke(): SemanticsNodeInteraction =
         performSemanticsAction(SemanticsActions.OnClick)
 
-    /** The push day, mid-rest, with the sheet up over it. The countdown is [restingClocks]. */
+    /** The push day, mid-rest, with the sheet up over it. */
     private fun resting() =
         state().copy(
             isRestSheetOpen = true,
@@ -2113,13 +1813,7 @@ class ActiveSessionScreenTest {
         entry = entry,
     )
 
-    /**
-     * The bench press with last week's numbers against every row of it, entry row included.
-     *
-     * Separate from [benchRow] rather than a parameter on it, because almost every test on this
-     * screen is about a card with nothing behind it and would otherwise carry a reference it
-     * never looks at.
-     */
+    /** The bench press with last week's numbers against every row of it, entry row included. */
     private fun benchedBefore() =
         benchRow(
             sets = listOf(
@@ -2172,12 +1866,7 @@ class ActiveSessionScreenTest {
         /** A tap, in other words. */
         const val TOO_SHORT = 200L
 
-        /* The `session_exercise` ids this fixture writes, in position order. */
-
-        /**
-         * Further than any row is wide, for a drag that is meant to take the row off the screen.
-         * `SwipeToDelete` clamps to the row, so overshooting cannot overshoot the threshold.
-         */
+        /** Further than any row is wide, for a drag that is meant to take the row off the screen. */
         const val OFF_THE_SCREEN = 3_000f
 
         /** Short of `SwipeToDelete`'s commit fraction on any row this screen draws. */

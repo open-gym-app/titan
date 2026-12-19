@@ -17,15 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Settings out and back, and every way a stored value can be unreadable.
- *
- * The rest of the importer refuses a document over one bad row. This half deliberately does the
- * opposite and degrades to the documented default, for the reason `UserPreferencesRepository`'s
- * own reader does: a row is a record of something that happened, a setting is a fact the user
- * can change in two taps, and refusing a training history because a downgraded build does not
- * recognise a theme name is the wrong trade.
- */
+/** Settings out and back, and every way a stored value can be unreadable. */
 class PreferencesMappingTest {
 
     @Test
@@ -41,8 +33,6 @@ class PreferencesMappingTest {
             customRepRange = RepRange(6, 10),
             customIncrement = 1_250_000,
             oneRepMaxFormula = OneRepMaxFormula.BRZYCKI,
-            // Both switches off, against their defaults: a mapping that dropped one would read
-            // back as on and fail here rather than pass by accident.
             warmupSuggestions = false,
             autoOpenRestTimer = false,
             weeklyWorkoutGoal = 3,
@@ -80,7 +70,6 @@ class PreferencesMappingTest {
         assertEquals(preferences, preferences.toPayload().toPreferences())
     }
 
-    /** Null is a value — "never chosen a rack" — and must not become an empty one. */
     @Test
     fun `an unchosen plate rack stays unchosen`() {
         val payload = UserPreferences(plateInventory = null).toPayload()
@@ -129,10 +118,6 @@ class PreferencesMappingTest {
         assertEquals(FitnessLevel.BEGINNER, payload.toPreferences().fitnessLevel)
     }
 
-    /**
-     * The key arrived after the first documents were written (#M7-11), so a file without it is
-     * not malformed — it is a device that was never asked, and it restores as one.
-     */
     @Test
     fun `a file written before the fitness level existed restores as a beginner`() {
         val payload = samplePreferences().copy(fitnessLevel = null)
@@ -146,8 +131,6 @@ class PreferencesMappingTest {
 
         assertEquals("INTERMEDIATE", payload.fitnessLevel)
     }
-
-    // ─── The CUSTOM goal's range and step (#M7-15) ──────────────────────────────────────
 
     @Test
     fun `the custom range and step are written under the store's keys`() {
@@ -179,8 +162,6 @@ class PreferencesMappingTest {
 
     @Test
     fun `a custom range the model refuses restores the default range rather than throwing`() {
-        // Ends the wrong way round, and a bound outside what a range may hold: both are what a
-        // hand-edited file looks like, and neither may take a training history down with it.
         assertEquals(
             RepRange.DEFAULT_CUSTOM,
             samplePreferences().copy(customRepRangeMin = 12, customRepRangeMax = 8).toPreferences().customRepRange,
@@ -191,7 +172,6 @@ class PreferencesMappingTest {
         )
     }
 
-    /** Null is a value — "the rack's own step" — and must stay null rather than become a number. */
     @Test
     fun `an unset custom increment stays unset`() {
         val payload = UserPreferences(customIncrement = null).toPayload()
@@ -213,10 +193,6 @@ class PreferencesMappingTest {
         assertEquals(OneRepMaxFormula.EPLEY, payload.toPreferences().oneRepMaxFormula)
     }
 
-    /**
-     * `UserPreferences` throws on a rest under a second, so a payload holding zero has to be
-     * caught before its constructor sees it — otherwise an import dies over a rest timer.
-     */
     @Test
     fun `a rest of zero seconds falls back to the default rather than throwing`() {
         val payload = samplePreferences().copy(defaultRestDurationSeconds = 0)
@@ -231,11 +207,6 @@ class PreferencesMappingTest {
         assertEquals(UserPreferences.DEFAULT_REST_DURATION, payload.toPreferences().defaultRestDuration)
     }
 
-    /**
-     * The far end of the same bound. `Duration` saturates rather than overflowing, so a rest
-     * past what it can hold becomes `INFINITE` — which `UserPreferences` refuses, and the
-     * exception would escape an import that has already replaced every table.
-     */
     @Test
     fun `a rest longer than a duration can hold falls back to the default`() {
         val payload = samplePreferences().copy(defaultRestDurationSeconds = Long.MAX_VALUE)
@@ -243,10 +214,6 @@ class PreferencesMappingTest {
         assertEquals(UserPreferences.DEFAULT_REST_DURATION, payload.toPreferences().defaultRestDuration)
     }
 
-    /**
-     * A rest finite but past a day: the rest timer and the template estimate added to it until
-     * it saturated to infinity, and then subtracted one infinity from another (#256).
-     */
     @Test
     fun `a rest longer than a day falls back to the default`() {
         val dayAndASecond = UserPreferences.MAX_REST_DURATION.inWholeSeconds + 1
@@ -272,7 +239,6 @@ class PreferencesMappingTest {
         )
     }
 
-    /** A bar heavier than any set can be: the plate calculator's sums on it wrapped negative. */
     @Test
     fun `a bar heavier than the heaviest set falls back to the Olympic bar`() {
         val payload = samplePreferences().copy(barWeight = UserPreferences.MAX_BAR_WEIGHT + 1)
@@ -284,7 +250,6 @@ class PreferencesMappingTest {
         )
     }
 
-    /** The next-load engine adds the step to a set weight, which wrapped negative past a `Long`. */
     @Test
     fun `a custom increment heavier than the heaviest set restores as unset`() {
         assertNull(samplePreferences().copy(customIncrement = Long.MAX_VALUE).toPreferences().customIncrement)
@@ -309,10 +274,6 @@ class PreferencesMappingTest {
         assertEquals(UserPreferences.DEFAULT_BAR_WEIGHT, payload.toPreferences().barWeight)
     }
 
-    /**
-     * An unreadable rack becomes *null*, not an empty one: null derives the standard rack for
-     * the user's unit system, where an empty inventory is a barbell with nothing to load on it.
-     */
     @Test
     fun `a plate outside the weights a plate may have leaves the rack unchosen`() {
         val payload = samplePreferences().copy(plateInventory = listOf(PlateStockPayload(weight = 1, pairs = 2)))
@@ -338,7 +299,6 @@ class PreferencesMappingTest {
         assertNull(samplePreferences().copy(plateInventory = tooMany).toPreferences().plateInventory)
     }
 
-    /** `PlateInventory.of` sorts and de-duplicates, so a rack out of order is repaired, not refused. */
     @Test
     fun `a rack written out of order is put back in order`() {
         val payload = samplePreferences().copy(
@@ -351,7 +311,6 @@ class PreferencesMappingTest {
         assertEquals(listOf(20_000_000L, 10_000_000L), payload.toPreferences().plateInventory?.stock?.map { it.weight })
     }
 
-    /** A rest finer than a second cannot be expressed by the store, so it must not survive one. */
     @Test
     fun `a rest is carried to the second`() {
         val payload = UserPreferences(defaultRestDuration = 90.seconds).toPayload()
@@ -359,7 +318,6 @@ class PreferencesMappingTest {
         assertEquals(90L, payload.defaultRestDurationSeconds)
     }
 
-    /** The payload's keys are the store's keys, which PERSISTENCE.md calls a persisted format. */
     @Test
     fun `enum settings travel as their names`() {
         val payload = UserPreferences(unitSystem = UnitSystem.IMPERIAL, theme = ThemePreference.LIGHT).toPayload()

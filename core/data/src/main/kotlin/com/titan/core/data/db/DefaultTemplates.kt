@@ -26,6 +26,7 @@ internal object DefaultTemplates {
     private const val HIIT_ROUNDS = 4
     private const val ROW_INTERVALS = 5
 
+    // Declared above [all], which reads it on initialisation.
     private val WARMUP = PlannedSet(setType = SetType.WARMUP)
     private val INTERVAL = PlannedSet(setType = SetType.INTERVAL)
 

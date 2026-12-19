@@ -31,11 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * What the queued removal of a deleted session's records reports back to WorkManager, and the
- * input it is read from. Not the mapping `HealthConnectSyncWorkerTest` pins for a write: nothing
- * asks for a delete again, so it retries longer, and through a provider being updated.
- */
+/** What the queued removal of a deleted session's records reports back to WorkManager, and the input it is read from. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HealthConnectDeleteWorkerTest {
@@ -98,7 +94,6 @@ class HealthConnectDeleteWorkerTest {
         )
     }
 
-    /** Sharing past workouts can hold the quota for hours; a delete dropped first is never asked again. */
     @Test
     fun `a rate limit is waited out past a delete's attempts, then dropped`() {
         healthConnect.failure = IllegalStateException("Rate limited request")

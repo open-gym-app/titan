@@ -8,27 +8,13 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 
-/**
- * Fails the build on a module dependency [ArchitectureRules] does not allow.
- *
- * The graph is passed in as an input rather than read from the projects here, so the task
- * is a pure function of a value Gradle can hash: it is up to date when the module graph has
- * not changed, and it does not reach across projects while it runs.
- */
+/** Fails the build on a module dependency [ArchitectureRules] does not allow. */
 internal abstract class CheckModuleDependencies : DefaultTask() {
 
     @get:Input
     abstract val moduleGraph: MapProperty<String, Set<String>>
 
-    /**
-     * The graph the last successful run accepted.
-     *
-     * Its only job is to be an output. A task that declares none can never be up to date
-     * however stable its inputs are, so without this the check re-runs on every `check` and
-     * Gradle logs the "did not declare any outputs" notice — and the promise in the class
-     * comment above would be one the task cannot keep. Writing the graph rather than a bare
-     * timestamp costs nothing and leaves a readable record of what passed.
-     */
+    /** The graph the last successful run accepted. */
     @get:OutputFile
     abstract val acceptedGraph: RegularFileProperty
 

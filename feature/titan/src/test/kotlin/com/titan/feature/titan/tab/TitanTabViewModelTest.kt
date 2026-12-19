@@ -79,8 +79,6 @@ class TitanTabViewModelTest {
             clock = { NOW },
             savedStateHandle = handle,
         ).also {
-            // No timed refresh: the store's writes drive every emission these tests wait for, and
-            // a loop on the test clock would never let it go idle.
             it.refresh = Duration.INFINITE
         }
 
@@ -287,7 +285,6 @@ class TitanTabViewModelTest {
                     ),
                     offered.offer,
                 )
-                // Both kept: the hatch gave nothing up, and Brick is still the one on the stage.
                 assertEquals(1L, offered.petId)
                 assertEquals(2, offered.titans)
 
@@ -405,8 +402,6 @@ class TitanTabViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
-
-    // ─── Evolution ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the titan is drawn in the form it took, its branch and trim as stored`() =

@@ -22,17 +22,7 @@ import com.titan.core.ui.theme.LocalUnitSystem
 import com.titan.feature.history.R
 
 /**
- * The target, typed rather than stepped to.
- *
- * The steppers are the fast path and this is the direct one — nobody presses `+10` eleven times
- * to get from 60 to 170. It is a dialog with a confirm button for the reason the settings
- * screen's bar-weight dialog is: a half-typed number is not an intention, and committing on
- * every keystroke would put `1` and `17` on the barbell on the way to `170`.
- *
- * The field is seeded with the current target rendered in the current unit system and read back
- * through the same conversion, so opening it and confirming without touching anything cannot
- * move the number — see `parseWeightMilligrams`, whose round trip is asserted over the whole
- * grid of loadable weights in `UnitRoundTripTest`.
+ * The target, typed.
  *
  * @param onConfirm the new target, in milligrams.
  */
@@ -45,16 +35,10 @@ fun TargetWeightDialog(
 ) {
     val unitSystem = LocalUnitSystem.current
 
-    // Local, and `rememberSaveable` so a rotation does not throw away what has been typed. It is
-    // not in the UI state because a half-typed number is not something the ViewModel has an
-    // opinion about, and hoisting it would put a keystroke through it and back per character.
     var text by rememberSaveable(target, unitSystem) {
         mutableStateOf(formatWeightValue(target, unitSystem))
     }
 
-    // Checked in the unit it is *stored* in, not the one it was typed in: a weight can be
-    // positive in kilograms and round to zero milligrams. `parseWeightMilligrams` answers only
-    // "is this a number"; the bound is this dialog's to apply.
     val milligrams = parseWeightMilligrams(text, unitSystem)?.takeIf { it > 0 }
 
     AlertDialog(

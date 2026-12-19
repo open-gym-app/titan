@@ -16,27 +16,9 @@ import java.time.Instant
 /**
  * Hatches one pet egg the user owns into a pet.
  *
- * ### The user's act, not the cascade's
- *
- * A drop belongs to the moment a workout finishes; a hatch belongs to the moment the user taps
- * "Hatch" on an egg. So this is called from a screen and never from `SessionCompletionPipeline`,
- * which would otherwise choose for the user which egg hatches and when.
- *
- * ### Two draws
- *
- * The rarity by [HatchRates], then uniformly within that band — the shape
- * `DropTableEvaluator.roll` has, so a species added to a band widens it and moves no odds.
- *
- * ### No claim table
- *
- * The roll and the insert are one uncancellable unit, for `LootRollUseCase`'s reason. Nothing
- * fences them from a second call except the store's own rule that an egg hatches once, which
- * sits on the result itself: a racing second call loses there and is answered
- * [HatchResult.AlreadyHatched] with the winner's pet.
- *
  * @property random where the two numbers come from; only a test passes a sequence.
- * @property clock when "now" is. A hatch has no earlier triggering event to be dated to.
- * @property species what can hatch. Defaulted to the shipped catalogue; a test pins its own.
+ * @property clock when "now" is.
+ * @property species what can hatch.
  */
 class HatchEggUseCase(
     private val collectedItemRepository: CollectedItemRepository,

@@ -26,21 +26,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
 
-/** Where the privacy policy is published. The same page the Play listing links to. */
+/** Where the privacy policy is published. */
 const val PRIVACY_POLICY_URL = "https://open-gym-app.github.io/privacy"
 
-/**
- * What Titan does with Health Connect data, for the page Health Connect itself opens.
- *
- * Health Connect requires every app that asks for its permissions to answer an intent with this
- * explanation: from the "learn more" link under its permission dialog, and on Android 14 and
- * later from the app's entry in Health Connect's settings. Without an activity that answers it,
- * Health Connect will not show the dialog at all. `:app` declares that activity and draws this.
- *
- * The same words as [HealthConnectRationaleDialog], on purpose: what the user is told before the
- * dialog and what Health Connect shows them from it must be one account of what is read and
- * written, and the link to the full policy covers everything the app does besides.
- */
+/** What Titan does with Health Connect data, for the page Health Connect itself opens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HealthConnectPrivacyScreen(
@@ -99,7 +88,7 @@ fun HealthConnectPrivacyScreen(
     }
 }
 
-/** Tall enough for the whole text, so every sentence of the consent is in a screenshot. */
+/** Tall enough for the whole text. */
 @Preview(name = "Health Connect privacy", showBackground = true, heightDp = 1500)
 @Composable
 fun HealthConnectPrivacyScreenPreview() {

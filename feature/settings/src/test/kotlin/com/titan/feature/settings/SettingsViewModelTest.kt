@@ -38,13 +38,7 @@ import org.junit.Test
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The settings ViewModel against in-memory stores.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow is not started and the state stays at its initial value,
- * which would make every assertion below pass for the wrong reason.
- */
+/** The settings ViewModel against in-memory stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
@@ -57,8 +51,6 @@ class SettingsViewModelTest {
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so a launched write has run by the
-        // time the call that started it returns.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -175,7 +167,6 @@ class SettingsViewModelTest {
 
             viewModel.onEvent(SettingsEvent.TrainingGoalSelected(TrainingGoal.STRENGTH))
 
-            // Kept, so a month on HYPERTROPHY does not cost the user the range they typed.
             val preferences = viewModel.uiState.value.preferences
             assertEquals(TrainingGoal.STRENGTH, preferences.trainingGoal)
             assertEquals(RepRange(6, 10), preferences.customRepRange)
@@ -204,7 +195,6 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.ThemeSelected(ThemePreference.LIGHT))
 
             assertEquals(SettingsMessage.SaveFailed, viewModel.uiState.value.message)
-            // And the row still shows the stored value, because nothing was changed optimistically.
             assertEquals(ThemePreference.SYSTEM, viewModel.uiState.value.preferences.theme)
         }
 
@@ -214,9 +204,6 @@ class SettingsViewModelTest {
             val viewModel = viewModel()
             collectState(viewModel)
 
-            // `setBarWeight` requires a positive weight, and the dialog converts to milligrams
-            // before it validates — but a rejected write is a rejected write however it is
-            // rejected, and an `IllegalArgumentException` out of `viewModelScope` is a crash.
             viewModel.onEvent(SettingsEvent.BarWeightSelected(0))
 
             assertEquals(SettingsMessage.SaveFailed, viewModel.uiState.value.message)
@@ -235,8 +222,6 @@ class SettingsViewModelTest {
 
             assertNull(viewModel.uiState.value.message)
         }
-
-    // --- restoring the default templates ----------------------------------
 
     @Test
     fun `the state names the defaults the user has deleted, and follows the template list`() =
@@ -293,8 +278,6 @@ class SettingsViewModelTest {
             assertEquals(SettingsMessage.RestoreFailed, viewModel.uiState.value.message)
         }
 
-    // --- the destructive path ---------------------------------------------
-
     @Test
     fun `confirming the deletion wipes everything and says so`() =
         runTest {
@@ -309,7 +292,6 @@ class SettingsViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(DataFootprint(), state.footprint)
             assertEquals(SettingsMessage.DeleteSucceeded, state.message)
-            // The dialog closes itself when the wipe is over, not when it is started.
             assertNull(state.dialog)
             assertEquals(false, state.isDeleting)
         }
@@ -324,8 +306,6 @@ class SettingsViewModelTest {
 
             viewModel.onEvent(SettingsEvent.DeleteAllConfirmed)
 
-            // Not a crash, and not a success: this is the one action where the user has to be told
-            // that what they were promised did not happen.
             assertEquals(SettingsMessage.DeleteFailed, viewModel.uiState.value.message)
             assertEquals(false, viewModel.uiState.value.isDeleting)
         }
@@ -333,9 +313,6 @@ class SettingsViewModelTest {
     @Test
     fun `a second confirmation while a wipe is running is ignored`() =
         runTest {
-            // The standard dispatcher, deliberately: the unconfined one used everywhere else runs
-            // the wipe to completion inside `onEvent`, so there is no window in which a second
-            // confirmation could arrive — which is precisely the window under test here.
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val viewModel = viewModel()
             collectState(viewModel)
@@ -345,21 +322,13 @@ class SettingsViewModelTest {
 
             advanceUntilIdle()
 
-            // The guard reads the ViewModel's own state, which is updated before the coroutine is
-            // even dispatched — so the second confirmation is dropped rather than queued.
             assertEquals(1, localData.deleteCount)
             assertEquals(false, viewModel.uiState.value.isDeleting)
         }
 
-    // --- notifications ----------------------------------------------------
-
     @Test
     fun `enabling nothing asks for nothing`() =
         runTest {
-            // The acceptance criterion, stated as a test: the permission prompt is not part of
-            // opening settings, and it is not part of changing a setting that has nothing to
-            // do with notifications. A prompt with no context attached is the one most
-            // reliably refused, and a refusal cannot be taken back.
             val viewModel = viewModel()
             collectState(viewModel)
 
@@ -374,9 +343,6 @@ class SettingsViewModelTest {
     @Test
     fun `turning a notification off asks for nothing either`() =
         runTest {
-            // The rest timer is the one kind that starts on, so turning it *off* is the first
-            // notification event most users produce. There is nothing to deliver, so there is
-            // nothing to ask for.
             val viewModel = viewModel()
             collectState(viewModel)
 
@@ -396,8 +362,6 @@ class SettingsViewModelTest {
 
             val state = viewModel.uiState.value
             assertTrue(state.notificationPermissionRequest)
-            // The preference is stored whatever the permission turns out to be: it is what the
-            // user wants, not a promise that anything will arrive.
             assertTrue(NotificationKind.REMINDERS in state.preferences.notifications)
         }
 
@@ -411,9 +375,6 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.Notification.PermissionRequestShown)
             viewModel.onEvent(SettingsEvent.Notification.Toggled(NotificationKind.SESSION, true))
 
-            // Android shows it once and answers for the user thereafter, so a second request
-            // would be a no-op the user never sees — and the row that leads into the system
-            // settings is what the screen offers instead.
             assertFalse(viewModel.uiState.value.notificationPermissionRequest)
             assertEquals(NotificationPermissionState.DENIED, viewModel.uiState.value.notificationPermission)
         }
@@ -433,8 +394,6 @@ class SettingsViewModelTest {
     @Test
     fun `there is nothing to prompt for below Android 13, so the state is denied outright`() =
         runTest {
-            // No runtime permission to ask for: notifications were granted at install and the
-            // user has since switched them off by hand. Only system settings can undo that.
             val viewModel = viewModel(
                 notificationPermission = FakeNotificationPermission(
                     allowed = false,
@@ -457,8 +416,6 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.Notification.Toggled(NotificationKind.REMINDERS, true))
             viewModel.onEvent(SettingsEvent.Notification.PermissionRequestShown)
 
-            // The user answers the prompt, or comes back from the system settings the blocked
-            // row leads to. Nothing tells the app but the recheck.
             notificationPermission.allowed = true
             viewModel.onEvent(SettingsEvent.Notification.PermissionRechecked)
 
@@ -468,9 +425,6 @@ class SettingsViewModelTest {
     @Test
     fun `the row that offers the prompt raises it without a switch being touched`() =
         runTest {
-            // The fresh-install case the switches cannot reach: the rest timer is already on,
-            // so there is nothing left to enable, and the permission has still never been asked
-            // for.
             val viewModel = viewModel()
             collectState(viewModel)
             assertEquals(NotificationPermissionState.NOT_REQUESTED, viewModel.uiState.value.notificationPermission)
@@ -489,7 +443,6 @@ class SettingsViewModelTest {
 
             viewModel.onEvent(SettingsEvent.Notification.PermissionRequestShown)
 
-            // Or the next recomposition raises a second prompt over the first.
             assertFalse(viewModel.uiState.value.notificationPermissionRequest)
         }
 
@@ -526,8 +479,6 @@ class SettingsViewModelTest {
             assertEquals(NotificationPermissionState.DENIED, viewModel.uiState.value.notificationPermission)
         }
 
-    // --- process death (#183) ---------------------------------------------
-
     @Test
     fun `an open dialog comes back after process death`() =
         runTest {
@@ -542,8 +493,6 @@ class SettingsViewModelTest {
             assertEquals(SettingsDialog.REST_DURATION, restored.uiState.value.dialog)
         }
 
-    // --- Health Connect -----------------------------------------------------
-
     @Test
     fun `the Health Connect row is offered where Health Connect is available`() =
         runTest {
@@ -556,8 +505,6 @@ class SettingsViewModelTest {
     @Test
     fun `the Health Connect row is offered where it is only missing, so it can be installed`() =
         runTest {
-            // Android 9 to 13 without the app, or with one too old: installing it makes the
-            // feature work, and the screen behind the row is where that is offered.
             healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
             val viewModel = viewModel()
             collectState(viewModel)
@@ -574,14 +521,11 @@ class SettingsViewModelTest {
 
             assertFalse(viewModel.uiState.value.healthConnectOffered)
 
-            // A status check that answers differently on the next resume — a system update.
             healthConnect.availability = HealthConnectAvailability.AVAILABLE
             viewModel.onEvent(SettingsEvent.HealthConnectRechecked)
 
             assertTrue(viewModel.uiState.value.healthConnectOffered)
         }
-
-    // --- helpers ----------------------------------------------------------
 
     private fun viewModel(
         preferences: FakeUserPreferencesRepository = this.preferences,

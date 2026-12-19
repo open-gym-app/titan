@@ -12,11 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Fitbod's mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry has to land, through the same names reader and matcher an import uses, on exactly the row
- * it names.
- */
+/** Fitbod's mapping table, held to the catalogue that ships. */
 class FitbodCatalogueNamesTest {
 
     private val names = SuffixedExerciseNames(FITBOD_CATALOGUE_NAMES, leadingEquipment = true)
@@ -68,8 +64,6 @@ class FitbodCatalogueNamesTest {
 
     @Test
     fun `the near misses stay custom`() {
-        // A name beside a more specific one, a standing raise the catalogue only has seated,
-        // a dumbbell lift the catalogue only has with a kettlebell, and a timed plank.
         assertNull(matcher.match(names.exercise("Lat Pulldown"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Hip Thrust"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Cable Lateral Raise"), ExerciseType.STRENGTH))

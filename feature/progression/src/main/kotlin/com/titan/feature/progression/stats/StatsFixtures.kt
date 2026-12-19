@@ -7,18 +7,6 @@ import com.titan.core.domain.model.WeeklyVolume
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
 
-/*
- * The state the hub's previews are drawn from.
- *
- * In `main` beside the previews that use it, which is where `HomeFixtures` keeps the same
- * thing, and internal so nothing outside this module can build a screen on it. A quarter of
- * plausible training: thirteen weeks climbing with a deload in the middle, six muscle groups,
- * and a fortnight's worth of records.
- *
- * The dates are fixed rather than derived from a clock. A preview whose figures move with the
- * calendar is a screenshot reference that fails on a Monday.
- */
-
 /** The Monday the preview quarter opens on. */
 private val PREVIEW_START: LocalDate = LocalDate.of(2026, 2, 2)
 
@@ -69,8 +57,6 @@ private fun muscle(
 ) = MuscleTraining(
     muscle = MuscleGroup(id = id, name = name),
     sets = sets,
-    // Roughly proportional to the sets, so the figures read as a plausible session rather than
-    // as a rank the card does not draw.
     volume = sets * PREVIEW_VOLUME_PER_SET * MILLIGRAMS_PER_KILOGRAM,
     isPrimary = isPrimary,
 )

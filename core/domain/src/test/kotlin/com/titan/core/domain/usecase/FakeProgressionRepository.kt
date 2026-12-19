@@ -13,27 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-/**
- * The weekly aggregates, in memory, built to behave the way the SQL ones do rather than the
- * way a test would find convenient.
- *
- * Three properties of the real queries are reproduced here on purpose, because a use case
- * that only worked against a friendlier fake would be a use case that does not work:
- *
- *  - **A week with nothing in it has no row.** `GROUP BY` produces rows for what exists, so
- *    filling the gaps is the use case's job and a fake that pre-filled them would prove
- *    nothing about it.
- *  - **Rows outside the requested range are not returned.** The fake holds weekly totals, so
- *    it can only filter on the bucket's Monday; the real queries filter row by row and can
- *    hand back a *partial* boundary bucket. Rather than let that difference pass unnoticed,
- *    a range that is not whole weeks is **rejected** — see [requireWholeWeeks]. A use case
- *    that stopped snapping its period would fail here instead of quietly agreeing with a
- *    fake that cannot produce the bucket it would then be wrong about.
- *  - **Rows come back ascending by week**, since both queries are `ORDER BY week_start ASC`.
- *
- * [requestedRanges] records what was asked for, which is how a test asserts that the
- * comparison period is fetched by widening one query rather than by making a second.
- */
+/** The weekly aggregates, in memory, built to behave the way the SQL ones do. */
 class FakeProgressionRepository : ProgressionRepository {
 
     private val volume = MutableStateFlow<List<WeeklyVolume>>(emptyList())
@@ -58,12 +38,7 @@ class FakeProgressionRepository : ProgressionRepository {
     /** Every session [getRecentPerformances] was told to leave out, in call order, null included. */
     val requestedExclusions = mutableListOf<Long?>()
 
-    /**
-     * Seeds one week's volume. [weekStart] is snapped to its Monday, so a test can write a
-     * date that reads like a training day and still land in the bucket the query would put
-     * it in. Seeding anything also makes [hasTrainingHistory] true, since a seeded week is
-     * history; [setHasTrainingHistory] is for the case that has none to seed.
-     */
+    /** Seeds one week's volume. */
     fun setVolume(vararg weeks: Pair<LocalDate, Long>) {
         volume.value = weeks
             .map { (day, total) -> WeeklyVolume(TrainingWeek.startOf(day), total) }
@@ -94,10 +69,7 @@ class FakeProgressionRepository : ProgressionRepository {
         firstTrainingDay.value = day
     }
 
-    /**
-     * Sets the all-history predicate on its own — the lapsed user, whose training is real but
-     * falls outside every range the use case asks for and so cannot be seeded as a week.
-     */
+    /** Sets the all-history predicate on its own. */
     fun setHasTrainingHistory(value: Boolean) {
         everTrained.value = value
     }
@@ -114,16 +86,6 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun hasTrainingHistory(): Flow<Boolean> = everTrained
 
-    /*
-     * The two scalar period reads, held **per day** rather than per week.
-     *
-     * Deliberately not routed through [requireWholeWeeks], unlike everything above: these are
-     * the reads whose whole point is that they are correct over a range that is not a whole
-     * number of weeks — a calendar month, for the quest board. Modelling them by day is what
-     * lets a test put a session on the 31st and assert it lands in that month and not the next,
-     * which is the boundary the real queries get right by filtering row by row.
-     */
-
     override fun countSessionsFinished(days: ClosedRange<LocalDate>): Flow<Int> {
         requestedRanges += days
         return sessionsByDay.map { byDay -> byDay.filterKeys { it in days }.values.sum() }
@@ -134,7 +96,7 @@ class FakeProgressionRepository : ProgressionRepository {
         return volumeByDay.map { byDay -> byDay.filterKeys { it in days }.values.sum() }
     }
 
-    /** Seeds [count] finished sessions on [day]. Additive across calls for the same day. */
+    /** Seeds [count] finished sessions on [day]. */
     fun setSessionsOn(
         day: LocalDate,
         count: Int,
@@ -142,20 +104,13 @@ class FakeProgressionRepository : ProgressionRepository {
         sessionsByDay.value = sessionsByDay.value + (day to (sessionsByDay.value[day] ?: 0) + count)
     }
 
-    /** Seeds [milligramReps] of volume on [day]. Additive across calls for the same day. */
+    /** Seeds [milligramReps] of volume on [day]. */
     fun setVolumeOn(
         day: LocalDate,
         milligramReps: Long,
     ) {
         volumeByDay.value = volumeByDay.value + (day to (volumeByDay.value[day] ?: 0L) + milligramReps)
     }
-
-    /*
-     * The three period readings, which nothing in this module derives anything from — they are
-     * read straight by a screen, so there is no gap-filling or bucketing for a fake to model.
-     * Plain seedable values, and still routed through [requireWholeWeeks] so a caller that
-     * stopped snapping its period fails here as it does above.
-     */
 
     override fun getMuscleTraining(days: ClosedRange<LocalDate>): Flow<List<MuscleTraining>> {
         requestedRanges += requireWholeWeeks(days)
@@ -169,7 +124,7 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun getFirstTrainingDay(): Flow<LocalDate?> = firstTrainingDay
 
-    /** Seeds one exercise's attempts. Stored as given; the reads sort and filter. */
+    /** Seeds one exercise's attempts. */
     fun setAttempts(
         exerciseId: Long,
         vararg performed: ExerciseAttempt,
@@ -190,14 +145,7 @@ class FakeProgressionRepository : ProgressionRepository {
         trainedExercises.value = exercises.toList()
     }
 
-    /**
-     * The attempts in [days], oldest first.
-     *
-     * **Not** routed through [requireWholeWeeks], unlike everything above it: an attempt is a
-     * session on a date rather than a weekly bucket, so the real query answers any range
-     * exactly and there is no partial bucket for a fake to be wrong about. Placed by the UTC
-     * day the session was closed out, which is how the query places it.
-     */
+    /** The attempts in [days], oldest first. */
     override fun getExerciseAttempts(
         exerciseId: Long,
         days: ClosedRange<LocalDate>,
@@ -213,12 +161,7 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun countExerciseSets(exerciseId: Long): Flow<Int> = setCounts.map { counts -> counts[exerciseId] ?: 0 }
 
-    /**
-     * Seeds one exercise's recent performances, **newest first** — the order the query returns
-     * and the order [getRecentPerformances] hands on, truncated to the limit it is asked for.
-     * Nothing here filters by session: the real query excludes the session being logged, and a
-     * test that wants that case seeds the history without it.
-     */
+    /** Seeds one exercise's recent performances, newest first. */
     fun setPerformances(
         exerciseId: Long,
         vararg newestFirst: PastPerformance,
@@ -238,14 +181,7 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun getTrainedExercises(): Flow<List<TrainedExercise>> = trainedExercises
 
-    /**
-     * Rejects a range that starts anywhere but a Monday or ends anywhere but a Sunday.
-     *
-     * The real queries answer such a range with a partial boundary bucket; this holds only
-     * whole weeks and would answer with the whole one or with nothing, either of which is a
-     * wrong number a test would read as right. Refusing is the honest option, and it turns
-     * "the caller forgot to snap" into a failure rather than a coincidence.
-     */
+    /** Rejects a range that starts anywhere but a Monday or ends anywhere but a Sunday. */
     private fun requireWholeWeeks(days: ClosedRange<LocalDate>): ClosedRange<LocalDate> {
         require(TrainingWeek.startOf(days.start) == days.start) {
             "range must start on a Monday, was ${days.start}"

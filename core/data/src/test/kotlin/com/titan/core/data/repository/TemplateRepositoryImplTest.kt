@@ -30,7 +30,7 @@ class TemplateRepositoryImplTest : RoomTestBase() {
         )
     }
 
-    /** A catalogue exercise to build templates out of, named so ids stay distinct. */
+    /** A catalogue exercise to build templates out of, named. */
     private suspend fun catalogueExercise(name: String): Long = db.exerciseDao().insert(exercise(name = name))
 
     @Test
@@ -60,8 +60,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a plan survives the round trip set for set`() =
         runBlocking {
-            // The whole point of the table: a warm-up, two working sets and a drop set have to come
-            // back as four different sets rather than as "four sets of something".
             val bench = catalogueExercise("Bench")
             val plan = listOf(
                 PlannedSet(setType = SetType.WARMUP, reps = 12, weight = 40_000_000),
@@ -81,8 +79,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
     @Test
     fun `a timed plan survives the round trip with its times and distances`() =
         runBlocking {
-            // `3 × 0:45` of a plank and a `5 km` run (#M7-17), written into `template_set` and
-            // read back as the same plan.
             val plank = catalogueExercise("Plank")
             val run = catalogueExercise("Running, Outdoor")
             val holds = List(3) { PlannedSet(duration = 45) }
@@ -113,7 +109,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
                 listOf(TemplateExerciseDraft(exerciseId = bench, sets = List(2) { PlannedSet(reps = 10) })),
             )
 
-            // Two, not seven: the old rows go with the exercise they hung off, which cascades.
             val stored = repository.getExercises(id).first().single()
             assertEquals(2, stored.sets.size)
             assertEquals(listOf(10, 10), stored.sets.map(PlannedSet::reps))
@@ -170,8 +165,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
     @Test
     fun `insert accepts a template with no exercises`() =
         runBlocking {
-            // The rule that a template needs one is CreateTemplateUseCase's, not the
-            // store's; the store must not be the thing that enforces it twice.
             val id = repository.insert(WorkoutTemplate(name = "Empty"), emptyList())
 
             assertEquals("Empty", repository.getById(id).first()?.name)
@@ -192,8 +185,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
                 }
             }
 
-            // The whole point of the single transaction: no named template with a
-            // truncated body survives the failure.
             assertEquals(0, countRows("workout_template"))
             assertEquals(0, countRows("template_exercise"))
         }
@@ -261,10 +252,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val squat = catalogueExercise("Squat")
 
-            // Both exercise lists, because without the guard in the DAO they diverge:
-            // the empty one succeeds silently and the populated one fails the foreign
-            // key on a template_id with no parent row. A caller cannot be asked to
-            // predict which, so both are the no-op that `delete` already is.
             repository.update(WorkoutTemplate(id = 404, name = "Ghost"), emptyList())
             repository.update(WorkoutTemplate(id = 404, name = "Ghost"), listOf(TemplateExerciseDraft(squat)))
 
@@ -297,8 +284,6 @@ class TemplateRepositoryImplTest : RoomTestBase() {
 
             repository.update(WorkoutTemplate(id = id, name = "Push Day"), listOf(TemplateExerciseDraft(squat)))
 
-            // ON DELETE SET NULL: the session keeps its exercise, loses only the link
-            // back to the template line it came from. Documented on TemplateRepository.
             val stored = db.sessionExerciseDao().getBySession(sessionId).first().single()
             assertNull(stored.templateExerciseId)
             assertEquals(squat, stored.exerciseId)

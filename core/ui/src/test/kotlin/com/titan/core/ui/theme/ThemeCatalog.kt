@@ -48,23 +48,7 @@ import com.titan.core.ui.format.formatAsClock
 import com.titan.core.ui.format.formatWeight
 import kotlin.time.Duration.Companion.seconds
 
-/*
- * Every token in the design system, rendered, in both schemes.
- *
- * It lives in `src/test` for the same reason `example/ExampleScreen` does: it is
- * documentation of the design system, not a component anything is meant to use, so it must
- * not ship in the library. It is still an ordinary set of `@Preview`s — open this file in
- * Android Studio to read the tokens, and the Roborazzi plugin captures every one of them as
- * a screenshot reference, which turns an accidental token change into a reviewable image
- * diff.
- *
- * One sheet per family rather than one scroll, because a `@Preview` renders at the device's height
- * and silently clips whatever runs past it — a single catalog captured its colours and lost
- * the type scale and the spacing scale entirely. Splitting also keeps the diffs honest: a
- * change to the type scale re-records the type sheet and leaves the others untouched.
- */
-
-/** The accent family and the error family — everything that is not a neutral. */
+/** The accent family and the error family. */
 @Composable
 fun ColorCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
@@ -100,14 +84,7 @@ fun SurfaceCatalog(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The plate ramp, and the barbell it exists for.
- *
- * A sheet of its own because it is the one token set that is neither a Material slot nor a
- * measurement: seven ordinal tones, each with the label colour that reads on it, plus the
- * component that spends them. Drawn together so a change to a tone is reviewable as *what a
- * loaded bar looks like* rather than as seven swatches.
- */
+/** The plate ramp, and the barbell it exists for. */
 @Composable
 fun PlateCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
@@ -129,7 +106,7 @@ fun PlateCatalog(modifier: Modifier = Modifier) {
     }
 }
 
-/** The Material roles on the wireframes' scale, and the two roles Material does not have. */
+/** The Material type roles, and the app's two own. */
 @Composable
 fun TypeCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
@@ -149,8 +126,6 @@ fun TypeCatalog(modifier: Modifier = Modifier) {
             TypeSpecimen("numericLarge", TitanTheme.typography.numericLarge, sample = "01:30")
             TypeSpecimen("numeric", TitanTheme.typography.numeric, sample = "102.5 kg x 8")
             TypeSpecimen("numericSmall", TitanTheme.typography.numericSmall, sample = "11040 kg")
-            // Tabular figures earn their keep here: 1 and 0 occupy the same width, so a
-            // countdown does not shuffle the layout as it ticks.
             TypeSpecimen("· tabular", TitanTheme.typography.numeric, sample = "111111 / 000000")
         }
     }
@@ -180,13 +155,7 @@ fun LayoutCatalog(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The primitives built out of the tokens: the box, its dividers, the eyebrow, the badges.
- *
- * A fifth sheet rather than a line in the layout one, because these are the things a screen
- * actually composes with — a token change that looks harmless in isolation shows up here as
- * a card that no longer reads as a card.
- */
+/** The primitives built out of the tokens: the box, its dividers, the eyebrow, the badges. */
 @Composable
 fun ComponentCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
@@ -226,23 +195,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The payoff's own palette, and the two marks that spend it.
- *
- * A sheet of its own for the same reason the plate ramp has one: [TitanCelebrationColors] is
- * a token set Material has no slot for, and it is the *documented exception* to the app's
- * one-accent rule — so it is the set most worth having a picture of. Four of its tones carry
- * text and are held to AA pair by pair in `ColorSchemeContrastTest`; the confetti tones carry
- * nothing at all, which is what makes them safe, and they appear here as swatches rather than
- * as a burst because a still frame of a particle effect is not a review of anything.
- *
- * `ConfettiBurst` is deliberately absent. It draws nothing under reduced motion — see its own
- * doc — and this sheet is captured with motion off, so the screenshot would be an empty box.
- *
- * The streak allowance closes the sheet. It is not a celebration token — it spends `primary`
- * and `outlineVariant` like the rest of the app — but it belongs to the same family of marks:
- * things the gamification layer draws to report a resource rather than a quantity.
- */
+/** The payoff's own palette, and the two marks that spend it. */
 @Composable
 fun CelebrationCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
@@ -286,20 +239,11 @@ fun CelebrationCatalog(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * What a question asked *as a screen* is made of: the option card and the step rail.
- *
- * A sheet of its own rather than two more sections on [ComponentCatalog], which already fills
- * a device height — see the note at the top of the file. It is also the pair's natural
- * grouping: neither is much use without the other.
- */
+/** What a question asked as a screen is made of: the option card and the step rail. */
 @Composable
 fun ChoiceCatalog(modifier: Modifier = Modifier) {
     CatalogSheet(modifier) {
         CatalogSection("SELECTABLE OPTION") {
-            // Both states together, because the pair *is* the token: selection is the accent
-            // border over the accent-soft fill, at the same hairline weight as every other
-            // line in the app. See `SelectableOption` for why the border does not thicken.
             SelectableOption(
                 label = "Hypertrophy",
                 detail = "Volume and time under tension",
@@ -542,8 +486,6 @@ fun ComponentCatalogDarkPreview() {
 @Preview(name = "Catalog - celebration - light", widthDp = 360, heightDp = CELEBRATION_SHEET_HEIGHT_DP)
 @Composable
 fun CelebrationCatalogLightPreview() {
-    // Motion off, so the sheet captures the same pixels every run — the contract every
-    // animated `:core:ui` component holds to. See `LocalReducedMotion`.
     TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { CelebrationCatalog() }
 }
 
@@ -577,17 +519,11 @@ fun PlateCatalogDarkPreview() {
     TitanTheme(theme = ThemePreference.DARK) { PlateCatalog() }
 }
 
-/**
- * Tall enough for the whole sheet.
- *
- * Nine swatches, a bar and three rows of marks run well past a device height, and a `@Preview`
- * clips what does not fit without saying so — the trap the note at the top of this file
- * describes, and the reason `ChartCatalog` names a height too.
- */
+/** Tall enough for the whole sheet. */
 private const val CELEBRATION_SHEET_HEIGHT_DP = 640
 
-/** Part-way into a level, so the bar shows both its fill and its track. */
+/** Part-way into a level. */
 private const val CATALOG_LEVEL_PROGRESS = 0.43f
 
-/** The real allowance, so the sheet re-records if the mechanic is ever retuned. */
+/** The real allowance. */
 private val CATALOG_ALLOWANCE = StreakProtection.MONTHLY_ALLOWANCE

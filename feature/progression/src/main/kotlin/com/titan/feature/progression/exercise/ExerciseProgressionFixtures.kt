@@ -18,28 +18,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.math.roundToLong
 
-/*
- * The state the drill-down's previews are drawn from.
- *
- * In `main` beside the previews that use it, where `StatsFixtures` and `HomeFixtures` keep the
- * same thing, and internal so nothing outside this module can build a screen on it. Twelve
- * weeks of a bench press that is going somewhere: a top set climbing 72 → 92 kg with the odd
- * flat week, and a personal record on the last of them.
- *
- * The dates are fixed rather than derived from a clock, for the reason `StatsFixtures` gives: a
- * preview whose figures move with the calendar is a screenshot reference that fails on a
- * Monday.
- */
-
 /** The first session of the preview quarter. */
 private val PREVIEW_START: LocalDate = LocalDate.of(2026, 2, 3)
 
-/**
- * The top set of each session, `weight kg × reps`.
- *
- * Not a straight climb: two weeks repeat the weight for more reps and one is a deload, which
- * is what a real block looks like and what makes the line worth drawing.
- */
+/** The top set of each session, `weight kg × reps`. */
 private val PREVIEW_TOP_SETS = listOf(
     72 to 5, 72 to 6, 75 to 5, 75 to 6, 77 to 5, 70 to 8,
     80 to 5, 80 to 6, 82 to 5, 85 to 4, 85 to 5, 92 to 3,
@@ -84,13 +66,7 @@ internal fun previewChoices(): List<TrainedExercise> =
         choice(id = 5, name = "Barbell Row", sets = 68, week = 9),
     )
 
-/**
- * The readings, cut to [sessions] attempts.
- *
- * The records are all-time whatever the window holds — see [ExerciseProgression] — so they are
- * built from the whole fixture and only the series are trimmed. That is also what makes the
- * quiet-window preview worth having: it is the one state where the two scopes visibly differ.
- */
+/** The readings, cut to [sessions] attempts. */
 private fun previewProgression(sessions: Int = PREVIEW_TOP_SETS.size): ExerciseProgression {
     val attempts = previewAttempts().takeLast(sessions)
     val best = PREVIEW_TOP_SETS.maxBy { (weight, _) -> weight }
@@ -109,8 +85,6 @@ private fun previewProgression(sessions: Int = PREVIEW_TOP_SETS.size): ExerciseP
             achievedAt = lastAttempt.firstSetAt,
             weight = kilograms(best.first),
         ),
-        // Older than the last session, which is what keeps the preview from badging every
-        // card and turning the accent into decoration.
         PrType.MAX_VOLUME to record(
             type = PrType.MAX_VOLUME,
             achievedAt = previewAttempts().first().firstSetAt,
@@ -131,9 +105,6 @@ private fun previewProgression(sessions: Int = PREVIEW_TOP_SETS.size): ExerciseP
             )
         },
         records = records,
-        // Derived the way the use case derives it — a record is new when it was achieved in
-        // the most recent attempt *on screen* — rather than hardcoded, so the quiet-window
-        // preview badges nothing, which is what a window holding no session should show.
         newRecords = attempts.lastOrNull()?.let { latest ->
             records.filterValues { it.achievedAt in latest.firstSetAt..latest.finishedAt }.keys
         }.orEmpty(),
@@ -148,8 +119,6 @@ private fun previewAttempts(): List<ExerciseAttempt> =
             sessionId = index + 1L,
             finishedAt = finishedAt,
             sets = PREVIEW_SETS_PER_SESSION,
-            // The top set plus four back-off sets at roughly the same work, which is what makes
-            // the bars move with the block rather than tracking the top set exactly.
             volume = kilograms(weight) * reps * PREVIEW_SETS_PER_SESSION,
             topSet = AttemptSet(weight = kilograms(weight), reps = reps),
             firstSetAt = finishedAt - PREVIEW_SESSION_LENGTH_MILLIS,
@@ -183,7 +152,7 @@ private fun record(
     achievedAt = achievedAt,
 )
 
-/** Midday UTC on [date] — a fixed instant, so the previews do not move with a time zone. */
+/** Midday UTC on [date]. */
 private fun millisOn(date: LocalDate): Long = date.atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toEpochMilli()
 
 private fun kilograms(value: Int): Long = value * MILLIGRAMS_PER_KILOGRAM
