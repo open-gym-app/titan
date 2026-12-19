@@ -7,7 +7,6 @@ import com.titan.core.domain.backup.model.TemplateExerciseRow
 import com.titan.core.domain.backup.model.TemplateSetRow
 import com.titan.core.domain.backup.model.WorkoutTemplateRow
 
-/** The three template tables to their backup rows and back. See [CatalogueBackupMapper.kt]'s note on the shape. */
 fun WorkoutTemplateEntity.toRow(): WorkoutTemplateRow =
     WorkoutTemplateRow(id = id, name = name, category = category, icon = icon)
 

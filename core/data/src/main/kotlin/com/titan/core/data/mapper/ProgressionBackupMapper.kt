@@ -5,14 +5,7 @@ import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.domain.backup.model.BodyMeasurementRow
 import com.titan.core.domain.backup.model.PersonalRecordRow
 
-/**
- * The two progression tables to backup rows and back. See [CatalogueBackupMapper.kt].
- *
- * Neither derived field travels: `BodyMeasurement.leanMass` and a template's estimated duration
- * are pure functions of columns on the same row, so an export carrying one could only agree
- * with the row or be stale. docs/PERSISTENCE.md says so of both, and the mapping is what makes
- * it true — there is nowhere here for a derived value to be written.
- */
+/** The progression tables to backup rows and back. Derived fields don't travel. */
 fun PersonalRecordEntity.toRow(): PersonalRecordRow =
     PersonalRecordRow(
         id = id,

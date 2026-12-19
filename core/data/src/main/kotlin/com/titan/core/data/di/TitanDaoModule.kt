@@ -13,7 +13,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** The Titans milestone's DAOs, beside [DatabaseModule]'s, over the same database. */
 @Module
 @InstallIn(SingletonComponent::class)
 object TitanDaoModule {

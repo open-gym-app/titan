@@ -16,19 +16,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [DefaultTemplates], named from this app's string resources and resolved against this
- * database's catalogue — the same definitions the seed wrote on first launch.
+ * [DefaultTemplates], named in the phone's current language and resolved against this database's catalogue. Names and
+ * ids are read on every call.
  *
- * The name in the current language and the exercise ids are read on every call rather than
- * once and kept. Restoring has to name the defaults in the language the phone is in *now*,
- * and the catalogue's ids are only stable for the life of a database, which a wipe or a
- * restore ends; one indexed read per call is cheaper than knowing when either has happened.
- * The names in every shipped language are the exception, read once: they are fixed by the
- * resources in the APK and cannot change while the process lives.
- *
- * @param ioDispatcher what the resource reads run on. The first [getNames] builds a
- *   configuration context per shipped language and looks up every default in each, and its
- *   first caller is the settings screen collecting on the main thread.
+ * @param ioDispatcher what the resource reads run on.
  */
 @Singleton
 class DefaultTemplateCatalogueImpl @Inject constructor(
@@ -37,8 +28,6 @@ class DefaultTemplateCatalogueImpl @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : DefaultTemplateCatalogue {
 
-    // One configuration context per language, so a lookup per default per language is all the
-    // work, and none of it is repeated after the first read.
     private val shippedNames: List<Set<String>> by lazy {
         val localised = SHIPPED_LANGUAGES.map { tag ->
             context.createConfigurationContext(
@@ -67,12 +56,7 @@ class DefaultTemplateCatalogueImpl @Inject constructor(
 
     internal companion object {
 
-        /**
-         * The languages `:core:data` translates the defaults into, as BCP 47 tags — the
-         * `values-*` directories beside `values/`, which is English. A language missing here
-         * is one whose seeded defaults look deleted after a switch away from it;
-         * `DefaultTemplateCatalogueImplTest` holds the list to the directories.
-         */
+        /** The languages `:core:data` translates the defaults into. */
         val SHIPPED_LANGUAGES = listOf("en", "fr", "es", "pt-BR")
     }
 }

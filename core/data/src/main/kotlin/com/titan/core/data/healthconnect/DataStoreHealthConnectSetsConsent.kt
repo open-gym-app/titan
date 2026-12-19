@@ -10,12 +10,7 @@ import kotlinx.coroutines.flow.first
 import java.io.IOException
 import javax.inject.Inject
 
-/**
- * [HealthConnectSetsConsent] as one key of the settings store, so that "delete all data", which
- * empties the store, withdraws it with everything else.
- *
- * A store that cannot be read counts as no consent: the sets stay on the phone.
- */
+/** [HealthConnectSetsConsent] as a key of the settings store. An unreadable store counts as no consent. */
 class DataStoreHealthConnectSetsConsent @Inject constructor(
     @param:UserPreferencesStore private val dataStore: DataStore<Preferences>,
 ) : HealthConnectSetsConsent {

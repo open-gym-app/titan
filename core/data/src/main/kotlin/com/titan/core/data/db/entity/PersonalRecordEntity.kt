@@ -6,15 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * Derived data: a record always points at the set that achieved it, so both
- * foreign keys cascade — deleting the source data deletes the record.
- * weight/estimated_1rm in milligrams, distance in centimeters, duration in
- * seconds, achieved_at in epoch milliseconds. `weight` doubles as the
- * milligram-reps total for a `MAX_VOLUME` row — see
- * [com.titan.core.domain.model.PersonalRecord] for why there is no separate
- * column for it.
- */
+/** A personal record, deleted with the set that achieved it. `weight` holds milligram-reps on a `MAX_VOLUME` row. */
 @Entity(
     tableName = "personal_record",
     foreignKeys = [
@@ -34,8 +26,6 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["exercise_id", "achieved_at"]),
         Index("workout_set_id"),
-        // getRecentRecords orders by achieved_at across all exercises, which the
-        // composite index above can't serve (achieved_at isn't its left prefix).
         Index("achieved_at"),
     ],
 )

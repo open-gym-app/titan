@@ -6,18 +6,9 @@ import com.titan.core.domain.healthconnect.HealthConnectSegment
 import com.titan.core.domain.healthconnect.HealthConnectSegmentType
 import java.time.Instant
 
-/*
- * The domain's [HealthConnectSegment] to an `ExerciseSegment`, apart from the records of
- * `HealthConnectRecords.kt` because a segment is part of one rather than a record of its own.
- */
+/* Maps [HealthConnectSegment] to `ExerciseSegment`. */
 
-/**
- * One set as the `ExerciseSegment` of a session of [sessionType].
- *
- * Health Connect refuses a session holding a segment its type does not allow — a bench press in a
- * session filed as a run — so such a set is written as the generic type, which every session
- * allows.
- */
+/** One set as a segment of a session of [sessionType]. A type the session doesn't allow is written as the generic one. */
 internal fun HealthConnectSegment.toSegment(sessionType: Int): ExerciseSegment {
     val own = type.toSegmentType()
     return ExerciseSegment(
@@ -32,10 +23,9 @@ internal fun HealthConnectSegment.toSegment(sessionType: Int): ExerciseSegment {
     )
 }
 
-/** `rpe` is stored in tenths; Health Connect's scale runs 0 to 10. */
+/** `rpe` is stored in tenths. */
 private const val TENTHS_PER_POINT = 10f
 
-/** Each [HealthConnectSegmentType] as Health Connect's constant of the same name. */
 internal fun HealthConnectSegmentType.toSegmentType(): Int =
     when (this) {
         HealthConnectSegmentType.ARM_CURL -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_ARM_CURL

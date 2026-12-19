@@ -40,18 +40,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/**
- * The post-session cascade, composed.
- *
- * [PrUseCaseModule] left the question of "who calls the PR engine, and when" to #145; this is
- * the answer, now that [GamificationRepository] has a Room-backed binding to build the rest of
- * the cascade on. The pipeline is handed to `FinishSessionUseCase` in [SessionUseCaseModule],
- * which is what makes a finished workout actually pay — see that module for why the wiring
- * waited.
- *
- * Unscoped, like the engine it wraps: stateless compositions over already-scoped repositories,
- * per ARCHITECTURE.md's table.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object GamificationUseCaseModule {
@@ -60,11 +48,6 @@ object GamificationUseCaseModule {
     fun provideAwardXpUseCase(gamificationRepository: GamificationRepository): AwardXpUseCase =
         AwardXpUseCase(gamificationRepository = gamificationRepository)
 
-    /**
-     * The catalogue is left at its default, [com.titan.core.domain.model.Achievements.ALL]:
-     * which achievements exist is a property of the app rather than of a build's wiring, and a
-     * module that named a subset here would be a second place the catalogue is decided.
-     */
     @Provides
     fun provideAchievementTriggerUseCase(
         gamificationRepository: GamificationRepository,
@@ -75,17 +58,6 @@ object GamificationUseCaseModule {
             awardXp = awardXp,
         )
 
-    /**
-     * The catalogue is left at its default, for the reason [provideAchievementTriggerUseCase]
-     * leaves the achievement catalogue at its own: which quests exist is a property of the app
-     * rather than of a build's wiring.
-     *
-     * The clock is the graph's, not the use case's default. The board decides which week and
-     * which month it is reporting, and the screens that draw it — Home and the quest log — read
-     * "today" from the same [ClockModule] binding for everything else they show. Left at
-     * [Clock.SYSTEM], a test that pins the graph's clock (the store screenshots do) would get a
-     * week strip from the pinned day over a quest board from the real one.
-     */
     @Provides
     fun provideQuestProgressUseCase(
         progressionRepository: ProgressionRepository,
@@ -112,15 +84,6 @@ object GamificationUseCaseModule {
             awardXp = awardXp,
         )
 
-    /**
-     * The drop engine, on its own defaults: the real [com.titan.core.domain.random.RandomSource]
-     * and [com.titan.core.domain.gamification.Collectibles.TROPHY_POOL].
-     *
-     * The same call [provideAchievementTriggerUseCase] and [provideQuestProgressUseCase] both
-     * make about their catalogues, plus one this module could get wrong on its own: a seeded
-     * generator named here would make every install roll the same collectibles in the same
-     * order. Only a test substitutes either.
-     */
     @Provides
     fun provideDropTableEvaluator(): DropTableEvaluator = DropTableEvaluator()
 
@@ -198,7 +161,6 @@ object GamificationUseCaseModule {
             decideEvolution = decideEvolution,
         )
 
-    /** The evolution of pets grown before it was stored, settled on the graph's clock. */
     @Provides
     fun provideSettlePetEvolutionUseCase(
         petRepository: PetRepository,
@@ -213,10 +175,6 @@ object GamificationUseCaseModule {
             clock = clock,
         )
 
-    /**
-     * The hatch, on the real random source and the shipped species catalogue, and on the graph's
-     * clock so a pinned "now" dates a hatch like everything else.
-     */
     @Provides
     fun provideHatchEggUseCase(
         collectedItemRepository: CollectedItemRepository,

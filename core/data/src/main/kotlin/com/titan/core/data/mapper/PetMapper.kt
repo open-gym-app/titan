@@ -10,15 +10,9 @@ import com.titan.core.domain.model.PetStats
 import java.time.Instant
 
 /**
- * This row as a [Pet], degraded rather than trusted.
+ * This row as a [Pet], with out-of-range values clamped and a nickname that breaks the rule dropped.
  *
- * The second layer of #256's rule: a row can hold what a hand-edited backup or an older bug put
- * there, and [Pet] and [PetStats] refuse values outside their ranges. So the XP and the stats are
- * clamped and a nickname that fails the rule reads as none — a pet the user owns is drawn with
- * what can be salvaged, not thrown on.
- *
- * @param isActive passed in rather than read off the row: which flagged row counts as active is
- *   the repository's call when the table holds two.
+ * @param isActive whether this row is the active pet.
  */
 fun PetEntity.toDomain(isActive: Boolean): Pet =
     repaired().let { row ->
@@ -37,8 +31,8 @@ fun PetEntity.toDomain(isActive: Boolean): Pet =
     }
 
 /**
- * This row with every bounded value pulled into its range — the repair at the restore boundary,
- * and the first half of the reader's degrade. A row already in range comes back equal.
+ * This row with every bounded value pulled into its range — the repair at the restore boundary, and the first half of
+ * the reader's degrade.
  */
 fun PetEntity.repaired(): PetEntity =
     copy(

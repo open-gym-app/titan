@@ -40,17 +40,8 @@ import javax.inject.Singleton
 import kotlin.reflect.KClass
 
 /**
- * [HealthConnect] over the Jetpack client — the one class in the app that talks to the provider.
- *
- * ### Asked every time, cached never
- *
- * Availability and the grant are both read when an operation runs, as
- * [com.titan.core.data.notification.AndroidNotificationPermission] reads the notification grant:
- * Health Connect can be installed, updated or uninstalled, and access revoked from its own
- * settings, all while this process is alive and with no callback to say so. The client itself is
- * created on first use and kept, which is what `getOrCreate` is for — but only once the status
- * check has said there is a provider to bind to, because creating it on a device without one
- * throws.
+ * [HealthConnect] over the Jetpack client. Availability and grants are read on every operation; the client is created
+ * once a provider exists.
  */
 @Singleton
 class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private val context: Context) :
@@ -58,7 +49,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
 
     private val client: HealthConnectClient by lazy { HealthConnectClient.getOrCreate(context) }
 
-    /** Each [HealthConnectAccess] as the platform permission it stands for. */
     private val permissionFor: Map<HealthConnectAccess, String> =
         HealthConnectAccess.entries.associateWith { access ->
             when (access) {
@@ -119,9 +109,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         version: Long,
         session: HealthConnectSession,
     ) {
-        // The zone the phone is in now, which is the zone the workout that has just ended was
-        // done in. The rare exception — a session finished from history after a flight — is
-        // stamped with the wrong offset and the right instants, and the instants are the record.
         client.insertRecords(listOf(session.toRecord(sessionId, version, ZoneId.systemDefault())))
     }
 
@@ -129,8 +116,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         sessionId: Long,
         startedAt: Long,
     ) {
-        // By client record id, as `deleteCalories` does: the key `writeSession` wrote under, which
-        // names only a record this app wrote, and deletes nothing when there is none behind it.
         client.deleteRecords(
             recordType = ExerciseSessionRecord::class,
             recordIdsList = emptyList(),
@@ -143,7 +128,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         version: Long,
         calories: HealthConnectCalories,
     ) {
-        // The zone the phone is in now, for `writeSession`'s reason, so the two records agree.
         client.insertRecords(listOf(calories.toRecord(sessionId, version, ZoneId.systemDefault())))
     }
 
@@ -151,8 +135,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         sessionId: Long,
         startedAt: Long,
     ) {
-        // By client record id, as `deleteBodyReading` does: it only ever names a record this app
-        // wrote, and an id with no record behind it deletes nothing.
         client.deleteRecords(
             recordType = TotalCaloriesBurnedRecord::class,
             recordIdsList = emptyList(),
@@ -166,8 +148,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         version: Long,
         figures: List<HealthConnectSetFigure>,
     ) {
-        // One call for every set, so a session's figures land together or not at all, in the zone
-        // the phone is in now, for `writeSession`'s reason.
         val zone = ZoneId.systemDefault()
         client.insertRecords(figures.map { it.toRecord(sessionId, sessionStartedAt, version, zone) })
     }
@@ -178,11 +158,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         sessionStartedAt: Long,
         sessionEndedAt: Long,
     ): Set<Long> {
-        // Filtered to this app's own records, and that filter is what makes the read allowed at
-        // all: the sync runs in the background and holds no read permission for these types, and
-        // Health Connect then lets an app read only what it wrote itself, refusing any read that
-        // does not name exactly its own package. The time filter matches records that overlap the
-        // session, and every set's record lies inside it; the key keeps the session's own.
         val origin = setOf(DataOrigin(context.packageName))
         val records = readAll(metric.recordType, sessionStartedAt, sessionEndedAt, origin)
         return records.mapNotNullTo(mutableSetOf()) {
@@ -196,7 +171,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         sessionStartedAt: Long,
         setIds: Set<Long>,
     ) {
-        // By client record id, as `deleteCalories` does: each names only a record this app wrote.
         client.deleteRecords(
             recordType = metric.recordType,
             recordIdsList = emptyList(),
@@ -209,8 +183,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         until: Long,
     ): List<HealthConnectCaloriesRecord> {
         val ownPackage = context.packageName
-        // The filter matches a record that overlaps the range, which is the contract: a figure
-        // that began before the session and runs into it is part of what another app measured.
         return readAll(TotalCaloriesBurnedRecord::class, from, until).map { it.toDomain(ownPackage) }
     }
 
@@ -218,9 +190,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         from: Long,
         until: Long,
     ): HealthConnectHeartRate? {
-        // Every app's samples together, with no origin filter: Titan writes no heart rate, so
-        // there is nothing of its own to leave out. A sample is counted when it falls in the
-        // range, whichever record holds it.
         val result = client.aggregate(
             AggregateRequest(
                 metrics = setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX),
@@ -236,15 +205,12 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
     ): List<HealthConnectRecord> {
         val records = readAll(ExerciseSessionRecord::class, startedFrom, startedUntil)
 
-        // The filter matches a session that *overlaps* the range; the contract is one that
-        // *starts* in it, so a workout begun the evening before the window opened is left out.
         return records
             .map { it.toDomain(ownPackage = context.packageName) }
             .filter { it.session.startedAt in startedFrom until startedUntil }
     }
 
     override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
-        // The zone the phone is in now, for `writeSession`'s reason: the instant is the record.
         val zone = ZoneId.systemDefault()
         writes.chunked(MAX_RECORDS_PER_CALL).forEach { chunk ->
             client.insertRecords(
@@ -259,9 +225,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
     }
 
     override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) {
-        // By client record id, which only ever names a record this app wrote; an id with no
-        // record behind it — a figure the entry never had — is no error, and deletes nothing.
-        // One call per record type, since a delete names the type its ids belong to.
         removals.groupBy { it.metric }.forEach { (metric, ofMetric) ->
             ofMetric.chunked(MAX_RECORDS_PER_CALL).forEach { chunk ->
                 client.deleteRecords(
@@ -279,7 +242,6 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         measuredUntil: Long,
     ): List<HealthConnectBodyRecord> {
         val ownPackage = context.packageName
-        // A reading is an instant, so the filter's range is the contract's: no overlap to trim.
         return when (metric) {
             HealthConnectBodyMetric.WEIGHT ->
                 readAll(WeightRecord::class, measuredFrom, measuredUntil).map { it.toDomain(ownPackage) }
@@ -290,12 +252,8 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
     }
 
     /**
-     * Every [type] record in `[from, until)`, page after page — from the apps in [origins], or
-     * from every app when it is empty.
-     *
-     * The last page is told by a token that is null *or empty*: the provider on Android 12 and 13
-     * answers the end of the records with `""`, which, passed back as a token, would ask for the
-     * first page again.
+     * Every [type] record in `[from, until)`, from [origins] or from every app when empty. The last page's token is
+     * null or, from the Android 12 and 13 provider, empty.
      */
     private suspend fun <T : Record> readAll(
         type: KClass<T>,
@@ -322,26 +280,18 @@ class HealthConnectAdapter @Inject constructor(@param:ApplicationContext private
         return records
     }
 
-    // From Android 14 the client's revokeAllPermissions calls revokeSelfPermissionsOnKill: the
-    // grant goes when the process does, not when the call returns.
     override val canRevokeAccess: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     override suspend fun revokeAccess() {
-        // Refused rather than scheduled: a revocation that lands at some later process death
-        // would also undo whatever the user granted again in the meantime.
         check(canRevokeAccess) { "revoking from Android 14 only takes effect when the process dies" }
         if (availability() == HealthConnectAvailability.AVAILABLE) client.permissionController.revokeAllPermissions()
     }
 
     private companion object {
-        /** Health Connect's maximum. A month of anybody's workouts or weigh-ins fits in one page. */
+        /** Health Connect's maximum. */
         const val PAGE_SIZE = 5_000
 
-        /**
-         * The most body records one insert or delete carries. Well under [PAGE_SIZE], because a
-         * write travels as one binder transaction with every record in it, and a transaction
-         * that outgrows its buffer fails whole.
-         */
+        /** The most records one insert or delete carries. */
         const val MAX_RECORDS_PER_CALL = 1_000
 
         val HealthConnectBodyMetric.recordType: KClass<out Record>

@@ -7,7 +7,6 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Binds the templates the app ships with to the definitions the seed writes them from. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DefaultTemplateCatalogueModule {
