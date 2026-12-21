@@ -50,8 +50,9 @@ sealed interface TitanTabUiState {
      * @property habitats every habitat, owned first, the backdrop marked.
      * @property drops the drops not yet revealed, oldest first: the reveal plays the first.
      * @property eggs the eggs waiting to hatch: each one a chance at a rarer titan.
-     * @property choice the two titans to choose between after a hatch, until the user keeps one.
-     * @property releasing whether "Release" is waiting to be confirmed.
+     * @property offer a titan just hatched beside this one, offered as the active titan until the
+     *   user answers; it joins the roster whatever the answer.
+     * @property titans how many titans the user keeps, this one included.
      */
     data class Titan(
         val petId: Long,
@@ -75,8 +76,8 @@ sealed interface TitanTabUiState {
         val rename: RenameState? = null,
         val eggs: List<CollectedItem> = emptyList(),
         val hatching: Boolean = false,
-        val choice: KeepChoice? = null,
-        val releasing: Boolean = false,
+        val offer: TitanCard? = null,
+        val titans: Int = 1,
         val form: PetForm? = null,
         val steadfast: Boolean = false,
         val lean: PetLean? = null,
@@ -88,7 +89,7 @@ sealed interface TitanTabUiState {
     }
 
     /**
-     * A titan as the keep-one choice shows it.
+     * A titan as the offer after a hatch shows it.
      *
      * @property name the nickname, or null to show the form's name.
      * @property gear the keys of the gear it wears; a newcomer wears nothing.
@@ -106,15 +107,6 @@ sealed interface TitanTabUiState {
         /** How it is drawn: in its form, its gear and its trim. */
         val look: TitanLook get() = TitanLook(form, gear, steadfast)
     }
-
-    /**
-     * Two titans and one place: the active one and a newcomer just hatched beside it. Read from
-     * the store rather than held here, so a choice left open survives process death.
-     */
-    data class KeepChoice(
-        val current: TitanCard,
-        val newcomer: TitanCard,
-    )
 
     /**
      * The rename dialog, open.
@@ -149,15 +141,11 @@ sealed interface TitanTabEvent {
     data object SaveRename : TitanTabEvent
     data object CancelRename : TitanTabEvent
 
-    /** Keeps [keep] as the titan and releases [release]. */
-    data class Keep(
-        val keep: Long,
-        val release: Long,
-    ) : TitanTabEvent
+    /** Makes the titan just hatched, [petId], the active one: "Yes" to the offer. */
+    data class MakeActive(val petId: Long) : TitanTabEvent
 
-    data object StartRelease : TitanTabEvent
-    data object CancelRelease : TitanTabEvent
-    data object ConfirmRelease : TitanTabEvent
+    /** "Later" to the offer: the titan stays in the roster, inactive. */
+    data object DismissOffer : TitanTabEvent
 
     /** The user has seen the form the titan evolved into. */
     data class SeeEvolution(val form: PetForm) : TitanTabEvent

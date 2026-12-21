@@ -3,22 +3,18 @@ package com.titan.feature.titan.tab
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.gamification.PetSpeciesCatalogue
@@ -35,97 +31,42 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.titan.R
 
 /**
- * The choice a hatch beside a titan asks for: the two side by side, one kept and one released.
- *
- * It cannot be dismissed. Two titans and one place is a question the tab cannot draw around, and
- * a choice put off would come straight back: it is read from the store, not from this dialog.
+ * The light question a hatch beside a titan asks: does the newcomer take over? It joins the
+ * roster either way, so nothing is given up — "Later" leaves it waiting, paused, for the roster.
  */
 @Composable
-internal fun KeepDialog(
-    choice: TitanTabUiState.KeepChoice,
+internal fun OfferDialog(
+    newcomer: TitanTabUiState.TitanCard,
     onEvent: (TitanTabEvent) -> Unit,
 ) {
-    val current = titanName(choice.current.name, choice.current.speciesId, choice.current.form)
-    val newcomer = titanName(choice.newcomer.name, choice.newcomer.speciesId, choice.newcomer.form)
-    // An unnamed titan and a newcomer of its species read the same, so the buttons name the
-    // side instead: two "Keep Iron cub" buttons would leave the user guessing which one goes.
-    val sameName = current == newcomer
+    val name = titanName(newcomer.name, newcomer.speciesId, newcomer.form)
+    val rarity = PetSpeciesCatalogue.byId(newcomer.speciesId)?.rarity.label()
     TitanDialog(
-        onDismissRequest = {},
+        onDismissRequest = { onEvent(TitanTabEvent.DismissOffer) },
         confirmButton = {
-            TextButton(
-                onClick = { onEvent(TitanTabEvent.Keep(keep = choice.newcomer.petId, release = choice.current.petId)) },
-            ) {
-                Text(
-                    if (sameName) {
-                        stringResource(R.string.titan_choice_keep_new)
-                    } else {
-                        stringResource(R.string.titan_choice_keep, newcomer)
-                    },
-                )
+            TextButton(onClick = { onEvent(TitanTabEvent.MakeActive(newcomer.petId)) }) {
+                Text(stringResource(R.string.titan_offer_yes))
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = { onEvent(TitanTabEvent.Keep(keep = choice.current.petId, release = choice.newcomer.petId)) },
-            ) {
-                Text(
-                    if (sameName) {
-                        stringResource(R.string.titan_choice_keep_current)
-                    } else {
-                        stringResource(R.string.titan_choice_keep, current)
-                    },
-                )
+            TextButton(onClick = { onEvent(TitanTabEvent.DismissOffer) }) {
+                Text(stringResource(R.string.titan_offer_later))
             }
         },
-        title = { Text(stringResource(R.string.titan_choice_title)) },
+        title = { Text(stringResource(R.string.titan_offer_title, name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                    ChoiceCard(choice.current, current, R.string.titan_choice_current, Modifier.weight(1f))
-                    ChoiceCard(choice.newcomer, newcomer, R.string.titan_choice_new, Modifier.weight(1f))
-                }
-                Text(
-                    stringResource(R.string.titan_choice_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                TitanSprite(
+                    activity = TitanActivity.IDLE,
+                    look = newcomer.look,
+                    contentDescription = stringResource(R.string.titan_offer_sprite_description, name, rarity),
+                    still = true,
+                    modifier = Modifier.fillMaxWidth().height(OFFER_SPRITE_HEIGHT.dp),
                 )
+                Text(stringResource(R.string.titan_offer_body, name), style = MaterialTheme.typography.bodyMedium)
             }
         },
     )
-}
-
-@Composable
-private fun ChoiceCard(
-    titan: TitanTabUiState.TitanCard,
-    name: String,
-    tag: Int,
-    modifier: Modifier,
-) {
-    val rarity = PetSpeciesCatalogue.byId(titan.speciesId)?.rarity.label()
-    val detail = stringResource(R.string.titan_choice_detail, rarity, titan.level)
-    // One node, read as the tag, the name and the band, so each half of the choice is heard whole.
-    val tagText = stringResource(tag)
-    Column(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            tagText.uppercase(),
-            style = TitanTheme.typography.eyebrow,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TitanSprite(
-            activity = TitanActivity.IDLE,
-            look = titan.look,
-            contentDescription = null,
-            still = true,
-            modifier = Modifier.fillMaxWidth().height(CHOICE_SPRITE_HEIGHT.dp),
-        )
-        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }
 
 /**
@@ -196,29 +137,6 @@ internal fun EvolutionDialog(
 }
 
 @Composable
-internal fun ReleaseDialog(
-    name: String,
-    onEvent: (TitanTabEvent) -> Unit,
-) {
-    TitanDialog(
-        onDismissRequest = { onEvent(TitanTabEvent.CancelRelease) },
-        confirmButton = {
-            TextButton(
-                onClick = { onEvent(TitanTabEvent.ConfirmRelease) },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.titan_release_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onEvent(TitanTabEvent.CancelRelease) }) {
-                Text(stringResource(R.string.titan_release_cancel))
-            }
-        },
-        title = { Text(stringResource(R.string.titan_release_title, name)) },
-        text = { Text(stringResource(R.string.titan_release_body, name)) },
-    )
-}
-
-@Composable
 internal fun RenameDialog(
     rename: TitanTabUiState.RenameState,
     name: String,
@@ -256,7 +174,7 @@ internal fun RenameDialog(
     )
 }
 
-private const val CHOICE_SPRITE_HEIGHT = 72
+private const val OFFER_SPRITE_HEIGHT = 96
 private const val EVOLUTION_SPRITE_HEIGHT = 120
 
 /** What the evolution's text leaves of its dialog for the button under it, and the gap between them. */

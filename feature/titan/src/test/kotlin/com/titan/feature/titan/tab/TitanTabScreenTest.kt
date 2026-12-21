@@ -243,59 +243,45 @@ class TitanTabScreenTest {
     }
 
     @Test
-    fun `eggs waiting under a titan can be hatched, and release asks first`() {
+    fun `eggs waiting under a titan can be hatched, and the tab asks nobody to be released`() {
         show(previewTitan().copy(eggs = listOf(CollectedItem(5, "pet_egg", "session_finished", FOUND))))
 
         composeTestRule.onNodeWithText("Hatch").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Release Brick").performScrollTo().performClick()
 
-        assertEquals(listOf(TitanTabEvent.Hatch(5), TitanTabEvent.StartRelease), events)
+        assertEquals(listOf<TitanTabEvent>(TitanTabEvent.Hatch(5)), events)
+        composeTestRule.onNodeWithText("Release", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun `the keep-one choice shows both titans and keeps either`() {
-        val choice = TitanTabUiState.KeepChoice(
-            current = TitanTabUiState.TitanCard(1, "iron_cub", "Brick", level = 14),
-            newcomer = TitanTabUiState.TitanCard(7, "iron_cub", name = null, level = 1),
-        )
-        show(previewTitan().copy(choice = choice))
+    fun `a titan hatched beside the active one is offered, yes or later`() {
+        val newcomer = TitanTabUiState.TitanCard(7, "iron_cub", name = null, level = 1)
+        show(previewTitan().copy(offer = newcomer, titans = 2))
 
-        composeTestRule.onNodeWithText("Which titan do you keep?").assertExists()
-        composeTestRule.onNodeWithText("Keep Iron cub").performClick()
-        composeTestRule.onNodeWithText("Keep Brick").performClick()
+        composeTestRule.onNodeWithText("Make Iron cub your active titan?").assertExists()
+        composeTestRule.onNodeWithText("Iron cub joins your titans either way", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Later").performClick()
+        composeTestRule.onNodeWithText("Make active").performClick()
 
-        assertEquals(
-            listOf<TitanTabEvent>(TitanTabEvent.Keep(keep = 7, release = 1), TitanTabEvent.Keep(keep = 1, release = 7)),
-            events,
-        )
+        assertEquals(listOf(TitanTabEvent.DismissOffer, TitanTabEvent.MakeActive(7)), events)
     }
 
     @Test
-    fun `two titans that read the same are kept by side, not by name`() {
-        val choice = TitanTabUiState.KeepChoice(
-            current = TitanTabUiState.TitanCard(1, "iron_cub", name = null, level = 14),
-            newcomer = TitanTabUiState.TitanCard(7, "iron_cub", name = null, level = 1),
-        )
-        show(previewTitan().copy(choice = choice))
+    fun `the stage opens the roster, named for how many titans there are`() {
+        var rosters = 0
+        composeTestRule.setContent {
+            TitanTheme(reducedMotion = true) {
+                TitanTabScreen(
+                    previewTitan().copy(titans = 3),
+                    events::add,
+                    onOpenInventory = {},
+                    onOpenRoster = { rosters++ },
+                )
+            }
+        }
 
-        composeTestRule.onNodeWithText("Keep the new one").performClick()
-        composeTestRule.onNodeWithText("Keep the current one").performClick()
+        composeTestRule.onNodeWithContentDescription("Your titans, 3 titans").performClick()
 
-        assertEquals(
-            listOf<TitanTabEvent>(TitanTabEvent.Keep(keep = 7, release = 1), TitanTabEvent.Keep(keep = 1, release = 7)),
-            events,
-        )
-    }
-
-    @Test
-    fun `the release dialog confirms or cancels`() {
-        show(previewTitan().copy(releasing = true))
-
-        composeTestRule.onNodeWithText("Release Brick?").assertExists()
-        composeTestRule.onNodeWithText("Cancel").performClick()
-        composeTestRule.onNodeWithText("Release").performClick()
-
-        assertEquals(listOf(TitanTabEvent.CancelRelease, TitanTabEvent.ConfirmRelease), events)
+        assertEquals(1, rosters)
     }
 
     @Test

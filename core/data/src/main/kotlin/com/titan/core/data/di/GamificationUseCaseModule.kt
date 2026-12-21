@@ -33,6 +33,7 @@ import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SeeItemUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
 import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
+import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.Module
 import dagger.Provides
@@ -266,4 +267,10 @@ object GamificationUseCaseModule {
         petRepository: PetRepository,
         clock: Clock,
     ): ReleasePetUseCase = ReleasePetUseCase(petRepository, clock)
+
+    @Provides
+    fun provideSwitchActiveTitanUseCase(
+        petRepository: PetRepository,
+        titanLifeRepository: TitanLifeRepository,
+    ): SwitchActiveTitanUseCase = SwitchActiveTitanUseCase(petRepository, titanLifeRepository)
 }

@@ -123,6 +123,8 @@ class FeedUseCaseTest {
             block: suspend (life: TitanLife, now: Long) -> R,
         ): R? = if (petId == PET) block(life(), NOW) else null
 
+        override suspend fun activate(petId: Long): Boolean = petId == PET
+
         private fun life() = TitanLife(fuel, TitanActivity.IDLE, NOW, emptyList(), TitanCheckpoint(fuel, NOW))
     }
 

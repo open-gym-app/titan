@@ -13,6 +13,7 @@ import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.FeedResult
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.Habitat
+import com.titan.core.domain.model.HatchResult
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetLean
@@ -30,7 +31,7 @@ import com.titan.core.domain.usecase.ChooseBackdropUseCase
 import com.titan.core.domain.usecase.DecidePetEvolutionUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
-import com.titan.core.domain.usecase.ReleasePetUseCase
+import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,9 +59,10 @@ import kotlin.time.Duration.Companion.seconds
  * and the tab re-reads it every [refresh] so the screen moves while it is open, as well as
  * whenever anything is written. The user feeds it and dresses it, and nothing else.
  *
- * The selected supplies tab, an open rename and an unconfirmed release survive process death
- * through [SavedStateHandle]. A keep-one choice needs nothing saved: it is read from the store,
- * where the newcomer waits inactive until the user keeps one of the two.
+ * The selected supplies tab, an open rename and the offer to make a newly hatched titan the active
+ * one survive process death through [SavedStateHandle]. Hatching never asks the user to give a
+ * titan up: every titan hatched joins the roster, and only the first is made active unasked.
+ * Choosing among them, and letting one go, is the roster's.
  *
  * The titan is drawn in the form it has taken ([PetEvolution.formOf]), read from what is stored.
  * From level 20 until it branches the tab shows which way its training leans, read once each time
@@ -79,7 +81,7 @@ class TitanTabViewModel @Inject constructor(
     private val collectedItemRepository: CollectedItemRepository,
     private val feed: FeedUseCase,
     private val hatchEgg: HatchEggUseCase,
-    private val releasePet: ReleasePetUseCase,
+    private val switchActive: SwitchActiveTitanUseCase,
     private val wearGear: WearGearUseCase,
     private val chooseBackdrop: ChooseBackdropUseCase,
     private val decideEvolution: DecidePetEvolutionUseCase,
@@ -95,10 +97,7 @@ class TitanTabViewModel @Inject constructor(
     private val tab = savedStateHandle.getStateFlow(TAB_KEY, SuppliesTab.FOOD.name)
     private val renameDraft = savedStateHandle.getStateFlow<String?>(RENAME_KEY, null)
     private val renameRefusal = MutableStateFlow<PetNicknameResult?>(null)
-    private val releaseOpen = savedStateHandle.getStateFlow(RELEASE_KEY, false)
-
-    /** Whether a keep-one answer is being written; read and set on the main thread only. */
-    private var keeping = false
+    private val offered = savedStateHandle.getStateFlow<Long?>(OFFER_KEY, null)
 
     val uiState: StateFlow<TitanTabUiState> =
         petRepository.observeActive()
@@ -131,7 +130,10 @@ class TitanTabViewModel @Inject constructor(
             is TitanTabEvent.Hatch -> viewModelScope.launch {
                 hatching.value = true
                 try {
-                    hatchEgg(event.collectedItemId)
+                    // A titan hatched beside the active one joins the roster inactive; the user
+                    // is asked once whether it takes over, and nothing is given up either way.
+                    val hatched = (hatchEgg(event.collectedItemId) as? HatchResult.Hatched)?.pet
+                    if (hatched != null && !hatched.isActive) savedStateHandle[OFFER_KEY] = hatched.id
                 } finally {
                     hatching.value = false
                 }
@@ -153,27 +155,12 @@ class TitanTabViewModel @Inject constructor(
 
             TitanTabEvent.SaveRename -> act { petId -> saveRename(petId) }
 
-            // One answer at a time: the dialog stays up until the store says the choice is gone,
-            // and a tap on its other button in between must not release the titan just kept.
-            is TitanTabEvent.Keep -> if (!keeping) {
-                keeping = true
-                viewModelScope.launch {
-                    try {
-                        releasePet.keep(keep = event.keep, release = event.release)
-                    } finally {
-                        keeping = false
-                    }
-                }
+            is TitanTabEvent.MakeActive -> {
+                savedStateHandle[OFFER_KEY] = null
+                viewModelScope.launch { switchActive(event.petId) }
             }
 
-            TitanTabEvent.StartRelease -> savedStateHandle[RELEASE_KEY] = true
-
-            TitanTabEvent.CancelRelease -> savedStateHandle[RELEASE_KEY] = false
-
-            TitanTabEvent.ConfirmRelease -> {
-                savedStateHandle[RELEASE_KEY] = false
-                act { petId -> releasePet(petId) }
-            }
+            TitanTabEvent.DismissOffer -> savedStateHandle[OFFER_KEY] = null
 
             is TitanTabEvent.SeeEvolution -> act { petId -> petRepository.markFormSeen(petId, event.form.key) }
         }
@@ -230,12 +217,12 @@ class TitanTabViewModel @Inject constructor(
             petRepository.observeAll(),
             collectedItemRepository.observeUnhatchedEggs(),
             hatching,
-            releaseOpen,
-        ) { all, eggs, busy, releasing ->
-            // The newcomer is the titan a hatch added beside the active one, the newest kept; with
-            // none, no choice. A restore holding several meets them newest first, one at a time.
-            val newcomer = all.lastOrNull { !it.isActive && it.id != pet.id }
-            Kin(eggs, busy, newcomer?.card(), releasing)
+            offered,
+        ) { all, eggs, busy, offer ->
+            // Read from the store, so an offer for a titan since released, or made active from
+            // the roster, is gone without being answered.
+            val newcomer = all.firstOrNull { it.id == offer && !it.isActive }
+            Kin(eggs, busy, newcomer?.card(), titans = all.size)
         }
         val lean = flow { emit(if (PetEvolution.isLeaning(pet)) leanOf(pet) else null) }
         val news = combine(unlockRepository.observeUnseenDrops(), lean, ::Pair)
@@ -245,13 +232,8 @@ class TitanTabViewModel @Inject constructor(
                 lean = leaning,
                 eggs = kin.eggs,
                 hatching = kin.hatching,
-                choice = kin.newcomer?.let {
-                    TitanTabUiState.KeepChoice(
-                        current = pet.card().copy(gear = Gear.wornIn(supplies.loadout).map { it.key }),
-                        newcomer = it,
-                    )
-                },
-                releasing = kin.releasing,
+                offer = kin.newcomer,
+                titans = kin.titans,
             )
         }
     }
@@ -320,7 +302,7 @@ class TitanTabViewModel @Inject constructor(
         val eggs: List<CollectedItem>,
         val hatching: Boolean,
         val newcomer: TitanTabUiState.TitanCard?,
-        val releasing: Boolean,
+        val titans: Int,
     )
 
     private data class Chrome(
@@ -332,7 +314,7 @@ class TitanTabViewModel @Inject constructor(
     private companion object {
         const val TAB_KEY = "titan_supplies_tab"
         const val RENAME_KEY = "titan_rename_draft"
-        const val RELEASE_KEY = "titan_release_open"
+        const val OFFER_KEY = "titan_offer"
         const val STOP_TIMEOUT_MILLIS = 5_000L
 
         /** How many past bouts the tab lists: enough for a morning, short enough to stay a glance. */

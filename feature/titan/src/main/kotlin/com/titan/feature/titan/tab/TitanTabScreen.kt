@@ -17,8 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,10 +86,16 @@ import com.titan.core.ui.R as UiR
 @Composable
 fun TitanTabRoute(
     onOpenInventory: (item: String?) -> Unit,
+    onOpenRoster: () -> Unit,
     viewModel: TitanTabViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TitanTabScreen(state = state, onEvent = viewModel::onEvent, onOpenInventory = onOpenInventory)
+    TitanTabScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onOpenInventory = onOpenInventory,
+        onOpenRoster = onOpenRoster,
+    )
 }
 
 /**
@@ -103,12 +109,13 @@ fun TitanTabScreen(
     state: TitanTabUiState,
     onEvent: (TitanTabEvent) -> Unit,
     onOpenInventory: (item: String?) -> Unit,
+    onOpenRoster: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         when (state) {
             TitanTabUiState.Loading -> Box(Modifier.fillMaxSize())
             is TitanTabUiState.NoTitan -> NoTitan(state, onEvent)
-            is TitanTabUiState.Titan -> TitanHome(state, onEvent, onOpenInventory)
+            is TitanTabUiState.Titan -> TitanHome(state, onEvent, onOpenInventory, onOpenRoster)
         }
     }
 }
@@ -118,6 +125,7 @@ private fun TitanHome(
     state: TitanTabUiState.Titan,
     onEvent: (TitanTabEvent) -> Unit,
     onOpenInventory: (item: String?) -> Unit,
+    onOpenRoster: () -> Unit,
 ) {
     val name = titanName(state.name, state.speciesId, state.form)
     // Under the opaque reveal the page is out of sight, so a screen reader must not reach it either.
@@ -138,12 +146,13 @@ private fun TitanHome(
                     state,
                     name,
                     onRename = { onEvent(TitanTabEvent.StartRename) },
+                    onOpenRoster = onOpenRoster,
                     spriteModifier = Modifier.height(STAGE_HEIGHT.dp),
                 )
                 PageSections(state, name, onEvent, onOpenInventory)
             }
         } else {
-            PinnedStageHome(state, name, onEvent, onOpenInventory)
+            PinnedStageHome(state, name, onEvent, onOpenInventory, onOpenRoster)
         }
     }
     // Over everything on the tab, the oldest drop not yet revealed; the next plays once it is seen.
@@ -164,8 +173,7 @@ private fun TitanHome(
         }
     }
     state.rename?.let { RenameDialog(it, name, onEvent) }
-    state.choice?.let { KeepDialog(it, onEvent) }
-    if (state.releasing) ReleaseDialog(name, onEvent)
+    state.offer?.let { OfferDialog(it, onEvent) }
     state.evolution?.let { form ->
         EvolutionDialog(state.name, state.speciesId, state.evolvedFrom, form, state.look) {
             onEvent(TitanTabEvent.SeeEvolution(form))
@@ -179,6 +187,7 @@ private fun PinnedStageHome(
     name: String,
     onEvent: (TitanTabEvent) -> Unit,
     onOpenInventory: (item: String?) -> Unit,
+    onOpenRoster: () -> Unit,
 ) {
     val range = with(LocalDensity.current) { (STAGE_HEIGHT - STAGE_HEIGHT_PINNED).dp.toPx() }
     val collapsed = rememberSaveable { mutableFloatStateOf(0f) }
@@ -191,6 +200,7 @@ private fun PinnedStageHome(
             state,
             name,
             onRename = { onEvent(TitanTabEvent.StartRename) },
+            onOpenRoster = onOpenRoster,
             spriteModifier = Modifier.collapsingHeight(collapsed = { collapsed.floatValue }),
             modifier = Modifier
                 .padding(horizontal = TitanTheme.spacing.screen)
@@ -224,12 +234,6 @@ private fun ColumnScope.PageSections(
     if (state.recent.isNotEmpty()) Recent(state)
     Supplies(state, name, onEvent, onOpenInventory)
     if (state.eggs.isNotEmpty()) Eggs(state, onEvent)
-    // Last on the page and quiet: letting a titan go is rare, and never a tap away by accident.
-    TextButton(
-        onClick = { onEvent(TitanTabEvent.StartRelease) },
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = MIN_TOUCH_TARGET),
-    ) { Text(stringResource(R.string.titan_release, name)) }
 }
 
 /**
@@ -266,6 +270,7 @@ private fun StageCard(
     state: TitanTabUiState.Titan,
     name: String,
     onRename: () -> Unit,
+    onOpenRoster: () -> Unit,
     spriteModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -301,6 +306,12 @@ private fun StageCard(
                 )
                 IconButton(onClick = onRename) {
                     Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.titan_rename, name))
+                }
+                // The way to the roster, where another titan is made active or one is let go.
+                val rosterDescription =
+                    pluralStringResource(R.plurals.titan_roster_open_description, state.titans, state.titans)
+                IconButton(onClick = onOpenRoster) {
+                    Icon(Icons.Outlined.SwapHoriz, contentDescription = rosterDescription)
                 }
             }
             Box(
@@ -553,7 +564,7 @@ private fun Eggs(
         state.eggs.forEach { egg ->
             EggRow(
                 egg,
-                enabled = !state.hatching && state.choice == null,
+                enabled = !state.hatching && state.offer == null,
                 onHatch = { onEvent(TitanTabEvent.Hatch(egg.id)) },
             )
         }
