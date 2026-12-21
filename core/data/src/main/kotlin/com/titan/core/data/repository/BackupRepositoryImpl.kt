@@ -168,6 +168,10 @@ class BackupRepositoryImpl @Inject constructor(
                 BackupTable.FOOD_SEEN -> dao.readFoodSeen(limit, offset).map { it.toRow() }
 
                 BackupTable.PET_UNLOCK -> dao.readPetUnlocks(limit, offset).map { it.toRow() }
+
+                BackupTable.PET_BACKDROP -> dao.readPetBackdrops(limit, offset).map { it.toRow() }
+
+                BackupTable.UNLOCK_DROP -> dao.readUnlockDrops(limit, offset).map { it.toRow() }
             }
         }
 
@@ -259,6 +263,8 @@ class BackupRepositoryImpl @Inject constructor(
                 BackupTable.PET_FEED -> dao.deletePetFeeds()
                 BackupTable.FOOD_SEEN -> dao.deleteFoodSeen()
                 BackupTable.PET_UNLOCK -> dao.deletePetUnlocks()
+                BackupTable.PET_BACKDROP -> dao.deletePetBackdrops()
+                BackupTable.UNLOCK_DROP -> dao.deleteUnlockDrops()
             }
         }
     }
@@ -321,7 +327,7 @@ class BackupRepositoryImpl @Inject constructor(
         ) { it.toEntity() }
     }
 
-    /** [BackupTable.SESSION_XP_CLAIM] through [BackupTable.PET_UNLOCK]. */
+    /** [BackupTable.SESSION_XP_CLAIM] through [BackupTable.UNLOCK_DROP]. */
     private suspend fun insertProgressAndSpoils(
         document: ExportDocument,
         into: Insertion,
@@ -348,9 +354,11 @@ class BackupRepositoryImpl @Inject constructor(
         into.table(BackupTable.PET, document.pet, dao::insertPets) { it.toEntity() }
         into.table(BackupTable.PET_STATE, document.petState, dao::insertPetStates) { it.toEntity() }
         into.table(BackupTable.PET_LOADOUT, document.petLoadout, dao::insertPetLoadouts) { it.toEntity() }
+        into.table(BackupTable.PET_BACKDROP, document.petBackdrop, dao::insertPetBackdrops) { it.toEntity() }
         into.table(BackupTable.PET_FEED, document.petFeed, dao::insertPetFeeds) { it.toEntity() }
         into.table(BackupTable.FOOD_SEEN, document.foodSeen, dao::insertFoodSeen) { it.toEntity() }
         into.table(BackupTable.PET_UNLOCK, document.petUnlock, dao::insertPetUnlocks) { it.toEntity() }
+        into.table(BackupTable.UNLOCK_DROP, document.unlockDrop, dao::insertUnlockDrops) { it.toEntity() }
     }
 
     /**

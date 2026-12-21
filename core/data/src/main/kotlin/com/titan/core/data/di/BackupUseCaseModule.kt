@@ -12,9 +12,9 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.timer.BackgroundRestTimer
-import com.titan.core.domain.usecase.EvaluateUnlocksUseCase
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.ImportUseCase
+import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.SetAutoBackupEnabledUseCase
 import dagger.Module
@@ -76,7 +76,7 @@ object BackupUseCaseModule {
         backgroundRestTimer: BackgroundRestTimer,
         idleSessionMonitor: IdleSessionMonitor,
         reminderScheduler: ReminderScheduler,
-        evaluateUnlocks: EvaluateUnlocksUseCase,
+        rollDrops: RollDropsUseCase,
     ): ImportUseCase =
         ImportUseCase(
             backupRepository = backupRepository,
@@ -89,7 +89,7 @@ object BackupUseCaseModule {
             reminderScheduler = reminderScheduler,
             backupLock = BackupLock.SHARED,
             sessionLock = SessionLifecycleLock.SHARED,
-            evaluateUnlocks = evaluateUnlocks,
+            rollDrops = rollDrops,
         )
 
     /**

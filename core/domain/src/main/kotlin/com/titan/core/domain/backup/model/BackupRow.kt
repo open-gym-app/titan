@@ -424,22 +424,14 @@ data class PetRow(
 ) : BackupRow
 
 /**
- * A row of `pet_state`: a pet's vitals and what it is doing, as of [updatedAt].
- *
- * [activity] and [resumeActivity] are not validated against this build's activities, for the
- * reason `species_id` is not; an unknown activity reads as idle, and an unknown one to resume as
- * none. Vitals out of range are clamped on the way in and again by every reader.
+ * A row of `pet_state`: where the simulation of a pet's life starts — it had [fuel] at
+ * [updatedAt], the meals from that moment on not yet counted. Fuel out of range is clamped on the
+ * way in and again by every reader.
  */
 @Serializable
 data class PetStateRow(
     @SerialName("pet_id") val petId: Long,
     @SerialName("fuel") val fuel: Int,
-    @SerialName("energy") val energy: Int,
-    @SerialName("spirit") val spirit: Int,
-    @SerialName("activity") val activity: String,
-    @SerialName("activity_started_at") val activityStartedAt: Long,
-    @SerialName("activity_ends_at") val activityEndsAt: Long?,
-    @SerialName("resume_activity") val resumeActivity: String?,
     @SerialName("updated_at") val updatedAt: Long,
 ) : BackupRow
 
@@ -467,12 +459,40 @@ data class FoodSeenRow(
 
 /**
  * A row of `pet_unlock`: something unlocked for the titan, kept once earned. [key] is unique, and
- * not validated against this build's unlockables, for `achievement`'s reason.
+ * not validated against this build's unlockables, for `achievement`'s reason. [origin] is the drop
+ * event that gave it, or null for one earned before drops, and is not validated either: an event
+ * this build cannot read is shown as earned. [seenAt] is when the user first opened it in the
+ * inventory, or null while it is new.
  */
 @Serializable
 data class PetUnlockRow(
     @SerialName("key") val key: String,
     @SerialName("unlocked_at") val unlockedAt: Long,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("seen_at") val seenAt: Long? = null,
+) : BackupRow
+
+/**
+ * A row of `pet_backdrop`: the habitat drawn behind one pet, keyed by the pet. [habitat] is not
+ * validated against this build, for `species_id`'s reason.
+ */
+@Serializable
+data class PetBackdropRow(
+    @SerialName("pet_id") val petId: Long,
+    @SerialName("habitat") val habitat: String,
+) : BackupRow
+
+/**
+ * A row of `unlock_drop`: one level-up or achievement rolled for a titan drop, keyed by [event]
+ * (`level:<n>` or `achievement:<id>`). [itemKey] is what it dropped, or null for nothing; [seen]
+ * is whether the drop's reveal has played. Neither key is validated against this build.
+ */
+@Serializable
+data class UnlockDropRow(
+    @SerialName("event") val event: String,
+    @SerialName("item_key") val itemKey: String? = null,
+    @SerialName("rolled_at") val rolledAt: Long,
+    @SerialName("seen") val seen: Boolean = true,
 ) : BackupRow
 
 /**

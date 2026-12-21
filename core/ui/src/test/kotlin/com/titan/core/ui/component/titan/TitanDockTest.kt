@@ -10,10 +10,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanPlace
-import com.titan.core.domain.model.TitanVital
-import com.titan.core.domain.model.TitanVitals
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -39,11 +37,10 @@ class TitanDockTest {
                     header = "Brick · Lvl 14",
                     status = "On a run",
                     activity = activity,
-                    place = TitanPlace.POOL,
-                    vitals = TitanVitals(fuel = 22, energy = 70, spirit = 55),
-                    alert = TitanVital.FUEL,
-                    head = null,
-                    face = null,
+                    habitat = Habitat.POOL.key,
+                    fuel = 22,
+                    hungry = true,
+                    gear = emptyList(),
                     contentDescription = SPOKEN,
                     onClick = { opened++ },
                 )
@@ -52,7 +49,7 @@ class TitanDockTest {
     }
 
     @Test
-    fun `the dock is one button that reads the titan, its activity and its alert, and opens it`() {
+    fun `the dock is one button that reads the titan, its activity and its hunger, and opens it`() {
         show()
 
         composeTestRule.onAllNodesWithContentDescription(SPOKEN).assertCountEquals(1)
@@ -71,6 +68,6 @@ class TitanDockTest {
     }
 
     private companion object {
-        const val SPOKEN = "Brick: On a run. Fuel low. Open titan."
+        const val SPOKEN = "Brick: On a run. Hungry. Open titan."
     }
 }

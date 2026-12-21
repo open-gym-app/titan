@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
+import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.GearSlot
 import com.titan.core.domain.model.WearResult
 import com.titan.core.domain.usecase.WearGearUseCase
@@ -34,6 +35,20 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
                 runBlocking { db.backupDao().insertPetLoadouts(List(2) { PetLoadoutEntity(pet, "face", "shades") }) }
             }
             Unit
+        }
+
+    @Test
+    fun `wearing every piece in turn leaves one row per slot in the store`() =
+        runBlocking {
+            val pet = hatch()
+
+            Gear.entries.forEach { loadout.wear(pet, it.slot.key, it.key) }
+
+            assertEquals(GearSlot.entries.size, countRows("pet_loadout"))
+            assertEquals(
+                GearSlot.entries.associate { slot -> slot.key to Gear.entries.last { it.slot == slot }.key },
+                loadout.observeLoadout(pet).first(),
+            )
         }
 
     @Test
@@ -74,12 +89,41 @@ class LoadoutRepositoryImplTest : RoomTestBase() {
 
             loadout.observeLoadout(pet).test {
                 assertEquals(emptyMap<String, String>(), awaitItem())
-                loadout.wear(pet, GearSlot.FACE.key, "shades")
-                assertEquals(mapOf("face" to "shades"), awaitItem())
-                loadout.takeOff(pet, "face")
+                loadout.wear(pet, GearSlot.EYES.key, "shades")
+                assertEquals(mapOf("eyes" to "shades"), awaitItem())
+                loadout.takeOff(pet, "eyes")
                 assertEquals(emptyMap<String, String>(), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `a backdrop is one per pet, replaced, cleared and observed apart from the loadout`() =
+        runBlocking {
+            val pet = hatch()
+
+            loadout.observeBackdrop(pet).test {
+                assertEquals(null, awaitItem())
+                loadout.setBackdrop(pet, "pool")
+                assertEquals("pool", awaitItem())
+                loadout.setBackdrop(pet, "dojo")
+                assertEquals("dojo", awaitItem())
+                loadout.setBackdrop(pet, null)
+                assertEquals(null, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+            assertEquals(emptyMap<String, String>(), loadout.observeLoadout(pet).first())
+        }
+
+    @Test
+    fun `releasing a pet clears its backdrop`() =
+        runBlocking {
+            val pet = hatch()
+            loadout.setBackdrop(pet, "pool")
+
+            pets.release(pet, Instant.EPOCH)
+
+            assertEquals(null, loadout.observeBackdrop(pet).first())
         }
 
     private suspend fun hatch(): Long {

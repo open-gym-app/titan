@@ -1,0 +1,38 @@
+package com.titan.core.domain.repository
+
+import com.titan.core.domain.model.TitanLife
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * A pet's life, simulated from what is stored: its checkpoint and the meals it ate since.
+ *
+ * ### Read, simulate, never write
+ *
+ * Nothing here stores what the titan does. Every read runs
+ * `TitanSimulation.live` from the stored checkpoint to now, so two reads at the same moment give
+ * the same titan, and a read after a week away gives what a screen left open all week would have
+ * shown. A pet with no checkpoint — a row lost to a hand-edited backup — starts from the
+ * hatch-day tank ([com.titan.core.domain.model.TitanFuel.START]) at the moment it hatched.
+ */
+interface TitanLifeRepository {
+
+    /**
+     * [petId]'s life as of the moment of each emission, or null for a pet that is not there.
+     *
+     * Emits when the pet, its checkpoint or its meals change. Time passing on its own is not an
+     * emission: a screen that wants the titan to move while it is open re-reads on its own tick.
+     */
+    fun observe(petId: Long): Flow<TitanLife?>
+
+    /**
+     * Reads [petId]'s life now and hands it to [block], in one transaction, then moves the stored
+     * checkpoint up to [TitanLife.checkpoint] — which changes nothing [observe] reads, and keeps
+     * the meals a read replays to the last half day's.
+     *
+     * @return [block]'s result, or null without calling it for a pet that is not there.
+     */
+    suspend fun <R> update(
+        petId: Long,
+        block: suspend (life: TitanLife, now: Long) -> R,
+    ): R?
+}

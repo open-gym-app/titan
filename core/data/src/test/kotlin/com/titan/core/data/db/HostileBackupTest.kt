@@ -393,20 +393,17 @@ class HostileBackupTest : RoomTestBase() {
         }
 
     @Test
-    fun `a restored pet state with vitals out of range is clamped on its way in`() =
+    fun `a restored checkpoint with fuel out of range is clamped on its way in`() =
         runBlocking {
             val progress = restore { document ->
                 document.copy(
-                    petState = document.petState.map { it.copy(fuel = -40, energy = 900, spirit = Int.MAX_VALUE) },
+                    petState = document.petState.mapIndexed { i, row -> row.copy(fuel = if (i == 0) -40 else 900) },
                 )
             }
 
             assertComplete(progress)
             val rows = db.backupDao().readPetStates(limit = 10, offset = 0)
-            assertEquals(listOf(0, 0), rows.map { it.fuel })
-            assertEquals(listOf(100, 100), rows.map { it.energy })
-            assertEquals(listOf(100, 100), rows.map { it.spirit })
-            assertEquals("an unknown activity is kept as written", "fly", rows.last().activity)
+            assertEquals(listOf(0, 100), rows.map { it.fuel })
         }
 
     @Test
@@ -420,6 +417,7 @@ class HostileBackupTest : RoomTestBase() {
                     pet = document.pet.map { if (it.id == 2L) it.copy(id = 0) else it },
                     petState = document.petState.map { if (it.petId == 2L) it.copy(petId = 0) else it },
                     petLoadout = document.petLoadout.map { if (it.petId == 2L) it.copy(petId = 0) else it },
+                    petBackdrop = document.petBackdrop.map { if (it.petId == 2L) it.copy(petId = 0) else it },
                 )
             }
 

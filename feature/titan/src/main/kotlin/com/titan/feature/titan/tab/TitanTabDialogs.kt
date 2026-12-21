@@ -110,8 +110,7 @@ private fun ChoiceCard(
         )
         TitanSprite(
             activity = TitanActivity.IDLE,
-            head = titan.head,
-            face = titan.face,
+            gear = titan.gear,
             contentDescription = null,
             still = true,
             modifier = Modifier.fillMaxWidth().height(CHOICE_SPRITE_HEIGHT.dp),

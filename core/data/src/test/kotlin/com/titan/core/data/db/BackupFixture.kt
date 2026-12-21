@@ -5,6 +5,7 @@ import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.FoodSeenEntity
+import com.titan.core.data.db.entity.PetBackdropEntity
 import com.titan.core.data.db.entity.PetEntity
 import com.titan.core.data.db.entity.PetFeedEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
@@ -15,6 +16,7 @@ import com.titan.core.data.db.entity.SessionLootClaimEntity
 import com.titan.core.data.db.entity.SessionPetClaimEntity
 import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.TemplateSetEntity
+import com.titan.core.data.db.entity.UnlockDropEntity
 import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.domain.backup.model.BackupTable
 
@@ -321,14 +323,26 @@ private suspend fun TitanDatabase.seedPets() {
 private suspend fun TitanDatabase.seedTitanState() {
     backupDao().insertPetStates(
         listOf(
-            PetStateEntity(1, fuel = 22, energy = 80, spirit = 55, "train", FINISHED_AT, FINISHED_AT + 900_000, null, FINISHED_AT),
-            // An activity this build has never heard of, kept as written.
-            PetStateEntity(2, fuel = 64, energy = 80, spirit = 55, "fly", FINISHED_AT, null, "train", FINISHED_AT),
+            PetStateEntity(1, fuel = 22, updatedAt = FINISHED_AT),
+            PetStateEntity(2, fuel = 64, updatedAt = FINISHED_AT),
         ),
     )
     backupDao().insertPetFeeds(listOf(PetFeedEntity(collectedItemId = 5, petId = 1, fedAt = FINISHED_AT)))
     backupDao().insertPetLoadouts(
-        listOf(PetLoadoutEntity(1, "head", "headband"), PetLoadoutEntity(2, "tail", "a_newer_gear")),
+        listOf(
+            PetLoadoutEntity(1, "eyes", "shades"),
+            PetLoadoutEntity(1, "head", "headband"),
+            PetLoadoutEntity(2, "tail", "a_newer_gear"),
+        ),
+    )
+    backupDao().insertPetBackdrops(listOf(PetBackdropEntity(1, "sauna"), PetBackdropEntity(2, "a_newer_habitat")))
+    backupDao().insertUnlockDrops(
+        // In event order, which is the order an export reads them back in.
+        listOf(
+            UnlockDropEntity("achievement:first_workout", itemKey = null, rolledAt = FINISHED_AT, seen = true),
+            UnlockDropEntity("level:2", itemKey = "sauna", rolledAt = FINISHED_AT, seen = true),
+            UnlockDropEntity("level:3", itemKey = "from_a_newer_version", rolledAt = FINISHED_AT, seen = false),
+        ),
     )
     backupDao().insertFoodSeen(listOf(FoodSeenEntity(collectibleId = "steak", seenUpTo = 5)))
     backupDao().insertPetUnlocks(

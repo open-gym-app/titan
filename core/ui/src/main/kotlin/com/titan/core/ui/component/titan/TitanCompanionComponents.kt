@@ -2,9 +2,7 @@ package com.titan.core.ui.component.titan
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,43 +50,40 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.ThemePreference
-import com.titan.core.domain.model.TitanActivity
-import com.titan.core.domain.model.TitanVital
-import com.titan.core.domain.model.TitanVitals
+import com.titan.core.domain.model.TitanFuel
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
-import com.titan.core.ui.theme.vital
+import com.titan.core.ui.theme.fuel
 
 /*
- * The four small pieces the titan's screens are built from (canvas *04 Components*): the vital
- * row, the item tile, the activity option and the effect chip. Stateless and hoisted, like every
+ * The three small pieces the titan's screens are built from (canvas *04 Components*): the fuel
+ * row, the item tile and the effect chip. Stateless and hoisted, like every
  * shared component; each is one node to a screen reader, with its state in what it says.
  */
 
-// ─── Vital row ──────────────────────────────────────────────────────────────────────────
+// ─── Fuel row ───────────────────────────────────────────────────────────────────────────
 
 /**
- * One vital: its icon on the vital's container, its name, `62 / 100`, and a bar.
+ * The titan's fuel: its icon on fuel's container, its name, `62 / 100`, and a bar.
  *
- * When this is the vital the titan is alerting on ([alert]: the lowest, and under 25 — see
- * `TitanRules.alertFor`) the value reads `LOW · 22 / 100` and the bar turns to the accent. The
- * word is there as well as the colour, so the alert never depends on colour alone. The bar
- * counts up over 600 ms; with reduced motion it is drawn at its value.
+ * When the titan is hungry ([low]: under `TitanFuel.LOW_BELOW`) the value reads `LOW · 22 / 100`
+ * and the bar turns to the accent. The word is there as well as the colour, so the alert never
+ * depends on colour alone. The bar counts up over 600 ms; with reduced motion it is drawn at its
+ * value.
  */
 @Composable
-fun TitanVitalRow(
-    vital: TitanVital,
+fun TitanFuelRow(
     value: Int,
-    alert: Boolean,
+    low: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = TitanTheme.vital(vital)
-    val name = vital.label()
-    val figure = stringResource(R.string.titan_vital_value, value, TitanVitals.MAX)
-    val shown = if (alert) {
+    val colors = TitanTheme.fuel
+    val name = stringResource(R.string.titan_vital_fuel)
+    val figure = stringResource(R.string.titan_vital_value, value, TitanFuel.MAX)
+    val shown = if (low) {
         stringResource(
             R.string.badge_with_qualifier,
             stringResource(R.string.titan_vital_low),
@@ -97,10 +92,10 @@ fun TitanVitalRow(
     } else {
         figure
     }
-    val spoken = if (alert) {
-        stringResource(R.string.titan_vital_low_description, name, value, TitanVitals.MAX)
+    val spoken = if (low) {
+        stringResource(R.string.titan_vital_low_description, name, value, TitanFuel.MAX)
     } else {
-        stringResource(R.string.titan_vital_description, name, value, TitanVitals.MAX)
+        stringResource(R.string.titan_vital_description, name, value, TitanFuel.MAX)
     }
     val accent = MaterialTheme.colorScheme.primary
     val reducedMotion = LocalReducedMotion.current
@@ -114,7 +109,7 @@ fun TitanVitalRow(
             .fillMaxWidth()
             .clearAndSetSemantics {
                 contentDescription = spoken
-                progressBarRangeInfo = ProgressBarRangeInfo(fill.value, 0f..TitanVitals.MAX.toFloat())
+                progressBarRangeInfo = ProgressBarRangeInfo(fill.value, 0f..TitanFuel.MAX.toFloat())
             }
             .padding(vertical = TitanTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),
@@ -124,11 +119,11 @@ fun TitanVitalRow(
             horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
         ) {
             Box(
-                modifier = Modifier.size(VITAL_ICON_CIRCLE).background(colors.container, CircleShape),
+                modifier = Modifier.size(FUEL_ICON_CIRCLE).background(colors.container, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    TitanIcons.of(vital),
+                    TitanIcons.fuel,
                     contentDescription = null,
                     tint = colors.content,
                     modifier = Modifier.size(16.dp),
@@ -138,13 +133,13 @@ fun TitanVitalRow(
             Text(
                 shown.uppercase(),
                 style = TitanTheme.typography.numericSmall,
-                color = if (alert) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (low) accent else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         LinearProgressIndicator(
-            progress = { fill.value / TitanVitals.MAX },
-            modifier = Modifier.fillMaxWidth().padding(start = VITAL_ICON_CIRCLE + TitanTheme.spacing.lg).height(6.dp),
-            color = if (alert) accent else colors.content,
+            progress = { fill.value / TitanFuel.MAX },
+            modifier = Modifier.fillMaxWidth().padding(start = FUEL_ICON_CIRCLE + TitanTheme.spacing.lg).height(6.dp),
+            color = if (low) accent else colors.content,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             strokeCap = StrokeCap.Round,
             gapSize = 0.dp,
@@ -167,11 +162,8 @@ enum class TitanItemState {
     /** On the titan: a 2 dp ink rule along the top, like the tab marker. */
     WORN,
 
-    /**
-     * Picked, and not something worn — the titan's home. Drawn and selected like [WORN]; what it
-     * was picked as is the tile's detail to say, so no state word is added.
-     */
-    CHOSEN,
+    /** Behind the titan, as its backdrop: drawn as [WORN] is, and said as shown. */
+    SHOWN,
 
     /** None held, or not unlocked: dashed, faint, still listed, and does nothing when tapped. */
     EMPTY,
@@ -209,6 +201,7 @@ fun TitanItemTile(
     val stateWord = when (state) {
         TitanItemState.NEW -> stringResource(R.string.titan_item_new)
         TitanItemState.WORN -> stringResource(R.string.titan_item_worn)
+        TitanItemState.SHOWN -> stringResource(R.string.titan_item_shown)
         else -> null
     }?.takeUnless { it.equals(spokenDetail, ignoreCase = true) }
     val spoken = listOfNotNull(name, spokenDetail, stateWord).joinToString(stringResource(R.string.spoken_separator))
@@ -220,7 +213,7 @@ fun TitanItemTile(
             .heightIn(min = MIN_TOUCH_TARGET)
             .clearAndSetSemantics {
                 contentDescription = spoken
-                if (state == TitanItemState.WORN || state == TitanItemState.CHOSEN) selected = true
+                if (state == TitanItemState.WORN || state == TitanItemState.SHOWN) selected = true
                 if (action != null) {
                     role = Role.Button
                     if (faint) disabled()
@@ -251,7 +244,7 @@ fun TitanItemTile(
 
                     else -> drawRoundRect(outline, cornerRadius = radius, style = Stroke(HAIRLINE_WIDTH.toPx()))
                 }
-                if (state == TitanItemState.WORN || state == TitanItemState.CHOSEN) {
+                if (state == TitanItemState.WORN || state == TitanItemState.SHOWN) {
                     drawRect(
                         rule,
                         topLeft = Offset(14.dp.toPx(), 0f),
@@ -300,9 +293,16 @@ private fun ItemTileBody(
             modifier = Modifier.fillMaxWidth().height(tagHeight).padding(end = 1.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            if (state == TitanItemState.NEW) {
+            // New, or worn: a worn piece keeps its slot on the line under its name and says it is
+            // on up here, so the state never takes the place of where it goes.
+            val tag = when (state) {
+                TitanItemState.NEW -> R.string.titan_item_new
+                TitanItemState.WORN -> R.string.titan_item_worn
+                else -> null
+            }
+            if (tag != null) {
                 Text(
-                    stringResource(R.string.titan_item_new).uppercase(),
+                    stringResource(tag).uppercase(),
                     style = TitanTheme.typography.eyebrow,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -329,120 +329,16 @@ private fun ItemTileBody(
     }
 }
 
-// ─── Activity option ────────────────────────────────────────────────────────────────────
-
-/** Where one of "What next"'s options stands. */
-sealed interface TitanOptionState {
-
-    /** Doing it now: the app's selectable-option pattern — accent outline, accent-soft fill. */
-    data object Now : TitanOptionState
-
-    /** Can be started, at [cost] energy; zero for one that refills it. */
-    data class Available(val cost: Int) : TitanOptionState
-
-    /** Costs [needs] energy and the titan has less: faint, still listed, does nothing. */
-    data class Unaffordable(val needs: Int) : TitanOptionState
-}
-
-/** One option of "What next": the activity's icon, its name, and what it costs or needs. */
-@Composable
-fun TitanActivityOption(
-    activity: TitanActivity,
-    state: TitanOptionState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val now = state == TitanOptionState.Now
-    val broke = state is TitanOptionState.Unaffordable
-    val name = activity.label()
-    val (sub, spokenSub) = when (state) {
-        TitanOptionState.Now -> stringResource(
-            R.string.titan_activity_now,
-        ) to stringResource(R.string.titan_activity_now_description)
-
-        is TitanOptionState.Unaffordable ->
-            stringResource(R.string.titan_activity_needs, state.needs) to
-                stringResource(R.string.titan_activity_needs_description, state.needs)
-
-        is TitanOptionState.Available ->
-            if (state.cost > 0) {
-                stringResource(R.string.titan_activity_cost, state.cost) to
-                    stringResource(R.string.titan_activity_cost_description, state.cost)
-            } else {
-                stringResource(
-                    R.string.titan_activity_refills,
-                ) to stringResource(R.string.titan_activity_refills_description)
-            }
-    }
-    val spoken = listOf(name, spokenSub).joinToString(stringResource(R.string.spoken_separator))
-    val faint = MaterialTheme.colorScheme.onSurfaceVariant
-    val content = when {
-        now -> MaterialTheme.colorScheme.onPrimaryContainer
-        broke -> faint
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    Surface(
-        onClick = onClick,
-        enabled = !broke,
-        shape = RoundedCornerShape(6.dp),
-        color = if (now) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            if (now) 1.5.dp else HAIRLINE_WIDTH,
-            when {
-                now -> MaterialTheme.colorScheme.primary
-                broke -> MaterialTheme.colorScheme.surfaceContainerHighest
-                else -> MaterialTheme.colorScheme.outlineVariant
-            },
-        ),
-        modifier = modifier
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                role = Role.Button
-                selected = now
-                if (broke) disabled()
-                onClick {
-                    if (!broke) onClick()
-                    !broke
-                }
-            },
-    ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(
-                TitanIcons.of(activity),
-                contentDescription = null,
-                tint = if (now) MaterialTheme.colorScheme.primary else content,
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
-                name,
-                style = MaterialTheme.typography.labelLarge,
-                color = content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                sub.uppercase(),
-                style = TitanTheme.typography.eyebrow,
-                color = if (now) content else faint,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
 // ─── Effect chip ────────────────────────────────────────────────────────────────────────
 
-/** `+40 FUEL`, in mono caps on the vital's container: what a feed or a bout just did. */
+/** `+40 FUEL`, in mono caps on fuel's container: what a feed just did. */
 @Composable
 fun TitanEffectChip(
-    vital: TitanVital,
     amount: Int,
     modifier: Modifier = Modifier,
 ) {
-    val colors = TitanTheme.vital(vital)
-    val name = vital.label()
+    val colors = TitanTheme.fuel
+    val name = stringResource(R.string.titan_vital_fuel)
     val spoken = stringResource(R.string.titan_effect_description, name, amount)
     Text(
         text = stringResource(R.string.titan_effect, amount, name).uppercase(),
@@ -456,7 +352,7 @@ fun TitanEffectChip(
     )
 }
 
-private val VITAL_ICON_CIRCLE = 28.dp
+private val FUEL_ICON_CIRCLE = 28.dp
 private const val BAR_COUNT_MILLIS = 600
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────
@@ -480,10 +376,9 @@ private fun ComponentCatalogue() {
             modifier = Modifier.padding(TitanTheme.spacing.screen),
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md),
         ) {
-            TitanVitalRow(TitanVital.FUEL, value = 22, alert = true)
-            TitanVitalRow(TitanVital.ENERGY, value = 80, alert = false)
-            TitanVitalRow(TitanVital.SPIRIT, value = 55, alert = false)
-            val fuel = TitanTheme.vital(TitanVital.FUEL)
+            TitanFuelRow(value = 22, low = true)
+            TitanFuelRow(value = 80, low = false)
+            val fuel = TitanTheme.fuel
             Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
                 listOf(
                     Triple("steak", "×1", TitanItemState.NEW),
@@ -498,8 +393,8 @@ private fun ComponentCatalogue() {
                 TitanItemTile(
                     TitanIcons.of(com.titan.core.domain.model.Gear.HEADBAND),
                     com.titan.core.domain.model.Gear.HEADBAND.label(),
-                    stringResource(R.string.titan_item_worn),
-                    stringResource(R.string.titan_item_worn),
+                    com.titan.core.domain.model.GearSlot.HEAD.label(),
+                    com.titan.core.domain.model.GearSlot.HEAD.label(),
                     TitanItemState.WORN,
                     MaterialTheme.colorScheme.surfaceContainerHighest,
                     MaterialTheme.colorScheme.onSurface,
@@ -508,18 +403,7 @@ private fun ComponentCatalogue() {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                TitanActivityOption(TitanActivity.TRAIN, TitanOptionState.Now, {}, Modifier.weight(1f))
-                TitanActivityOption(TitanActivity.SWIM, TitanOptionState.Available(cost = 12), {}, Modifier.weight(1f))
-                TitanActivityOption(
-                    TitanActivity.SPAR,
-                    TitanOptionState.Unaffordable(needs = 20),
-                    {},
-                    Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
-                TitanEffectChip(TitanVital.FUEL, amount = 40)
-                TitanEffectChip(TitanVital.SPIRIT, amount = 8)
+                TitanEffectChip(amount = 40)
                 Box(Modifier.width(1.dp))
             }
         }

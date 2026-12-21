@@ -19,6 +19,7 @@ import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.FoodSeenRow
 import com.titan.core.domain.backup.model.MuscleGroupRow
 import com.titan.core.domain.backup.model.PersonalRecordRow
+import com.titan.core.domain.backup.model.PetBackdropRow
 import com.titan.core.domain.backup.model.PetFeedRow
 import com.titan.core.domain.backup.model.PetLoadoutRow
 import com.titan.core.domain.backup.model.PetRow
@@ -33,6 +34,7 @@ import com.titan.core.domain.backup.model.SessionXpClaimRow
 import com.titan.core.domain.backup.model.TagRow
 import com.titan.core.domain.backup.model.TemplateExerciseRow
 import com.titan.core.domain.backup.model.TemplateSetRow
+import com.titan.core.domain.backup.model.UnlockDropRow
 import com.titan.core.domain.backup.model.UserProgressRow
 import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
@@ -361,4 +363,8 @@ private fun ExportDocument.withRows(
         BackupTable.FOOD_SEEN -> copy(foodSeen = rows.filterIsInstance<FoodSeenRow>())
 
         BackupTable.PET_UNLOCK -> copy(petUnlock = rows.filterIsInstance<PetUnlockRow>())
+
+        BackupTable.PET_BACKDROP -> copy(petBackdrop = rows.filterIsInstance<PetBackdropRow>())
+
+        BackupTable.UNLOCK_DROP -> copy(unlockDrop = rows.filterIsInstance<UnlockDropRow>())
     }

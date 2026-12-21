@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.titan.core.data.db.entity.PetBackdropEntity
 import com.titan.core.data.db.entity.PetLoadoutEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -38,4 +39,13 @@ interface LoadoutDao {
         petId: Long,
         slot: String,
     )
+
+    @Query("SELECT habitat FROM pet_backdrop WHERE pet_id = :petId")
+    fun observeBackdrop(petId: Long): Flow<String?>
+
+    @Upsert
+    suspend fun upsertBackdrop(row: PetBackdropEntity)
+
+    @Query("DELETE FROM pet_backdrop WHERE pet_id = :petId")
+    suspend fun deleteBackdrop(petId: Long)
 }

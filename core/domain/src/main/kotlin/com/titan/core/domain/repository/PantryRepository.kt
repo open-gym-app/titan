@@ -42,7 +42,7 @@ interface PantryRepository {
 
     /**
      * Runs [block] in one transaction. Every call on this repository and on the titan's state
-     * from inside it takes part, so a feed's consume and its vital write commit together.
+     * from inside it takes part, so a feed reads the fuel it is judged on and records its meal in one commit.
      */
     suspend fun <T> atomically(block: suspend () -> T): T
 }

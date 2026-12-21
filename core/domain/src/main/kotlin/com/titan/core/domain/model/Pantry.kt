@@ -27,17 +27,14 @@ data class PantrySource(
     val finishedAt: Long?,
 )
 
-/** What a feed does to the titan's vitals: each one before and after. */
+/** What a feed does to the titan's fuel: [before] and [after], each in `0..`[TitanFuel.MAX]. */
 data class FeedEffect(
-    val before: TitanVitals,
-    val after: TitanVitals,
+    val before: Int,
+    val after: Int,
 ) {
 
-    /** How much [vital] moves. A screen shows only the ones that do. */
-    fun change(vital: TitanVital): Int = after[vital] - before[vital]
-
-    /** The vitals this feed moves, in [TitanVital] order. */
-    val moved: List<TitanVital> get() = TitanVital.entries.filter { change(it) != 0 }
+    /** How much fuel the feed added: less than the food holds when the tank fills. */
+    val change: Int get() = after - before
 }
 
 /** The answer to feeding the titan one food. Every answer is returned, none thrown. */
