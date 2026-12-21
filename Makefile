@@ -2,6 +2,7 @@ PYTHON ?= python3
 SEED := tools/seed/generate_seed.py
 TRANSLATIONS := tools/translations/check.py
 ISSUE_REFS := tools/issue-refs/check.py
+COMMENT_LENGTH := tools/comment-length/check.py
 
 # Where Macrobenchmark leaves what it pulled off the device, and where a Baseline Profile has
 # to land for AGP to package it — `src/main/baselineProfiles` is the source directory AGP reads
@@ -29,7 +30,7 @@ A11Y_SETTINGS := ADB="$(ADB)" bash tools/a11y/settings.sh
 
 .DEFAULT_GOAL := help
 .PHONY: help seed seed-update seed-rehash seed-check seed-test seed-deps seed-clean translations-check issue-refs-check \
-	issue-refs-test release-gate-check workflows-check test journeys screenshots screenshots-verify lint \
+	issue-refs-test comment-length-check comment-length-test release-gate-check workflows-check test journeys screenshots screenshots-verify lint \
 	demo-data store-screenshots \
 	benchmark baseline-profile a11y-scan a11y-talkback a11y-font-scale a11y-reset a11y-record a11y-settings-test
 
@@ -72,6 +73,12 @@ issue-refs-check: ## Fail on prose that still waits on a closed issue ("until #3
 
 issue-refs-test: ## Run the issue-refs checker's own tests (run in CI)
 	$(PYTHON) -m unittest discover -s tools/issue-refs -p 'test_*.py'
+
+comment-length-check: ## Fail on Kotlin comment blocks over the length limit (run in CI)
+	$(PYTHON) $(COMMENT_LENGTH)
+
+comment-length-test: ## Run the comment-length checker's own tests (run in CI)
+	$(PYTHON) -m unittest discover -s tools/comment-length -p 'test_*.py'
 
 # Builds a throwaway git repository under $TMPDIR and runs .github/scripts/release-gate.sh on
 # every case in it; CI runs it too. Needs bash and git, nothing else.
