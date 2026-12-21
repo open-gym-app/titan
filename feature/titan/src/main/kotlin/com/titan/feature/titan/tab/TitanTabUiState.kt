@@ -6,9 +6,12 @@ import com.titan.core.domain.model.FeedEffect
 import com.titan.core.domain.model.GearEntry
 import com.titan.core.domain.model.HabitatEntry
 import com.titan.core.domain.model.PantryEntry
+import com.titan.core.domain.model.PetForm
+import com.titan.core.domain.model.PetLean
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
 import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.ui.component.titan.TitanLook
 
 /** The three supplies tabs, in the canvas's order. */
 enum class SuppliesTab { FOOD, GEAR, HABITAT }
@@ -31,7 +34,12 @@ sealed interface TitanTabUiState {
      * fuel. Nothing here is chosen by the user but what it eats, what it wears and what is drawn
      * behind it.
      *
-     * @property name the nickname, or null to show the species' name.
+     * @property name the nickname, or null to show the form's name.
+     * @property form the form the titan has taken, or null for a species this build cannot draw.
+     * @property steadfast whether its titan form wears the steadfast trim.
+     * @property lean which way its training leans, from level 20 until it branches; else null.
+     * @property evolution a form it has taken that the user has not been shown yet.
+     * @property evolvedFrom the form the user last saw it as, which [evolution] grew from.
      * @property since when it started what it is doing, epoch millis UTC.
      * @property recent what it did before that, newest first.
      * @property hungry whether its fuel is low, so it only rests, idles and walks.
@@ -69,13 +77,22 @@ sealed interface TitanTabUiState {
         val hatching: Boolean = false,
         val choice: KeepChoice? = null,
         val releasing: Boolean = false,
-    ) : TitanTabUiState
+        val form: PetForm? = null,
+        val steadfast: Boolean = false,
+        val lean: PetLean? = null,
+        val evolution: PetForm? = null,
+        val evolvedFrom: PetForm? = null,
+    ) : TitanTabUiState {
+        /** How it is drawn, wherever it is: in its form, its gear and its trim. */
+        val look: TitanLook get() = TitanLook(form, worn, steadfast)
+    }
 
     /**
      * A titan as the keep-one choice shows it.
      *
-     * @property name the nickname, or null to show the species' name.
+     * @property name the nickname, or null to show the form's name.
      * @property gear the keys of the gear it wears; a newcomer wears nothing.
+     * @property form the form it has taken, or null for a species this build cannot draw.
      */
     data class TitanCard(
         val petId: Long,
@@ -83,7 +100,12 @@ sealed interface TitanTabUiState {
         val name: String?,
         val level: Int,
         val gear: List<String> = emptyList(),
-    )
+        val form: PetForm? = null,
+        val steadfast: Boolean = false,
+    ) {
+        /** How it is drawn: in its form, its gear and its trim. */
+        val look: TitanLook get() = TitanLook(form, gear, steadfast)
+    }
 
     /**
      * Two titans and one place: the active one and a newcomer just hatched beside it. Read from
@@ -136,4 +158,7 @@ sealed interface TitanTabEvent {
     data object StartRelease : TitanTabEvent
     data object CancelRelease : TitanTabEvent
     data object ConfirmRelease : TitanTabEvent
+
+    /** The user has seen the form the titan evolved into. */
+    data class SeeEvolution(val form: PetForm) : TitanTabEvent
 }

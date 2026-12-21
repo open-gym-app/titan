@@ -3,6 +3,7 @@ package com.titan.feature.titan.tab
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.titan.core.domain.gamification.PetEvolution
 import com.titan.core.domain.gamification.PetNickname
 import com.titan.core.domain.gamification.PetNicknameResult
 import com.titan.core.domain.gamification.TitanPower
@@ -14,6 +15,7 @@ import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.PantryEntry
 import com.titan.core.domain.model.Pet
+import com.titan.core.domain.model.PetLean
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.model.TitanLife
@@ -23,7 +25,9 @@ import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.TitanLifeRepository
 import com.titan.core.domain.repository.UnlockRepository
+import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.ChooseBackdropUseCase
+import com.titan.core.domain.usecase.DecidePetEvolutionUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
@@ -57,6 +61,11 @@ import kotlin.time.Duration.Companion.seconds
  * The selected supplies tab, an open rename and an unconfirmed release survive process death
  * through [SavedStateHandle]. A keep-one choice needs nothing saved: it is read from the store,
  * where the newcomer waits inactive until the user keeps one of the two.
+ *
+ * The titan is drawn in the form it has taken ([PetEvolution.formOf]), read from what is stored.
+ * From level 20 until it branches the tab shows which way its training leans, read once each time
+ * the pet changes; a form the user has not been shown yet is announced, and marked seen once
+ * dismissed.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -73,6 +82,8 @@ class TitanTabViewModel @Inject constructor(
     private val releasePet: ReleasePetUseCase,
     private val wearGear: WearGearUseCase,
     private val chooseBackdrop: ChooseBackdropUseCase,
+    private val decideEvolution: DecidePetEvolutionUseCase,
+    private val clock: Clock,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -163,6 +174,8 @@ class TitanTabViewModel @Inject constructor(
                 savedStateHandle[RELEASE_KEY] = false
                 act { petId -> releasePet(petId) }
             }
+
+            is TitanTabEvent.SeeEvolution -> act { petId -> petRepository.markFormSeen(petId, event.form.key) }
         }
     }
 
@@ -224,15 +237,12 @@ class TitanTabViewModel @Inject constructor(
             val newcomer = all.lastOrNull { !it.isActive && it.id != pet.id }
             Kin(eggs, busy, newcomer?.card(), releasing)
         }
-        return combine(
-            life,
-            supplies,
-            chrome,
-            kin,
-            unlockRepository.observeUnseenDrops(),
-        ) { titan, supplies, chrome, kin, drops ->
+        val lean = flow { emit(if (PetEvolution.isLeaning(pet)) leanOf(pet) else null) }
+        val news = combine(unlockRepository.observeUnseenDrops(), lean, ::Pair)
+        return combine(life, supplies, chrome, kin, news) { titan, supplies, chrome, kin, (drops, leaning) ->
             build(pet, titan, supplies, chrome).copy(
                 drops = drops,
+                lean = leaning,
                 eggs = kin.eggs,
                 hatching = kin.hatching,
                 choice = kin.newcomer?.let {
@@ -246,7 +256,17 @@ class TitanTabViewModel @Inject constructor(
         }
     }
 
-    private fun Pet.card() = TitanTabUiState.TitanCard(id, speciesId, nickname, level)
+    private suspend fun leanOf(pet: Pet): PetLean = decideEvolution.lean(pet, clock.nowMillis())
+
+    private fun Pet.card() =
+        TitanTabUiState.TitanCard(
+            id,
+            speciesId,
+            nickname,
+            level,
+            form = PetEvolution.formOf(this),
+            steadfast = steadfast,
+        )
 
     @Suppress("LongParameterList")
     private fun build(
@@ -275,6 +295,10 @@ class TitanTabViewModel @Inject constructor(
             // The chip lasts as long as the meal: once the titan is back to its own life, it goes.
             lastEffect = chrome.effect?.takeIf { life.activity == TitanActivity.EAT },
             rename = chrome.rename,
+            form = PetEvolution.formOf(pet),
+            steadfast = pet.steadfast,
+            evolution = PetEvolution.revealOf(pet),
+            evolvedFrom = PetEvolution.lastSeenOf(pet),
         )
 
     private fun ticker(): Flow<Unit> =

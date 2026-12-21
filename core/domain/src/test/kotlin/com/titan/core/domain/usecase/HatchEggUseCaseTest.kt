@@ -120,6 +120,11 @@ class HatchEggUseCaseTest {
                 listOf(93, 0) to PetSpeciesCatalogue.BARBELL_DRAKE,
                 listOf(98, 0) to PetSpeciesCatalogue.BARBELL_DRAKE,
                 listOf(99, 0) to PetSpeciesCatalogue.ATLAS,
+                // The second draw indexes the band in catalogue order.
+                listOf(0, 3) to PetSpeciesCatalogue.ROLLER_PUP,
+                listOf(77, 2) to PetSpeciesCatalogue.SANDBAG_BADGER,
+                listOf(92, 1) to PetSpeciesCatalogue.SLED_OX,
+                listOf(98, 1) to PetSpeciesCatalogue.METRONOME_MANTIS,
             )
 
             cases.forEach { (numbers, expected) ->

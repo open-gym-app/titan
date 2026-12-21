@@ -33,7 +33,7 @@ class GrowPetUseCaseTest {
     private val pets = FakePetRepository()
     private val gamification = FakeGamificationRepository()
 
-    private val grow = GrowPetUseCase(sessions, exercises, pets, gamification)
+    private val grow = growPetUseCase(sessions, exercises, pets, gamification)
 
     @Test
     fun `a finished session grows the active pet once, and a re-run grows nothing`() =
@@ -114,7 +114,7 @@ class GrowPetUseCaseTest {
         runTest {
             hatch()
             val session = session(SQUAT to 3)
-            val broken = GrowPetUseCase(FailingReads(sessions), exercises, pets, gamification)
+            val broken = growPetUseCase(FailingReads(sessions), exercises, pets, gamification)
 
             assertThrows(IllegalStateException::class.java) { kotlinx.coroutines.runBlocking { broken(session) } }
 

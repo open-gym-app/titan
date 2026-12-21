@@ -11,6 +11,10 @@ import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.repository.UserPreferencesRepository
+import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -56,7 +60,7 @@ class MainViewModelTest {
     @Test
     fun `a device that has not been through onboarding starts there`() =
         runTest {
-            val viewModel = MainViewModel(FakePreferences(UserPreferences()), NoReminders)
+            val viewModel = MainViewModel(FakePreferences(UserPreferences()), NoReminders, noEvolution)
             collectState(viewModel)
 
             assertTrue(ready(viewModel).startsOnOnboarding)
@@ -65,7 +69,11 @@ class MainViewModelTest {
     @Test
     fun `a device that has starts on the tabs`() =
         runTest {
-            val viewModel = MainViewModel(FakePreferences(UserPreferences(onboardingCompleted = true)), NoReminders)
+            val viewModel = MainViewModel(
+                FakePreferences(UserPreferences(onboardingCompleted = true)),
+                NoReminders,
+                noEvolution,
+            )
             collectState(viewModel)
 
             assertFalse(ready(viewModel).startsOnOnboarding)
@@ -75,7 +83,7 @@ class MainViewModelTest {
     fun `completing onboarding does not change where this launch started`() =
         runTest {
             val store = FakePreferences(UserPreferences())
-            val viewModel = MainViewModel(store, NoReminders)
+            val viewModel = MainViewModel(store, NoReminders, noEvolution)
             collectState(viewModel)
 
             store.setOnboardingCompleted(true)
@@ -93,7 +101,7 @@ class MainViewModelTest {
     fun `a preference change is published`() =
         runTest {
             val store = FakePreferences(UserPreferences())
-            val viewModel = MainViewModel(store, NoReminders)
+            val viewModel = MainViewModel(store, NoReminders, noEvolution)
             collectState(viewModel)
 
             store.setTheme(ThemePreference.DARK)
@@ -107,7 +115,7 @@ class MainViewModelTest {
             // On Android 12 revoking the exact-alarm permission cancels every exact alarm and
             // says nothing; opening the app is the first chance to put the week back.
             val scheduler = RecordingScheduler()
-            MainViewModel(FakePreferences(UserPreferences(onboardingCompleted = true)), scheduler)
+            MainViewModel(FakePreferences(UserPreferences(onboardingCompleted = true)), scheduler, noEvolution)
 
             assertEquals(1, scheduler.syncs)
         }
@@ -120,13 +128,28 @@ class MainViewModelTest {
 
                 override fun isExact(): Boolean = false
             }
-            val viewModel = MainViewModel(FakePreferences(UserPreferences()), failing)
+            val viewModel = MainViewModel(FakePreferences(UserPreferences()), failing, noEvolution)
             collectState(viewModel)
 
             assertTrue(ready(viewModel).startsOnOnboarding)
         }
 
+    @Test
+    fun `titans grown before evolution existed are settled at launch, and a failure does not take it down`() =
+        runTest {
+            val settle = mockk<SettlePetEvolutionUseCase>()
+            coEvery { settle() } throws IllegalStateException("history unreadable")
+            val viewModel = MainViewModel(FakePreferences(UserPreferences()), NoReminders, settle)
+            collectState(viewModel)
+
+            coVerify(exactly = 1) { settle() }
+            assertTrue(ready(viewModel).startsOnOnboarding)
+        }
+
     // --- helpers ----------------------------------------------------------
+
+    /** For the tests that do not look at titans: nothing to settle. */
+    private val noEvolution: SettlePetEvolutionUseCase = mockk { coEvery { this@mockk() } returns 0 }
 
     /** Counts [sync] calls; the scheduling itself is `AndroidReminderSchedulerTest`'s. */
     private class RecordingScheduler : ReminderScheduler {

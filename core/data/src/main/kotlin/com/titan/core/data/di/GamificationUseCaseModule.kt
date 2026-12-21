@@ -4,6 +4,7 @@ import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.repository.CollectedItemRepository
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.GamificationRepository
+import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.PantryRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
@@ -18,6 +19,7 @@ import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
 import com.titan.core.domain.usecase.AwardXpUseCase
 import com.titan.core.domain.usecase.ChooseBackdropUseCase
+import com.titan.core.domain.usecase.DecidePetEvolutionUseCase
 import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.GrowPetUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
@@ -25,10 +27,12 @@ import com.titan.core.domain.usecase.LootRollUseCase
 import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.QuestCompletionUseCase
 import com.titan.core.domain.usecase.QuestProgressUseCase
+import com.titan.core.domain.usecase.ReadTrainingHistoryUseCase
 import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.RollDropsUseCase
 import com.titan.core.domain.usecase.SeeItemUseCase
 import com.titan.core.domain.usecase.SessionCompletionPipeline
+import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
 import dagger.Module
 import dagger.Provides
@@ -164,17 +168,48 @@ object GamificationUseCaseModule {
         )
 
     @Provides
-    fun provideGrowPetUseCase(
+    fun provideReadTrainingHistoryUseCase(
         sessionRepository: SessionRepository,
         exerciseRepository: ExerciseRepository,
-        petRepository: PetRepository,
-        gamificationRepository: GamificationRepository,
-    ): GrowPetUseCase =
-        GrowPetUseCase(
+        healthConnectSessionRepository: HealthConnectSessionRepository,
+    ): ReadTrainingHistoryUseCase =
+        ReadTrainingHistoryUseCase(
             sessionRepository = sessionRepository,
             exerciseRepository = exerciseRepository,
+            healthConnectSessionRepository = healthConnectSessionRepository,
+        )
+
+    @Provides
+    fun provideDecidePetEvolutionUseCase(history: ReadTrainingHistoryUseCase): DecidePetEvolutionUseCase =
+        DecidePetEvolutionUseCase(history)
+
+    @Provides
+    fun provideGrowPetUseCase(
+        petRepository: PetRepository,
+        gamificationRepository: GamificationRepository,
+        history: ReadTrainingHistoryUseCase,
+        decideEvolution: DecidePetEvolutionUseCase,
+    ): GrowPetUseCase =
+        GrowPetUseCase(
             petRepository = petRepository,
             gamificationRepository = gamificationRepository,
+            history = history,
+            decideEvolution = decideEvolution,
+        )
+
+    /** The evolution of pets grown before it was stored, settled on the graph's clock. */
+    @Provides
+    fun provideSettlePetEvolutionUseCase(
+        petRepository: PetRepository,
+        history: ReadTrainingHistoryUseCase,
+        decideEvolution: DecidePetEvolutionUseCase,
+        clock: Clock,
+    ): SettlePetEvolutionUseCase =
+        SettlePetEvolutionUseCase(
+            petRepository = petRepository,
+            history = history,
+            decideEvolution = decideEvolution,
+            clock = clock,
         )
 
     /**

@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.PetForm
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.floor
 
@@ -17,16 +18,22 @@ import kotlin.math.floor
  * slot buttons, bag and sheets draw it: its layer of the sprite, or its own drawing when the layer
  * does not show it whole (see [pieceIconPixels]).
  *
+ * A piece cut from the sprite is the piece as [form] wears it ([FormGear]): fitted to that body,
+ * so a slot shows what the titan has on rather than the piece on another body. Null, or a form
+ * this build has no art for, takes the dumbbell's fitting, as [TitanSprite] does. A piece with a
+ * drawing of its own is that drawing on every form.
+ *
  * With [silhouette], every pixel takes one flat grey: the shape of a piece not found yet, which
  * says what kind of thing it is and nothing of its colours. Decorative: the cell around it speaks.
  */
 @Composable
 fun TitanPieceArt(
     gear: Gear,
+    form: PetForm?,
     modifier: Modifier = Modifier,
     silhouette: Boolean = false,
 ) {
-    val pixels = remember(gear) { pieceIconPixels(gear) }
+    val pixels = remember(gear, form) { pieceIconPixels(gear, form) }
     val colors = TitanTheme.sprite
     val shadow = MaterialTheme.colorScheme.outline
     Canvas(modifier = modifier.clearAndSetSemantics { }) {
@@ -52,10 +59,27 @@ fun TitanPieceArt(
     }
 }
 
-/** Every pixel of [gear]'s layer, wherever the sprite or the hand-drawn gear holds it. */
-internal fun piecePixels(gear: Gear): List<SpritePixel> {
+/**
+ * Every pixel of [gear]'s layer, wherever the sprite or the hand-drawn gear holds it, fitted to
+ * [form]'s body; the dumbbell's for none, or a form this build has no art for.
+ */
+internal fun piecePixels(
+    gear: Gear,
+    form: PetForm? = null,
+): List<SpritePixel> = piecePixels(gear, form?.let { TITAN_FORM_ART[it.key] })
+
+/** Every pixel of [gear]'s layer fitted to [art]'s body, or the dumbbell's for none. */
+internal fun piecePixels(
+    gear: Gear,
+    art: TitanFormArt?,
+): List<SpritePixel> {
     val part = gear.spritePart()
-    return listOf(TITAN_GEAR_BEHIND, TITAN_SPRITE, TITAN_GEAR_FRONT).flatMap { it.pixelsOf(part) }
+    val layers = if (art == null) {
+        listOf(TITAN_GEAR_BEHIND, TITAN_SPRITE, TITAN_GEAR_FRONT)
+    } else {
+        listOf(art.gearBehind, art.sprite, art.gearFront)
+    }
+    return layers.flatMap { it.pixelsOf(part) }
 }
 
 private fun SpriteNode.pixelsOf(part: SpritePart): List<SpritePixel> =

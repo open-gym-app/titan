@@ -16,7 +16,20 @@ class PetSpeciesCatalogueTest {
         // Pinned: an id is written to the pet table, and a rename orphans every pet already
         // hatched under the old spelling. A failure here means the change needs a migration.
         assertEquals(
-            setOf("iron_cub", "chalk_sprite", "plate_tortoise", "kettle_ram", "barbell_drake", "atlas"),
+            setOf(
+                "iron_cub",
+                "chalk_sprite",
+                "rope_hare",
+                "roller_pup",
+                "plate_tortoise",
+                "box_frog",
+                "sandbag_badger",
+                "kettle_ram",
+                "sled_ox",
+                "barbell_drake",
+                "metronome_mantis",
+                "atlas",
+            ),
             PetSpeciesCatalogue.ALL.map(PetSpecies::id).toSet(),
         )
     }
@@ -64,8 +77,23 @@ class PetSpeciesCatalogueTest {
     @Test
     fun `a band is its species in catalogue order`() {
         assertEquals(
-            listOf(PetSpeciesCatalogue.IRON_CUB, PetSpeciesCatalogue.CHALK_SPRITE),
+            listOf(
+                PetSpeciesCatalogue.IRON_CUB,
+                PetSpeciesCatalogue.CHALK_SPRITE,
+                PetSpeciesCatalogue.ROPE_HARE,
+                PetSpeciesCatalogue.ROLLER_PUP,
+            ),
             PetSpeciesCatalogue.inBand(Rarity.COMMON),
+        )
+    }
+
+    @Test
+    fun `the bands hold four, three, two, two and one species`() {
+        // Within a band every species is as likely as the next, so a species' own odds are its
+        // band's over this count: 12.5% a common, 9.3% an uncommon, 7.5% a rare, 3% an epic, 1%.
+        assertEquals(
+            mapOf(Rarity.COMMON to 4, Rarity.UNCOMMON to 3, Rarity.RARE to 2, Rarity.EPIC to 2, Rarity.LEGENDARY to 1),
+            Rarity.entries.associateWith { PetSpeciesCatalogue.inBand(it).size },
         )
     }
 

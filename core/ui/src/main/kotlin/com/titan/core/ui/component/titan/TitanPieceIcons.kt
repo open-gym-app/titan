@@ -1,16 +1,21 @@
 package com.titan.core.ui.component.titan
 
 import com.titan.core.domain.model.Gear
+import com.titan.core.domain.model.PetForm
 
 /**
  * How a piece of gear looks on its own, in the inventory's slot buttons, bag cells, silhouettes and
- * sheets: [piecePixels] cut from the sprite, except for the pieces that drawing does not show whole.
+ * sheets: [piecePixels] cut from the sprite as [form] wears it, except for the pieces that drawing
+ * does not show whole.
  *
  * On the titan a back piece hides behind the body and a pair of gloves sits on two hands, so their
  * layers come in several parts (a yoga mat is two ends). Those pieces have a drawing of their own
  * here, one shape on its own small grid, in the sprite's inks.
  */
-internal fun pieceIconPixels(gear: Gear): List<SpritePixel> = PIECE_ICONS[gear] ?: piecePixels(gear)
+internal fun pieceIconPixels(
+    gear: Gear,
+    form: PetForm? = null,
+): List<SpritePixel> = PIECE_ICONS[gear] ?: piecePixels(gear, form)
 
 private val PIECE_ICONS: Map<Gear, List<SpritePixel>> by lazy {
     mapOf(

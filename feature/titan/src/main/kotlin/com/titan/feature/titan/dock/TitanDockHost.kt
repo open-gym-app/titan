@@ -17,9 +17,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.ui.component.titan.TitanDock
-import com.titan.core.ui.component.titan.petSpeciesLabel
+import com.titan.core.ui.component.titan.titanName
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.feature.titan.R
+import com.titan.feature.titan.tab.EvolutionDialog
 import com.titan.feature.titan.tab.status
 
 /**
@@ -37,6 +38,14 @@ fun TitanDockHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     AnimatedTitanDock(state, onOpen, modifier)
+    // A dialog, so it shows over whichever tab the dock is on; the Titan tab announces its own.
+    (state as? TitanDockUiState.Shown)?.let { shown ->
+        shown.evolution?.let { form ->
+            EvolutionDialog(shown.name, shown.speciesId, shown.evolvedFrom, form, shown.look) {
+                viewModel.onEvolutionSeen(form)
+            }
+        }
+    }
 }
 
 /**
@@ -77,7 +86,7 @@ fun TitanDockContent(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = state.name ?: petSpeciesLabel(state.speciesId)
+    val name = titanName(state.name, state.speciesId, state.form)
     val status = stringResource(state.activity.status())
     // One format string per shape rather than pieces joined in Kotlin: the order of the parts and
     // what goes between them belong to the locale.
@@ -93,7 +102,7 @@ fun TitanDockContent(
         habitat = state.habitat,
         fuel = state.fuel,
         hungry = state.hungry,
-        gear = state.gear,
+        look = state.look,
         contentDescription = spoken,
         onClick = onOpen,
         modifier = modifier,

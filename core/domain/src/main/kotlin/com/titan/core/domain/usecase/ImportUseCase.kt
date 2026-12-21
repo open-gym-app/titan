@@ -90,6 +90,9 @@ import java.io.IOException
  *    from an older format is claimed by its upgrade — rolls here rather than waiting for the
  *    next finished workout. A failure here is not reported: the rows and the settings are in,
  *    and the next finished session rolls again.
+ * 8. **Settle the evolution of the restored pets** a file from before branches existed holds
+ *    past the adult stage, from the restored history (`SettlePetEvolutionUseCase`). Not
+ *    reported either, for the same reason: the app runs it again the next time it opens.
  *
  * ### Nothing escapes untyped
  *
@@ -119,6 +122,8 @@ import java.io.IOException
  * @property rollDrops what rolls the titan drops of the restored levels and achievements not
  *   yet rolled, last. Null is for the
  *   tests of the restore itself; the app always passes one.
+ * @property settleEvolution what decides, from the restored history, the evolution of the
+ *   grown pets of a file from before it was stored, after the unlocks. Null as above.
  */
 class ImportUseCase(
     private val backupRepository: BackupRepository,
@@ -132,6 +137,7 @@ class ImportUseCase(
     private val backupLock: BackupLock = BackupLock.SHARED,
     private val sessionLock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
     private val rollDrops: RollDropsUseCase? = null,
+    private val settleEvolution: SettlePetEvolutionUseCase? = null,
 ) {
 
     /**
@@ -258,8 +264,9 @@ class ImportUseCase(
     private suspend fun applySettings(document: ExportDocument): ImportProgress {
         val settingsFailure = attempt { restorePreferences(document.preferences) }
         val alarmsFailure = attempt { reminderScheduler.sync() }
-        // Not reported: see step 7 of the class doc.
+        // Not reported: see steps 7 and 8 of the class doc.
         attempt { rollDrops?.invoke() }
+        attempt { settleEvolution?.invoke() }
         val rows = document.rowCount
         return when {
             settingsFailure != null -> ImportProgress.Failed(
