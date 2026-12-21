@@ -1,6 +1,5 @@
 package com.titan.core.data.repository
 
-import com.titan.core.data.db.InMemoryUserPreferencesRepository
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.exercise
@@ -14,6 +13,8 @@ import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.TagMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnectSyncScheduler
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.usecase.DeleteSessionUseCase
@@ -52,7 +53,7 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
                 muscleGroupLinkMapper = MuscleGroupLinkMapper(),
             ),
             personalRecordRepository = PersonalRecordRepositoryImpl(db.personalRecordDao(), PersonalRecordMapper()),
-            userPreferencesRepository = InMemoryUserPreferencesRepository(),
+            userPreferencesRepository = FakeUserPreferencesRepository(),
         )
     }
 
@@ -63,8 +64,7 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             sessionRepository = sessions,
             deletions = deletions,
             detectPersonalRecords = detect,
-            healthConnectSync = object : HealthConnectSyncScheduler {
-                override fun requestSync(sessionId: Long) = error("a delete never asks for a write")
+            healthConnectSync = object : HealthConnectSyncScheduler by unused() {
 
                 override fun requestDelete(
                     sessionId: Long,

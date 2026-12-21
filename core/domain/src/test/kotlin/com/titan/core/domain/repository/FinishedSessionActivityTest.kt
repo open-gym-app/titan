@@ -1,15 +1,15 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.ExerciseActivity
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FinishedSessionActivityTest {
 
-    private val finished = WorkoutSession(
+    private val finished = aSession(
         createdAt = 1_000L,
         completedAt = 2_000L,
         lastActiveAt = 2_000L,

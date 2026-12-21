@@ -3,12 +3,13 @@ package com.titan.core.data.notification
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.StreakCalculator
 import com.titan.core.domain.model.StreakState
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationTarget
-import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.time.Clock
@@ -174,7 +175,7 @@ class ReminderBroadcastsTest {
     fun `a scheduler that refuses does not swallow the reminder`() =
         runTest {
             given()
-            scheduler.failing = true
+            scheduler.failure = IllegalStateException("the store is unreadable")
 
             broadcasts.handle(due())
 
@@ -200,23 +201,10 @@ class ReminderBroadcastsTest {
     }
 
     /** A workout in progress. */
-    private fun session(name: String?): WorkoutSession =
-        WorkoutSession(id = 7, name = name, createdAt = NOW, lastActiveAt = NOW, updatedAt = NOW)
+    private fun session(name: String?): WorkoutSession = aSession(id = 7, name = name, createdAt = NOW)
 
     /** Monday's alarm going off, as the receiver would be handed it. */
     private fun due(): Intent = reminderBroadcast(context, DayOfWeek.MONDAY)
-
-    /** Counts syncs, and can refuse one. */
-    private class RecordingReminderScheduler(var failing: Boolean = false) : ReminderScheduler {
-        var syncs = 0
-
-        override suspend fun sync() {
-            if (failing) throw IllegalStateException("the store is unreadable")
-            syncs++
-        }
-
-        override fun isExact(): Boolean = true
-    }
 
     private companion object {
         /** A Monday evening. */

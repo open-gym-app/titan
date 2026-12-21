@@ -2,13 +2,14 @@ package com.titan.feature.progression.records
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.testing.asSnapshot
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.RecordTally
 import com.titan.core.domain.repository.PersonalRecordRepository
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,12 +17,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 
@@ -29,15 +27,8 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class PersonalRecordsViewModelTest {
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() {
-        Dispatchers.resetMain()
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `the list serves the records the store holds`() =
@@ -108,9 +99,8 @@ class PersonalRecordsViewModelTest {
     private fun entries(count: Int) =
         List(count) { index ->
             PersonalRecordEntry(
-                record = PersonalRecord(
+                record = aRecord(
                     id = index.toLong(),
-                    exerciseId = 1,
                     workoutSetId = index.toLong(),
                     type = PrType.MAX_WEIGHT,
                     weight = 90_000_000,

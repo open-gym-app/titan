@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.MuscleTraining
@@ -8,9 +8,11 @@ import com.titan.core.domain.model.WeeklyTraining
 import com.titan.core.domain.model.WeeklyVolume
 import com.titan.core.domain.repository.ProgressionRepository
 import com.titan.core.domain.stats.TrainingWeek
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.LocalDate
 
 /** The weekly aggregates, in memory, built to behave the way the SQL ones do. */
@@ -31,6 +33,15 @@ class FakeProgressionRepository : ProgressionRepository {
 
     /** Every range this repository has been read over, in call order. */
     val requestedRanges = mutableListOf<ClosedRange<LocalDate>>()
+
+    /** Every exercise [getExerciseAttempts] has been asked for, in call order. */
+    val requestedExercises = mutableListOf<Long>()
+
+    /** How long every windowed read takes to answer. */
+    var readLatencyMillis: Long = 0
+
+    /** Every exercise [getRecentPerformances] has been asked for, in call order. */
+    val requestedPerformances = mutableListOf<Long>()
 
     /** Every depth [getRecentPerformances] has been asked for, in call order. */
     val requestedLimits = mutableListOf<Int>()
@@ -76,12 +87,12 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun getWeeklyVolume(days: ClosedRange<LocalDate>): Flow<List<WeeklyVolume>> {
         requestedRanges += requireWholeWeeks(days)
-        return volume.map { rows -> rows.filter { it.weekStart in days } }
+        return volume.map { rows -> rows.filter { it.weekStart in days } }.delayed()
     }
 
     override fun getWeeklyTraining(days: ClosedRange<LocalDate>): Flow<List<WeeklyTraining>> {
         requestedRanges += requireWholeWeeks(days)
-        return training.map { rows -> rows.filter { it.weekStart in days } }
+        return training.map { rows -> rows.filter { it.weekStart in days } }.delayed()
     }
 
     override fun hasTrainingHistory(): Flow<Boolean> = everTrained
@@ -114,12 +125,12 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override fun getMuscleTraining(days: ClosedRange<LocalDate>): Flow<List<MuscleTraining>> {
         requestedRanges += requireWholeWeeks(days)
-        return muscleTraining
+        return muscleTraining.delayed()
     }
 
     override fun getTrainingMillis(days: ClosedRange<LocalDate>): Flow<Long> {
         requestedRanges += requireWholeWeeks(days)
-        return trainingMillis
+        return trainingMillis.delayed()
     }
 
     override fun getFirstTrainingDay(): Flow<LocalDate?> = firstTrainingDay
@@ -151,12 +162,13 @@ class FakeProgressionRepository : ProgressionRepository {
         days: ClosedRange<LocalDate>,
     ): Flow<List<ExerciseAttempt>> {
         requestedRanges += days
+        requestedExercises += exerciseId
         return attempts.map { byExercise ->
             byExercise[exerciseId]
                 .orEmpty()
                 .filter { LocalDate.ofEpochDay(it.finishedAt / MILLIS_PER_DAY) in days }
                 .sortedBy(ExerciseAttempt::finishedAt)
-        }
+        }.delayed()
     }
 
     override fun countExerciseSets(exerciseId: Long): Flow<Int> = setCounts.map { counts -> counts[exerciseId] ?: 0 }
@@ -174,12 +186,16 @@ class FakeProgressionRepository : ProgressionRepository {
         excludingSessionId: Long?,
         limit: Int,
     ): Flow<List<PastPerformance>> {
+        requestedPerformances += exerciseId
         requestedLimits += limit
         requestedExclusions += excludingSessionId
         return performances.map { byExercise -> byExercise[exerciseId].orEmpty().take(limit) }
     }
 
     override fun getTrainedExercises(): Flow<List<TrainedExercise>> = trainedExercises
+
+    /** This read, held open for [readLatencyMillis] before its first row. */
+    private fun <T> Flow<T>.delayed(): Flow<T> = onStart { if (readLatencyMillis > 0) delay(readLatencyMillis) }
 
     /** Rejects a range that starts anywhere but a Monday or ends anywhere but a Sunday. */
     private fun requireWholeWeeks(days: ClosedRange<LocalDate>): ClosedRange<LocalDate> {

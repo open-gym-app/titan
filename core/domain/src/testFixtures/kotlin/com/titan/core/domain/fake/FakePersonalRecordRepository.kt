@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
@@ -8,15 +8,17 @@ import com.titan.core.domain.model.rankedFigure
 import com.titan.core.domain.repository.PersonalRecordRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** The records table, in memory. */
-class FakePersonalRecordRepository : PersonalRecordRepository {
+class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) :
+    PersonalRecordRepository by unused() {
 
-    private val records = MutableStateFlow<List<PersonalRecord>>(emptyList())
+    private val records = MutableStateFlow(records)
     private val names = mutableMapOf<Long, String>()
-    private var nextId = 1L
+    private var nextId = (records.maxOfOrNull(PersonalRecord::id) ?: 0L) + 1L
 
     /** Records achieved at or after this count as recent — the `NEW` badge's condition. */
     var recentSince: Long? = null
@@ -68,13 +70,6 @@ class FakePersonalRecordRepository : PersonalRecordRepository {
             rows.filter { it.exerciseId == exerciseId }
                 .sortedByDescending(PersonalRecord::achievedAt)
         }
-
-    /** Unsupported: this fake holds no sessions to say which set belongs to which. */
-    override fun getRecordsForSession(sessionId: Long): Flow<List<PersonalRecord>> =
-        throw UnsupportedOperationException("this fake holds no sessions")
-
-    override fun observeSessionsWithRecords(): Flow<Set<Long>> =
-        throw UnsupportedOperationException("this fake holds no sessions")
 
     override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> =
         records.map { rows ->
@@ -147,3 +142,19 @@ class FakePersonalRecordRepository : PersonalRecordRepository {
 
 /** What a day is, in the milliseconds a record's `achievedAt` is stored in. */
 private const val MILLIS_PER_DAY = 86_400_000L
+
+/** The record tally alone, as a flow a test writes to. */
+class FakeRecordTally : PersonalRecordRepository by unused() {
+
+    val tally = MutableStateFlow(RecordTally(records = 0, exercises = 0))
+
+    /** Every range the tally was read over, in call order. */
+    val requestedRanges = mutableListOf<ClosedRange<LocalDate>>()
+
+    override fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally> {
+        requestedRanges += days
+        return tally
+    }
+
+    override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> = flowOf(emptyMap())
+}

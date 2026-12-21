@@ -1,9 +1,23 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeBodyMeasurementRepository
+import com.titan.core.domain.fake.FakeCollectedItemRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.FinishOrigin
@@ -16,8 +30,6 @@ import com.titan.core.domain.model.StreakResult
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ProgressionAnnouncer
 import com.titan.core.domain.random.RandomSource
-import com.titan.core.domain.repository.FakeBodyMeasurementRepository
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import com.titan.core.domain.stats.CalorieEstimate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first

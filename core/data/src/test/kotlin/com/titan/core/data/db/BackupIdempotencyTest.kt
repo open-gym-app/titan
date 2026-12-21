@@ -22,6 +22,12 @@ import com.titan.core.data.repository.UnlockRepositoryImpl
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.backup.model.BackupTable
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.DropSource
@@ -51,7 +57,7 @@ import java.time.Instant
 class BackupIdempotencyTest : RoomTestBase() {
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
-    private val preferences = InMemoryUserPreferencesRepository()
+    private val preferences = FakeUserPreferencesRepository()
 
     private val export by lazy {
         ExportUseCase(
@@ -65,8 +71,8 @@ class BackupIdempotencyTest : RoomTestBase() {
         ImportUseCase(
             backupRepository = backup,
             userPreferencesRepository = preferences,
-            inProgressSessionRepository = CountingInProgressSessionRepository(),
-            templateDraftRepository = CountingTemplateDraftRepository(),
+            inProgressSessionRepository = FakeInProgressSessionRepository(),
+            templateDraftRepository = FakeTemplateDraftRepository(),
             sessionStateRepository = SessionStateRepositoryImpl(),
             backgroundRestTimer = RecordingBackgroundRestTimer(),
             idleSessionMonitor = RecordingIdleSessionMonitor(),

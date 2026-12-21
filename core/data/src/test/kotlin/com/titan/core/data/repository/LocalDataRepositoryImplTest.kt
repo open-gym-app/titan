@@ -39,6 +39,9 @@ import com.titan.core.domain.backup.AutoBackupSchedule
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ExportSink
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeRestSkipRequests
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.model.ActiveExercise
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.ActiveSet
@@ -49,11 +52,8 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.AppNotification
 import com.titan.core.domain.notification.NotificationKind
-import com.titan.core.domain.notification.NotificationPermission
-import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.timer.BackgroundRest
-import com.titan.core.domain.timer.RestSkipRequests
 import com.titan.core.domain.timer.RestTimerSnapshot
 import com.titan.core.domain.usecase.ExportUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -63,9 +63,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -147,7 +145,7 @@ class LocalDataRepositoryImplTest {
         sessionStateRepository = SessionStateRepositoryImpl()
         reminderScheduler = RecordingReminderScheduler()
         sessionRepository = SessionRepositoryImpl(db, SessionMapper(), SessionExerciseMapper(), WorkoutSetMapper())
-        val notifier = AndroidNotifier(context, userPreferencesRepository, NotificationsAllowed)
+        val notifier = AndroidNotifier(context, userPreferencesRepository, FakeNotificationPermission())
         restTimer = AndroidBackgroundRestTimer(context, notifier, InBackground)
         idleSessionMonitor = AndroidIdleSessionMonitor(context, sessionRepository, notifier, Clock { NOW })
         repository = LocalDataRepositoryImpl(
@@ -433,7 +431,7 @@ class LocalDataRepositoryImplTest {
             userPreferencesRepository.setNotificationEnabled(NotificationKind.SESSION, enabled = true)
             startWorkout()
             idleSessionMonitor.arm()
-            AndroidNotifier(context, userPreferencesRepository, NotificationsAllowed).post(
+            AndroidNotifier(context, userPreferencesRepository, FakeNotificationPermission()).post(
                 AppNotification(kind = NotificationKind.SESSION, title = "Still training?", body = "Nothing since"),
             )
             assertTrue("precondition: the nudge is in the shade", notifications.activeNotifications.isNotEmpty())
@@ -596,7 +594,7 @@ class LocalDataRepositoryImplTest {
     }
 
     private fun restTimerBroadcasts() =
-        RestTimerBroadcasts(restTimer, NoSkipRequests, inProgressSessionRepository, sessionRepository)
+        RestTimerBroadcasts(restTimer, FakeRestSkipRequests(), inProgressSessionRepository, sessionRepository)
 
     /** One row of every kind the footprint counts. */
     private suspend fun seedUserData() {
@@ -641,32 +639,7 @@ class LocalDataRepositoryImplTest {
         )
 }
 
-/** A [ReminderScheduler] that counts syncs. */
-private class RecordingReminderScheduler : ReminderScheduler {
-    var syncs = 0
-
-    override suspend fun sync() {
-        syncs++
-    }
-
-    override fun isExact(): Boolean = true
-}
-
-/** Notifications the system would deliver. */
-private object NotificationsAllowed : NotificationPermission {
-    override fun areNotificationsAllowed(): Boolean = true
-
-    override val isRuntimePermissionRequired: Boolean = true
-}
-
 /** The app away from the user. */
 private object InBackground : AppForegroundState {
     override suspend fun isInForeground(): Boolean = false
-}
-
-/** A [RestSkipRequests] that does nothing. */
-private object NoSkipRequests : RestSkipRequests {
-    override val skipped: Flow<Long> = emptyFlow()
-
-    override suspend fun skip(sessionId: Long) = Unit
 }

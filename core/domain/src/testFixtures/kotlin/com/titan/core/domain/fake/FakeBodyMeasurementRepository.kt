@@ -1,16 +1,16 @@
-package com.titan.core.domain.repository
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
 import com.titan.core.domain.healthconnect.HealthConnectImportedBodyRecord
 import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.repository.BodyMeasurementRepository
+import com.titan.core.domain.repository.MeasurementsToShare
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * In-memory [BodyMeasurementRepository] for domain tests: the history as a list, handed back newest first as the
- * contract says.
- */
+/** The measurement history, in memory, handed back newest first. */
 class FakeBodyMeasurementRepository(
     initial: List<BodyMeasurement> = emptyList(),
     private val failing: Boolean = false,
@@ -18,6 +18,15 @@ class FakeBodyMeasurementRepository(
 
     private val entries = MutableStateFlow(initial)
     private var nextId = (initial.maxOfOrNull(BodyMeasurement::id) ?: 0L) + 1
+
+    /** Every entry written through [insert] or [update], in call order. */
+    val writes = mutableListOf<BodyMeasurement>()
+
+    /** Every id passed to [delete], in call order. */
+    val deletions = mutableListOf<Long>()
+
+    /** When set, every insert and update waits on it. */
+    var gate: CompletableDeferred<Unit>? = null
 
     /** Every non-empty batch of new entries [saveHealthConnectImport] was handed. */
     val insertBatches = mutableListOf<List<BodyMeasurement>>()
@@ -30,7 +39,7 @@ class FakeBodyMeasurementRepository(
     override fun getAll(): Flow<List<BodyMeasurement>> =
         entries.map { rows ->
             check(!failing) { "the body measurement store cannot be read" }
-            rows.sortedByDescending(BodyMeasurement::createdAt)
+            rows.sortedWith(NEWEST_FIRST)
         }
 
     override fun getLatest(): Flow<BodyMeasurement?> = getAll().map(List<BodyMeasurement>::firstOrNull)
@@ -74,6 +83,8 @@ class FakeBodyMeasurementRepository(
         }
 
     override suspend fun insert(measurement: BodyMeasurement): Long {
+        gate?.await()
+        writes += measurement
         val id = nextId++
         entries.value += measurement.copy(id = id)
         return id
@@ -101,10 +112,18 @@ class FakeBodyMeasurementRepository(
     }
 
     override suspend fun update(measurement: BodyMeasurement) {
+        gate?.await()
+        writes += measurement
         entries.value = entries.value.map { if (it.id == measurement.id) measurement else it }
     }
 
     override suspend fun delete(id: Long) {
+        deletions += id
         entries.value = entries.value.filterNot { it.id == id }
+    }
+
+    private companion object {
+        val NEWEST_FIRST: Comparator<BodyMeasurement> =
+            compareByDescending(BodyMeasurement::createdAt).thenByDescending(BodyMeasurement::id)
     }
 }

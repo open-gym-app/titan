@@ -1,6 +1,6 @@
 package com.titan.core.domain.stats
 
-import com.titan.core.domain.model.WorkoutSet
+import com.titan.core.domain.fake.aSet
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,15 +8,12 @@ private fun set(
     duration: Long? = null,
     distance: Long? = null,
     isCompleted: Boolean = true,
-) = WorkoutSet(
-    sessionExerciseId = 1,
-    setNumber = 1,
+) = aSet(
     duration = duration,
     distance = distance,
     isCompleted = isCompleted,
     completedAt = if (isCompleted) 1L else 0L,
     createdAt = 0,
-    updatedAt = 0,
 )
 
 /** The time and distance totals, pinned to the same rules as [VolumeCalculator]'s volume. */

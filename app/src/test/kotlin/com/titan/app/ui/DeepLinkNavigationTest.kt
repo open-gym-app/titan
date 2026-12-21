@@ -12,7 +12,7 @@ import com.titan.app.HiltTestActivity
 import com.titan.app.navigation.TitanAppState
 import com.titan.app.navigation.TopLevelDestination
 import com.titan.app.navigation.rememberTitanAppState
-import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.navigation.DeepLinks
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.ui.theme.TitanTheme
@@ -57,13 +57,7 @@ class DeepLinkNavigationTest {
     private fun seedSession(): Long =
         runBlocking {
             sessions.insert(
-                WorkoutSession(
-                    name = SESSION_NAME,
-                    isInProgress = true,
-                    createdAt = STARTED_AT,
-                    lastActiveAt = STARTED_AT,
-                    updatedAt = STARTED_AT,
-                ),
+                aSession(name = SESSION_NAME, createdAt = STARTED_AT),
             )
         }
 

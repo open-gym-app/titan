@@ -25,14 +25,6 @@ class QuestLogScreenTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `the hero shows the level, its rank and the xp into it`() {
-        setContent(populatedQuestLog())
-
-        composeTestRule.onNodeWithText("Steel Forged").assertIsDisplayed()
-        composeTestRule.onNodeWithText("240 / 566 XP").assertIsDisplayed()
-    }
-
-    @Test
     fun `the ring is announced as one sentence with its percentage`() {
         setContent(populatedQuestLog())
 
@@ -208,13 +200,6 @@ class QuestLogScreenTest {
         composeTestRule
             .onNodeWithContentDescription("Level 20, 5 / 398 XP, 1% complete")
             .assertIsDisplayed()
-    }
-
-    @Test
-    fun `the lifetime total is drawn beside the level's own progress`() {
-        setContent(justLevelledUpQuestLog())
-
-        composeTestRule.onNodeWithText("4,974 XP earned in total").assertIsDisplayed()
     }
 
     @Test

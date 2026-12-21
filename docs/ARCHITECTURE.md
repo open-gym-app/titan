@@ -32,6 +32,10 @@ tester that runs the Accessibility Test Framework over every `@Preview`, and the
 `titan.android.compose` plugin adds it as `testImplementation` to `:core:ui` and every
 feature; it depends on no module of this project, and `checkArchitecture` holds it to that.
 
+The in-memory fakes of the domain interfaces are `:core:domain`'s test fixtures
+(`core/domain/src/testFixtures`). Every module with tests over them takes
+`testImplementation(testFixtures(project(":core:domain")))`; nothing ships them.
+
 `:benchmark` is the only one that is neither a layer nor a slice. It is a
 `com.android.test` module: it ships nothing, it produces an APK that instruments `:app`'s
 `benchmark` build type from a second process, and it holds the on-device measurements and

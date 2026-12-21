@@ -1,7 +1,9 @@
 package com.titan.core.domain.usecase
 
 import app.cash.turbine.test
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.load.BENCH_PRESS
 import com.titan.core.domain.load.PRESS_UP
 import com.titan.core.domain.load.assertSuggestion

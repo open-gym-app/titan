@@ -17,4 +17,6 @@ dependencies {
     api(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.activity.compose)
+
+    testImplementation(testFixtures(project(":core:domain")))
 }

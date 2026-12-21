@@ -1,8 +1,11 @@
 package com.titan.core.domain.usecase
 
 import app.cash.turbine.test
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.SessionState
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

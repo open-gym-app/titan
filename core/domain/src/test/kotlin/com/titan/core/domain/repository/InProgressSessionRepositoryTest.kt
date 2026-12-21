@@ -1,5 +1,6 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.model.ActiveExercise
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.STARTED_AT
@@ -155,6 +156,6 @@ class InProgressSessionRepositoryTest {
             val seeded = FakeInProgressSessionRepository(maximalSession())
 
             assertEquals(maximalSession(), seeded.load())
-            assertEquals(0, seeded.saveCount)
+            assertEquals(0, seeded.saves.size)
         }
 }

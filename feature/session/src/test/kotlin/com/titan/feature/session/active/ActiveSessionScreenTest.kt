@@ -47,10 +47,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionStats
@@ -1828,15 +1828,7 @@ class ActiveSessionScreenTest {
         )
 
     /** The heaviest bench on record, as the card is handed it. */
-    private fun benchRecord() =
-        PersonalRecord(
-            id = 1,
-            exerciseId = 1,
-            workoutSetId = 1,
-            type = PrType.MAX_WEIGHT,
-            weight = 92_000_000,
-            achievedAt = 0,
-        )
+    private fun benchRecord() = aRecord(id = 1, type = PrType.MAX_WEIGHT, weight = 92_000_000)
 
     /** The same three exercises, with the last two run as a superset. */
     private fun supersetExercises() =

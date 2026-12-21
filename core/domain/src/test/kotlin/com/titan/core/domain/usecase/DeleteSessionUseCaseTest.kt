@@ -1,14 +1,18 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeSessionDeletionRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.repository.SessionDeletionRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -164,7 +168,7 @@ class DeleteSessionUseCaseTest {
     @Test
     fun `a session still in progress is refused and left alone`() =
         runTest {
-            val id = sessions.insert(WorkoutSession(lastActiveAt = 1_000L, createdAt = 1_000L, updatedAt = 1_000L))
+            val id = sessions.insert(aSession(createdAt = 1_000L))
 
             assertEquals(SessionError.SessionStillInProgress(id), deleteSession(id).exceptionOrNull())
             assertEquals(id, sessions.stored(id)?.id)
@@ -224,15 +228,13 @@ class DeleteSessionUseCaseTest {
             val sessionExerciseId = sessions.addExercise(sessionId = id, exerciseId = exerciseId)
             sessions.addSet(
                 sessionExerciseId,
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = sessionExerciseId,
                     setNumber = 0,
                     weight = weight,
                     reps = 5,
                     isCompleted = true,
                     completedAt = finishedAt,
-                    createdAt = finishedAt,
-                    updatedAt = finishedAt,
                 ),
             )
         }
@@ -242,7 +244,7 @@ class DeleteSessionUseCaseTest {
     private fun finished(
         startedAt: Long,
         finishedAt: Long,
-    ) = WorkoutSession(
+    ) = aSession(
         completedAt = finishedAt,
         isInProgress = false,
         lastActiveAt = finishedAt,
@@ -254,95 +256,4 @@ class DeleteSessionUseCaseTest {
         const val BENCH = 10L
         const val SQUAT = 20L
     }
-}
-
-/**
- * The delete's store over [sessions] and [records], holding the rules the database holds: the row's cascade takes the
- * records its sets set, a forget is bounded by the sessions' finish, and the replay's sessions come back in finishing
- * order.
- */
-class FakeSessionDeletionRepository(
-    private val sessions: FakeSessionRepository,
-    private val records: FakePersonalRecordRepository,
-) : SessionDeletionRepository {
-
-    /** Imported sessions deleted, as record id to start. */
-    val remembered = mutableMapOf<String, Long>()
-
-    /** Every [replayRecords], as each exercise to the finishes its records were forgotten between. */
-    val forgotten = mutableListOf<Pair<Long, LongRange>>()
-
-    /** Thrown from [delete]. */
-    var failure: Throwable? = null
-
-    override suspend fun <T> atomically(block: suspend () -> T): T = block()
-
-    override suspend fun delete(session: WorkoutSession) {
-        failure?.let { throw it }
-        val setIds = setsOf(session.id)
-        records.forget { it.workoutSetId in setIds }
-        session.healthConnectId?.let { remembered[it] = session.createdAt }
-        sessions.delete(session.id)
-    }
-
-    override suspend fun getRecordTypes(sessionId: Long): Map<Long, Set<PrType>> {
-        val setIds = setsOf(sessionId)
-        return records.inserted
-            .filter { it.workoutSetId in setIds }
-            .groupBy(keySelector = { it.exerciseId }, valueTransform = { it.type })
-            .mapValues { (_, types) -> types.toSet() }
-    }
-
-    override suspend fun getNextRecordFinish(
-        exerciseId: Long,
-        type: PrType,
-        after: Long,
-    ): Long? =
-        finishedBetween(after + 1, Long.MAX_VALUE)
-            .filter { session ->
-                val setIds = setsOf(session.id)
-                records.inserted.any { it.exerciseId == exerciseId && it.type == type && it.workoutSetId in setIds }
-            }
-            .minOfOrNull { it.completedAt!! }
-
-    override suspend fun replayRecords(
-        exerciseIds: Set<Long>,
-        finishedFrom: Long,
-        finishedUntil: Long,
-        replay: suspend () -> Unit,
-    ) {
-        exerciseIds.forEach { forgotten += it to finishedFrom..finishedUntil }
-        val inStretch = finishedBetween(finishedFrom, finishedUntil).flatMapTo(HashSet()) { setsOf(it.id) }
-        records.forget { it.exerciseId in exerciseIds && it.workoutSetId in inStretch }
-        val after = if (finishedUntil == Long.MAX_VALUE) {
-            emptySet()
-        } else {
-            finishedBetween(finishedUntil + 1, Long.MAX_VALUE).flatMapTo(HashSet()) { setsOf(it.id) }
-        }
-        val heldAside = records.inserted.filter { it.exerciseId in exerciseIds && it.workoutSetId in after }
-        records.forget { it in heldAside }
-        replay()
-        heldAside.forEach(records::restore)
-    }
-
-    override suspend fun getFinishedWithExercisesBetween(
-        exerciseIds: Set<Long>,
-        finishedFrom: Long,
-        finishedUntil: Long,
-    ): List<Long> =
-        finishedBetween(finishedFrom, finishedUntil)
-            .filter { session -> sessions.storedExercises(session.id).any { it.exerciseId in exerciseIds } }
-            .sortedWith(compareBy({ it.completedAt }, { it.createdAt }, { it.id }))
-            .map { it.id }
-
-    private suspend fun finishedBetween(
-        finishedFrom: Long,
-        finishedUntil: Long,
-    ): List<WorkoutSession> =
-        sessions.getAll().first().filter { session ->
-            !session.isInProgress && session.completedAt.let { it != null && it in finishedFrom..finishedUntil }
-        }
-
-    private suspend fun setsOf(sessionId: Long): Set<Long> =
-        sessions.getSetsForSession(sessionId).first().mapTo(HashSet()) { it.id }
 }

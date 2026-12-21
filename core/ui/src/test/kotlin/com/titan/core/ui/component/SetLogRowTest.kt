@@ -26,12 +26,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -627,16 +627,7 @@ class SetLogRowTest {
             previousWeight = 80_000_000,
             basis = PastPerformance(
                 listOf(
-                    WorkoutSet(
-                        sessionExerciseId = 1,
-                        setNumber = 1,
-                        reps = 6,
-                        weight = 80_000_000,
-                        isCompleted = true,
-                        completedAt = 0,
-                        createdAt = 0,
-                        updatedAt = 0,
-                    ),
+                    aSet(reps = 6, weight = 80_000_000, isCompleted = true),
                 ),
             ),
         )

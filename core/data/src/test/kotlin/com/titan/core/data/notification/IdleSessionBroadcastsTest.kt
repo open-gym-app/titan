@@ -13,16 +13,15 @@ import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.SessionStateRepositoryImpl
-import com.titan.core.domain.model.ActiveSession
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
 import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.notification.NotificationCommand
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationOutcome
 import com.titan.core.domain.notification.NotificationTarget
-import com.titan.core.domain.repository.InProgressSessionRepository
 import com.titan.core.domain.repository.SessionRepository
-import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.DiscardSessionUseCase
 import com.titan.core.domain.usecase.FinishSessionUseCase
@@ -45,7 +44,7 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val notifier = RecordingNotifier()
     private val monitor = RecordingIdleSessionMonitor()
-    private val drafts = FakeDraftStore()
+    private val drafts = FakeInProgressSessionRepository()
     private var now = STARTED_AT
 
     private val sessions: SessionRepository by lazy {
@@ -371,36 +370,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
                 weight = 80_000_000,
             ),
         )
-    }
-
-    /** [IdleSessionMonitor] as a list of what it was told. */
-    private class RecordingIdleSessionMonitor : IdleSessionMonitor {
-        val calls = mutableListOf<Call>()
-
-        override suspend fun arm() {
-            calls += Call.ARMED
-        }
-
-        override suspend fun disarm() {
-            calls += Call.DISARMED
-        }
-
-        enum class Call { ARMED, DISARMED }
-    }
-
-    /** The draft slot, which the finish and the discard both clear on their way out. */
-    private class FakeDraftStore : InProgressSessionRepository {
-        private var draft: ActiveSession? = null
-
-        override suspend fun save(session: ActiveSession) {
-            draft = session
-        }
-
-        override suspend fun load(): ActiveSession? = draft
-
-        override suspend fun clear() {
-            draft = null
-        }
     }
 
     private companion object {

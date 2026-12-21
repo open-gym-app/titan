@@ -1,26 +1,26 @@
 package com.titan.feature.progression.stats
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeRecordTally
+import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.RecordTally
 import com.titan.core.domain.stats.TrainingWeek
 import com.titan.core.domain.usecase.ConsistencyUseCase
 import com.titan.core.domain.usecase.VolumeTrendUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.afterProcessDeath
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
@@ -29,20 +29,15 @@ import kotlin.time.Duration.Companion.hours
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatsViewModelTest {
 
-    private val progression = FakeProgressionStore()
-    private val records = FakeRecordStore()
+    private val progression = FakeProgressionRepository()
+    private val records = FakeRecordTally()
 
     /** The shared holder. */
     private var timeframe = ProgressionTimeframe()
-    private val clock = FixedClock(middayOn(TODAY))
+    private val clock = MutableClock(middayOn(TODAY))
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `it opens on ninety days`() =
@@ -119,7 +114,8 @@ class StatsViewModelTest {
     @Test
     fun `all time opens on the day the user first trained`() =
         runTest {
-            progression.setHasTrainingHistory(value = true, since = FIRST_TRAINING_DAY)
+            progression.setHasTrainingHistory(true)
+            progression.setFirstTrainingDay(FIRST_TRAINING_DAY)
             progression.setTraining(Triple(TODAY, 3, 3))
             val state = collect()
 
@@ -164,7 +160,7 @@ class StatsViewModelTest {
     fun `the grid carries the four figures the window produced`() =
         runTest {
             seedAQuarter()
-            records.setTally(RecordTally(records = 7, exercises = 5))
+            records.tally.value = RecordTally(records = 7, exercises = 5)
             val state = collect()
 
             val summary = requireNotNull(state().summary)
@@ -178,7 +174,7 @@ class StatsViewModelTest {
     fun `the muscle map is passed through in the order the store ranked it`() =
         runTest {
             seedAQuarter()
-            progression.setMuscles(
+            progression.setMuscleTraining(
                 trained(id = 1, name = "CHEST", sets = 18),
                 trained(id = 2, name = "TRICEPS", sets = 9, isPrimary = false),
             )
@@ -200,7 +196,8 @@ class StatsViewModelTest {
     @Test
     fun `a lapsed user gets a quiet window rather than a prompt to start training`() =
         runTest {
-            progression.setHasTrainingHistory(value = true, since = FIRST_TRAINING_DAY)
+            progression.setHasTrainingHistory(true)
+            progression.setFirstTrainingDay(FIRST_TRAINING_DAY)
             val state = collect()
 
             assertEquals(StatsEmptiness.QUIET_PERIOD, state().emptiness)

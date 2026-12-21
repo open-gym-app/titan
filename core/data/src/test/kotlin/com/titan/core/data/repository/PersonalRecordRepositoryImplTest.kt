@@ -9,6 +9,7 @@ import com.titan.core.data.db.sessionExercise
 import com.titan.core.data.db.tag
 import com.titan.core.data.db.workoutSet
 import com.titan.core.data.mapper.PersonalRecordMapper
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
@@ -336,7 +337,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             val written = repository.insertIfBetter(
                 exerciseId = exerciseId,
                 type = PrType.MAX_WEIGHT,
-                record = PersonalRecord(
+                record = aRecord(
                     exerciseId = exerciseId,
                     workoutSetId = setId,
                     type = PrType.MAX_WEIGHT,
@@ -358,7 +359,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             val written = repository.insertIfBetter(
                 exerciseId = exerciseId,
                 type = PrType.MAX_WEIGHT,
-                record = PersonalRecord(
+                record = aRecord(
                     exerciseId = exerciseId,
                     workoutSetId = setId,
                     type = PrType.MAX_WEIGHT,
@@ -382,7 +383,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             repository.insertIfBetter(
                 exerciseId = exerciseId,
                 type = PrType.MAX_WEIGHT,
-                record = PersonalRecord(
+                record = aRecord(
                     exerciseId = exerciseId,
                     workoutSetId = setId,
                     type = PrType.MAX_WEIGHT,
@@ -409,7 +410,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             repository.insertIfBetter(
                 exerciseId = bench,
                 type = PrType.MAX_REPS,
-                record = PersonalRecord(
+                record = aRecord(
                     exerciseId = bench,
                     workoutSetId = benchSet,
                     type = PrType.MAX_REPS,
@@ -426,7 +427,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             repository.insertIfBetter(
                 exerciseId = pullUp,
                 type = PrType.MAX_WEIGHT,
-                record = PersonalRecord(
+                record = aRecord(
                     exerciseId = pullUp,
                     workoutSetId = pullUpSet,
                     type = PrType.MAX_WEIGHT,

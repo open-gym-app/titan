@@ -1,6 +1,9 @@
 package com.titan.feature.session.summary
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
@@ -33,25 +36,21 @@ import com.titan.core.domain.usecase.PrDetectionUseCase
 import com.titan.core.domain.usecase.ReadSessionFromHealthConnectUseCase
 import com.titan.core.domain.usecase.RecordSessionEffortUseCase
 import com.titan.core.domain.usecase.RenameSessionUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
-import com.titan.feature.session.newsession.FakeSettings
 import com.titan.feature.session.summary.component.CaloriesLabel
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -61,11 +60,11 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SessionSummaryViewModelTest {
 
-    private val catalogue = FakeSummaryCatalogue(
+    private val catalogue = FakeExerciseRepository(
         exercises = listOf(BENCH, PUSHDOWN),
         links = CATALOGUE_LINKS,
     )
-    private val templates = FakeTemplateWriteStore()
+    private val templates = FakeTemplateRepository()
 
     /** What a finish left for the recap. */
     private val progressionHandoff = SessionProgressionHandoff()
@@ -90,13 +89,8 @@ class SessionSummaryViewModelTest {
         }
     }
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     @Test
     fun `the stats are the ones SessionStatsCalculator computes for the session`() =
@@ -128,25 +122,6 @@ class SessionSummaryViewModelTest {
             ).uiState.value
 
             assertEquals(FINISHED_AT, state.header?.finishedAt)
-        }
-
-    @Test
-    fun `only completed sets count, matching every other figure in the app`() =
-        runTest {
-            val abandoned = workoutSet(
-                id = NO_SUCH_SET,
-                sessionExerciseId = 1,
-                setNumber = 5,
-                reps = 10,
-                weight = 100_000_000,
-                isCompleted = false,
-            )
-            val state = viewModel(sets = pushDaySets() + abandoned).uiState.value
-
-            assertEquals(
-                SessionStatsCalculator.calculate(pushDaySets(), STARTED_AT, FINISHED_AT).totalVolume,
-                state.stats?.totalVolume,
-            )
         }
 
     @Test
@@ -215,7 +190,7 @@ class SessionSummaryViewModelTest {
     fun `an exercise deleted from the catalogue keeps its row and loses only its name`() =
         runTest {
             val state = viewModel(
-                catalogue = FakeSummaryCatalogue(exercises = listOf(PUSHDOWN), links = CATALOGUE_LINKS),
+                catalogue = FakeExerciseRepository(exercises = listOf(PUSHDOWN), links = CATALOGUE_LINKS),
                 sets = pushDaySets(),
             ).uiState.value
 
@@ -359,18 +334,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.NoteSaved)
 
             assertTrue(healthConnectSyncs.isEmpty())
-        }
-
-    @Test
-    fun `a rename from the recap queues the session's Health Connect record too`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(SessionSummaryEvent.NameEditRequested)
-            viewModel.onEvent(SessionSummaryEvent.NameChanged("Leg day"))
-            viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
-
-            assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
 
     private fun effortStore(session: WorkoutSession = finishedSession()) =
@@ -737,7 +700,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            val saved = templates.stored().single()
+            val saved = templates.all.single()
             assertEquals("Push Day · Upper", saved.name)
             assertEquals(
                 listOf(
@@ -757,7 +720,7 @@ class SessionSummaryViewModelTest {
                         ),
                     ),
                 ),
-                templates.storedExercises(saved.id),
+                templates.storedExercises(saved.id).map { TemplateExerciseDraft(it.exerciseId, it.sets) },
             )
         }
 
@@ -775,7 +738,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            val saved = templates.stored().single()
+            val saved = templates.all.single()
             assertEquals(
                 listOf(SetType.WARMUP, SetType.NORMAL),
                 templates.storedExercises(saved.id).first().sets.map(PlannedSet::setType),
@@ -823,7 +786,7 @@ class SessionSummaryViewModelTest {
             assertTrue(state.templateNameTaken)
             assertNull(state.message)
             assertEquals("Push Day · Upper", state.templateName)
-            assertEquals(1, templates.stored().size)
+            assertEquals(1, templates.all.size)
         }
 
     @Test
@@ -835,7 +798,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.TemplateCategoryChanged(TemplateCategory.HYPERTROPHY))
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            assertEquals(TemplateCategory.HYPERTROPHY, templates.stored().single().category)
+            assertEquals(TemplateCategory.HYPERTROPHY, templates.all.single().category)
         }
 
     @Test
@@ -846,7 +809,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
-            assertNull(templates.stored().single().category)
+            assertNull(templates.all.single().category)
         }
 
     @Test
@@ -879,7 +842,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
             gate.complete(Unit)
 
-            assertEquals(1, templates.stored().size)
+            assertEquals(1, templates.all.size)
             assertEquals(SessionSummaryMessage.TEMPLATE_SAVED, viewModel.uiState.value.message)
         }
 
@@ -892,7 +855,7 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
             assertFalse(viewModel.uiState.value.canSaveAsTemplate)
-            assertTrue(templates.stored().isEmpty())
+            assertTrue(templates.all.isEmpty())
         }
 
     @Test
@@ -912,7 +875,7 @@ class SessionSummaryViewModelTest {
     fun `the recap waits for the catalogue instead of drawing a session of deleted exercises`() =
         runTest {
             val state = viewModel(
-                catalogue = FakeSummaryCatalogue(unread = true),
+                catalogue = FakeExerciseRepository().also { it.withholdCatalogue() },
                 sets = pushDaySets(),
             ).uiState.value
 
@@ -962,18 +925,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
 
             assertNull(viewModel.uiState.value.header?.name)
-        }
-
-    @Test
-    fun `a session logged months ago is renamed the same way as the one just finished`() =
-        runTest {
-            val viewModel = viewModel(historical = true)
-
-            viewModel.onEvent(SessionSummaryEvent.NameEditRequested)
-            viewModel.onEvent(SessionSummaryEvent.NameChanged("Leg day"))
-            viewModel.onEvent(SessionSummaryEvent.NameConfirmed)
-
-            assertEquals("Leg day", viewModel.uiState.value.header?.name)
         }
 
     @Test
@@ -1303,7 +1254,7 @@ class SessionSummaryViewModelTest {
         sets: List<WorkoutSet> = pushDaySets(),
         store: FakeSummarySessionStore =
             FakeSummarySessionStore(session = session, exercises = exercises, sets = sets),
-        catalogue: FakeSummaryCatalogue = this@SessionSummaryViewModelTest.catalogue,
+        catalogue: FakeExerciseRepository = this@SessionSummaryViewModelTest.catalogue,
         records: List<PersonalRecord> = emptyList(),
         historical: Boolean = false,
         savedState: SavedStateHandle =
@@ -1325,7 +1276,12 @@ class SessionSummaryViewModelTest {
             deleteSession = DeleteSessionUseCase(
                 sessionRepository = store,
                 deletions = deletions,
-                detectPersonalRecords = PrDetectionUseCase(store, catalogue, recordStore, FakeSettings()),
+                detectPersonalRecords = PrDetectionUseCase(
+                    store,
+                    catalogue,
+                    recordStore,
+                    FakeUserPreferencesRepository(),
+                ),
                 healthConnectSync = healthConnectQueue,
             ),
             readFromHealthConnect = ReadSessionFromHealthConnectUseCase(

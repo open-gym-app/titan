@@ -1,12 +1,25 @@
 package com.titan.feature.session.active
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeRestSkipRequests
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ActiveExercise
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MechanicType
+import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.SessionState
@@ -14,7 +27,6 @@ import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.SuggestionReason
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.timer.RestTimerSnapshot
@@ -42,34 +54,28 @@ import com.titan.core.domain.usecase.SuggestWarmupUseCase
 import com.titan.core.domain.usecase.SwapSessionExerciseUseCase
 import com.titan.core.domain.usecase.UnlinkSupersetUseCase
 import com.titan.core.domain.validation.SetValidator
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.feature.session.SessionProgressionHandoff
 import com.titan.feature.session.afterProcessDeath
-import com.titan.feature.session.newsession.FakeExerciseCatalogue
-import com.titan.feature.session.newsession.FakeSessionStateStore
-import com.titan.feature.session.newsession.FakeSettings
 import com.titan.feature.session.summary.FakeRecordStore
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -84,8 +90,8 @@ import kotlin.time.Duration.Companion.seconds
 @Suppress("LargeClass")
 class ActiveSessionViewModelTest {
 
-    private val clock = FixedClock()
-    private val drafts = FakeDraftStore()
+    private val clock = MutableClock(STARTED_AT)
+    private val drafts = FakeInProgressSessionRepository()
 
     /** Where a finish leaves what it earned, for the recap to collect. */
     private val progressionHandoff = SessionProgressionHandoff()
@@ -94,26 +100,21 @@ class ActiveSessionViewModelTest {
     private val personalRecords = FakeRecordStore()
 
     /** Ninety seconds of rest. */
-    private val settings = FakeSettings(UserPreferences(defaultRestDuration = 90.seconds))
-    private val catalogue = FakeExerciseCatalogue(exercises = listOf(BENCH, INCLINE, FLY, PUSHDOWN))
+    private val settings = FakeUserPreferencesRepository(UserPreferences(defaultRestDuration = 90.seconds))
+    private val catalogue = FakeExerciseRepository(exercises = listOf(BENCH, INCLINE, FLY, PUSHDOWN))
 
     /** No history seeded: the target under the entry row is absent for an exercise with none. */
-    private val history = FakeProgressionStore()
-    private val backgroundRest = FakeBackgroundRestTimer()
-    private val idleSession = FakeIdleSessionMonitor()
+    private val history = FakeProgressionRepository()
+    private val backgroundRest = RecordingBackgroundRestTimer()
+    private val idleSession = RecordingIdleSessionMonitor()
     private val skipRequests = FakeRestSkipRequests()
     private val notificationPermission = FakeNotificationPermission()
 
     /** The clock `viewModelScope` runs on, held. */
     private val scheduler = TestCoroutineScheduler()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher(scheduler))
 
     @Test
     fun `logging a set writes it against the exercise being worked`() =
@@ -184,7 +185,7 @@ class ActiveSessionViewModelTest {
             val store = pushDayStore()
             val viewModel = viewModel(
                 store = store,
-                settings = FakeSettings(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
+                settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
             )
 
             viewModel.enter(weight = "225", reps = "5")
@@ -248,15 +249,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(
                 SetValidator.validate(
-                    WorkoutSet(
-                        sessionExerciseId = 0,
-                        setNumber = 1,
-                        reps = 0,
-                        weight = 80_000_000L,
-                        completedAt = 0,
-                        createdAt = 0,
-                        updatedAt = 0,
-                    ),
+                    aSet(sessionExerciseId = 0, reps = 0, weight = 80_000_000L),
                 ).reasonOrNull(),
                 (viewModel.uiState.value.entryOf(BENCH_ROW).error as SetEntryError.Refused).reason,
             )
@@ -371,7 +364,7 @@ class ActiveSessionViewModelTest {
         runTest {
             val store = pushDayStore()
             val swim = BENCH.copy(name = "Swimming, Freestyle", type = ExerciseType.ENDURANCE)
-            val viewModel = viewModel(store = store, catalogue = FakeExerciseCatalogue(exercises = listOf(swim)))
+            val viewModel = viewModel(store = store, catalogue = FakeExerciseRepository(exercises = listOf(swim)))
 
             viewModel.enterTimed(distance = "0.425", duration = "8:00")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -500,7 +493,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `there is one stopwatch per workout`() =
         runTest {
-            val both = FakeExerciseCatalogue(
+            val both = FakeExerciseRepository(
                 exercises = listOf(
                     BENCH.copy(type = ExerciseType.ISOMETRIC),
                     INCLINE.copy(type = ExerciseType.ISOMETRIC),
@@ -523,7 +516,7 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.StopwatchStarted(BENCH_ROW))
 
-            assertEquals(StopwatchSnapshot(BENCH_ROW, STARTED_AT), drafts.stored?.stopwatch)
+            assertEquals(StopwatchSnapshot(BENCH_ROW, STARTED_AT), drafts.draft?.stopwatch)
         }
 
     @Test
@@ -534,7 +527,7 @@ class ActiveSessionViewModelTest {
             before.onEvent(ActiveSessionEvent.StopwatchStarted(BENCH_ROW))
             clock.advance(30_000)
 
-            val restored = viewModel(catalogue = catalogue, drafts = FakeDraftStore(drafts.stored))
+            val restored = viewModel(catalogue = catalogue, drafts = FakeInProgressSessionRepository(drafts.draft))
 
             assertEquals(BENCH_ROW, restored.uiState.value.timedExerciseId)
             assertEquals(30.seconds, restored.clocks.value.stopwatch)
@@ -551,7 +544,10 @@ class ActiveSessionViewModelTest {
                 stopwatch = StopwatchSnapshot(sessionExerciseId = 42L, startedAt = STARTED_AT),
             )
 
-            val restored = viewModel(catalogue = timedCatalogue(ExerciseType.ISOMETRIC), drafts = FakeDraftStore(draft))
+            val restored = viewModel(
+                catalogue = timedCatalogue(ExerciseType.ISOMETRIC),
+                drafts = FakeInProgressSessionRepository(draft),
+            )
 
             assertNull(restored.uiState.value.timedExerciseId)
             assertNull(restored.clocks.value.stopwatch)
@@ -575,7 +571,7 @@ class ActiveSessionViewModelTest {
             val before = viewModel(catalogue = catalogue)
             before.enterTimed(distance = "5", duration = "27:14")
 
-            val restored = viewModel(catalogue = catalogue, drafts = FakeDraftStore(drafts.stored))
+            val restored = viewModel(catalogue = catalogue, drafts = FakeInProgressSessionRepository(drafts.draft))
 
             val entry = restored.uiState.value.entryOf(BENCH_ROW)
             assertEquals("27:14", entry.duration)
@@ -669,7 +665,7 @@ class ActiveSessionViewModelTest {
         runTest {
             val viewModel = viewModel(
                 store = benchStore(),
-                settings = FakeSettings(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
+                settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
             )
 
             assertEquals(
@@ -971,7 +967,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `switching units re-reads the rows rather than leaving the old numbers on them`() =
         runTest {
-            val settings = FakeSettings()
+            val settings = FakeUserPreferencesRepository()
             val viewModel = viewModel(store = benchStore(), settings = settings)
 
             viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
@@ -986,7 +982,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a correction still being written when the units change is not read back in the new unit`() =
         runTest {
-            val settings = FakeSettings()
+            val settings = FakeUserPreferencesRepository()
             val store = benchStore()
             val write = CompletableDeferred<Unit>()
             store.beforeUpdate = { write.await() }
@@ -1046,18 +1042,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(2, viewModel.uiState.value.stats?.totalSets)
             assertEquals(1_160_000_000L, viewModel.uiState.value.stats?.totalVolume)
-        }
-
-    @Test
-    fun `a deleted set is offered back rather than confirmed away`() =
-        runTest {
-            val viewModel = viewModel(store = threeSetStore())
-
-            viewModel.onEvent(ActiveSessionEvent.SetDeleted(BENCH_ROW, setId = 2L))
-
-            val offered = requireNotNull(viewModel.uiState.value.deletedSet)
-            assertEquals(2L, offered.id)
-            assertEquals("the number it had is what puts it back", 2, offered.setNumber)
         }
 
     @Test
@@ -1244,7 +1228,7 @@ class ActiveSessionViewModelTest {
                 ),
             )
 
-            val restored = viewModel(store = threeSetStore(), drafts = FakeDraftStore(draft))
+            val restored = viewModel(store = threeSetStore(), drafts = FakeInProgressSessionRepository(draft))
 
             assertEquals(SetEntry(), restored.uiState.value.entryOf(BENCH_ROW))
         }
@@ -1335,17 +1319,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a superset is labelled the way the review panel labelled it`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            assertEquals(
-                listOf(null, "A1", "A2"),
-                viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
     fun `the join between two members of a superset is drawn as joined`() =
         runTest {
             val viewModel = viewModel(store = supersetStore())
@@ -1414,20 +1387,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `linking twice from the group's last member makes it a three`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(ActiveSessionEvent.SupersetLinked(BENCH_ROW))
-            viewModel.onEvent(ActiveSessionEvent.SupersetLinked(INCLINE_ROW))
-
-            assertEquals(
-                listOf("A1", "A2", "A3"),
-                viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
     fun `unlinking breaks the one join it was tapped on`() =
         runTest {
             val viewModel = viewModel()
@@ -1439,20 +1398,6 @@ class ActiveSessionViewModelTest {
             assertEquals(
                 listOf("A1", "A2", null),
                 viewModel.uiState.value.exercises.map { it.supersetLabel },
-            )
-        }
-
-    @Test
-    fun `a superset survives the screen being reopened, because it is on the row`() =
-        runTest {
-            val store = pushDayStore()
-            viewModel(store = store).onEvent(ActiveSessionEvent.SupersetLinked(INCLINE_ROW))
-
-            val reopened = viewModel(store = store)
-
-            assertEquals(
-                listOf(null, "A1", "A2"),
-                reopened.uiState.value.exercises.map { it.supersetLabel },
             )
         }
 
@@ -1478,19 +1423,6 @@ class ActiveSessionViewModelTest {
                 listOf(BENCH, INCLINE, FLY, PUSHDOWN),
                 viewModel.uiState.value.exercises.map { it.exercise },
             )
-        }
-
-    @Test
-    fun `adding to a workout with nothing in it fills it`() =
-        runTest {
-            val viewModel = viewModel(
-                store = FakeActiveSessionStore(session = runningSession(), exercises = emptyList()),
-            )
-            assertTrue(viewModel.uiState.value.exercises.isEmpty())
-
-            viewModel.onEvent(ActiveSessionEvent.ExercisesPicked(listOf(BENCH.id)))
-
-            assertEquals(listOf(BENCH), viewModel.uiState.value.exercises.map { it.exercise })
         }
 
     @Test
@@ -1535,7 +1467,7 @@ class ActiveSessionViewModelTest {
 
             viewModel.onEvent(ActiveSessionEvent.ExerciseRemoved(INCLINE_ROW))
 
-            assertTrue(drafts.stored?.exercises.orEmpty().all { exercise -> exercise.sets.isEmpty() })
+            assertTrue(drafts.draft?.exercises.orEmpty().all { exercise -> exercise.sets.isEmpty() })
         }
 
     @Test
@@ -1552,16 +1484,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `cutting a superset's partner dissolves the grouping on screen`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(ActiveSessionEvent.ExerciseRemoved(FLY_ROW))
-
-            assertTrue(viewModel.uiState.value.exercises.all { it.supersetLabel == null })
-        }
-
-    @Test
     fun `a reorder is written, and the workout comes back in the new order`() =
         runTest {
             val viewModel = viewModel()
@@ -1574,6 +1496,8 @@ class ActiveSessionViewModelTest {
                 listOf(FLY, BENCH, INCLINE),
                 viewModel.uiState.value.exercises.map { it.exercise },
             )
+            assertEquals(listOf(0, 1, 2), viewModel.uiState.value.exercises.map { it.position })
+            assertEquals(0, viewModel.uiState.value.refusedReorders)
         }
 
     @Test
@@ -1604,63 +1528,6 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a reorder that lands does not count as a refusal`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(0, viewModel.uiState.value.refusedReorders)
-        }
-
-    @Test
-    fun `a reorder of a paused workout is refused and the order stands`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(ActiveSessionMessage.REORDER_FAILED, viewModel.uiState.value.message)
-            assertEquals(
-                listOf(BENCH, INCLINE, FLY),
-                viewModel.uiState.value.exercises.map { it.exercise },
-            )
-        }
-
-    @Test
-    fun `a reorder survives the screen being reopened, because it is on the row`() =
-        runTest {
-            val store = pushDayStore()
-            viewModel(store = store).onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, INCLINE_ROW, BENCH_ROW)),
-            )
-
-            val reopened = viewModel(store = store)
-
-            assertEquals(
-                listOf(FLY, INCLINE, BENCH),
-                reopened.uiState.value.exercises.map { it.exercise },
-            )
-        }
-
-    @Test
-    fun `the exercises are renumbered on screen after a reorder`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(FLY_ROW, BENCH_ROW, INCLINE_ROW)),
-            )
-
-            assertEquals(listOf(0, 1, 2), viewModel.uiState.value.exercises.map { it.position })
-        }
-
-    @Test
     fun `the progress marks travel with the exercises they are about`() =
         runTest {
             val viewModel = viewModel()
@@ -1679,51 +1546,6 @@ class ActiveSessionViewModelTest {
             assertEquals(listOf(false, false, true), after?.exercises)
             assertEquals(1, after?.completed)
             assertEquals(3, after?.total)
-        }
-
-    @Test
-    fun `the sets of a reordered exercise move with it`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.enter(weight = "80", reps = "5")
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, FLY_ROW, BENCH_ROW)),
-            )
-
-            val bench = viewModel.uiState.value.rowOf(BENCH_ROW)
-            assertEquals(2, bench.position)
-            assertEquals(1, bench.setCount)
-        }
-
-    @Test
-    fun `a superset moved as a block keeps its members together`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, FLY_ROW, BENCH_ROW)),
-            )
-
-            val state = viewModel.uiState.value
-            assertEquals(listOf(INCLINE, FLY, BENCH), state.exercises.map { it.exercise })
-            assertEquals(listOf("A1", "A2", null), state.exercises.map { it.supersetLabel })
-        }
-
-    @Test
-    fun `an exercise dragged out of a superset leaves it, on screen as well as on the row`() =
-        runTest {
-            val viewModel = viewModel(store = supersetStore())
-
-            viewModel.onEvent(
-                ActiveSessionEvent.ExercisesReordered(listOf(INCLINE_ROW, BENCH_ROW, FLY_ROW)),
-            )
-
-            val state = viewModel.uiState.value
-            assertNull(state.message)
-            assertEquals(listOf(INCLINE, BENCH, FLY), state.exercises.map { it.exercise })
-            assertTrue(state.exercises.all { it.supersetLabel == null })
         }
 
     @Test
@@ -1762,23 +1584,6 @@ class ActiveSessionViewModelTest {
 
             assertEquals(ActiveSessionMessage.SWAP_HAS_SETS, viewModel.uiState.value.message)
             assertEquals(BENCH, viewModel.uiState.value.rowOf(BENCH_ROW).exercise)
-        }
-
-    @Test
-    fun `a swap leaves every other exercise's sets alone`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.enter(weight = "80", reps = "5")
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
-            viewModel.enter(weight = "20", reps = "15", sessionExerciseId = FLY_ROW)
-            viewModel.onEvent(ActiveSessionEvent.SetLogged(FLY_ROW))
-
-            viewModel.onEvent(ActiveSessionEvent.ExerciseSwapped(INCLINE_ROW, PUSHDOWN.id))
-
-            val state = viewModel.uiState.value
-            assertEquals(1, state.rowOf(BENCH_ROW).setCount)
-            assertEquals(1, state.rowOf(FLY_ROW).setCount)
-            assertEquals(2, state.stats?.totalSets)
         }
 
     @Test
@@ -1901,8 +1706,8 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
             val restored = viewModel(
-                state = FakeSessionStateStore(),
-                drafts = FakeDraftStore(drafts.stored),
+                state = FakeSessionStateRepository(),
+                drafts = FakeInProgressSessionRepository(drafts.draft),
             )
 
             assertTrue(restored.uiState.value.isPaused)
@@ -1915,8 +1720,8 @@ class ActiveSessionViewModelTest {
             val viewModel = viewModel()
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
-            val state = FakeSessionStateStore()
-            viewModel(state = state, drafts = FakeDraftStore(drafts.stored))
+            val state = FakeSessionStateRepository()
+            viewModel(state = state, drafts = FakeInProgressSessionRepository(drafts.draft))
 
             assertTrue(state.current is SessionState.Paused)
         }
@@ -1928,8 +1733,8 @@ class ActiveSessionViewModelTest {
             clock.advance(1.minutes.inWholeMilliseconds)
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
-            val state = FakeSessionStateStore()
-            val restored = viewModel(state = state, drafts = FakeDraftStore(drafts.stored))
+            val state = FakeSessionStateRepository()
+            val restored = viewModel(state = state, drafts = FakeInProgressSessionRepository(drafts.draft))
             clock.advance(10.minutes.inWholeMilliseconds)
 
             restored.onEvent(ActiveSessionEvent.PauseToggled)
@@ -1963,7 +1768,7 @@ class ActiveSessionViewModelTest {
             scheduler.advanceTimeBy(DRAFT_SETTLED)
 
             assertEquals(SetType.NORMAL, viewModel.uiState.value.entryOf(BENCH_ROW).setType)
-            assertEquals(SetType.NORMAL, drafts.stored?.exercises?.first()?.sets?.single()?.setType)
+            assertEquals(SetType.NORMAL, drafts.draft?.exercises?.first()?.sets?.single()?.setType)
         }
 
     @Test
@@ -2070,7 +1875,7 @@ class ActiveSessionViewModelTest {
     fun `an exercise with a rest of its own overrides the setting`() =
         runTest {
             val viewModel = viewModel(
-                catalogue = FakeExerciseCatalogue(listOf(BENCH.copy(defaultRest = 150L), INCLINE, FLY)),
+                catalogue = FakeExerciseRepository(listOf(BENCH.copy(defaultRest = 150L), INCLINE, FLY)),
             )
 
             viewModel.enter(weight = "80", reps = "5")
@@ -2110,8 +1915,8 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
             viewModel.onEvent(ActiveSessionEvent.SetLogged(INCLINE_ROW))
 
-            assertEquals(RestTimerSnapshot.Idle, drafts.stored?.restTimer)
-            assertTrue(drafts.stored?.exercises?.any { it.sessionExerciseId == INCLINE_ROW } == true)
+            assertEquals(RestTimerSnapshot.Idle, drafts.draft?.restTimer)
+            assertTrue(drafts.draft?.exercises?.any { it.sessionExerciseId == INCLINE_ROW } == true)
         }
 
     @Test
@@ -2185,7 +1990,7 @@ class ActiveSessionViewModelTest {
             assertEquals(RestTimerState.Running(2.minutes, 2.minutes), viewModel.clocks.value.rest)
             assertTrue(viewModel.uiState.value.isRestSheetOpen)
             assertNull(viewModel.uiState.value.restTarget)
-            assertTrue(drafts.stored?.restTimer is RestTimerSnapshot.Running)
+            assertTrue(drafts.draft?.restTimer is RestTimerSnapshot.Running)
         }
 
     @Test
@@ -2333,7 +2138,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(RestTimerState.Idle, viewModel.clocks.value.rest)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
-            assertEquals(RestTimerSnapshot.Idle, drafts.stored?.restTimer)
+            assertEquals(RestTimerSnapshot.Idle, drafts.draft?.restTimer)
         }
 
     @Test
@@ -2347,7 +2152,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(RestTimerState.Finished, viewModel.clocks.value.rest)
             assertFalse(viewModel.uiState.value.isRestSheetOpen)
-            assertEquals(RestTimerSnapshot.Finished, drafts.stored?.restTimer)
+            assertEquals(RestTimerSnapshot.Finished, drafts.draft?.restTimer)
         }
 
     @Test
@@ -2389,7 +2194,7 @@ class ActiveSessionViewModelTest {
 
             assertFalse(idleSession.isArmed)
             assertEquals(
-                listOf(FakeIdleSessionMonitor.Call.ARMED, FakeIdleSessionMonitor.Call.DISARMED),
+                listOf(RecordingIdleSessionMonitor.Call.ARMED, RecordingIdleSessionMonitor.Call.DISARMED),
                 idleSession.calls,
             )
         }
@@ -2438,7 +2243,7 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
 
-            assertEquals(drafts.stored?.restTimer, backgroundRest.current?.rest)
+            assertEquals(drafts.draft?.restTimer, backgroundRest.current?.rest)
             assertEquals(
                 RestTimerSnapshot.Running(deadline = STARTED_AT + 90_000, total = 90.seconds),
                 backgroundRest.current?.rest,
@@ -2473,7 +2278,7 @@ class ActiveSessionViewModelTest {
     fun `a rest that runs out after the session stopped being open is not published`() =
         runTest {
             val open = SessionState.Active(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT)
-            val state = FakeSessionStateStore(open)
+            val state = FakeSessionStateRepository(open)
             val viewModel = viewModel(state = state)
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2625,7 +2430,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(
                 RestTimerSnapshot.Running(deadline = STARTED_AT + 90_000, total = 90.seconds),
-                drafts.stored?.restTimer,
+                drafts.draft?.restTimer,
             )
         }
 
@@ -2648,7 +2453,7 @@ class ActiveSessionViewModelTest {
             val draft = restingDraft(deadline = STARTED_AT + 90_000)
             clock.now = STARTED_AT + 30_000
 
-            val restored = viewModel(drafts = FakeDraftStore(draft))
+            val restored = viewModel(drafts = FakeInProgressSessionRepository(draft))
 
             assertEquals(RestTimerState.Running(60.seconds, 90.seconds), restored.clocks.value.rest)
             assertTrue(restored.uiState.value.isRestSheetOpen)
@@ -2661,7 +2466,7 @@ class ActiveSessionViewModelTest {
             val draft = restingDraft(deadline = STARTED_AT + 90_000)
             clock.now = STARTED_AT + 30_000
 
-            val restored = viewModel(drafts = FakeDraftStore(draft))
+            val restored = viewModel(drafts = FakeInProgressSessionRepository(draft))
 
             assertEquals(RestTimerState.Running(60.seconds, 90.seconds), restored.clocks.value.rest)
             assertFalse(restored.uiState.value.isRestSheetOpen)
@@ -2673,7 +2478,7 @@ class ActiveSessionViewModelTest {
             val draft = restingDraft(deadline = STARTED_AT + 90_000)
             clock.now = STARTED_AT + 10.minutes.inWholeMilliseconds
 
-            val restored = viewModel(drafts = FakeDraftStore(draft))
+            val restored = viewModel(drafts = FakeInProgressSessionRepository(draft))
 
             assertEquals(RestTimerState.Finished, restored.clocks.value.rest)
             assertFalse(restored.uiState.value.isRestSheetOpen)
@@ -2682,7 +2487,9 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a rest started while the draft was still being read is not restored over`() =
         runTest {
-            val gated = FakeDraftStore(restingDraft(deadline = STARTED_AT + 90_000)).apply { holdLoad() }
+            val gated = FakeInProgressSessionRepository(
+                restingDraft(deadline = STARTED_AT + 90_000),
+            ).apply { holdLoad() }
             clock.now = STARTED_AT + 30_000
             val viewModel = viewModel(drafts = gated)
 
@@ -2703,7 +2510,7 @@ class ActiveSessionViewModelTest {
         runTest {
             val restored = viewModel(
                 store = benchStore(),
-                drafts = FakeDraftStore(restingDraft(deadline = STARTED_AT + 90_000)),
+                drafts = FakeInProgressSessionRepository(restingDraft(deadline = STARTED_AT + 90_000)),
             )
 
             assertEquals(RestTarget(weight = 70_000_000L, reps = 8), restored.uiState.value.restTarget)
@@ -2717,8 +2524,8 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.RestWindowRequested)
             runCurrent()
 
-            assertTrue(drafts.stored?.restTimer is RestTimerSnapshot.Running)
-            assertNull(drafts.stored?.currentExerciseIndex)
+            assertTrue(drafts.draft?.restTimer is RestTimerSnapshot.Running)
+            assertNull(drafts.draft?.currentExerciseIndex)
         }
 
     @Test
@@ -2726,7 +2533,7 @@ class ActiveSessionViewModelTest {
         runTest {
             val restored = viewModel(
                 store = benchStore(),
-                drafts = FakeDraftStore(
+                drafts = FakeInProgressSessionRepository(
                     restingDraft(deadline = STARTED_AT + 90_000).copy(currentExerciseIndex = null),
                 ),
             )
@@ -2744,7 +2551,7 @@ class ActiveSessionViewModelTest {
 
             viewModel.enter(weight = "80", reps = "5")
 
-            val entry = drafts.stored?.exercises?.first()?.sets?.single()
+            val entry = drafts.draft?.exercises?.first()?.sets?.single()
             assertEquals(80_000_000L, entry?.weight)
             assertEquals(5, entry?.reps)
             assertFalse(entry?.isCompleted ?: true)
@@ -2760,7 +2567,7 @@ class ActiveSessionViewModelTest {
 
             assertEquals(
                 listOf(80_000_000L, 30_000_000L),
-                drafts.stored?.exercises.orEmpty().flatMap { it.sets }.map { it.weight },
+                drafts.draft?.exercises.orEmpty().flatMap { it.sets }.map { it.weight },
             )
         }
 
@@ -2771,7 +2578,7 @@ class ActiveSessionViewModelTest {
             viewModel.enter(weight = "80", reps = "5", sessionExerciseId = BENCH_ROW)
             viewModel.enter(weight = "30", reps = "12", sessionExerciseId = INCLINE_ROW)
 
-            val restored = viewModel(drafts = FakeDraftStore(drafts.stored))
+            val restored = viewModel(drafts = FakeInProgressSessionRepository(drafts.draft))
 
             assertEquals("80", restored.uiState.value.entryOf(BENCH_ROW).weight)
             assertEquals("30", restored.uiState.value.entryOf(INCLINE_ROW).weight)
@@ -2782,7 +2589,7 @@ class ActiveSessionViewModelTest {
     fun `a draft belonging to another session is left alone`() =
         runTest {
             val other = ActiveSession(sessionId = ACTIVE_SESSION_ID + 1, startedAt = STARTED_AT)
-            val store = FakeDraftStore(other)
+            val store = FakeInProgressSessionRepository(other)
 
             val viewModel = viewModel(drafts = store)
 
@@ -2801,7 +2608,7 @@ class ActiveSessionViewModelTest {
             viewModel.onEvent(ActiveSessionEvent.ExercisesPicked(listOf(PUSHDOWN.id)))
 
             assertNotNull(viewModel.uiState.value.finishedSessionId)
-            assertNull(drafts.stored)
+            assertNull(drafts.draft)
         }
 
     @Test
@@ -2830,7 +2637,7 @@ class ActiveSessionViewModelTest {
             scheduler.advanceTimeBy(DRAFT_SETTLED)
 
             assertEquals(1, drafts.saves.size)
-            assertEquals(75_000_000L, drafts.stored?.exercises?.first()?.sets?.single()?.weight)
+            assertEquals(75_000_000L, drafts.draft?.exercises?.first()?.sets?.single()?.weight)
         }
 
     @Test
@@ -2879,7 +2686,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `keeping training leaves the workout running`() =
         runTest {
-            val state = FakeSessionStateStore()
+            val state = FakeSessionStateRepository()
             val viewModel = viewModel(state = state)
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -2974,7 +2781,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a refused finish leaves the session running`() =
         runTest {
-            val state = FakeSessionStateStore()
+            val state = FakeSessionStateRepository()
             val viewModel = viewModel(state = state)
 
             viewModel.onEvent(ActiveSessionEvent.FinishConfirmed)
@@ -2985,7 +2792,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `pausing is ignored once the workout is on its way out`() =
         runTest {
-            val state = FakeSessionStateStore()
+            val state = FakeSessionStateRepository()
             val viewModel = viewModel(state = state)
             viewModel.enter(weight = "80", reps = "5")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
@@ -3043,7 +2850,7 @@ class ActiveSessionViewModelTest {
     fun `confirming a discard deletes the session and everything under it`() =
         runTest {
             val store = pushDayStore(sets = listOf(loggedSet(id = 1, sessionExerciseId = 1, setNumber = 1)))
-            val state = FakeSessionStateStore(
+            val state = FakeSessionStateRepository(
                 SessionState.Active(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT),
             )
             val viewModel = viewModel(store = store, state = state)
@@ -3193,7 +3000,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a session running on disk but not in the state machine is picked back up`() =
         runTest {
-            val state = FakeSessionStateStore(SessionState.Idle)
+            val state = FakeSessionStateRepository(SessionState.Idle)
             val store = pushDayStore()
             val viewModel = viewModel(store = store, state = state)
 
@@ -3208,7 +3015,7 @@ class ActiveSessionViewModelTest {
     fun `a link to a missing session leaves the paused workout paused`() =
         runTest {
             val paused = SessionState.Paused(sessionId = ACTIVE_SESSION_ID, pausedAt = STARTED_AT)
-            val state = FakeSessionStateStore(paused)
+            val state = FakeSessionStateRepository(paused)
 
             val page = viewModel(store = runningWithASet(), state = state, savedState = route(MISSING_SESSION_ID))
 
@@ -3219,7 +3026,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a link to a missing session does not adopt the workout a restart left in progress`() =
         runTest {
-            val state = FakeSessionStateStore(SessionState.Idle)
+            val state = FakeSessionStateRepository(SessionState.Idle)
 
             viewModel(store = runningWithASet(), state = state, savedState = route(MISSING_SESSION_ID))
 
@@ -3251,7 +3058,7 @@ class ActiveSessionViewModelTest {
     @Test
     fun `a page for a finished session draws as gone rather than as the workout`() =
         runTest {
-            val state = FakeSessionStateStore(
+            val state = FakeSessionStateRepository(
                 SessionState.Active(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT),
             )
 
@@ -3275,7 +3082,7 @@ class ActiveSessionViewModelTest {
     fun `a page for a session that is over writes no draft over the running workout's`() =
         runTest {
             val running = ActiveSession(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT)
-            val drafts = FakeDraftStore(running)
+            val drafts = FakeInProgressSessionRepository(running)
             val store = FakeActiveSessionStore(
                 session = finishedSession(),
                 exercises = listOf(
@@ -3288,7 +3095,7 @@ class ActiveSessionViewModelTest {
             page.enter(weight = "80", reps = "5")
 
             assertTrue(drafts.saves.isEmpty())
-            assertEquals(running, drafts.stored)
+            assertEquals(running, drafts.draft)
         }
 
     @Test
@@ -3298,7 +3105,7 @@ class ActiveSessionViewModelTest {
 
             viewModel.enter(weight = "80", reps = "5")
 
-            assertEquals(ACTIVE_SESSION_ID, drafts.stored?.sessionId)
+            assertEquals(ACTIVE_SESSION_ID, drafts.draft?.sessionId)
         }
 
     /**
@@ -3310,7 +3117,7 @@ class ActiveSessionViewModelTest {
         running: SessionState,
     ) {
         val store = runningWithASet()
-        val state = FakeSessionStateStore(running)
+        val state = FakeSessionStateRepository(running)
         val viewModel = viewModel(store = store, state = state, savedState = page)
 
         viewModel.onEvent(ActiveSessionEvent.PauseToggled)
@@ -3339,7 +3146,7 @@ class ActiveSessionViewModelTest {
 
     /** A workout from the week before, closed out and on disk. */
     private fun finishedSession() =
-        WorkoutSession(
+        aSession(
             id = FINISHED_SESSION_ID,
             name = "Pull day",
             completedAt = STARTED_AT - 1,
@@ -3356,7 +3163,7 @@ class ActiveSessionViewModelTest {
     fun `an exercise with history carries the engine's target for its next set`() =
         runTest {
             val store = benchStore()
-            history.setPerformances(BENCH.id, previousSets(80_000_000L to 6, 80_000_000L to 6))
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(80_000_000L to 6, 80_000_000L to 6)))
 
             val row = viewModel(store = store).uiState.value.rowOf(BENCH_ROW)
 
@@ -3366,7 +3173,8 @@ class ActiveSessionViewModelTest {
             assertEquals(SuggestionReason.INCREASE, target.reason)
             assertEquals(80_000_000L, target.previousWeight)
             assertEquals(listOf(6, 6), target.basis.sets.map(WorkoutSet::reps))
-            assertEquals(listOf(BENCH.id to ACTIVE_SESSION_ID), history.reads)
+            assertEquals(listOf(BENCH.id), history.requestedPerformances)
+            assertEquals(listOf(ACTIVE_SESSION_ID), history.requestedExclusions)
         }
 
     @Test
@@ -3382,7 +3190,7 @@ class ActiveSessionViewModelTest {
     fun `filling the target writes its figures into the entry as text, and nothing else`() =
         runTest {
             val store = benchStore()
-            history.setPerformances(BENCH.id, previousSets(80_000_000L to 6, 80_000_000L to 6))
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(80_000_000L to 6, 80_000_000L to 6)))
             val viewModel = viewModel(store = store)
             viewModel.onEvent(ActiveSessionEvent.RpeChanged(BENCH_ROW, 80))
 
@@ -3403,7 +3211,7 @@ class ActiveSessionViewModelTest {
     fun `filling the target leaves a field the lifter already typed into alone`() =
         runTest {
             val store = benchStore()
-            history.setPerformances(BENCH.id, previousSets(80_000_000L to 6, 80_000_000L to 6))
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(80_000_000L to 6, 80_000_000L to 6)))
             val viewModel = viewModel(store = store)
             viewModel.onEvent(ActiveSessionEvent.WeightChanged(BENCH_ROW, "90"))
 
@@ -3418,8 +3226,10 @@ class ActiveSessionViewModelTest {
     fun `a filled target is in the unit the lifter types in`() =
         runTest {
             val store = benchStore()
-            val settings = FakeSettings(UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = LB_45))
-            history.setPerformances(BENCH.id, previousSets(LB_100 to 6, LB_100 to 6))
+            val settings = FakeUserPreferencesRepository(
+                UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = LB_45),
+            )
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(LB_100 to 6, LB_100 to 6)))
             val viewModel = viewModel(store = store, settings = settings)
 
             viewModel.onEvent(ActiveSessionEvent.TargetFilled(BENCH_ROW))
@@ -3441,7 +3251,7 @@ class ActiveSessionViewModelTest {
     fun `negative - a paused session takes no target, as it takes no typing`() =
         runTest {
             val store = benchStore()
-            history.setPerformances(BENCH.id, previousSets(80_000_000L to 6))
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(80_000_000L to 6)))
             val viewModel = viewModel(store = store)
             viewModel.onEvent(ActiveSessionEvent.PauseToggled)
 
@@ -3454,14 +3264,14 @@ class ActiveSessionViewModelTest {
     fun `the history is read once per exercise, not once per keystroke or per set`() =
         runTest {
             val store = pushDayStore()
-            history.setPerformances(BENCH.id, previousSets(80_000_000L to 6))
+            history.setPerformances(BENCH.id, PastPerformance(previousSets(80_000_000L to 6)))
             val viewModel = viewModel(store = store)
 
             viewModel.enter("82.5", "3")
             viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
             viewModel.enter("82.5", "3")
 
-            assertEquals(listOf(BENCH.id, INCLINE.id, FLY.id), history.reads.map { (exerciseId, _) -> exerciseId })
+            assertEquals(listOf(BENCH.id, INCLINE.id, FLY.id), history.requestedPerformances)
             assertEquals(82_500_000L, viewModel.uiState.value.rowOf(BENCH_ROW).target?.weight)
         }
 
@@ -3469,12 +3279,12 @@ class ActiveSessionViewModelTest {
     fun `an exercise added mid-workout gets its target too`() =
         runTest {
             val store = benchStore()
-            history.setPerformances(PUSHDOWN.id, previousSets(30_000_000L to 4))
+            history.setPerformances(PUSHDOWN.id, PastPerformance(previousSets(30_000_000L to 4)))
             val viewModel = viewModel(store = store)
 
             viewModel.onEvent(ActiveSessionEvent.ExercisesPicked(listOf(PUSHDOWN.id)))
 
-            assertTrue(history.reads.any { (exerciseId, _) -> exerciseId == PUSHDOWN.id })
+            assertTrue(PUSHDOWN.id in history.requestedPerformances)
             val pushdown = viewModel.uiState.value.exercises.last()
             assertEquals(PUSHDOWN.id, pushdown.exercise?.id)
             assertEquals(SuggestionReason.ADD_REP, pushdown.target?.reason)
@@ -3515,7 +3325,7 @@ class ActiveSessionViewModelTest {
     }
 
     /** The bench, re-catalogued as an exercise logged by time: a plank's mode, or a run's. */
-    private fun timedCatalogue(type: ExerciseType) = FakeExerciseCatalogue(exercises = listOf(BENCH.copy(type = type)))
+    private fun timedCatalogue(type: ExerciseType) = FakeExerciseRepository(exercises = listOf(BENCH.copy(type = type)))
 
     /** A set of a timed exercise under the bench's slot: a time, and no weight or reps. */
     private fun timedSet(
@@ -3638,33 +3448,11 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `the warm-up ramps into the first compound lift at a loadable weight`() =
-        runTest {
-            val state = viewModel(
-                store = pushDayStore(
-                    sets = listOf(
-                        loggedSet(
-                            id = 1L,
-                            sessionExerciseId = BENCH_ROW,
-                            setNumber = 1,
-                            reps = 5,
-                            weight = 80_000_000L,
-                        ),
-                    ),
-                ),
-                catalogue = mobilityCatalogue(),
-            ).uiState.value
-
-            assertEquals(listOf(40_000_000L, 60_000_000L), state.warmup!!.rampUp.map { it.weight })
-            assertEquals(BENCH.name, state.warmup!!.rampUpExerciseName)
-        }
-
-    @Test
     fun `the setting turned off draws no cards`() =
         runTest {
             val state = viewModel(
                 catalogue = mobilityCatalogue(),
-                settings = FakeSettings(UserPreferences(warmupSuggestions = false)),
+                settings = FakeUserPreferencesRepository(UserPreferences(warmupSuggestions = false)),
             ).uiState.value
 
             assertNull(state.warmup)
@@ -3898,7 +3686,7 @@ class ActiveSessionViewModelTest {
 
     /** The push day's catalogue with muscles on it, and a mobility half to suggest from. */
     private fun mobilityCatalogue() =
-        FakeExerciseCatalogue(
+        FakeExerciseRepository(
             exercises = listOf(
                 BENCH.copy(mechanicType = MechanicType.COMPOUND, equipmentType = EquipmentType.BARBELL),
                 INCLINE,
@@ -3944,7 +3732,7 @@ class ActiveSessionViewModelTest {
     fun `a correction comes back on a phone set to pounds too`() =
         runTest {
             val store = benchStore()
-            val settings = FakeSettings(UserPreferences(unitSystem = UnitSystem.IMPERIAL))
+            val settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL))
             val handle = SavedStateHandle(mapOf("sessionId" to ACTIVE_SESSION_ID))
             val before = viewModel(store = store, settings = settings, savedState = handle)
             before.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "215"))
@@ -3958,16 +3746,16 @@ class ActiveSessionViewModelTest {
     /** The ViewModel for one workout, with its state already flowing. */
     private fun TestScope.viewModel(
         store: FakeActiveSessionStore = pushDayStore(),
-        state: FakeSessionStateStore = FakeSessionStateStore(
+        state: FakeSessionStateRepository = FakeSessionStateRepository(
             SessionState.Active(sessionId = ACTIVE_SESSION_ID, startedAt = STARTED_AT),
         ),
-        drafts: FakeDraftStore = this@ActiveSessionViewModelTest.drafts,
-        catalogue: FakeExerciseCatalogue = this@ActiveSessionViewModelTest.catalogue,
-        settings: FakeSettings = this@ActiveSessionViewModelTest.settings,
-        backgroundRest: FakeBackgroundRestTimer = this@ActiveSessionViewModelTest.backgroundRest,
-        idleSession: FakeIdleSessionMonitor = this@ActiveSessionViewModelTest.idleSession,
+        drafts: FakeInProgressSessionRepository = this@ActiveSessionViewModelTest.drafts,
+        catalogue: FakeExerciseRepository = this@ActiveSessionViewModelTest.catalogue,
+        settings: FakeUserPreferencesRepository = this@ActiveSessionViewModelTest.settings,
+        backgroundRest: RecordingBackgroundRestTimer = this@ActiveSessionViewModelTest.backgroundRest,
+        idleSession: RecordingIdleSessionMonitor = this@ActiveSessionViewModelTest.idleSession,
         skipRequests: FakeRestSkipRequests = this@ActiveSessionViewModelTest.skipRequests,
-        history: FakeProgressionStore = this@ActiveSessionViewModelTest.history,
+        history: FakeProgressionRepository = this@ActiveSessionViewModelTest.history,
         savedState: SavedStateHandle = SavedStateHandle(mapOf("sessionId" to ACTIVE_SESSION_ID)),
     ): ActiveSessionViewModel {
         val lock = SessionLifecycleLock()

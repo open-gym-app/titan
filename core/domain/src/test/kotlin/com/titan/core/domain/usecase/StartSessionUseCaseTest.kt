@@ -1,9 +1,12 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.SessionSummary
-import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,17 +45,7 @@ class StartSessionUseCaseTest {
 
             val stored = sessions.stored(started.sessionId)
             assertEquals(
-                WorkoutSession(
-                    id = 1L,
-                    templateId = null,
-                    name = null,
-                    completedAt = null,
-                    isInProgress = true,
-                    lastActiveAt = 5_000L,
-                    notes = null,
-                    createdAt = 5_000L,
-                    updatedAt = 5_000L,
-                ),
+                aSession(id = 1L, createdAt = 5_000L),
                 stored,
             )
         }
@@ -148,7 +141,7 @@ class StartSessionUseCaseTest {
     fun `an in-progress row blocks a start even when the state machine reads idle`() =
         runTest {
             sessions.insert(
-                WorkoutSession(isInProgress = true, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L),
+                aSession(createdAt = 1L),
             )
 
             val result = startSession()
@@ -160,13 +153,7 @@ class StartSessionUseCaseTest {
     fun `a completed row does not block a start`() =
         runTest {
             sessions.insert(
-                WorkoutSession(
-                    completedAt = 2L,
-                    isInProgress = false,
-                    lastActiveAt = 2L,
-                    createdAt = 1L,
-                    updatedAt = 2L,
-                ),
+                aSession(completedAt = 2L, isInProgress = false, lastActiveAt = 2L, createdAt = 1L, updatedAt = 2L),
             )
 
             assertTrue(startSession().isSuccess)

@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.DropEvent
 import com.titan.core.domain.model.OwnedItem

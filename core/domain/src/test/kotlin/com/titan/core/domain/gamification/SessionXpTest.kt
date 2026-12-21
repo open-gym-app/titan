@@ -1,5 +1,7 @@
 package com.titan.core.domain.gamification
 
+import com.titan.core.domain.fake.aRecord
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
@@ -135,19 +137,14 @@ class SessionXpTest {
         setType: SetType = SetType.NORMAL,
         isCompleted: Boolean = true,
     ): WorkoutSet =
-        WorkoutSet(
-            sessionExerciseId = 1,
-            setNumber = 1,
+        aSet(
             reps = reps,
             duration = duration,
             distance = distance,
             setType = setType,
             completedAt = 1,
             isCompleted = isCompleted,
-            createdAt = 1,
-            updatedAt = 1,
         )
 
-    private fun record(type: PrType): PersonalRecord =
-        PersonalRecord(exerciseId = 1, workoutSetId = 1, type = type, achievedAt = 1)
+    private fun record(type: PrType): PersonalRecord = aRecord(type = type, achievedAt = 1)
 }

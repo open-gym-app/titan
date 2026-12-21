@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SetType
@@ -7,17 +7,27 @@ import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.TemplateExerciseDraft
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.TemplateRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** In-memory [TemplateRepository], hand-written. */
-class FakeTemplateRepository : TemplateRepository {
+/** In-memory [TemplateRepository]. */
+class FakeTemplateRepository(
+    templates: List<WorkoutTemplate> = emptyList(),
+    exercises: List<TemplateExercise> = emptyList(),
+) : TemplateRepository {
 
-    private val templates = MutableStateFlow<Map<Long, WorkoutTemplate>>(emptyMap())
-    private val exercises = MutableStateFlow<Map<Long, List<TemplateExercise>>>(emptyMap())
-    private var nextTemplateId = 1L
-    private var nextExerciseId = 1L
+    private val templates = MutableStateFlow(templates.associateBy(WorkoutTemplate::id))
+    private val exercises = MutableStateFlow(exercises.groupBy(TemplateExercise::templateId))
+    private var nextTemplateId = (templates.maxOfOrNull(WorkoutTemplate::id) ?: 0L) + 1L
+    private var nextExerciseId = (exercises.maxOfOrNull(TemplateExercise::id) ?: 0L) + 1L
+
+    /** Thrown by every write. */
+    var writeFailure: Throwable? = null
+
+    /** When set, every write waits on it before doing anything. */
+    var writeGate: CompletableDeferred<Unit>? = null
 
     /** Writes seen. */
     var insertCount = 0
@@ -54,6 +64,7 @@ class FakeTemplateRepository : TemplateRepository {
         template: WorkoutTemplate,
         exercises: List<TemplateExerciseDraft>,
     ): Long {
+        awaitWrite()
         insertCount++
         return put(template, exercises)
     }
@@ -62,15 +73,22 @@ class FakeTemplateRepository : TemplateRepository {
         template: WorkoutTemplate,
         exercises: List<TemplateExerciseDraft>,
     ) {
+        awaitWrite()
         updateCount++
         templates.value += template.id to template
         store(template.id, exercises)
     }
 
     override suspend fun delete(id: Long) {
+        awaitWrite()
         deleteCount++
         templates.value -= id
         exercises.value -= id
+    }
+
+    private suspend fun awaitWrite() {
+        writeGate?.await()
+        writeFailure?.let { throw it }
     }
 
     /** Stores [template] under a fresh id with [exercises], returning that id. */
@@ -106,6 +124,9 @@ class FakeTemplateRepository : TemplateRepository {
     fun stored(id: Long): WorkoutTemplate? = templates.value[id]
 
     fun storedExercises(templateId: Long): List<TemplateExercise> = exercises.value[templateId].orEmpty()
+
+    /** Every template held, in the order they were stored. */
+    val all: List<WorkoutTemplate> get() = templates.value.values.toList()
 
     fun storedCount(): Int = templates.value.size
 

@@ -1,15 +1,13 @@
 package com.titan.core.domain.importer.strong
 
 import com.titan.core.domain.importer.ExerciseRef
-import com.titan.core.domain.importer.ImportContext
+import com.titan.core.domain.importer.HistoryParserContract
 import com.titan.core.domain.importer.ImportPlanner
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
 import com.titan.core.domain.importer.ImportedWorkout
 import com.titan.core.domain.importer.ImporterFixtures
 import com.titan.core.domain.importer.ImporterFixtures.IMPERIAL_UTC
-import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.SetType
@@ -17,139 +15,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import kotlin.random.Random
 
 /**
  * The Strong parser over sample exports in every layout Strong is known to have written, and over the files it has to
  * turn away or survive.
  */
-class StrongParserTest {
+class StrongParserTest : HistoryParserContract("strong", StrongParser()) {
 
-    private val parser = StrongParser()
-
-    private fun parsed(
-        sample: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.resource("strong/$sample"), context)
-
-    private fun parsedText(
-        csv: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.text(csv), context)
-
-    private fun read(csv: String): ParseResult = ImporterFixtures.read(parser, ImporterFixtures.text(csv))
-
-    private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
-
-    private fun ImportedWorkout.line(index: Int) = exercises[index]
-
-    @Test
-    fun `anything that is not a Strong export is not recognised`() {
-        listOf(
-            ImporterFixtures.bytes(ByteArray(0)),
-            ImporterFixtures.text("hello world\nthis is a shopping list\n"),
-            ImporterFixtures.bytes(Random(seed = 247).nextBytes(4_096)),
-            ImporterFixtures.text(
-                "Date,Workout Name,Exercise Name,Weight,Reps\n2024-03-02 18:04:11,Push,Bench,100,5\n",
-            ),
-            ImporterFixtures.text("\"Date,Workout Name,Exercise Name,Set Order\n"),
-        ).forEachIndexed { index, source ->
-            assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `no Hevy export is a Strong export`() {
-        listOf(
-            "hevy-workouts.csv",
-            "hevy-workouts-web.csv",
-            "hevy-workouts-de.csv",
-            "hevy-measurements.csv",
-            "hevy-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("hevy/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no FitNotes export, nor its backup, is a Strong export`() {
-        listOf(
-            "fitnotes-export.csv",
-            "fitnotes-export-legacy.csv",
-            "fitnotes-ios.csv",
-            "fitnotes-body-tracker.csv",
-            "fitnotes-damaged.csv",
-            "FitNotes_Backup.fitnotes",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitnotes/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no JEFIT export is a Strong export`() {
-        listOf("jefit-export.csv", "jefit-export-2024.csv", "jefit-damaged.csv").forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("jefit/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no Fitbod export is a Strong export`() {
-        listOf(
-            "fitbod-export.csv",
-            "fitbod-export-resaved.csv",
-            "fitbod-support-export.csv",
-            "fitbod-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitbod/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no StrongLifts export is a Strong export`() {
-        listOf(
-            "stronglifts-export.csv",
-            "stronglifts-export-lb.csv",
-            "stronglifts-export-semicolon.csv",
-            "stronglifts-spreadsheet.csv",
-            "stronglifts-spreadsheet-us.csv",
-            "stronglifts-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("stronglifts/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no plain CSV file is a Strong export`() {
-        ImporterFixtures.plainCsvSamples.forEach { (sample, source) ->
-            assertEquals(sample, ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `an export with no workouts in it is an empty history, not a broken file`() {
-        assertEquals(ImportedHistory(), parsed("strong-header-only.csv"))
-    }
+    override val lookalikes = listOf(
+        "Date,Workout Name,Exercise Name,Weight,Reps\n2024-03-02 18:04:11,Push,Bench,100,5\n",
+        "\"Date,Workout Name,Exercise Name,Set Order\n",
+    )
+    override val empty = listOf("Date,Workout Name,Exercise Name,Set Order\n")
+    override val unreadable =
+        Refused("Date,Workout Name,Exercise Name,Set Order\nlast week,Push,Bench,1\n,Push,Bench,2\n", reason = "2 rows")
+    override val broken = Refused(
+        "Date,Workout Name,Exercise Name,Set Order\n2024-03-02 18:04:11,Push,Bench,1\n2024-03-02 18:04:11,Push,\"Bench,2\n",
+        reason = "line 3",
+    )
+    override val importable = listOf("strong-ios.csv", "strong-android.csv")
 
     @Test
     fun `an iOS export becomes its workouts, in file order, each starting at its date`() {
@@ -415,20 +299,6 @@ class StrongParserTest {
             listOf(ImportedSet(reps = 5, weight = 100_000_000, duration = 0)),
             parsedText(csv).workouts.single().line(0).sets,
         )
-    }
-
-    @Test
-    fun `a file whose every row is unreadable is malformed`() {
-        val result = read("Date,Workout Name,Exercise Name,Set Order\nlast week,Push,Bench,1\n,Push,Bench,2\n")
-
-        assertTrue(result.toString(), result is ParseResult.Malformed)
-    }
-
-    @Test
-    fun `CSV that breaks past the header is malformed, naming the line`() {
-        val result = ImporterFixtures.read(parser, ImporterFixtures.resource("strong/strong-unclosed-quote.csv"))
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "line 3" in result.reason)
     }
 
     @Test

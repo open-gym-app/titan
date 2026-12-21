@@ -1,6 +1,7 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.model.PersonalRecord
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PrType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -59,13 +60,7 @@ class LatestPersonalRecordUseCaseTest {
         runTest {
             records.seed(record(weight = 142_000_000, achievedAt = EARLIER))
             records.seed(
-                PersonalRecord(
-                    exerciseId = 1L,
-                    workoutSetId = 2L,
-                    type = PrType.MAX_REPS,
-                    reps = 14,
-                    achievedAt = LATER,
-                ),
+                aRecord(workoutSetId = 2L, type = PrType.MAX_REPS, reps = 14, achievedAt = LATER),
             )
 
             val entry = requireNotNull(latest().first())
@@ -76,13 +71,7 @@ class LatestPersonalRecordUseCaseTest {
     private fun record(
         weight: Long,
         achievedAt: Long,
-    ) = PersonalRecord(
-        exerciseId = 1L,
-        workoutSetId = achievedAt,
-        type = PrType.MAX_WEIGHT,
-        weight = weight,
-        achievedAt = achievedAt,
-    )
+    ) = aRecord(workoutSetId = achievedAt, type = PrType.MAX_WEIGHT, weight = weight, achievedAt = achievedAt)
 
     private companion object {
         /** Two moments, a day apart. */

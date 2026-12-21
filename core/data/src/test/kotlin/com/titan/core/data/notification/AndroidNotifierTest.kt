@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.fake.FakeNotificationPermission
 import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.AppNotification
@@ -11,7 +12,6 @@ import com.titan.core.domain.notification.NotificationAction
 import com.titan.core.domain.notification.NotificationCommand
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationOutcome
-import com.titan.core.domain.notification.NotificationPermission
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.NotificationTarget
 import com.titan.core.domain.repository.UserPreferencesRepository
@@ -237,13 +237,6 @@ class AndroidNotifierTest {
 
     private fun preferencesWith(enabled: Set<NotificationKind>) =
         UserPreferences(notifications = NotificationPreferences(enabled = enabled))
-
-    /** The system's answer, fixed for the length of a test. */
-    private class FakeNotificationPermission(private val allowed: Boolean) : NotificationPermission {
-        override fun areNotificationsAllowed(): Boolean = allowed
-
-        override val isRuntimePermissionRequired: Boolean = true
-    }
 
     private companion object {
         const val DEADLINE = 1_700_000_090_000L

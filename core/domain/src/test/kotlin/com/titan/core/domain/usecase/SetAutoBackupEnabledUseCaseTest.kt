@@ -1,12 +1,7 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.backup.AutoBackupSchedule
-import com.titan.core.domain.backup.AutoBackupScheduler
-import com.titan.core.domain.repository.AutoBackupRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import com.titan.core.domain.fake.FakeAutoBackupRepository
+import com.titan.core.domain.fake.RecordingAutoBackupScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +16,7 @@ import java.io.IOException
 class SetAutoBackupEnabledUseCaseTest {
 
     private val repository = FakeAutoBackupRepository()
-    private val scheduler = RecordingScheduler()
+    private val scheduler = RecordingAutoBackupScheduler()
     private val setEnabled = SetAutoBackupEnabledUseCase(repository, scheduler)
 
     @Test
@@ -81,53 +76,4 @@ class SetAutoBackupEnabledUseCaseTest {
             )
             assertFalse("the toggle must not read on with nothing enqueued", repository.current.enabled)
         }
-}
-
-/** The schedule store, in memory, with the one failure the interface documents. */
-private class FakeAutoBackupRepository : AutoBackupRepository {
-
-    private val schedule = MutableStateFlow(AutoBackupSchedule())
-
-    var writesFail = false
-
-    val current: AutoBackupSchedule get() = schedule.value
-
-    override fun observe(): Flow<AutoBackupSchedule> = schedule.asStateFlow()
-
-    override suspend fun read(): AutoBackupSchedule = schedule.value
-
-    override suspend fun setEnabled(enabled: Boolean) = write { it.copy(enabled = enabled) }
-
-    override suspend fun recordSuccess(at: Long) = write { it.copy(lastSuccessAt = at, lastFailureAt = null) }
-
-    override suspend fun recordFailure(at: Long) = write { it.copy(lastFailureAt = at) }
-
-    override suspend fun forgetRuns() = write { it.copy(lastSuccessAt = null, lastFailureAt = null) }
-
-    private fun write(transform: (AutoBackupSchedule) -> AutoBackupSchedule) {
-        if (writesFail) throw IOException("the store is not writable")
-        schedule.update(transform)
-    }
-}
-
-/** The platform half, counted. */
-private class RecordingScheduler : AutoBackupScheduler {
-
-    var scheduleCount = 0
-        private set
-
-    var cancelCount = 0
-        private set
-
-    /** When true, [schedule] throws the way `WorkManager.getInstance` does on a broken process. */
-    var failsToSchedule = false
-
-    override fun schedule() {
-        if (failsToSchedule) error("WorkManager is not initialised")
-        scheduleCount++
-    }
-
-    override fun cancel() {
-        cancelCount++
-    }
 }

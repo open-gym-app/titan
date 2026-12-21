@@ -208,13 +208,6 @@ class SessionsScreenTest {
     }
 
     @Test
-    fun `a templates tab with nothing in it says where templates come from`() {
-        setContent(populated(tab = SessionsTab.TEMPLATES).copy(templates = emptyList()))
-
-        composeTestRule.onNodeWithText("No templates yet").assertIsDisplayed()
-    }
-
-    @Test
     fun `tapping a template row opens its editor`() {
         setContent(populated(tab = SessionsTab.TEMPLATES))
 

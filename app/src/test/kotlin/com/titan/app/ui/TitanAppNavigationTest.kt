@@ -20,9 +20,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.titan.app.HiltTestActivity
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.TemplateExerciseDraft
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.SessionRepository
@@ -75,13 +75,12 @@ class TitanAppNavigationTest {
                 exercises = listOf(TemplateExerciseDraft(exerciseId = benchPress)),
             )
             sessions.insert(
-                WorkoutSession(
+                aSession(
                     name = LOGGED_SESSION,
                     isInProgress = false,
                     completedAt = LOGGED_AT + LOGGED_DURATION_MILLIS,
                     lastActiveAt = LOGGED_AT + LOGGED_DURATION_MILLIS,
                     createdAt = LOGGED_AT,
-                    updatedAt = LOGGED_AT,
                 ),
             )
         }
@@ -271,13 +270,7 @@ class TitanAppNavigationTest {
     fun `a workout the app was left holding is offered on Home and resumes into itself`() {
         runBlocking {
             sessions.insert(
-                WorkoutSession(
-                    name = RUNNING_SESSION,
-                    isInProgress = true,
-                    lastActiveAt = LOGGED_AT,
-                    createdAt = LOGGED_AT,
-                    updatedAt = LOGGED_AT,
-                ),
+                aSession(name = RUNNING_SESSION, createdAt = LOGGED_AT),
             )
         }
         composeTestRule.waitUntil(READ_TIMEOUT_MILLIS) {

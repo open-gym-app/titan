@@ -1,30 +1,20 @@
 package com.titan.feature.history.detail
 
+import com.titan.core.domain.fake.aRecord
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.DifficultyLevel
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
-import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.MechanicType
-import com.titan.core.domain.model.MuscleTraining
 import com.titan.core.domain.model.PastPerformance
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.TrainedExercise
-import com.titan.core.domain.model.WeeklyTraining
-import com.titan.core.domain.model.WeeklyVolume
-import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.repository.ProgressionRepository
 import com.titan.feature.history.library.CHEST
 import com.titan.feature.history.library.LATS
 import com.titan.feature.history.library.TRICEPS
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
-import java.time.LocalDate
 
 /** The seeded shape: a photo, a how-to, every metadata column, and a note already written. */
 val DETAIL_BENCH = Exercise(
@@ -73,15 +63,14 @@ fun customState() =
 /** Two bests on the bench: the heaviest single, and the most reps. */
 fun detailRecords() =
     listOf(
-        PersonalRecord(
+        aRecord(
             id = 1,
             exerciseId = DETAIL_BENCH.id,
-            workoutSetId = 1,
             type = PrType.MAX_WEIGHT,
             weight = 92_000_000,
             achievedAt = RECORD_ACHIEVED_AT,
         ),
-        PersonalRecord(
+        aRecord(
             id = 2,
             exerciseId = DETAIL_BENCH.id,
             workoutSetId = 2,
@@ -112,63 +101,14 @@ fun workingSet(
     setNumber: Int,
     weight: Long?,
     reps: Int,
-) = WorkoutSet(
+) = aSet(
     sessionExerciseId = PREVIOUS_ROW,
     setNumber = setNumber,
     reps = reps,
     weight = weight,
     isCompleted = true,
     completedAt = RECORD_ACHIEVED_AT,
-    createdAt = RECORD_ACHIEVED_AT,
-    updatedAt = RECORD_ACHIEVED_AT,
 )
 
 /** A `session_exercise` row of some earlier workout, which the detail screen never resolves. */
 private const val PREVIOUS_ROW = 99L
-
-/**
- * The history the next-load engine reads, in memory: what a test seeded, newest first, and a record of what was asked
- * for.
- */
-class FakeProgressionStore : ProgressionRepository {
-
-    private val performances = MutableStateFlow<Map<Long, List<PastPerformance>>>(emptyMap())
-
-    /** Every (exercise, excluded session) the history has been asked for, in call order. */
-    val reads = mutableListOf<Pair<Long, Long?>>()
-
-    fun setPerformances(
-        exerciseId: Long,
-        vararg newestFirst: PastPerformance,
-    ) {
-        performances.value += exerciseId to newestFirst.toList()
-    }
-
-    override fun getRecentPerformances(
-        exerciseId: Long,
-        excludingSessionId: Long?,
-        limit: Int,
-    ): Flow<List<PastPerformance>> {
-        reads += exerciseId to excludingSessionId
-        return performances.map { byExercise -> byExercise[exerciseId].orEmpty().take(limit) }
-    }
-
-    override fun getWeeklyVolume(days: ClosedRange<LocalDate>): Flow<List<WeeklyVolume>> = unsupported()
-    override fun getWeeklyTraining(days: ClosedRange<LocalDate>): Flow<List<WeeklyTraining>> = unsupported()
-    override fun hasTrainingHistory(): Flow<Boolean> = unsupported()
-    override fun getMuscleTraining(days: ClosedRange<LocalDate>): Flow<List<MuscleTraining>> = unsupported()
-    override fun getTrainingMillis(days: ClosedRange<LocalDate>): Flow<Long> = unsupported()
-    override fun countSessionsFinished(days: ClosedRange<LocalDate>): Flow<Int> = unsupported()
-    override fun getVolume(days: ClosedRange<LocalDate>): Flow<Long> = unsupported()
-    override fun getFirstTrainingDay(): Flow<LocalDate?> = unsupported()
-    override fun getExerciseAttempts(
-        exerciseId: Long,
-        days: ClosedRange<LocalDate>,
-    ): Flow<List<ExerciseAttempt>> = unsupported()
-
-    override fun countExerciseSets(exerciseId: Long): Flow<Int> = unsupported()
-    override fun getTrainedExercises(): Flow<List<TrainedExercise>> = unsupported()
-
-    private fun unsupported(): Nothing =
-        throw UnsupportedOperationException("the exercise detail reads recent performances only")
-}
