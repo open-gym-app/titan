@@ -97,6 +97,8 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           # Nothing here pushes; the GitHub release step brings its own token.
           persist-credentials: false
+          # Every tag and its history, for the release notes.
+          fetch-depth: 0
 
       # app/build.gradle.kts only signs when KEYSTORE_PATH points at a file, and would
       # otherwise quietly produce an unsigned bundle Play then refuses. The path is given to
@@ -184,12 +186,29 @@ jobs:
           status: completed
           mappingFile: app/build/outputs/mapping/release/mapping.txt
 
+      # A candidate's notes list the changes since the previous tag; a release's, the changes
+      # since the previous release, its candidates included.
+      - name: Generate the release notes
+        if: github.event_name == 'workflow_run' && env.KIND != 'dry-run'
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        id: git-cliff
+        with:
+          config: cliff.toml
+          args: >-
+            -vv --latest --strip all
+            ${{ env.KIND == 'release' && '--tag-pattern "^v[0-9.]+$"' || '' }}
+        env:
+          OUTPUT: CHANGELOG.md
+          GITHUB_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # Releases are immutable on this repository: nothing can be attached once one is
       # published. So the release is drafted with its files first, then published.
       - name: Draft the GitHub release
         if: github.event_name == 'workflow_run' && env.KIND != 'dry-run'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          body: ${{ steps.git-cliff.outputs.content }}
           draft: true
           tag_name: v${{ env.VERSION }}
           # Only used if the tag was deleted after the gate checked it: the release then names
@@ -197,7 +216,6 @@ jobs:
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           name: v${{ env.VERSION }}
           prerelease: ${{ env.KIND == 'candidate' }}
-          generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             dist/titan-${{ env.VERSION }}.apk
