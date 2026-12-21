@@ -20,7 +20,7 @@ object TitanIcons {
 
     val fuel: ImageVector by lazy { icon("M4 11h16a8 8 0 0 1-16 0zM9 4.5v3M12 3.5v4M15 4.5v3") }
 
-    /** The titan itself, for the bottom bar and a spar's past self. */
+    /** The titan itself, for the bottom bar. */
     val titan: ImageVector by lazy {
         icon(
             "M7 10a4.5 4.5 0 0 1 4.5-4.5h1A4.5 4.5 0 0 1 17 10v9H7zM12 3v2.5M9.5 10.5h5v2.5h-5z",

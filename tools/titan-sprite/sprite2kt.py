@@ -3,7 +3,7 @@ import sys, re
 from html.parser import HTMLParser
 
 INK = {'K':'K','W':'W','S':'S','G':'G','H':'H','E':'E','D':'D','L':'L','accent':'ACCENT','bar':'BAR',
-       'faint':'FAINT','ghost':'GHOST','food':'FOOD','water':'WATER','waterLine':'WATER_LINE'}
+       'faint':'FAINT','food':'FOOD','water':'WATER','waterLine':'WATER_LINE'}
 # class -> part name; first matching class wins
 PART = [('tt-legl','LEG_L'),('tt-legr','LEG_R'),('tt-me','ME'),('tt-lean','LEAN'),('tt-upper','UPPER'),
         ('acc-fx','FX'),('tt-core','CORE'),('acc-bar','BAR'),('tt-head','HEAD'),('tt-brow','BROW'),
