@@ -24,7 +24,7 @@ navigation = "2.10.2"
 # library to `kotlin`, so a Coil compiled by a newer Kotlin needs the Kotlin bump first.
 # Run `./gradlew :app:assembleDebug` after bumping either.
 # renovate.json groups them into one PR for this reason.
-coil = "3.6.3"
+coil = "3.7.0"
 hilt = "2.61"
 room = "2.8.5"
 # Preferences DataStore, for the user settings store. 1.3.x is alpha-only; the
