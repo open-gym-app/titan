@@ -16,7 +16,6 @@ internal enum class SpriteInk {
     ACCENT,
     BAR,
     FAINT,
-    GHOST,
     FOOD,
     WATER,
     WATER_LINE,

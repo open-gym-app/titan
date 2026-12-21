@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +49,6 @@ import kotlin.math.floor
  *   palette ([TitanFormArt]), or the dumbbell for no form (the mascot, the egg's reveal, every unknown species); the
  *   gear worn, each piece on its part of the body in every pose, fitted to the form's body (a key this build cannot
  *   draw draws nothing); and the steadfast trim on the form's branch mark.
- * @param ghost draws the sprite in the faint ink: the past self a spar is fought against.
  * @param bare leaves out the ground and the water, for a host that draws its own across a wider stage.
  * @param still holds the pose's still frame whatever the motion setting.
  * @param fit draws a portrait.
@@ -62,7 +60,6 @@ fun TitanSprite(
     look: TitanLook,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    ghost: Boolean = false,
     bare: Boolean = false,
     still: Boolean = false,
     fit: Boolean = false,
@@ -103,7 +100,7 @@ fun TitanSprite(
             }
             Canvas(modifier = canvas) {
                 val frame = TitanPoses.frame(pose, clock.longValue, still = reducedMotion)
-                val drawn = Look(art, look.steadfast, look.gear, ghost)
+                val drawn = Look(art, look.steadfast, look.gear)
                 drawSprite(frame, colors, drawn, bare = bare || fit, fit = fit)
             }
         }
@@ -162,12 +159,11 @@ internal val GEAR_SLOT_OF_PART: Map<SpritePart, GearSlot> = Gear.entries.associa
 
 private val GEAR_PARTS: Set<SpritePart> = GEAR_LAYERS.values.toSet()
 
-/** What is drawn, as against how it moves: the form, its trim, the gear and the ghost. */
+/** What is drawn, as against how it moves: the form, its trim and the gear. */
 private class Look(
     val art: TitanFormArt?,
     val steadfast: Boolean,
     val gear: Collection<String>,
-    val ghost: Boolean,
 )
 
 private fun DrawScope.drawSprite(
@@ -194,7 +190,6 @@ private fun DrawScope.drawSprite(
     val (unit, origin) = placement(size, crop, SPRITE_WIDTH, SPRITE_HEIGHT)
     val ink = { color: SpriteInk ->
         when {
-            look.ghost -> ghostInk(color, colors)
             art != null && color in FORM_INKS -> art.colorOf(color, look.steadfast)
             else -> colors.of(color)
         }
@@ -342,7 +337,6 @@ internal fun TitanSpriteColors.of(ink: SpriteInk): Color =
         SpriteInk.ACCENT -> spark
         SpriteInk.BAR -> bar
         SpriteInk.FAINT -> faint
-        SpriteInk.GHOST -> ghost
         SpriteInk.FOOD -> food
         SpriteInk.WATER -> water
         SpriteInk.WATER_LINE -> waterLine
@@ -353,14 +347,6 @@ internal fun TitanSpriteColors.of(ink: SpriteInk): Color =
         SpriteInk.IRIS -> this.ink
         SpriteInk.MARK -> spark
     }
-
-/** The past self: outlines in the faint ink, everything else in the ghost's paper. */
-private fun ghostInk(
-    ink: SpriteInk,
-    colors: TitanSpriteColors,
-): Color = if (ink in GHOST_FAINT) colors.faint else colors.ghost
-
-private val GHOST_FAINT = setOf(SpriteInk.K, SpriteInk.BODY_SHADE, SpriteInk.DETAIL, SpriteInk.MARK)
 
 /** [this] frame with the whole titan raised by [lift] sprite pixels. */
 private fun PoseFrame.lifted(lift: Int): PoseFrame {
@@ -439,13 +425,6 @@ private fun SpriteCatalogue() {
                     }
                 }
             }
-            TitanSprite(
-                activity = TitanActivity.IDLE,
-                look = TitanLook(form = null, gear = listOf("crown"), steadfast = false),
-                ghost = true,
-                contentDescription = "ghost",
-                modifier = Modifier.fillMaxWidth().height(PREVIEW_HEIGHT.dp),
-            )
         }
     }
 }

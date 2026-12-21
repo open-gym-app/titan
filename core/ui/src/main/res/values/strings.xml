@@ -651,8 +651,8 @@
 
     <!-- ── The titan ────────────────────────────────────────────────────────────── -->
 
-    <!-- The companion's vocabulary, shared by the tab, the dock, the feed sheet, the inventory
-         and the spar screen. Written in sentence case: the components uppercase the mono labels. -->
+    <!-- The companion's vocabulary, shared by the tab, the dock and the inventory.
+         Written in sentence case: the components uppercase the mono labels. -->
     <string name="titan_vital_fuel">Fuel</string>
     <string name="titan_vital_value">%1$d / %2$d</string>
     <string name="titan_vital_low">Low</string>
