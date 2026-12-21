@@ -121,7 +121,7 @@ fun TitanFormsPreview() {
     TitanTheme(reducedMotion = true) { FormCatalogue(PetSpeciesCatalogue.ALL) }
 }
 
-/** One branch's titan in every pose, steadfast, beside its ghost: the rig's anchors at work. */
+/** One branch's titan in every pose, steadfast: the rig's anchors at work. */
 @Preview(name = "Titan form, every pose", widthDp = 360, heightDp = 640)
 @Composable
 fun TitanFormPosesPreview() {
@@ -198,13 +198,6 @@ private fun PoseCatalogue(form: PetForm) {
                     }
                 }
             }
-            TitanSprite(
-                activity = TitanActivity.IDLE,
-                look = TitanLook(form = form, gear = listOf("crown"), steadfast = false),
-                ghost = true,
-                contentDescription = "ghost",
-                modifier = Modifier.fillMaxWidth().height(POSE_HEIGHT.dp),
-            )
         }
     }
 }

@@ -16,8 +16,7 @@ import androidx.compose.ui.graphics.Color
  * @property feetLight the feet's highlight.
  * @property spark sparks while exerting.
  * @property bar the barbell on the squat.
- * @property faint the props drawn in the faint ink: speed lines, the zz of sleep, the ghost's outline.
- * @property ghost the past self's body.
+ * @property faint the props drawn in the faint ink: speed lines, the zz of sleep.
  * @property food what it eats.
  * @property water the pool.
  * @property waterLine the pool's surface.
@@ -36,7 +35,6 @@ data class TitanSpriteColors(
     val spark: Color,
     val bar: Color,
     val faint: Color,
-    val ghost: Color,
     val food: Color,
     val water: Color,
     val waterLine: Color,
@@ -55,7 +53,6 @@ internal val TitanLightSpriteColors = TitanSpriteColors(
     spark = Color(0xFFCC4226),
     bar = Color(0xFF1A1A1A),
     faint = Color(0xFF6E6E6A),
-    ghost = Color(0xFFFAFAF7),
     food = Color(0xFFD99A16),
     water = Color(0xFFDDEFE9),
     waterLine = Color(0xFF12503F),
@@ -74,7 +71,6 @@ internal val TitanDarkSpriteColors = TitanSpriteColors(
     spark = Color(0xFFFF6B3D),
     bar = Color(0xFFECECEA),
     faint = Color(0xFF8A8A84),
-    ghost = Color(0xFF101014),
     food = Color(0xFFF2C14E),
     water = Color(0xFF0F332A),
     waterLine = Color(0xFF6FD3B8),
