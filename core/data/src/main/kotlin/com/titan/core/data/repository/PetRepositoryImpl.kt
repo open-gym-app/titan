@@ -29,8 +29,6 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
 
     override fun observeAll(): Flow<List<Pet>> =
         petDao.observeAll().map { rows ->
-            // Two flagged rows is a state a restore can produce. The lowest id is the active one,
-            // and the query has already put it first.
             val activeId = rows.filter { it.isActive }.minOfOrNull { it.id }
             rows.map { it.toDomain(isActive = it.id == activeId) }
                 .sortedWith(compareByDescending<Pet> { it.isActive }.thenBy { it.id })
@@ -55,10 +53,7 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         return petDao.rename(id, nickname) > 0
     }
 
-    /**
-     * Active only if the row is the flagged one with the lowest id: the same degrade the observed
-     * reads apply, from the row and the active id read together.
-     */
+    /** Active only if the row is the flagged one with the lowest id. */
     override suspend fun findByEgg(collectedItemId: Long): Pet? =
         petDao.findByEggWithActiveId(collectedItemId)?.let { (row, activeId) ->
             row.toDomain(isActive = row.isActive && row.id == activeId)
@@ -79,8 +74,6 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
             )
             true
         } catch (_: SQLiteConstraintException) {
-            // The unique index on the egg, lost to a racing call — or the foreign key, for a row
-            // that is not there. The read below tells the two apart.
             false
         }
         val pet = checkNotNull(findByEgg(collectedItemId)) { "drop row $collectedItemId hatched nothing" }
@@ -92,8 +85,6 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
         evolution: PetEvolutionChoice?,
     ): PetGrowth? {
         val (before, after) = petDao.changeActive { stored ->
-            // Repaired first, so the increment lands on a row inside its ranges and the figures
-            // reported below are differences of two valid rows.
             val row = stored.repaired()
             row.copy(
                 xp = (row.xp + gain.xp).coerceAtMost(XpCalculator.MAX_TOTAL_XP),
@@ -130,9 +121,8 @@ class PetRepositoryImpl @Inject constructor(private val petDao: PetDao) : PetRep
     ) = petDao.markFormSeen(petId, formKey)
 
     /**
-     * This grown row with what [evolution] decides for the stages it entered since [from]: the
-     * branch on entering the adult stage without one, the steadfast mark on entering the titan's —
-     * or with the branch, for a titan that had none: nothing settles it once it has a branch.
+     * Applies what [evolution] decides for the stages this row entered since [from]: the branch on the adult stage, the
+     * steadfast mark on the titan stage, or both together for a titan without a branch.
      */
     private fun PetEntity.evolved(
         from: PetEntity,

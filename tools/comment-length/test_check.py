@@ -38,10 +38,5 @@ class OversizedTest(unittest.TestCase):
         self.assertEqual([], check.oversized("/** text */\n" + "val a = 1\n" * 20))
 
 
-class BaselineTest(unittest.TestCase):
-    def test_reads_a_count_and_a_path_per_line(self):
-        self.assertEqual({"a/B.kt": 2, "c d.kt": 1}, check.read_baseline("2 a/B.kt\n1 c d.kt\n"))
-
-
 if __name__ == "__main__":
     unittest.main()

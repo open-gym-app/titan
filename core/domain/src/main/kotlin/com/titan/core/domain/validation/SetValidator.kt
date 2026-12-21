@@ -4,30 +4,7 @@ import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSet
 
-/**
- * Bounds and shape checks on a single logged set, run before it is persisted.
- *
- * These are the rules the database cannot express — Room has no `CHECK` support,
- * so the domain layer is the only place they hold (see PERSISTENCE.md). They are
- * *not* enforced in [WorkoutSet]'s `init`: a half-filled set being edited in the
- * UI must be representable, so refusal has to be a value the caller inspects
- * rather than an exception thrown at construction. The one exception is `rpe`,
- * which `WorkoutSet` itself rejects, so it is not re-checked here.
- *
- * Every bound is expressed in the canonical storage units: weight in milligrams,
- * distance and elevation gain in centimeters, duration and rest in seconds, heart
- * rate in beats per minute.
- *
- * The ceilings are deliberately generous. They exist to catch a stray digit or a
- * unit mix-up, not to police what a user may log, so anything a real athlete does
- * has to fit under them: a multi-day ultra, an Ironman, a loaded sled push, a
- * high-rep conditioning block. When in doubt the bound goes up — a refused set
- * the user knows to be real is a worse failure than an implausible one stored.
- *
- * A null field is not a bound violation. Which dimensions a set *must* fill in
- * depends on how the exercise is logged, which the set itself does not know:
- * pass the [ExerciseType] to have that checked too, and see [validate].
- */
+/** Bounds and shape checks on a single logged set, run before it is persisted. A null field is not a bound violation. */
 object SetValidator {
 
     /** A logged set records at least one rep; zero means the set was not performed. */
@@ -36,38 +13,33 @@ object SetValidator {
     /** Clears any conditioning or high-rep block; past this it is a typo, not a set. */
     const val REPS_MAX = 10_000
 
-    /** Bodyweight movements are logged at 0, so the floor is zero rather than positive. */
+    /** Bodyweight movements are logged at 0. */
     const val WEIGHT_MIN_MG = 0L
 
-    /** 10 tonnes, in milligrams — above any loaded implement, sled or leg-press stack. */
+    /** 10 tonnes, in milligrams. */
     const val WEIGHT_MAX_MG = 10_000_000_000L
 
-    /** A set of zero seconds was not performed, the same reasoning as [REPS_MIN]. */
+    /** A set of zero seconds was not performed. */
     const val DURATION_MIN_SECONDS = 1L
 
-    /**
-     * 10 days, in seconds. Sized for the longest continuous efforts people actually
-     * log — a 6-day race, a multi-day ultra — rather than for a single gym set.
-     */
+    /** 10 days, in seconds. */
     const val DURATION_MAX_SECONDS = 864_000L
 
     /**
-     * Zero is allowed: like a bodyweight [WEIGHT_MIN_MG], a present-but-zero
-     * magnitude is legal, while "no distance to record" is expressed as null.
+     * Zero is allowed: like a bodyweight [WEIGHT_MIN_MG], a present-but-zero magnitude is legal, while "no distance to
+     * record" is expressed as null.
      */
     const val DISTANCE_MIN_CM = 0L
 
-    /** 10,000 km, in centimeters — an order of magnitude past any single effort. */
+    /** 10,000 km, in centimeters. */
     const val DISTANCE_MAX_CM = 1_000_000_000L
 
-    /** Rest is a duration, so it cannot run backwards. */
+    /** Rest is a duration. */
     const val REST_MIN_SECONDS = 0L
 
     /**
-     * One day, in seconds: the longest rest the app's own rest setting allows
-     * ([UserPreferences.MAX_REST_DURATION]), and so the longest a rest between two sets
-     * of one workout can sensibly be. Past it is seconds read as minutes, or a timer
-     * left running overnight.
+     * One day, in seconds: the longest rest the app's own rest setting allows ([UserPreferences.MAX_REST_DURATION]).
+     * Past it is seconds read as minutes, or a timer left running overnight.
      */
     const val REST_MAX_SECONDS = 86_400L
 
@@ -75,15 +47,15 @@ object SetValidator {
     const val HEART_RATE_MIN_BPM = 1
 
     /**
-     * 300 beats per minute — well past the fastest rate a heart reaches in exercise, and
-     * under the stray digit (1450 for 145) this exists to catch.
+     * 300 beats per minute — well past the fastest rate a heart reaches in exercise, and under the stray digit (1450
+     * for 145) this exists to catch.
      */
     const val HEART_RATE_MAX_BPM = 300
 
-    /** A flat run climbs nothing, and says so: zero is a measurement, null is none. */
+    /** The smallest elevation gain, in centimetres. */
     const val ELEVATION_GAIN_MIN_CM = 0L
 
-    /** 50 km, in centimeters — twice the climb of the longest mountain ultras. */
+    /** 50 km, in centimeters. */
     const val ELEVATION_GAIN_MAX_CM = 5_000_000L
 
     /** A count of zero steps was not walked; "not counted" is null. */
@@ -97,22 +69,9 @@ object SetValidator {
     private const val SECONDS_PER_DAY = 86_400L
 
     /**
-     * Checks [set] against every rule, reporting *all* violations in one
-     * [ValidationResult.Invalid] rather than stopping at the first: a user who
-     * mis-typed both the weight and the reps should see both, not fix one and be
-     * refused again.
-     *
-     * [exerciseType] is how the exercise is logged, and it is what decides which
-     * dimensions the set has to fill in — a [ExerciseType.STRENGTH] set records
-     * reps, an [ExerciseType.ENDURANCE] one a duration with distance optional,
-     * an [ExerciseType.ISOMETRIC] one a duration alone. Pass null (the default)
-     * when the caller has not loaded the exercise and only wants the bounds
-     * checked; the numeric rules are identical either way.
-     *
-     * Completeness is only required of a set flagged `isCompleted`. A session may
-     * hold planned-but-unperformed sets whose dimensions are still empty (see
-     * PERSISTENCE.md), and refusing to store those would make a workout
-     * impossible to plan ahead.
+     * Checks [set] against every rule, reporting all violations in one [ValidationResult.Invalid]. Pass null (the
+     * default) when the caller has not loaded the exercise and only wants the bounds checked; the numeric rules are
+     * identical either way.
      */
     fun validate(
         set: WorkoutSet,
@@ -173,10 +132,7 @@ object SetValidator {
             }
         }
 
-    /**
-     * Range checks on the climb and the steps — the two figures only a piece of cardio carries, kept
-     * apart from [boundViolations] so each list stays one screen of the same kind of check.
-     */
+    /** Range checks on the climb and the steps. */
     private fun WorkoutSet.cardioViolations(): List<String> =
         buildList {
             elevationGain?.let { value ->
@@ -196,9 +152,8 @@ object SetValidator {
         }
 
     /**
-     * Range checks on the average and the highest heart rate, which a set from a watch or another
-     * app may carry whatever it was. Each is checked on its own: a source that records only one
-     * of the two is common, and nothing here relates them.
+     * Range checks on the average and the highest heart rate, which a set from a watch or another app may carry
+     * whatever it was.
      */
     private fun WorkoutSet.heartRateViolations(): List<String> =
         listOfNotNull(
@@ -211,28 +166,14 @@ object SetValidator {
             "$field must be within $HEART_RATE_MIN_BPM..$HEART_RATE_MAX_BPM bpm, was $value bpm"
         }
 
-    /**
-     * Which dimension a completed set of [exerciseType] has to record.
-     *
-     * Public because it is not only a step of [validate]: a screen has to know, *before* it
-     * offers a tick, whether the fields it draws can satisfy the set it is about to write. Asking
-     * here is what keeps that answer and this refusal the same answer — an entry row that
-     * accepted a set the very next check refuses is the disagreement this exists to prevent.
-     *
-     * Distance is not among them, deliberately: a plank has none and a treadmill set logged by
-     * time alone is still a complete record of what was done, so it stays optional everywhere.
-     */
+    /** Which dimension a completed set of [exerciseType] has to record. */
     fun requiredDimension(exerciseType: ExerciseType): SetDimension =
         when (exerciseType) {
             ExerciseType.STRENGTH -> SetDimension.REPS
             ExerciseType.ENDURANCE, ExerciseType.ISOMETRIC -> SetDimension.DURATION
         }
 
-    /**
-     * The dimension the logging mode is built around must be present once the set
-     * is performed. Nothing here forbids the *other* dimensions — timing a set of
-     * squats or loading a weighted carry is a legitimate thing to record.
-     */
+    /** The dimension the logging mode is built around must be present once the set is performed. */
     private fun WorkoutSet.shapeViolations(exerciseType: ExerciseType?): List<String> {
         if (exerciseType == null || !isCompleted) return emptyList()
 

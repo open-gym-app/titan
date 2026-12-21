@@ -10,20 +10,6 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.minutes
 
-/*
- * A month of training, as the previews render it.
- *
- * In `main` rather than in `test`, because the previews it backs are in `main` — Roborazzi
- * scans a module's previews and generates a screenshot test per preview, so a fixture in the
- * test source set would not be on the classpath when the preview is composed. The same place
- * and the same reason as `SessionSummaryFixtures`.
- *
- * **Every date here is fixed and lands near midday UTC.** A preview whose contents came off a
- * clock would produce a different reference image every day, and one that sat near midnight
- * would render as two different days on two machines in different zones — so the reference
- * would fail on whichever one did not record it.
- */
-
 /** The month all of this happened in, which is also the calendar page the previews open on. */
 private val PREVIEW_MONTH: YearMonth = YearMonth.of(2026, 4)
 
@@ -31,16 +17,7 @@ private val PREVIEW_MONTH: YearMonth = YearMonth.of(2026, 4)
 private const val PREVIEW_LATEST = 1_777_377_600_000L
 private const val DAY_MILLIS = 86_400_000L
 
-/**
- * Six sessions across two months, newest first, with a record on the most recent.
- *
- * Two months rather than one because the month heading is half of every row's date — a
- * single-month fixture would not show that the list is grouped at all.
- *
- * `isToday` is false on all of them and `hasRecord` is set by hand: both are functions of
- * something outside the fixture — the clock, and a records table — and a reference image that
- * drew the accent rail only on the day it was recorded is one that fails tomorrow.
- */
+/** Six sessions across two months, newest first, with a record on the most recent. */
 private val PREVIEW_SESSIONS: List<HistorySession> = listOf(
     HistorySession(
         id = 1,
@@ -68,8 +45,6 @@ private val PREVIEW_SESSIONS: List<HistorySession> = listOf(
         totalVolume = 6_820_000_000L,
         hasRecord = true,
     ),
-    // A session nobody named, and one of nothing but running: the row falls back to the time
-    // it started and its volume is genuinely zero.
     HistorySession(
         id = 4,
         name = null,
@@ -132,21 +107,12 @@ private val PREVIEW_CALENDAR = CalendarPage(
     sessionCount = 5,
     totalVolume = 19_500_000_000L,
     totalDuration = 246.minutes,
-    // Null rather than a day of the month, for the reason `isToday` is always false above.
     today = null,
 )
 
-/**
- * A populated screen, on whichever tab is asked for.
- *
- * One fixture for every preview in the feature rather than one per file, so a change to what
- * a populated history looks like moves in one place.
- */
+/** A populated screen, on whichever tab is asked for. */
 internal fun previewState(tab: SessionsTab = SessionsTab.HISTORY): SessionsUiState {
     val months = PREVIEW_SESSIONS
-        // Grouped in UTC rather than in the device's zone, unlike the ViewModel: every
-        // fixture instant is midday UTC, so the two agree everywhere the app runs, and this
-        // one cannot make a reference image depend on where it was recorded.
         .groupBy { YearMonth.from(Instant.ofEpochMilli(it.startedAt).atZone(ZoneOffset.UTC)) }
         .map { (month, sessions) -> SessionMonth(month = month, sessions = sessions) }
 

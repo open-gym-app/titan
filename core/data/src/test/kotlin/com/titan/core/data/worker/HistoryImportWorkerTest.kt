@@ -44,14 +44,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * The import worker, end to end: a document served by another app's provider, read by the real
- * parser, written by the real engine into a real (Robolectric) database, and reported through
- * what WorkManager keeps.
- *
- * What only the worker decides is what this holds: that a run publishes its phases in order with
- * counts that never go back, that the outcome lands in the output the screen reads, that a
- * re-run after the process died does nothing and says so, and that a document the app may no
- * longer read is "unreadable" rather than "malformed".
+ * The import worker, end to end: a document served by another app's provider, read by the real parser, written by the
+ * real engine into a real (Robolectric) database, and reported through what WorkManager keeps.
  */
 class HistoryImportWorkerTest : RoomTestBase() {
 
@@ -64,7 +58,6 @@ class HistoryImportWorkerTest : RoomTestBase() {
 
     @Before
     fun setUp() {
-        // The notification's stop button is a WorkManager pending intent, so there has to be one.
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
             Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
@@ -115,10 +108,6 @@ class HistoryImportWorkerTest : RoomTestBase() {
             assertEquals(emptyList<Any>(), stack.sessions.getAll().first())
         }
 
-    /**
-     * A re-run after the process died is an import the user did not start, at a moment they did
-     * not choose. It reads nothing and reports itself interrupted, which the screen offers again.
-     */
     @Test
     fun `a second attempt does nothing and reports the import interrupted`() =
         runBlocking {
@@ -156,7 +145,6 @@ class HistoryImportWorkerTest : RoomTestBase() {
     @Test
     fun `an import that ends with its screen open leaves the screen to say it`() =
         runBlocking {
-            // The screen's collection of the runner's flow, which is what the count is of.
             val screen = launch(start = CoroutineStart.UNDISPATCHED) {
                 watchers.counting(MutableSharedFlow<Unit>()).collect()
             }
@@ -215,15 +203,13 @@ class HistoryImportWorkerTest : RoomTestBase() {
                 userPreferencesRepository = preferences,
                 notifications = HistoryImportNotifications(appContext),
                 watchers = watchers,
-                // Unconfined, as in `BackupWorkerTest`: the work is blocking, and handing it the
-                // IO pool would only have the test wait on another thread.
                 ioDispatcher = Dispatchers.Unconfined,
             )
     }
 
     private companion object {
 
-        /** 2026-11-17, well after the workouts below, so none of them is refused as future. */
+        /** 2026-11-17, well after the workouts below. */
         const val NOW = 1_763_337_600_000L
 
         /** Strong's iOS layout: two workouts, three sets. */

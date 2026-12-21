@@ -23,69 +23,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Reads the workout history the Strong app exports: Settings › Export Strong Data on iOS, Export
- * Data on Android.
- *
- * ### The format
- *
- * Strong publishes no specification, so what follows is what real exports contain. One CSV row
- * per row of a workout's log — a set, a rest timer that ran after one, or an exercise's note —
- * with the workout's own fields repeated on every row. Columns are read by name, never by
- * position, because the layout has changed between versions and platforms:
- *
- * - **iOS**, comma-separated: `Date, Workout Name, Duration, Exercise Name, Set Order, Weight,
- *   Reps, Distance, Seconds, Notes, Workout Notes, RPE`. The duration is spelled out (`1h 5m`),
- *   and the weight and distance carry no unit.
- * - **Android 6.x**, semicolon-separated and every field quoted: `Workout #, Date, Workout Name,
- *   Duration (sec), Exercise Name, Set Order, Weight (kg), Reps, RPE, Distance (meters), Seconds,
- *   Notes, Workout Notes` — the units in the header, the duration in seconds.
- * - **A unit-column layout**, semicolon-separated: `Weight` beside `Weight Unit`, `Distance` beside
- *   `Distance Unit`, and the duration last as `Workout Duration`.
- * - **Early exports** named the weight and distance columns after their unit alone (`lbs`, `mi.`).
- *
- * Any other `Weight (unit)` or `Distance (unit)` header is read by its unit too, so an imperial
- * user's `Weight (lbs)` needs nothing of its own. A figure whose unit nothing in the file names
- * is in whatever the user had chosen in Strong, which [ImportContext.unitSystem] stands in for.
- * `Date` is the workout's start, in local wall-clock time, and is read in [ImportContext.zone].
- *
- * `Set Order` says what a row is: a number for a working set, `W`, `D` or `F` for a warm-up, drop
- * or failure set, `Rest Timer` for the rest that followed the set before it (its length in
- * `Seconds`), and `Note` for the exercise's note (in `Notes`). A set's `Seconds` is how long it
- * lasted. Strong writes `0` in every column a set does not use, and the planner already reads a
- * zero distance or duration as not recorded, so the zeros pass through as written.
- *
- * ### What becomes what
- *
- * A workout is the rows that share a `Workout #`, a `Date` and a `Workout Name`. Inside it, a run
- * of consecutive rows naming one exercise is one exercise of the workout, so an exercise
- * performed twice with something between is two, in the order they happened. A rest timer
- * becomes the rest after the set it follows. Notes — whether on a `Note` row or, as iOS writes
- * them, on an exercise's first set — are the exercise's notes for that workout, because that is
- * what Strong's note is attached to.
- *
- * Exercise names go through [SuffixedExerciseNames] with [STRONG_CATALOGUE_NAMES], so
- * "Bench Press (Barbell)" lands on the catalogue's bench press and its parenthesis says which
- * equipment it was.
- *
- * ### What is deliberately not imported
- *
- * - **The weight of an `(Assisted)` exercise.** Strong records the counterweight a machine took
- *   off, as a positive number, and Titan has no column for assistance. Imported as a load it
- *   would make the easiest set the heaviest one; the reps are still the set. This is the same
- *   reading [com.titan.core.domain.importer.ImportPlanner] gives a negative weight.
- * - **Strong's records, templates and measurements.** The workout export holds none of them;
- *   records are derived from the sets anyway.
- * - **Supersets.** The export does not mark which exercises were one.
- *
- * ### What a damaged file costs
- *
- * A header without `Date`, `Workout Name`, `Exercise Name` and `Set Order` is not a Strong export
- * at all, and is [ParseResult.NotRecognised]. Past that, one bad row is skipped rather than
- * costing the history: a row with no date that reads or no exercise name is left out, and a set
- * whose weight, reps, distance or duration is not a number is passed on with nothing recorded,
- * so the planner refuses it and counts it in the report. An unreadable RPE alone is not recorded
- * and the set kept. Only a file whose every row is unreadable, or whose CSV breaks in a way no
- * row can be recovered from, is [ParseResult.Malformed].
+ * Reads the workout history the Strong app exports: Settings › Export Strong Data on iOS, Export Data on Android. A
+ * set's `Seconds` is how long it lasted.
  */
 class StrongParser : HistoryParser {
 
@@ -140,9 +79,6 @@ private class StrongLayout(
             context: ImportContext,
         ): StrongLayout? {
             if (!header.containsAll(SIGNATURE)) return null
-            // Early exports named the column after the unit alone: `lbs`, `kg`, `mi.`, `km`. A
-            // column found by name keeps its own qualifier, or none: a unit-named column beside
-            // it says nothing about its figures.
             val weight = header.qualified(WEIGHT)
                 ?: header.columns.firstOrNull { SourceWeightUnit.parse(it) != null }?.let { QualifiedColumn(it, it) }
             val distance = header.qualified(DISTANCE)
@@ -207,18 +143,13 @@ private class StrongReading(private val layout: StrongLayout) : RecordReading {
             ParseResult.Parsed(ImportedHistory(workouts = workouts.values.map(WorkoutDraft::toWorkout)))
         }
 
-    /** A new workout for [key], or null when its date does not read — every row of it is lost. */
+    /** A new workout for [key], or null when its date does not read. */
     private fun startWorkout(key: WorkoutKey): WorkoutDraft? {
         val startedAt = SourceValues.localTimestamp(key.date, layout.zone) ?: return null
         return WorkoutDraft(startedAt, key.name).also { workouts[key] = it }
     }
 
-    /**
-     * The set [record] describes, or one with nothing recorded when a figure in it is not a
-     * number: the planner refuses that and counts it, where dropping the row here would lose it
-     * without a word. An [assisted] exercise's weight is never recorded, so it cannot cost the
-     * set either.
-     */
+    /** The set [record] describes, or one with nothing recorded when a figure in it is not a number. */
     private fun set(
         record: List<String>,
         type: SetType,

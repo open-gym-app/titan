@@ -10,10 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Strong's mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry has to land, through the same matcher an import uses, on exactly the row it names.
- */
+/** Strong's mapping table, held to the catalogue that ships. */
 class StrongCatalogueNamesTest {
 
     private val names = SuffixedExerciseNames(STRONG_CATALOGUE_NAMES)
@@ -56,7 +53,6 @@ class StrongCatalogueNamesTest {
 
     @Test
     fun `equipment that differs keeps a lift off another lift's row`() {
-        // The catalogue's preacher curl is a barbell exercise.
         assertNull(matcher.match(names.exercise("Preacher Curl (Dumbbell)"), ExerciseType.STRENGTH))
     }
 

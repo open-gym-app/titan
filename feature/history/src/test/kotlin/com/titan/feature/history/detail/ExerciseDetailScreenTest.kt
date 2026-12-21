@@ -25,14 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The exercise detail screen, driven from hand-built states.
- *
- * The stateless half only — no ViewModel, no Hilt, no Room. The three cases the issue asks
- * for are a fully-populated exercise, a sparse one, and editing the note, and they are the
- * three things this screen can get wrong: dropping a section that is there, drawing a section
- * that is not, and losing what somebody typed.
- */
+/** The exercise detail screen, driven from hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseDetailScreenTest {
 
@@ -44,19 +37,14 @@ class ExerciseDetailScreenTest {
     private var addsToSession = 0
     private var plateCalculators = 0
 
-    // ─── The exercise's own bests ───────────────────────────────────────────────────────
-
     @Test
     fun `lists this exercise's bests, one row per kind`() {
         setContent(benchState().copy(records = detailRecords()))
 
-        // Scrolled to the rows rather than to the heading: the heading can be on screen while
-        // the card under it is still below the fold.
         composeTestRule.onNode(hasScrollAction())
             .performScrollToNode(hasContentDescription("Heaviest", substring = true))
 
         composeTestRule.onNodeWithText("PERSONAL RECORDS").assertExists()
-        // Read as one sentence each, which is the treatment every record row in the app gets.
         composeTestRule.onNodeWithContentDescription("Heaviest, 92 kg, Apr 21").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Most reps, 12 reps, Apr 21").assertExists()
     }
@@ -65,27 +53,18 @@ class ExerciseDetailScreenTest {
     fun `an exercise with no records draws no section at all`() {
         setContent(benchState())
 
-        // Absent rather than an empty card: "no records yet" on a movement the user has never
-        // loaded is the screen telling them what they have not done.
         composeTestRule.onAllNodesWithText("PERSONAL RECORDS").assertCountEquals(0)
     }
-
-    // ─── What to do next ────────────────────────────────────────────────────────────────
 
     @Test
     fun `an exercise with history shows the next target, why, and the sets it came from`() {
         setContent(benchState().copy(nextTarget = benchTarget(), records = detailRecords()))
 
         composeTestRule.onNodeWithText("NEXT TARGET").assertExists()
-        // One node, one sentence: the prescription, the reason, then the derivation — the
-        // same words the set row speaks mid-workout. Scrolled to on Robolectric's 470dp
-        // viewport, where the card sits below the hero image and the muscles.
         composeTestRule.onNodeWithContentDescription(
             "Next target 82.5 kg × 3. Hit the top of the range last time — add 2.5 kg. " +
                 "From last time: 80 kg × 6 · 80 kg × 6 · 80 kg × 6",
         ).performScrollTo().assertIsDisplayed()
-        // Between the muscles and the records, per the issue. Positions rather than bounds,
-        // since a heading scrolled off the top has bounds clipped to nothing.
         val muscles = composeTestRule.onNodeWithText("MUSCLES WORKED").fetchSemanticsNode().positionInRoot.y
         val target = composeTestRule.onNodeWithText("NEXT TARGET").fetchSemanticsNode().positionInRoot.y
         val records = composeTestRule.onNodeWithText("PERSONAL RECORDS").fetchSemanticsNode().positionInRoot.y
@@ -116,8 +95,6 @@ class ExerciseDetailScreenTest {
                     } else {
                         null
                     },
-                    // Wired, which is not the same as drawn: the screen decides from the
-                    // exercise's equipment whether the button belongs at all.
                     onOpenPlateCalculator = if (plateCalculator) {
                         { plateCalculators++ }
                     } else {
@@ -128,14 +105,12 @@ class ExerciseDetailScreenTest {
         }
     }
 
-    /** The screen is one long scroll, so anything below the fold has to be brought into view. */
+    /** The screen is one long scroll. */
     private fun scrollTo(matcher: SemanticsMatcher) {
         composeTestRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(matcher)
     }
 
     private fun scrollTo(text: String) = scrollTo(hasText(text))
-
-    // ─── The plate calculator, where there are plates ───────────────────────────────────
 
     @Test
     fun `a barbell exercise offers the plate calculator`() {
@@ -149,14 +124,10 @@ class ExerciseDetailScreenTest {
 
     @Test
     fun `an exercise with no bar to load does not offer the plate calculator`() {
-        // A machine press: the button would answer a question this exercise does not ask, and a
-        // dead end has to be visited once before it can be learned. The fixture is on a machine.
         setContent(state = customState(), plateCalculator = true)
 
         composeTestRule.onNodeWithText("Plate calculator").assertDoesNotExist()
     }
-
-    // ─── A fully-populated exercise ─────────────────────────────────────────────────────
 
     @Test
     fun `a seeded exercise shows its name, muscles, metadata and how-to`() {
@@ -164,8 +135,6 @@ class ExerciseDetailScreenTest {
 
         composeTestRule.onNodeWithText("Bench press").assertIsDisplayed()
 
-        // The muscles, twice over: as a phrase beside the diagram, and in the diagram's own
-        // description. Both are asserted because either one alone can go missing silently.
         scrollTo(hasContentDescription("Primary, Chest"))
         composeTestRule.onNodeWithContentDescription("Primary, Chest").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Secondary, Triceps").assertIsDisplayed()
@@ -173,8 +142,6 @@ class ExerciseDetailScreenTest {
             .onNodeWithContentDescription("Body diagram. Worked directly: Chest. Also worked: Triceps.")
             .assertIsDisplayed()
 
-        // Below the fold behind a 3:2 banner, so each of these is scrolled to first — a
-        // section that renders but never comes into view is still a section that failed.
         scrollTo(hasContentDescription("Equipment, Barbell"))
         composeTestRule.onNodeWithContentDescription("Equipment, Barbell").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Type, Powerlifting").assertIsDisplayed()
@@ -191,8 +158,6 @@ class ExerciseDetailScreenTest {
     fun `the how-to is numbered, one step per line of the stored instructions`() {
         setContent()
 
-        // Three lines in the fixture, so a third step number is the evidence that the split
-        // happened rather than the whole blob being drawn as one paragraph.
         scrollTo("Unrack the bar.")
         composeTestRule.onNodeWithText("1").assertIsDisplayed()
         scrollTo("Press back to lockout.")
@@ -207,14 +172,10 @@ class ExerciseDetailScreenTest {
         composeTestRule.onNodeWithContentDescription("Delete exercise").assertDoesNotExist()
     }
 
-    // ─── A sparse one ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `negative - a custom exercise draws no empty how-to section`() {
         setContent(customState())
 
-        // The heading, not the body: an absent section is absent entirely, rather than a
-        // heading over a card with nothing in it.
         composeTestRule.onNodeWithText("HOW TO").assertDoesNotExist()
     }
 
@@ -224,7 +185,6 @@ class ExerciseDetailScreenTest {
 
         composeTestRule.onNodeWithText("Hammer press").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Equipment, Machine").assertIsDisplayed()
-        // Derived from a non-null column, so it is the one fact every exercise has.
         composeTestRule.onNodeWithContentDescription("Tracked, Weight, reps, RPE").assertIsDisplayed()
         composeTestRule.onNodeWithText("YOUR NOTES").assertIsDisplayed()
     }
@@ -260,12 +220,8 @@ class ExerciseDetailScreenTest {
     fun `negative - nothing is drawn while the read is still in flight`() {
         setContent(ExerciseDetailUiState())
 
-        // Not the "not found" page, which is what an unguarded null exercise would render for
-        // the frame before the row arrives.
         composeTestRule.onNodeWithText("Exercise not found").assertDoesNotExist()
     }
-
-    // ─── Editing the note ───────────────────────────────────────────────────────────────
 
     @Test
     fun `tapping the note opens it for editing`() {
@@ -284,8 +240,6 @@ class ExerciseDetailScreenTest {
         scrollTo("Seat on 3.")
         composeTestRule.onNode(hasSetTextAction()).performTextReplacement("Elbows in.")
 
-        // The field holds no state of its own — what it shows is what it was handed — so the
-        // change it reports is the whole contents rather than something to apply to them.
         assertEquals(
             listOf<ExerciseDetailEvent>(ExerciseDetailEvent.NoteChanged("Elbows in.")),
             events,
@@ -326,8 +280,6 @@ class ExerciseDetailScreenTest {
         composeTestRule.onNodeWithContentDescription("Add a note").assertIsDisplayed()
     }
 
-    // ─── Adding to a session ────────────────────────────────────────────────────────────
-
     @Test
     fun `the picker's caller gets an add button, and pressing it reports the exercise`() {
         setContent(addToSession = true)
@@ -344,8 +296,6 @@ class ExerciseDetailScreenTest {
         composeTestRule.onNodeWithText("Add to session").assertDoesNotExist()
     }
 
-    // ─── Leaving ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a deleted exercise leaves the screen rather than drawing the not-found page`() {
         setContent(customState().copy(isDeleted = true))
@@ -355,9 +305,6 @@ class ExerciseDetailScreenTest {
 
     @Test
     fun `negative - the row going with the delete draws nothing, not the not-found page`() {
-        // The state the screen is actually in for the frames between the delete landing and
-        // the pop finishing: the read has re-emitted null, and `isDeleted` is what says that
-        // null is this screen's own doing rather than an id that never existed.
         setContent(customState().copy(exercise = null, isLoading = false, isDeleted = true))
 
         composeTestRule.onNodeWithText("Exercise not found").assertDoesNotExist()

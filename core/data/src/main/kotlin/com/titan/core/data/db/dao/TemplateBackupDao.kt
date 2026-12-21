@@ -6,7 +6,7 @@ import com.titan.core.data.db.entity.TemplateExerciseEntity
 import com.titan.core.data.db.entity.TemplateSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
 
-/** Whole-table reads, inserts and deletes over the three template tables. See [CatalogueBackupDao]. */
+/** Whole-table reads, inserts and deletes over the three template tables, for backup only. */
 interface TemplateBackupDao {
 
     @Query("SELECT * FROM workout_template ORDER BY id LIMIT :limit OFFSET :offset")

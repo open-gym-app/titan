@@ -21,24 +21,9 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * An [Eyebrow] with a rule running out to the margin: `MUSCLES WORKED ─────`.
  *
- * The rule is what makes a heading in a flat, shadowless layout read as a heading. Without
- * it the eyebrow is a short line of small text above another line of text, and at a glance
- * between sets that is not a section break — it is the first line of the paragraph.
- *
- * It is also the *only* section break this design has. Cards carry a border and rows carry a
- * divider, so raising a heading by making it bigger or bolder would put it in competition
- * with the content under it; a 10sp tracked line and a hairline do the job without spending
- * any weight on it.
- *
- * Marked as a heading for accessibility, which is what lets TalkBack's heading navigation
- * jump between the sections of a long screen instead of walking every node in them.
- *
  * @param text sentence case; [Eyebrow] uppercases it.
- * @param color the eyebrow's colour. `onSurfaceVariant` by default — the accent is worth
- *   spending on the one section of a screen that matters right now, and no more than that.
+ * @param color the eyebrow's colour.
  * @param trailing drawn at the end of the row, after the rule: a count, an action, a badge.
- *   The rule takes whatever width is left, so a heading with a trailing slot still runs the
- *   full measure.
  */
 @Composable
 fun SectionHeading(
@@ -61,7 +46,7 @@ fun SectionHeading(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Section heading", widthDp = 360)
 @Composable

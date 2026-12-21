@@ -442,9 +442,7 @@ A comment states what the class, function or block does. It never justifies it.
 - **Tests**: the backticked name is the documentation. A class gets one line or none.
 
 `make comment-length-check` fails on any Kotlin comment block over 8 lines of text, not counting
-the first line of each `@param`-style tag. Blocks older than the rule are counted per file in
-`tools/comment-length/baseline.txt`; after trimming some, run
-`tools/comment-length/check.py --update-baseline`.
+the first line of each `@param`-style tag.
 
 ## Test coverage
 

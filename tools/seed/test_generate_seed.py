@@ -1,10 +1,4 @@
-"""Regression tests for generate_seed.py's handling of hostile or broken input.
-
-Run with `make seed-test`, or `python3 -m unittest` from this directory. Every
-test works on a temporary tree with its own lock file, cache and asset
-directory, and fails if anything reaches for the network, so none of them
-needs the real upstream tarball.
-"""
+"""Tests for generate_seed.py's handling of hostile or broken input. Run with `make seed-test`."""
 
 from __future__ import annotations
 
@@ -139,8 +133,6 @@ class HostileIdTest(SeedTreeTest):
             generate_seed.load_source(tarball([{**record("ok"), "id": ["../x"]}]))
 
     def test_write_images_refuses_a_path_outside_its_target(self) -> None:
-        # load_source would have stopped these already; write_images checks the
-        # normalised path on its own, and does so before clearing the directory.
         for slug in ("../x", "/x"):
             with self.subTest(slug=slug):
                 before = snapshot(self.root)
@@ -202,8 +194,6 @@ class MalformedArchiveTest(unittest.TestCase):
 
 class HostileCommitTest(SeedTreeTest):
     def test_a_commit_that_is_not_a_full_sha_stops_before_any_read(self) -> None:
-        # A planted archive the traversal would reach, pinned by its real digest,
-        # so only the shape check stands between it and the generator.
         archive = tarball([record("planted")])
         (self.tool_dir / "planted.tar.gz").write_bytes(archive)
         for commit in ("../planted", "../../tools/seed/planted", "/tmp/planted", "main",
@@ -248,8 +238,7 @@ class TarballPinTest(SeedTreeTest):
 
 class PinningTest(SeedTreeTest):
     def test_a_commit_outside_the_branch_is_never_downloaded_or_pinned(self) -> None:
-        # What the compare API reports for a fork-only commit, and a reply with
-        # no status at all.
+        # What the compare API reports for a fork-only commit, and a reply with no status.
         self.pin(COMMIT, tarball([record("good")]))
         for status in ("behind", "diverged", None):
             with self.subTest(status=status):
@@ -353,7 +342,6 @@ class WorkoutActivityTest(unittest.TestCase):
                 self.assertEqual(activity, self.activity(name))
 
     def test_a_swim_or_a_hike_a_future_catalogue_adds_reads_as_its_activity(self) -> None:
-        # Not in the pinned catalogue today; the patterns are there for when it gains them.
         for name, activity in (("Swimming, Freestyle", "SWIMMING"), ("Hiking", "HIKING")):
             with self.subTest(name=name):
                 self.assertEqual(activity, self.activity(name))
@@ -372,7 +360,6 @@ class WorkoutActivityTest(unittest.TestCase):
         sql = generate_seed.build_sql(rows, COMMIT, has_image=set())
 
         self.assertIn("instructions, icon, workout_activity) VALUES ", sql)
-        # Instructions, then the icon - none, without a photo - then the activity.
         self.assertIn("'Running, Treadmill', 'ENDURANCE', 'CARDIO'", sql)
         self.assertIn("'Press.', NULL, 'RUNNING')", sql)
         self.assertIn("'Press.', NULL, NULL)", sql)

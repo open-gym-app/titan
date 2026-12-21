@@ -19,10 +19,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/**
- * What both layouts build as they read their rows: the workouts by start, the exercises by name and
- * a body weight a day, each as the parser's class doc describes.
- */
+/** The history the rows have described so far: the workouts by start, the exercises by name and a body weight a day. */
 internal class StrongLiftsHistory(private val context: ImportContext) {
 
     /** The unit a weight is in when nothing in the file says. */
@@ -46,9 +43,8 @@ internal class StrongLiftsHistory(private val context: ImportContext) {
         }
 
     /**
-     * The workout that started at [startedAt], begun with [name] and the [durationSeconds] it
-     * answers when this is its first row; a later row of it does not change either, since every
-     * row repeats them, so the duration is only read off the first.
+     * The workout that started at [startedAt], begun with [name] and the [durationSeconds] it answers when this is its
+     * first row; a later row of it does not change either.
      */
     fun workout(
         startedAt: Long,
@@ -60,8 +56,8 @@ internal class StrongLiftsHistory(private val context: ImportContext) {
         }
 
     /**
-     * A reading of a layout's rows into this history: [read] takes one row in and answers whether
-     * it had a date and an exercise that could be read.
+     * A reading of a layout's rows into this history: [read] takes one row in and answers whether it had a date and an
+     * exercise that could be read.
      */
     fun reading(read: (List<String>) -> Boolean): RecordReading =
         object : RecordReading {
@@ -79,12 +75,8 @@ internal class StrongLiftsHistory(private val context: ImportContext) {
         }
 
     /**
-     * [text], the body weight on the row of a workout that started at [takenAt], as the measurement
-     * of that day taken then, in the unit the cell names or else [unit]. StrongLifts keeps one
-     * weight a day, so a day has one measurement, at the start of its earliest workout whatever
-     * order the rows come in: the same instant on every import, and so a duplicate on the next. A
-     * figure that is not a number is passed on as an entry with nothing in it, which the planner
-     * refuses and counts.
+     * [text], the body weight on the row of a workout that started at [takenAt], as the measurement of that day taken
+     * then, in the unit the cell names or else [unit].
      */
     fun bodyWeight(
         takenAt: Long,
@@ -104,8 +96,8 @@ internal class StrongLiftsHistory(private val context: ImportContext) {
     }
 
     /**
-     * The history read, or [ParseResult.Malformed] when the export had [rows] rows and none of them
-     * had a date and an exercise that could be read: [readRows] counts those that did.
+     * The history read, or [ParseResult.Malformed] when the export had [rows] rows and none of them had a date and an
+     * exercise that could be read: [readRows] counts those that did.
      */
     private fun result(
         rows: Int,
@@ -126,11 +118,8 @@ internal class StrongLiftsHistory(private val context: ImportContext) {
     companion object {
 
         /**
-         * The set a `Set N` cell pair describes: [count], the reps or, when [timed], the seconds, and
-         * [load], the weight in [unit]. Null when the set was not performed — a blank, or the `0`
-         * StrongLifts writes for a set the user skipped or failed outright — and a set with nothing
-         * recorded when a figure is not a number or the count is negative, which the planner
-         * refuses and counts where dropping it here would lose it without a word.
+         * The set a `Set N` cell pair describes: [count], the reps or, when [timed], the seconds, and [load], the
+         * weight in [unit].
          */
         fun performedSet(
             count: String?,
@@ -161,7 +150,7 @@ internal class WorkoutDraft(
     private val startedAt: Long,
     private val name: String?,
     private val durationSeconds: Long?,
-    /** Told how many sets each line brings, so the history can count them as they are read. */
+    /** Told how many sets each line brings. */
     private val counted: (Int) -> Unit,
 ) {
     private val lines = mutableListOf<Line>()
@@ -183,11 +172,8 @@ internal class WorkoutDraft(
     }
 
     /**
-     * The workout, or null when not one set of it was performed: StrongLifts exports the exercises
-     * it planned, and a workout of skipped sets is no workout.
-     *
-     * A note every row carries is the workout's, as the newer layout repeats it, and the rows' notes
-     * stay on their exercises when they differ.
+     * The workout, or null when not one set of it was performed: StrongLifts exports the exercises it planned, and a
+     * workout of skipped sets is no workout.
      */
     fun toWorkout(): ImportedWorkout? {
         val shared = lines.map(Line::note).distinct().singleOrNull()

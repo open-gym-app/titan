@@ -45,7 +45,6 @@ class PetGrowthRatesTest {
             listOf(lift(SetType.WARMUP), lift(SetType.WARMUP), lift(completed = false), lift()),
         )
 
-        // One paid set: under the minimum for session xp, and one strength.
         assertEquals(PetGain(xp = PetGrowthRates.XP_PER_SET, stats = PetStats(1, 0, 0)), gain)
     }
 

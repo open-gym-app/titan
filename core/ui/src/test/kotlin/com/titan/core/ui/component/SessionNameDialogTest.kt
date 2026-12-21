@@ -15,18 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The rename dialog, which three screens raise and none of them owns.
- *
- * ### Why the dialog is driven here rather than through the screens that raise it
- *
- * An `AlertDialog` composed over a whole screen does not reach idle under Robolectric — the
- * dialog and the screen behind it remeasure each other until the test JVM runs out of heap. It
- * is a harness pathology rather than a product one, and it is not worth contorting three screens
- * around: what each of *them* owes is that tapping the title emits `NameEditRequested`, which is
- * what their own tests assert. What the dialog does once it is up is one behaviour, tested once,
- * here.
- */
+/** The rename dialog, which three screens raise and none of them owns. */
 @RunWith(RobolectricTestRunner::class)
 class SessionNameDialogTest {
 
@@ -98,8 +87,6 @@ class SessionNameDialogTest {
 
     @Test
     fun `a write in flight leaves the dialog up and inert`() {
-        // The text is the only copy of what the user wrote, so the field stays rather than
-        // closing — and both buttons go quiet so a second press cannot race the first.
         setDialog("Leg day", isSaving = true)
 
         composeTestRule.onNodeWithText("Leg day").assertIsDisplayed()

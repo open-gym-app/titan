@@ -37,20 +37,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/**
- * The mapping between the domain's session and Health Connect's record, without a provider.
- *
- * What the provider does with the record — stores it, hands it back, upserts on the client id — is
- * the instrumented `HealthConnectAdapterTest`'s, which needs a device. Everything decided on this
- * side of the IPC is decided here.
- */
+/** The mapping between the domain's session and Health Connect's record, without a provider. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HealthConnectRecordsTest {
 
     private val paris = ZoneId.of("Europe/Paris")
 
-    // 2026-07-01T08:00:00Z, during summer time: Paris is UTC+2.
     private val start = 1_782_892_800_000L
     private val session = HealthConnectSession(
         startedAt = start,
@@ -140,7 +133,6 @@ class HealthConnectRecordsTest {
 
     @Test
     fun `typed calories are a manual entry, and every other figure says its method is unknown`() {
-        // An estimate is worked out, not measured: `activelyRecorded` would claim the phone measured it.
         fun methodOf(source: CalorieSource?) =
             HealthConnectCalories(start, start + 3_600_000L, kilocalories = 412, source = source)
                 .toRecord(sessionId = 42L, version = 7L, zone = paris)
@@ -163,7 +155,6 @@ class HealthConnectRecordsTest {
 
         assertEquals(Device.TYPE_PHONE, deviceOf(CalorieSource.USER)?.type)
         assertEquals(Device.TYPE_PHONE, deviceOf(CalorieSource.ESTIMATE)?.type)
-        // Another app's export may have had it from a watch; an unknown figure from anywhere.
         assertNull(deviceOf(CalorieSource.IMPORT))
         assertNull(deviceOf(null))
     }
@@ -201,10 +192,6 @@ class HealthConnectRecordsTest {
         assertEquals(WorkoutActivity.SKATING, ExerciseSessionRecord.EXERCISE_TYPE_ICE_SKATING.toWorkoutActivity())
     }
 
-    /**
-     * The plain type where Health Connect has one, as for every activity it splits by place: the
-     * treadmill and the stationary bike are a run and a ride to every app that reads them.
-     */
     @Test
     fun `a session on a machine is written as the activity rather than the machine`() {
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, WorkoutActivity.RUNNING.toExerciseType())
@@ -230,14 +217,11 @@ class HealthConnectRecordsTest {
 
     @Test
     fun `a record is Titan's own when its origin is this package`() {
-        // A record built here has no origin until the provider stamps one, and its package is
-        // empty; the comparison is all there is to test on this side.
         val record = session.toRecord(sessionId = 42L, version = 7L, zone = paris)
         val origin = record.metadata.dataOrigin.packageName
 
         assertTrue(record.toDomain(ownPackage = origin).writtenByThisApp)
         assertFalse(record.toDomain(ownPackage = "$origin.other").writtenByThisApp)
-        // Carried whoever wrote it, for the import to match a calories record's app against.
         assertEquals(origin, record.toDomain(ownPackage = "$origin.other").origin)
     }
 
@@ -256,7 +240,6 @@ class HealthConnectRecordsTest {
 
         assertEquals(start, read.startedAt)
         assertEquals(start + 3_600_000L, read.endedAt)
-        // Left as a fraction: the domain rounds once, after cutting the record to the session.
         assertEquals(412.6, read.kilocalories, 1e-6)
         assertEquals(record.metadata.dataOrigin.packageName, read.origin)
         assertFalse(read.writtenByThisApp)
@@ -279,7 +262,6 @@ class HealthConnectRecordsTest {
     @Test
     fun `a heart rate aggregate with both figures is a reading, and one missing either is none`() {
         assertEquals(HealthConnectHeartRate(averageBpm = 142L, maxBpm = 171L), heartRateOf(142L, 171L))
-        // The provider leaves a metric out when no sample fell in the range.
         assertNull(heartRateOf(averageBpm = null, maxBpm = null))
         assertNull(heartRateOf(averageBpm = 142L, maxBpm = null))
         assertNull(heartRateOf(averageBpm = null, maxBpm = 171L))
@@ -361,8 +343,6 @@ class HealthConnectRecordsTest {
         assertEquals(183L, record.toDomain(ownPackage = "com.titan").reading.value)
     }
 
-    // --- cardio set figures ------------------------------------------------------------------
-
     private fun figure(
         metric: HealthConnectSetMetric,
         value: Long,
@@ -382,7 +362,6 @@ class HealthConnectRecordsTest {
         assertEquals(Instant.ofEpochMilli(start + 300_000L), record.startTime)
         assertEquals(Instant.ofEpochMilli(start + 1_800_000L), record.endTime)
         assertEquals(ZoneOffset.ofHours(2), record.endZoneOffset)
-        // 10,000.01 m, and back to the centimetre it was.
         assertEquals(1_000_001L, Math.round(record.distance.inMeters * 100))
         assertEquals("titan-distance-42-$start-70", record.metadata.clientRecordId)
         assertEquals(7L, record.metadata.clientRecordVersion)
@@ -426,7 +405,6 @@ class HealthConnectRecordsTest {
         assertEquals(70L, setIdOf(id, HealthConnectSetMetric.STEPS, 1L, start))
         assertNull(setIdOf(id, HealthConnectSetMetric.DISTANCE, 1L, start))
         assertNull(setIdOf(id, HealthConnectSetMetric.STEPS, 1L, start + 1))
-        // Session 1's prefix is not the start of session 12's ids, nor theirs of its.
         assertNull(
             setIdOf(
                 setFigureClientRecordIdFor(HealthConnectSetMetric.STEPS, 12L, start, 70L),

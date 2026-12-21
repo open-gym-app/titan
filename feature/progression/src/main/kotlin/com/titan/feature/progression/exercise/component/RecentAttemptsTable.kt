@@ -41,46 +41,8 @@ import com.titan.core.ui.R as CoreR
 /**
  * The lift's recent sessions, as a table: date, sets, top set, volume.
  *
- * ```text
- *  DATE     SETS  TOP       VOL
- *  28 Apr   4     80×5 ★    1,420
- *  24 Apr   4     77×5      1,310
- * ```
- *
- * ### Newest first, where the charts run oldest first
- *
- * A series is read left to right and a list of attempts is read from the top, so the same
- * sessions appear in opposite orders on one screen. That is deliberate rather than an
- * oversight — `ExerciseProgressionUiState.recentAttempts` does the reversing once, so the two
- * cannot fall out of step.
- *
- * ### A table, not rows that happen to line up
- *
- * The header and every row are laid out by [AttemptGrid] against one set of weights, because
- * the whole value of the shape is that `TOP` sits over the top sets. Columns spelled out per
- * row are how a header ends up half a column left of what it names.
- *
- * ### One node per row
- *
- * Each row announces as a sentence — `28 Apr, 4 sets, top set 80 kg × 5, volume 1,420 kg` —
- * rather than as four fragments a screen reader walks between. [formatSet]'s long form is what
- * is spoken even though the cell draws [formatSetCompact]'s: `80×5` is a rendering for a narrow
- * column, not a phrase.
- *
  * @param attempts the sessions to draw, newest first.
- * @param recordSessionId the attempt that broke a record, drawn in the accent with a star, or
- *   **null** when none did. One row at most: the mark means *this one*, and a record is only
- *   ever new in the most recent attempt on screen.
- *
- * ### A timed exercise has no volume column
- *
- * A run or a plank moves nothing, so a column of zero volumes would be the whole table saying
- * nothing happened (#M7-17). Where every attempt on screen is volume-less and timed, the last
- * column is what the attempts *did* instead — see [AttemptMeasure] — and the top set reads as the
- * time it was quoted by. Decided once for the table rather than per row, so the header over the
- * column is true of every cell under it — and so is a distance column's unit: one for the whole
- * column, the one its longest attempt reads best in, named in the header. A unit chosen per cell
- * would put an `800` of metres over a `5` of kilometres with nothing to tell them apart.
+ * @param recordSessionId the attempt that broke a record, drawn in the accent with a star, or null when none did.
  */
 @Composable
 fun RecentAttemptsTable(
@@ -93,8 +55,6 @@ fun RecentAttemptsTable(
     TitanCard(modifier = modifier.fillMaxWidth()) {
         AttemptHeader(total = total, distanceUnit = distanceUnit)
         attempts.forEach { attempt ->
-            // Before each row rather than after it, so the table closes on a row and not on a
-            // rule drawn just inside the card's own border.
             HairlineDivider()
             AttemptRow(
                 attempt = attempt,
@@ -106,13 +66,7 @@ fun RecentAttemptsTable(
     }
 }
 
-/**
- * The column labels, in the eyebrow role the wireframes give them.
- *
- * Hidden from screen readers in one gesture: every row already says which figure is which, and
- * a header read on its own is four words with no row attached to them — the same call
- * `ChartAxisLabels` makes about a chart's months.
- */
+/** The column labels. */
 @Composable
 private fun AttemptHeader(
     total: AttemptMeasure,
@@ -186,9 +140,6 @@ private fun AttemptRow(
         )
         Cell(text = formatCount(attempt.sets), weight = SETS_WEIGHT)
         Cell(
-            // The star rides in the same cell as the figure rather than in a column of its
-            // own: a fifth column would be empty on every row but one, and the mark belongs to
-            // the set it is a record for.
             text = if (isRecord) stringResource(CoreR.string.figure_with_unit, topSetCell, glyph) else topSetCell,
             weight = TOP_SET_WEIGHT,
             color = if (isRecord) {
@@ -202,13 +153,7 @@ private fun AttemptRow(
     }
 }
 
-/**
- * The grid the header and every row are laid out on.
- *
- * Weights rather than fixed widths, so the four columns fill whatever the card gives them and
- * hold the same figures on a 320dp screen as on a 360dp one. `TOP` takes the most because it is
- * the widest cell — `100×12 ★` — and `SETS` the least because it is one digit.
- */
+/** The grid the header and every row are laid out on. */
 @Composable
 private fun AttemptGrid(
     modifier: Modifier = Modifier,
@@ -225,12 +170,7 @@ private fun AttemptGrid(
     )
 }
 
-/**
- * One cell, in the numeric role.
- *
- * Every column here is a figure or a date, and both are numerics — mono, tabular — so the
- * digits line up down the column rather than shifting with each row's content.
- */
+/** One cell, in the numeric role. */
 @Composable
 private fun RowScope.Cell(
     text: String,

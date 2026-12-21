@@ -17,14 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The four rules `BackupValidator` holds that are about a document's shape rather than a range or
- * a key: one session in progress, text a unique index can compare the way this check does, a
- * session's average heart rate no higher than its highest, and a session from one place only.
- *
- * Both were audit findings under #48 (#257). The SQLite half of the second one — that two such
- * names really do collide on insert — is `HostileBackupTest`'s, over a real database.
- */
+/** The four rules `BackupValidator` holds that are about a document's shape. */
 class BackupValidatorShapeTest {
 
     @Test
@@ -61,7 +54,6 @@ class BackupValidatorShapeTest {
         assertTrue(violation.reason, violation.reason.contains("muscle_group.name of row 1"))
     }
 
-    /** The pair the audit described: distinct here, one string once SQLite has encoded them. */
     @Test
     fun `two tag names that differ only after a lone surrogate are refused`() {
         val document = sampleDocument().copy(
@@ -116,7 +108,6 @@ class BackupValidatorShapeTest {
         }
     }
 
-    /** A real pair is one character, and an emoji in a name is a name. */
     @Test
     fun `a surrogate pair is well formed`() {
         val document = sampleDocument().copy(
@@ -126,7 +117,6 @@ class BackupValidatorShapeTest {
         assertNull(BackupValidator.validate(document))
     }
 
-    /** Text no index covers cannot collide, so the rule does not reach it: a record is not refused for it. */
     @Test
     fun `a lone surrogate in a session name is not refused`() {
         val document = sampleDocument().let { doc ->

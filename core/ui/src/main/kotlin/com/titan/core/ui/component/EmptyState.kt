@@ -21,28 +21,11 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * What a list says when it has nothing in it: a glyph, a heading, a sentence, and — if there
- * is one — the thing to do about it.
+ * What a list says when it has nothing in it: a glyph, a heading, a sentence, and — if there is one — the thing to do
+ * about it.
  *
- * Two situations wear this, and they are not the same one:
- *
- * - **Nothing yet.** No sessions logged, no templates written. There is an action, because
- *   the screen exists to be filled and the user has not filled it.
- * - **Nothing matching.** A search or a filter excluded everything. There is no action
- *   beyond undoing what the user just did, so [action] is usually the way back to the
- *   unfiltered list.
- *
- * They are one component because they are one *layout*, and a screen that hand-rolled the
- * second would centre it slightly differently from the first.
- *
- * @param glyph a single character, drawn large and quiet. A character rather than an icon
- *   because the design's whole vocabulary of marks is typographic — see the wireframes' `G`
- *   glyphs — and because an illustration at this size is the one thing that would make a
- *   dense instrument panel look like a toy. Hidden from screen readers: [title] says it.
- *   The title is a heading, so a reader moving by heading still lands on it when the state
- *   is all the screen has to say.
- * @param action the primary way out, or null. An empty state with a button that only
- *   restates the heading is worse than one with no button.
+ * @param glyph a single character, drawn large and quiet.
+ * @param action the primary way out, or null.
  */
 @Composable
 fun EmptyState(
@@ -95,13 +78,10 @@ fun EmptyState(
     }
 }
 
-/**
- * Enough air above and below that the state reads as a considered page rather than as a
- * paragraph that failed to load. Not a scale step: it is one measurement, used once.
- */
+/** Enough air above and below that the state reads as a considered page. */
 private val VERTICAL_INSET = 48.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Empty state", widthDp = 360)
 @Composable

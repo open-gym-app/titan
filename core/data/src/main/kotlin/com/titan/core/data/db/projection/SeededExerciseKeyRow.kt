@@ -2,10 +2,7 @@ package com.titan.core.data.db.projection
 
 import androidx.room.ColumnInfo
 
-/**
- * A seeded exercise's id under the key the default templates name it by — see
- * [com.titan.core.data.db.dao.ExerciseDao.getSeededByName].
- */
+/** A seeded exercise's id and its catalogue key. */
 data class SeededExerciseKeyRow(
     @ColumnInfo(name = "id")
     val id: Long,

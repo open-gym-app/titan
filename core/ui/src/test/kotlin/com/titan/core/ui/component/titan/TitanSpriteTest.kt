@@ -19,16 +19,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The sprite's rules: whole pixels, sparks only while exerting, still frames that hold and differ,
- * and one node for a screen reader. What it looks like is the two screenshot references.
+ * The sprite's rules: whole pixels, sparks only while exerting, still frames that hold and differ, and one node for a
+ * screen reader.
  */
 @RunWith(RobolectricTestRunner::class)
 class TitanSpriteTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
-
-    // ─── Whole pixels ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `the sprite is never drawn at a fractional scale, and always fits`() {
@@ -46,8 +44,6 @@ class TitanSpriteTest {
             }
         }
     }
-
-    // ─── Sparks and props ───────────────────────────────────────────────────────────────
 
     @Test
     fun `sparks show while running, training and sparring, and nowhere else`() {
@@ -73,8 +69,6 @@ class TitanSpriteTest {
             TitanActivity.entries.filter { TitanPoses.frame(it, 0, true).showWater },
         )
     }
-
-    // ─── Motion ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `every pose moves within its slowest loop`() {
@@ -111,8 +105,6 @@ class TitanSpriteTest {
         }
         assertEquals(0.5f, TitanPoses.frame(TitanActivity.IDLE, 3_800, still = false).eyeScale)
     }
-
-    // ─── The drawing ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the drawing is the canvas's, on its grid`() {
@@ -159,8 +151,6 @@ class TitanSpriteTest {
             )
         }
     }
-
-    // ─── On screen ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the sprite is one node carrying the description it is given`() {

@@ -8,10 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The state machine end to end, as opposed to the per-use-case tests, which each
- * cover one transition and its refusals.
- */
+/** The state machine end to end. */
 class SessionLifecycleTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -85,13 +82,9 @@ class SessionLifecycleTest {
     @Test
     fun `a session survives losing the state machine and can still be finished`() =
         runTest {
-            // Regression: blocking a duplicate start must not strand the open session.
-            // Before resume learned to adopt it, every transition here was refused and
-            // the workout became unreachable.
             val started = startSession().getOrThrow()
             sessions.addSet(sessions.addExercise(started.sessionId))
 
-            // The process restarts: the row survives, the in-memory state does not.
             val restarted = FakeSessionStateRepository()
             assertTrue(StartSessionUseCase(sessions, restarted, clock)().isFailure)
 
@@ -125,7 +118,6 @@ class SessionLifecycleTest {
         runTest {
             val started = startSession().getOrThrow()
 
-            // Every transition that is illegal from Active.
             assertTrue(startSession().isFailure)
             assertTrue(resumeSession().isFailure)
             assertTrue(finishSession().isFailure)

@@ -133,7 +133,6 @@ class SetSegmentsTest {
             "Pullups" to HealthConnectSegmentType.PULL_UP,
             "Side Lateral Raise" to HealthConnectSegmentType.LATERAL_RAISE,
             "My own thing" to HealthConnectSegmentType.OTHER_WORKOUT,
-            // Another movement named inside each: none is the type its name contains.
             "Standing Dumbbell Upright Row" to HealthConnectSegmentType.OTHER_WORKOUT,
             "Dumbbell Lying Rear Lateral Raise" to HealthConnectSegmentType.OTHER_WORKOUT,
             "Calf Press On The Leg Press Machine" to HealthConnectSegmentType.OTHER_WORKOUT,

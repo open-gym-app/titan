@@ -36,7 +36,6 @@ class ReleasePetUseCaseTest {
 
             assertEquals(listOf(first, third), pets.observeAll().first().map { it.id })
             assertEquals(first, pets.observeActive().first()?.id)
-            // The egg answers for the pet it hatched, released or not: it does not hatch twice.
             assertEquals(second, pets.findByEgg(2)?.id)
         }
 

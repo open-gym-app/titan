@@ -11,21 +11,8 @@ import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.flow.first
 
 /**
- * Decides the evolution of every pet that reached its branch stage before branches existed — an
- * install upgraded past schema 3, or a backup from before it restored — and stores it.
- *
- * Runs when the app opens and after a restore. A pet with a branch is passed over, so a second
- * run writes nothing; the titan tab draws the new form as soon as it is stored.
- *
- * ### The moment is found by replaying the pet's growth
- *
- * The branch is read over the window before the session that took the pet to level
- * [PetStage.ADULT]'s threshold, as the growth would have read it. Nothing stored says which
- * session that was, so the pet's XP is replayed from its hatch, session by session, from what
- * each paid ([TrainedSession.gain]); the steadfast mark is read the same way at
- * [PetStage.TITAN]'s threshold. A replay that never gets there — the pet grew while another was
- * active, or from a history imported after it hatched — uses the latest session instead, and
- * with none at all, now.
+ * Decides the evolution of every pet that reached its branch stage before branches existed — an install upgraded past
+ * schema 3, or a backup from before it restored — and stores it.
  */
 class SettlePetEvolutionUseCase(
     private val petRepository: PetRepository,
@@ -50,7 +37,7 @@ class SettlePetEvolutionUseCase(
         }
     }
 
-    /** When [sessions], replayed, took a pet to [stage] — the latest session if they never did. */
+    /** When [sessions], replayed, took a pet to [stage]. */
     private fun reached(
         sessions: List<TrainedSession>,
         stage: PetStage,

@@ -21,26 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * What an intent from outside the app can reach through `MainActivity` (#255).
- *
- * The activity is exported, and Navigation reads its own deep-link extras off whatever intent
- * starts it — `deepLinkIds` to pick a destination, `deepLinkExtras` to seed its arguments, and so
- * its `SavedStateHandle` — with no check on the sender. Built by hand, those open screens that have
- * no `titan://` link at all, with saved state the sender chose. The one built here is the worst the
- * audit found: the backup screen with a restore pending, whose dialog offers to replace every
- * workout on the device with a file the user never picked.
- *
- * ### What is asserted, and why not the dialog itself
- *
- * The launch is the real one — `MainActivity`, created with the intent as sent — and what is
- * asserted is the intent the activity holds once `onCreate` has run, which is the only one the
- * graph ever reads. Composing the shell over it and waiting for Home is the obvious test and does
- * not terminate: the real activity's composition never goes idle under Robolectric, so the compose
- * rule's first read waits forever, and the JVM is left hanging for whatever runs after it — the
- * same failure `DeepLinkNavigationTest` records for driving a launch intent through the graph.
- * That the dialog does not appear is checked on a device: see the PR's manual steps.
- */
+/** What an intent from outside the app can reach through `MainActivity`. */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
@@ -50,8 +31,6 @@ class IncomingIntentTest {
     val hilt = HiltAndroidRule(this)
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-
-    // --- the launch -----------------------------------------------------------
 
     @Test
     fun `navigation's own extras are gone before the graph can read them`() {
@@ -75,8 +54,6 @@ class IncomingIntentTest {
         assertNull(controller.get().intent.extras)
     }
 
-    // --- the copy Navigation is handed ----------------------------------------
-
     @Test
     fun `a link keeps its action and its data and nothing else`() {
         val sent = navigationExtrasToBackup()
@@ -93,9 +70,6 @@ class IncomingIntentTest {
 
     @Test
     fun `a link under any action but VIEW is dropped`() {
-        // The manifest admits a `titan://` link only on VIEW, and Navigation would match one under
-        // any action — so an explicit intent naming the activity with SEND would be a way round
-        // the filter.
         val sent = Intent(Intent.ACTION_SEND, LINK.toUri())
 
         assertNull(sent.forNavigation(keepLink = true).data)
@@ -108,14 +82,9 @@ class IncomingIntentTest {
         assertNull(sent.forNavigation(keepLink = false).data)
     }
 
-    // --- helpers ----------------------------------------------------------------
-
     /**
-     * The intent a hostile app would send: no action, no link, and Navigation's own extras naming
-     * the backup screen with a restore already pending.
-     *
-     * The ids are the ones Navigation gives each destination: the root graph is built with no
-     * route and so has none, and a type-safe destination's id is the hash of its serial name.
+     * The intent a hostile app would send: no action, no link, and Navigation's own extras naming the backup screen
+     * with a restore already pending.
      */
     private fun navigationExtrasToBackup(): Intent =
         Intent(context, MainActivity::class.java)

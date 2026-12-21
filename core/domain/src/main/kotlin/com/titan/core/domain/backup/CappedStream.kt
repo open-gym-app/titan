@@ -4,18 +4,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 
-/**
- * [delegate], refusing to hand over more than [limit] bytes.
- *
- * Every read path is counted — the single byte, the batch and the skip — because the decoder
- * reading through it is free to use any of them. Throws on the read that would cross the limit,
- * so the bytes up to it are all a refused file ever costs.
- *
- * Shared by the two readers of a file the user picked: [ExportFormat] for a Titan backup, and
- * the parsers behind [com.titan.core.domain.importer.HistoryParser] for another app's export.
- * Both are reading bytes nothing vouches for, and a cap that each kept a copy of is a cap that
- * one of them would stop counting `skip` in.
- */
+/** [delegate], refusing to hand over more than [limit] bytes. */
 internal class CappedStream(
     delegate: InputStream,
     private val limit: Long,
@@ -41,10 +30,6 @@ internal class CappedStream(
     }
 }
 
-/**
- * Thrown by [CappedStream], and an [IOException] so it travels through a decoder the way a failed
- * read does. A reader catches it before the general [IOException], which is what keeps it from
- * being reported as a file that could not be read.
- */
+/** Thrown by [CappedStream], and an [IOException]. */
 internal class SourceTooLargeException(val limitBytes: Long) :
     IOException("the file is larger than $limitBytes bytes")

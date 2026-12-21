@@ -27,26 +27,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/**
- * The database file's name, on disk under the app's own database directory.
- *
- * Named once and shared rather than written twice: `LocalDataRepositoryImpl` has to stat the
- * file *by name* to put a size on the backup screen, and a rename here that it did not follow
- * would turn that figure into a permanent zero — a wrong number nobody would notice.
- *
- * Public rather than `internal` for a second reader outside this module: `:app`'s
- * `BackupRulesTest` builds the paths it expects Android's backup rules to exclude out of this
- * constant and the others like it, so a rename here fails that test instead of silently
- * putting the user's training history back on Google's servers.
- */
+/** Shared with `LocalDataRepositoryImpl`, which stats the file by name, and `:app`'s `BackupRulesTest`. */
 const val DATABASE_NAME = "titan.db"
 
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    // addMigrations is vararg-only; this runs once per process at singleton
-    // creation, so the spread's copy cost is irrelevant.
     @Suppress("SpreadOperator")
     @Provides
     @Singleton

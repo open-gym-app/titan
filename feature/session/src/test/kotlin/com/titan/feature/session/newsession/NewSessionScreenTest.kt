@@ -22,13 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The new-session screen, driven by hand-built state.
- *
- * The stateless half, per CONTRIBUTING.md § Screens — no ViewModel and no Hilt graph. What is
- * asserted here is what the screen *draws and reports*; whether the right rows end up in the
- * database is `NewSessionViewModelTest`'s question.
- */
+/** The new-session screen, driven by hand-built state. */
 @RunWith(RobolectricTestRunner::class)
 class NewSessionScreenTest {
 
@@ -38,8 +32,6 @@ class NewSessionScreenTest {
     private val events = mutableListOf<NewSessionEvent>()
     private var cancelled = 0
     private var pickerOpened = 0
-
-    // ─── Choosing ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the saved templates list under the quick-start action`() {
@@ -74,8 +66,6 @@ class NewSessionScreenTest {
 
     @Test
     fun `the quick start is inert while the picker is already open`() {
-        // Two taps through a slow transition would otherwise push a second picker over the
-        // first, and the first back press then looks like it did nothing.
         setContent(
             NewSessionUiState(
                 templates = templates(),
@@ -97,8 +87,6 @@ class NewSessionScreenTest {
         assertEquals(emptyList<NewSessionEvent>(), events)
     }
 
-    // ─── The empty state ────────────────────────────────────────────────────────────────
-
     @Test
     fun `with no templates the screen says where templates come from`() {
         setContent(NewSessionUiState(isLoading = false))
@@ -115,8 +103,6 @@ class NewSessionScreenTest {
     fun `the empty state points at the action that does work`() {
         setContent(NewSessionUiState(isLoading = false))
 
-        // `EMPTY SESSION`, uppercased, is the empty state's own action — `Eyebrow` shouts for
-        // the caller, which is what tells it apart from the quick-start button above it.
         composeTestRule.onNodeWithText("EMPTY SESSION").performClick()
 
         assertEquals(1, pickerOpened)
@@ -124,15 +110,11 @@ class NewSessionScreenTest {
 
     @Test
     fun `nothing is drawn about templates while the read is in flight`() {
-        // An empty state with a call to action is a poor thing to flash at a user who has
-        // six templates.
         setContent(NewSessionUiState(isLoading = true))
 
         composeTestRule.onNodeWithText("No templates yet").assertDoesNotExist()
         composeTestRule.onNodeWithText("Templates").assertDoesNotExist()
     }
-
-    // ─── Ready to start ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `the review panel names the session and lists what it holds`() {
@@ -146,9 +128,6 @@ class NewSessionScreenTest {
 
     @Test
     fun `the session's name is a 48dp target however short the name is`() {
-        // One line of the name is shorter than a thumb at this type size, so the clickable is
-        // the box around it rather than the text's own bounds, which Accessibility Scanner
-        // reports as a touch-target error on the device.
         setContent(
             NewSessionUiState(
                 isLoading = false,
@@ -205,8 +184,6 @@ class NewSessionScreenTest {
     fun `dropping an exercise reports its position`() {
         setContent(NewSessionUiState(isLoading = false, step = readyFromTemplate()))
 
-        // The middle row rather than the last: the test window is 470dp tall, which puts the
-        // third row under the pinned start bar, and a click there lands on the button.
         composeTestRule.onNodeWithContentDescription("Remove Incline press").performClick()
 
         assertEquals(listOf(NewSessionEvent.ExerciseRemoved(1)), events)
@@ -214,8 +191,6 @@ class NewSessionScreenTest {
 
     @Test
     fun `the back arrow discards the plan rather than leaving the flow`() {
-        // The difference that makes the review panel a step and not a place: a user
-        // correcting a mistapped template must not be dropped out of the flow entirely.
         setContent(NewSessionUiState(isLoading = false, step = readyFromTemplate()))
 
         composeTestRule.onNodeWithContentDescription("Back to the template list").performClick()
@@ -223,8 +198,6 @@ class NewSessionScreenTest {
         assertEquals(listOf(NewSessionEvent.PlanDiscarded), events)
         assertEquals(0, cancelled)
     }
-
-    // ─── The workout already running ────────────────────────────────────────────────────
 
     @Test
     fun `a start refused by a running workout offers that workout back`() {
@@ -236,14 +209,11 @@ class NewSessionScreenTest {
             ),
         )
 
-        // The workout itself, not a paragraph about it: which one, and what is in it.
         composeTestRule.onNodeWithText("Push day").assertIsDisplayed()
         composeTestRule.onNodeWithText("11 SETS LOGGED").assertIsDisplayed()
 
         composeTestRule.onNodeWithText("Pick it back up").performClick()
 
-        // The only route there is: the running session is not in the history list, and the
-        // workout screen is otherwise reachable only by starting one.
         assertEquals(listOf(NewSessionEvent.ResumeRequested), events)
     }
 
@@ -273,7 +243,6 @@ class NewSessionScreenTest {
             ),
         )
 
-        // A second press would be answered by a session that is already gone.
         composeTestRule.onNodeWithText("Discard it and start").assertIsNotEnabled()
         composeTestRule.onNodeWithText("Pick it back up").assertIsNotEnabled()
     }
@@ -299,8 +268,6 @@ class NewSessionScreenTest {
 
         composeTestRule.onNodeWithText("STILL RUNNING").assertDoesNotExist()
     }
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun setContent(state: NewSessionUiState) {
         composeTestRule.setContent {

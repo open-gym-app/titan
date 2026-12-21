@@ -24,22 +24,11 @@ internal class JefitRow(
     fun whole(column: String): Long? = SourceValues.decimal(get(column))?.roundToLong()
 }
 
-/**
- * [this] sorted by [key], read once a row rather than once a comparison, since it parses a
- * figure. The sort is stable, so rows with the same key keep their file order.
- */
+/** [this] sorted by [key], read once a row. */
 internal fun List<JefitRow>.sortedByOnce(key: (JefitRow) -> Long): List<JefitRow> =
     map { it to key(it) }.sortedBy { it.second }.map { it.first }
 
-/**
- * The rows of a JEFIT export, looked up by section and by the columns a table's header has.
- *
- * A section can hold tables of several shapes — ROUTINES holds routines, their days and the days'
- * exercises, each under its own header — so a table is found by the columns that make it what it
- * is rather than by its position. Every lookup in a section something is imported from also
- * counts the rows it read, so that a file whose sections hold rows under no header this parser
- * knows can be told apart from one that is merely empty; see [unreadable].
- */
+/** The rows of a JEFIT export, looked up by section and by the columns a table's header has. */
 internal class JefitTables(private val sections: CsvSections) {
 
     private var importedRowsRead = 0
@@ -55,8 +44,8 @@ internal class JefitTables(private val sections: CsvSections) {
             .also { if (section in JefitSection.IMPORTED) importedRowsRead += it.size }
 
     /**
-     * Whether the sections something is imported from hold rows and the lookups so far read none
-     * of them: every table there is under a header without the columns JEFIT writes.
+     * Whether the sections something is imported from hold rows and the lookups so far read none of them: every table
+     * there is under a header without the columns JEFIT writes.
      */
     val unreadable: Boolean
         get() = importedRowsRead == 0 && JefitSection.IMPORTED.any(::holdsRows)
@@ -65,15 +54,10 @@ internal class JefitTables(private val sections: CsvSections) {
 }
 
 /**
- * The units a JEFIT account records in, from the SETTING section: `mass`, `" lbs"` or `" kg"`, for
- * every weight the user typed, and `length`, `" inches"` or `" cm"`, for every circumference.
+ * The units a JEFIT account records in, from the SETTING section: `mass`, `" lbs"` or `" kg"`, for every weight the
+ * user typed, and `length`, `" inches"` or `" cm"`, for every circumference.
  *
- * @property distance the unit a distance packed into an exercise log is read in. JEFIT's own
- *   per-set table writes miles (`distance_mi`) whatever the account's units, but no export seen
- *   says what the packed figure is in for an account in metric units. An imperial account's packed
- *   distances match its miles exactly, so the packed figure is taken to follow the account's
- *   units, as its weights do: miles beside inches (or pounds), kilometres beside centimetres (or
- *   kilograms).
+ * @property distance the unit a distance packed into an exercise log is read in.
  */
 internal class JefitUnits(
     val weight: SourceWeightUnit,
@@ -120,10 +104,7 @@ internal object JefitSection {
     const val CUSTOM_EXERCISES = "CUSTOM EXERCISES"
     const val NOTES = "NOTES"
 
-    /**
-     * Every section a JEFIT export has been seen to hold, including the ones nothing is imported
-     * from. A sectioned file with none of these is somebody else's.
-     */
+    /** Every section a JEFIT export has been seen to hold, including the ones nothing is imported from. */
     val ALL: Set<String> = setOf(
         SETTING,
         PROFILE,
@@ -143,7 +124,7 @@ internal object JefitSection {
     val IMPORTED: List<String> = listOf(PROFILE, ROUTINES, WORKOUT_SESSIONS, EXERCISE_LOGS, CUSTOM_EXERCISES)
 }
 
-/** The column names this parser reads, as JEFIT writes them. Headers are matched without regard to case. */
+/** The column names this parser reads, as JEFIT writes them. */
 internal object JefitColumn {
     const val ID = "_id"
     const val MASS = "mass"

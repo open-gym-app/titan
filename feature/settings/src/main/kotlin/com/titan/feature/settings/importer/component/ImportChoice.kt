@@ -30,14 +30,7 @@ import com.titan.feature.settings.importer.displayName
 import com.titan.feature.settings.importer.guideNote
 import com.titan.feature.settings.importer.guideSteps
 
-/*
- * The two stages before an import: which app, and how to get its file out.
- */
-
-/**
- * Every app the import reads, as the settings rows they look like, under the sentence that
- * matters most on this screen: an import adds to the history, where a restore replaces it.
- */
+/** Every app the import reads, as settings rows. */
 @Composable
 internal fun ImportSourceList(
     onChoose: (HistoryImportSource) -> Unit,
@@ -68,14 +61,10 @@ internal fun ImportSourceList(
 }
 
 /**
- * How to export from [source]: the steps, what comes across, what is worth knowing before the
- * import runs, and the button that opens the system file picker.
+ * How to export from [source]: the steps, what comes across, what is worth knowing before the import runs, and the
+ * button that opens the system file picker.
  *
- * What decides whether to run it is said here rather than after the import: the history already
- * on the phone stays and a second run of the same file is harmless, records are recalculated
- * rather than copied, and older imported weeks do not extend the current streak.
- *
- * @param onOpenFormat opens the plain CSV specification. Only the plain CSV guide offers it.
+ * @param onOpenFormat opens the plain CSV specification.
  */
 @Composable
 internal fun ImportGuide(
@@ -145,10 +134,7 @@ internal fun ImportGuide(
     }
 }
 
-/**
- * One step: its number in the numeric role, and the sentence. Read as one node, "Step 2: …",
- * so a screen reader does not say a bare figure and then a sentence a swipe later.
- */
+/** One step: its number in the numeric role, and the sentence. */
 @Composable
 private fun GuideStep(
     number: Int,
@@ -178,5 +164,5 @@ private fun GuideStep(
     }
 }
 
-/** Room for a one-digit step number in the numeric role, so every step's text starts on one edge. */
+/** Room for a one-digit step number in the numeric role. */
 private val STEP_NUMBER_WIDTH = 16.dp

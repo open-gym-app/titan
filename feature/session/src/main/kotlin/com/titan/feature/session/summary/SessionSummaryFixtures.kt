@@ -8,18 +8,6 @@ import com.titan.core.domain.model.QuestPeriod
 import com.titan.core.domain.model.SessionStats
 import com.titan.core.ui.component.muscleContributions
 
-/*
- * A worked session, for the previews to render.
- *
- * In `main` rather than in `test` because the `@Preview`s that consume it are — they are what
- * the screenshot tests capture, and a preview cannot reach into a test source set. The screen
- * tests read the same fixture, which is the point: a state that is awkward to build by hand is
- * a signal the UI state model is wrong, and one built twice is two states that drift.
- *
- * The figures are a real push day: milligrams for weights and volume, milligram-reps for
- * attributed volume, so the formatters have something to actually format.
- */
-
 /** A finished push day, in the shape the ViewModel would have assembled it. */
 internal fun previewState(
     mode: SessionSummaryMode = SessionSummaryMode.JUST_FINISHED,
@@ -117,8 +105,6 @@ internal fun previewExercises(): List<SummaryExerciseRow> =
             highestReps = 15,
             topWeight = 30_000_000,
         ),
-        // No weight and no reps: a plank belongs in a push day and logs neither, so the meta line
-        // is absent rather than reading `3 × 0 · 0 kg max`.
         SummaryExerciseRow(
             sessionExerciseId = 5,
             name = "Plank",
@@ -156,12 +142,7 @@ private const val ABS_VOLUME = 420_000_000L
 private const val PREVIEW_STARTED_AT = 1_777_284_840_000L
 private const val PREVIEW_FINISHED_AT = 1_777_287_984_000L
 
-/**
- * A session that earned points without crossing a level boundary — the ordinary payoff.
- *
- * The breakdown carries three of the four sources, because the fourth is an achievement and most
- * sessions unlock none. See [previewLevelUpCelebration] for the rarer shape.
- */
+/** A session that earned points without crossing a level boundary. */
 internal fun previewCelebration(): SummaryCelebration =
     SummaryCelebration(
         xpAwarded = 180,
@@ -179,20 +160,14 @@ internal fun previewCelebration(): SummaryCelebration =
         xpIntoLevel = 276,
         xpForLevel = 417,
         achievements = emptyList(),
-        // The third session of the week, which is the ordinary way a quest is cleared — and
-        // the case the card was added for, since before it the user was told only that
-        // something called "quests" had paid 60 XP.
         quests = listOf(
             SummaryQuest(id = "weekly_sessions", period = QuestPeriod.WEEKLY, xp = 60),
         ),
     )
 
 /**
- * A session that crossed a level boundary **and** unlocked a milestone: the loudest the recap
- * ever gets, and the state the banner, the confetti and the achievements card are drawn from.
- *
- * The bar sits low on purpose. A crossing leaves the user near the bottom of the *new* level, and
- * a fixture that showed it nearly full would hide the one thing the layout has to survive.
+ * A session that crossed a level boundary and unlocked a milestone: the loudest the recap ever gets, and the state the
+ * banner, the confetti and the achievements card are drawn from.
  */
 internal fun previewLevelUpCelebration(): SummaryCelebration =
     SummaryCelebration(
@@ -203,8 +178,6 @@ internal fun previewLevelUpCelebration(): SummaryCelebration =
             XpSource(kind = XpSourceKind.RECORDS, count = 2, xp = 20),
             XpSource(kind = XpSourceKind.ACHIEVEMENTS, count = 1, xp = 100),
         ),
-        // Lands on an *ordinary* level, so this fixture exercises the quieter of the two
-        // crossings. [previewMilestoneCelebration] is the loud one.
         levelBefore = 21,
         levelProgressBefore = 0.59f,
         level = 22,
@@ -216,15 +189,7 @@ internal fun previewLevelUpCelebration(): SummaryCelebration =
         quests = emptyList(),
     )
 
-/**
- * A session that crossed onto a **milestone** level — the loudest state the recap has.
- *
- * Level 5: `LevelCeremony` makes every fifth level a milestone, so this is what a milestone
- * crossing draws — a heavier burst, a harder kick, and a banner that names it rather than saying
- * "level up" more loudly. Two thresholds, so the sweep is seen passing an ordinary level on its
- * way to the milestone — which is a first fortnight's session, the only time levels are cheap
- * enough for one session to clear two.
- */
+/** A session that crossed onto a milestone level. */
 internal fun previewMilestoneCelebration(): SummaryCelebration =
     previewLevelUpCelebration().copy(
         levelBefore = 3,
@@ -236,7 +201,6 @@ internal fun previewMilestoneCelebration(): SummaryCelebration =
     )
 
 /**
- * A session that spent a streak protection: the streak stands at thirteen weeks and the month's
- * one protection is gone — the only state a save can leave, with one a month.
+ * A session that spent a streak protection: the streak stands at thirteen weeks and the month's one protection is gone.
  */
 internal fun previewStreakSave(): SummaryStreakSave = SummaryStreakSave(streakWeeks = 13, protectionsRemaining = 0)

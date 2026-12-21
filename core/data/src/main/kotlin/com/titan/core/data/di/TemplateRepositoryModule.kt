@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Binds saved exercise sequences to their Room-backed implementation. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class TemplateRepositoryModule {

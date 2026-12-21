@@ -9,20 +9,6 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.summary.component.AchievementsUnlockedCard
 
-/*
- * The payoff, in its two shapes (#111).
- *
- * Both are captured under reduced motion, which is what makes them *references* rather than
- * frames: the count, the bar and the confetti all land immediately there, so a screenshot shows
- * the state the screen settles on instead of whichever millisecond the recorder happened to
- * catch. See `LocalReducedMotion`, and `ConfettiBurst` for why the burst is absent rather than
- * frozen.
- *
- * Reduced motion is passed to `TitanTheme` rather than provided around it: the theme provides
- * `LocalReducedMotion` itself, so a `CompositionLocalProvider` on the outside would be shadowed
- * and these would quietly capture the animation instead.
- */
-
 @Preview(name = "Session summary - xp earned", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun SessionSummaryScreenCelebrationPreview() {
@@ -50,27 +36,11 @@ fun SessionSummaryScreenStreakSavedPreview() {
     )
 }
 
-/*
- * The save with no XP beside it.
- *
- * Deliberate: a save with no celebration above it is a real session — the streak step is not
- * fenced by the XP claim, so a re-entered cascade can report a protected week and nothing else.
- * It is also the only preview where this card is the first thing under the stat grid, which is
- * the layout worth having a reference for.
- */
 @Preview(name = "Session summary - streak saved, none left", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun SessionSummaryScreenStreakSpentPreview() {
     PreviewScreen(previewState(streakSave = previewStreakSave()), reducedMotion = true)
 }
-
-/*
- * The milestone card on its own, at both metals it can draw.
- *
- * The three screens above capture the whole recap, where this card sits below the fold — so the
- * medals a session actually pays out had no reference image at all until this one. Two rows, on
- * two different ladders, which is what puts a second metal and a second glyph in the frame.
- */
 
 @Preview(name = "Milestones unlocked", showBackground = true)
 @Composable

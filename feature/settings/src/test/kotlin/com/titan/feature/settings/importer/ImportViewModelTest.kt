@@ -27,16 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * The import screen's ViewModel: what it draws for each thing the worker says, and what it asks
- * the worker to do.
- *
- * The claim that matters most is the one the class doc makes: the ViewModel never runs the import,
- * it starts it and observes it — so every outcome here is reached by setting what the runner
- * reports, never by anything this class collects to the end. The second is the question about a
- * workout in progress: an import holds every database write behind it, so it never starts over an
- * open workout without the user saying so.
- */
+/** The import screen's ViewModel: what it draws for each thing the worker says, and what it asks the worker to do. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportViewModelTest {
 
@@ -53,8 +44,6 @@ class ImportViewModelTest {
     fun tearDownMainDispatcher() {
         Dispatchers.resetMain()
     }
-
-    // --- before an import -----------------------------------------------------
 
     @Test
     fun `with nothing running the screen opens on the list of apps`() =
@@ -106,8 +95,6 @@ class ImportViewModelTest {
             assertEquals(emptyList<HistoryImportRequest>(), runner.started)
         }
 
-    // --- a workout in progress ------------------------------------------------
-
     @Test
     fun `a workout in progress is asked about before anything starts`() =
         runTest {
@@ -144,7 +131,6 @@ class ImportViewModelTest {
             assertNull(viewModel.uiState.value.pendingRequest)
         }
 
-    /** The picked file is a document the picker handed over; a process death must not lose it. */
     @Test
     fun `a file waiting on the question survives a process death`() =
         runTest {
@@ -164,8 +150,6 @@ class ImportViewModelTest {
             )
             assertEquals(ImportStage.Guide(HistoryImportSource.HEVY), restored.uiState.value.stage)
         }
-
-    // --- while it runs ---------------------------------------------------------
 
     @Test
     fun `each phase the worker reports is the stage drawn`() =
@@ -203,7 +187,6 @@ class ImportViewModelTest {
             assertFalse(viewModel.uiState.value.confirmingCancel)
         }
 
-    /** The import ended under an open "stop?" question; the next import must not reopen it. */
     @Test
     fun `a cancel question the import outlived does not come back over the next one`() =
         runTest {
@@ -238,7 +221,6 @@ class ImportViewModelTest {
             )
         }
 
-    /** By the photos the history has committed, so stopping then costs the photos and nothing else. */
     @Test
     fun `a cancel while storing photos reads as photos skipped`() =
         runTest {
@@ -307,8 +289,6 @@ class ImportViewModelTest {
         assertEquals(next, next.notBehind(previous))
     }
 
-    // --- how it ended ----------------------------------------------------------
-
     @Test
     fun `a finished import is its report until it is dismissed`() =
         runTest {
@@ -344,7 +324,6 @@ class ImportViewModelTest {
             assertEquals(2, runner.dismissals)
         }
 
-    /** A process killed part way: offered again with the same file, through the same question. */
     @Test
     fun `an interrupted import can be run again as it was`() =
         runTest {

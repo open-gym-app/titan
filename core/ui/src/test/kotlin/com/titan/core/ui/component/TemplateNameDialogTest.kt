@@ -19,12 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The naming dialog three screens raise and none of them owns: "save as template" on the recap,
- * rename and duplicate on the templates tab, and the editor's own header.
- *
- * Driven directly rather than through any of them, for the reason [SessionNameDialogTest] gives:
- * what each screen owes is that its own control emits the event that opens this, which is what
- * their tests assert. What the dialog does once it is up is one behaviour, tested once, here.
+ * The naming dialog three screens raise and none of them owns: "save as template" on the recap, rename and duplicate on
+ * the templates tab, and the editor's own header.
  */
 @RunWith(RobolectricTestRunner::class)
 class TemplateNameDialogTest {
@@ -58,7 +54,6 @@ class TemplateNameDialogTest {
 
     @Test
     fun `a blank name cannot be confirmed, because a template must have one`() {
-        // Unlike a session's, whose empty field is how it goes back to being untitled.
         setDialog("")
 
         composeTestRule.onNodeWithText("Save").assertIsNotEnabled()
@@ -83,8 +78,6 @@ class TemplateNameDialogTest {
         assertEquals(0, confirmed)
     }
 
-    // ─── The category ───────────────────────────────────────────────────────────────────
-
     @Test
     fun `the category it was given is the one selected`() {
         setDialog("Push Day", category = TemplateCategory.STRENGTH)
@@ -103,8 +96,6 @@ class TemplateNameDialogTest {
 
     @Test
     fun `None is a chip, so a template can be un-categorised`() {
-        // Null is not GENERAL — see TemplateCategory — so the absence has to be selectable, or
-        // categorising one by mistake would be permanent.
         setDialog("Push Day", category = TemplateCategory.STRENGTH)
 
         composeTestRule.onNodeWithText("NONE").performClick()
@@ -120,8 +111,6 @@ class TemplateNameDialogTest {
         composeTestRule.onNodeWithText("NONE").assertIsSelected()
     }
 
-    // ─── Refusals and writes in flight ──────────────────────────────────────────────────
-
     @Test
     fun `a name already in use is drawn under the field, with the name still in it`() {
         setDialog("Pull Day", error = "You already have a template with that name")
@@ -129,7 +118,6 @@ class TemplateNameDialogTest {
         composeTestRule.onNodeWithText("You already have a template with that name")
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Pull Day").assertIsDisplayed()
-        // Still confirmable: the fix is a word, and the button going inert would say otherwise.
         composeTestRule.onNodeWithText("Save").assertIsEnabled()
     }
 

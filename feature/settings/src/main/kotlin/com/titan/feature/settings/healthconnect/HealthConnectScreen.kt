@@ -50,13 +50,7 @@ import com.titan.feature.settings.healthconnect.component.HistoryGroup
 import com.titan.feature.settings.healthconnect.component.WorkoutsGroup
 import kotlinx.coroutines.flow.filterNotNull
 
-/**
- * The Health Connect screen, wired to its ViewModel and to the system permission dialog.
- *
- * The dialog's launcher, and the intents into Health Connect's settings and its store listing
- * (`HealthConnectIntents.kt`), are started here rather than in [HealthConnectScreen], which stays
- * a function of its state — the split every settings screen with a system prompt behind it makes.
- */
+/** The Health Connect screen, wired to its ViewModel and to the system permission dialog. */
 @Composable
 fun HealthConnectRoute(
     onBack: () -> Unit,
@@ -70,7 +64,6 @@ fun HealthConnectRoute(
         viewModel.onEvent(HealthConnectEvent.PermissionResult(it))
     }
 
-    // Cleared before launching, so a recomposition while the dialog is up cannot launch it twice.
     LaunchedEffect(state.permissionRequest) {
         if (!state.permissionRequest) return@LaunchedEffect
         viewModel.onEvent(HealthConnectEvent.PermissionRequestLaunched)
@@ -96,18 +89,8 @@ fun HealthConnectRoute(
 /**
  * The whole screen, stateless: it renders [state] and reports [HealthConnectEvent]s.
  *
- * Two layouts, split on whether anything is granted. Not connected, it is one row that starts the
- * conversation — and, after a refusal, the way to Health Connect's settings above it, since its
- * dialog may not come back. Connected, it says what is shared and offers an import, for workouts —
- * with their calories, shared and read back, their cardio sets' distance, elevation and steps,
- * shared, and their heart rate, read — and for weight and body fat each, then the sharing of what
- * was logged before connecting, and then the two ways out. Where Health Connect is missing or too
- * old, it is the way to install or update it instead.
- *
- * @param onManageAccess opens Health Connect's own settings for this app. Hoisted for the reason
- *   the backup screen's pickers are: starting an activity is the route's business.
- * @param onInstall opens Health Connect's store listing, to install or update it. Hoisted for the
- *   same reason.
+ * @param onManageAccess opens Health Connect's own settings for this app.
+ * @param onInstall opens Health Connect's store listing, to install or update it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,11 +103,8 @@ fun HealthConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    // With its id, so the same sentence posted twice is two messages — see
-    // `HealthConnectUiState.messageId`.
     val message = state.message?.let { state.messageId to it.text() }
 
-    // Marked shown before it is shown, keyed on Unit — see `SettingsScreen` for both halves.
     val currentMessage by rememberUpdatedState(message)
     LaunchedEffect(Unit) {
         snapshotFlow { currentMessage }
@@ -154,8 +134,6 @@ fun HealthConnectScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             when {
-                // Android 9 to 13, where Health Connect is an app: missing or out of date, it is
-                // one install away, and the resume on the way back from the store redraws this.
                 state.availability == HealthConnectAvailability.NOT_INSTALLED -> InstallGroup(onInstall = onInstall)
 
                 state.availability != HealthConnectAvailability.AVAILABLE -> Text(
@@ -163,8 +141,6 @@ fun HealthConnectScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
 
-                // The first answer has not arrived: draw nothing rather than a "Connect" that
-                // flips to "connected" a frame later.
                 state.granted == null -> Unit
 
                 state.isConnected -> {
@@ -186,8 +162,6 @@ fun HealthConnectScreen(
         )
     }
 
-    // Only where the sets' row is: a dialog restored after the exercise write was taken back
-    // would agree to sharing what nothing writes.
     if (state.setsDialogOpen && state.canWriteExercise && state.setsSupported) {
         SetSharingDialog(
             onAccept = { onEvent(HealthConnectEvent.SetSharingAccepted) },
@@ -195,7 +169,6 @@ fun HealthConnectScreen(
         )
     }
 
-    // Only while connected: a dialog restored after the grant was taken back offers nothing.
     val backfillDialog = state.backfillDialog
     if (backfillDialog != null && state.isConnected) {
         BackfillDialog(state = state, dialog = backfillDialog, onEvent = onEvent)
@@ -214,14 +187,7 @@ private fun InstallGroup(onInstall: () -> Unit) {
     }
 }
 
-/**
- * "Connect", and after a refusal the way to Health Connect's settings above it.
- *
- * Both rather than one in place of the other: an empty answer is what Health Connect returns for a
- * dialog the user backed out of as well as for one they refused, and only the second refusal stops
- * the dialog from appearing. "Connect" stays for the user who only dismissed it; the settings row is
- * the way forward that works either way.
- */
+/** "Connect", and after a refusal the way to Health Connect's settings above it. */
 @Composable
 private fun ConnectGroup(
     refused: Boolean,
@@ -246,11 +212,7 @@ private fun ConnectGroup(
     }
 }
 
-/**
- * The two ways out. From Android 14 the app cannot take its own grant back at once, so
- * "Disconnect" leads to the same permission page as the row above it and says so — kept rather
- * than dropped, because it is the row a user who wants out looks for.
- */
+/** The two ways out. */
 @Composable
 private fun AccessGroup(
     canDisconnect: Boolean,
@@ -283,10 +245,7 @@ private fun AccessGroup(
     }
 }
 
-/**
- * What Titan will read and write, said before Health Connect's own dialog asks — see
- * [HealthConnectViewModel] for why it always comes first.
- */
+/** What Titan will read and write, said before Health Connect's own dialog asks. */
 @Composable
 internal fun HealthConnectRationaleDialog(
     onContinue: () -> Unit,

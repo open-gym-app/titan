@@ -23,54 +23,14 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * What is left of a fixed monthly allowance, drawn as one mark per charge.
+ * What is left of a fixed monthly allowance, drawn as one mark per charge. A card that draws the marks next to the
+ * sentence that counts them must pass null, or a reader hears the same fact twice.
  *
- * Built for streak protection — one a month, spent automatically when a short week would
- * otherwise break a streak worth keeping (see `StreakProtection`) — and it is the surface the
- * quest log and the just-finished recap both draw. Kept in `:core:ui` rather than in whichever
- * of them shipped first for exactly that reason.
- *
- * ### Marks, not a number
- *
- * `2 / 3` is a smaller thing on the screen and a worse answer. An allowance is countable and
- * *tiny*, and three marks with one greyed out says "you have used one of your three" in the
- * time it takes to glance, without the reader parsing a fraction. It is the same argument
- * [StepProgress] makes for segments over a filled rail, applied to a resource rather than to a
- * position — and it is why this takes the two counts rather than a proportion: at a handful of
- * charges, a percentage is a rounding of a number the user can see.
- *
- * The spent marks stay on screen rather than disappearing. A row that shrank as protections
- * were used would be a different shape every month and would never say what the allowance
- * *is*, which is half of what somebody looking at it wants to know.
- *
- * ### One accent, spent on the charges that are left
- *
- * The held marks take `primary` and the spent ones `outlineVariant`. This is the app's single
- * accent doing what it is for — the thing that matters is the resource still in hand — and it
- * is the reason there is no third state and no "warning" tone at one remaining: a second hue
- * would make the row a status light rather than a count. See `TitanPlateColors` for the
- * long-form argument the rest of the system is built on.
- *
- * ### It speaks once, or not at all
- *
- * The row's contents are replaced wholesale, always: the marks are `Icon`s and a screen reader
- * handed three of them reads three shields. What replaces them is [contentDescription], which
- * has to carry both counts and the word for what they are — "two of three streak protections
- * left this month" — none of which is in this component; the caller has the string resources.
- *
- * **Null** is the other legitimate answer, and it means "the thing beside me already said it".
- * A card that draws the marks next to the sentence that counts them must pass null, or a reader
- * hears the same fact twice. It is null rather than an empty string so that saying nothing is a
- * decision in the source rather than a value that looks like an oversight.
- *
- * @param remaining how many charges are still in hand. Clamped into `0..allowance`, so a
- *   caller that has read a stale count draws a full or an empty row rather than a row of the
- *   wrong length.
- * @param allowance how many the period holds — the number of marks drawn. Must be positive.
- * @param contentDescription the whole sentence a screen reader hears in place of the marks, or
- *   **null** where the caller's own text already says it.
- * @param markSize a mark's size. The default suits a card's body text; it is a parameter only
- *   so a denser host can ask for less.
+ * @param remaining how many charges are still in hand.
+ * @param allowance how many the period holds.
+ * @param contentDescription the whole sentence a screen reader hears in place of the marks, or null where the caller's
+ *   own text already says it.
+ * @param markSize a mark's size.
  */
 @Composable
 fun StreakShields(
@@ -94,9 +54,6 @@ fun StreakShields(
         repeat(allowance) { index ->
             val isHeld = index < held
             Icon(
-                // Filled against outlined, not only accent against grey: the two states have to
-                // survive a colour-blind reader and a greyscale screenshot, which is the same
-                // reason `SetTypeMarker` carries a letter rather than a tint alone.
                 imageVector = if (isHeld) Icons.Filled.Shield else Icons.Outlined.Shield,
                 contentDescription = null,
                 tint = if (isHeld) {
@@ -110,15 +67,10 @@ fun StreakShields(
     }
 }
 
-/**
- * A mark's drawn size.
- *
- * Sixteen device-independent pixels: the same optical weight as the body text it sits beside,
- * so the row reads as part of the sentence rather than as an icon strip above it.
- */
+/** A mark's drawn size. */
 val SHIELD_MARK_SIZE: Dp = 16.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Streak shields", widthDp = 360)
 @Composable

@@ -13,22 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The worked behaviour-test example. Copy this shape for a real screen.
- *
- * Four things make it work, and all four are deliberate:
- *
- * - [RobolectricTestRunner] supplies the Android runtime on the JVM, so this runs under
- *   `./gradlew test` with no emulator. The SDK level is pinned once for every module by the
- *   `robolectric.properties` the `titan.android.compose` convention generates — do not add
- *   a per-class `@Config(sdk = ...)`, it will drift from the pin.
- * - `createComposeRule()`, not `createAndroidComposeRule<Activity>()`: a stateless screen
- *   needs no activity, and asking for one drags in a manifest and a theme.
- * - The state is built by hand. No ViewModel, no Hilt graph, no Room. If a state is awkward
- *   to construct here, the UI state model is wrong — see CONTRIBUTING.md.
- * - Events are captured into a list and asserted on. That is the whole contract of the
- *   stateless half: given a state it renders, and given a gesture it emits.
- */
+/** The worked behaviour-test example. */
 @RunWith(RobolectricTestRunner::class)
 class ExampleScreenTest {
 

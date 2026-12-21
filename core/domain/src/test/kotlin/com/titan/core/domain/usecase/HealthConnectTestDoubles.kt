@@ -28,8 +28,8 @@ import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.repository.SessionsToShare
 
 /**
- * Health Connect as a list of records, with the two things a test needs to steer: whether it is
- * there, and what the user granted.
+ * Health Connect as a list of records, with the two things a test needs to steer: whether it is there, and what the
+ * user granted.
  */
 class FakeHealthConnect(
     var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE,
@@ -79,14 +79,13 @@ class FakeHealthConnect(
     var sessionsReadFailure: Throwable? = null
 
     /**
-     * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it has no
-     * heart rate recorded.
+     * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it has no heart rate recorded.
      */
     val heartRates = mutableMapOf<LongRange, HealthConnectHeartRate>()
 
     /**
-     * Every window [readHeartRate] was asked for, as `from until`, reads [heartRateReadFailure]
-     * failed included; one [failure] refused is not counted, as with [caloriesReads].
+     * Every window [readHeartRate] was asked for, as `from until`, reads [heartRateReadFailure] failed included; one
+     * [failure] refused is not counted, as with [caloriesReads].
      */
     val heartRateReads = mutableListOf<LongRange>()
 
@@ -94,8 +93,8 @@ class FakeHealthConnect(
     var heartRateReadFailure: Throwable? = null
 
     /**
-     * The set figures Health Connect holds for Titan, as [writeSetFigures] left them: a rewrite of
-     * the same session, figure and set replaces the stored one, as the client record id makes it.
+     * The set figures Health Connect holds for Titan, as [writeSetFigures] left them: a rewrite of the same session,
+     * figure and set replaces the stored one, as the client record id makes it.
      */
     val setFigures = mutableListOf<StoredSetFigure>()
 
@@ -117,13 +116,10 @@ class FakeHealthConnect(
     /** Every [deleteSession] call, as `sessionId to startedAt`, in order. */
     val sessionDeletes = mutableListOf<Pair<Long, Long>>()
 
-    /**
-     * Every write and delete, in the order they were made, as `"write-session 7"`,
-     * `"delete-calories 7"` and so on — for a test about which goes first.
-     */
+    /** Every write and delete, in the order they were made, as `"write-session 7"`, `"delete-calories 7"`. */
     val calls = mutableListOf<String>()
 
-    /** Run after every [writeSession] and [writeCalories] — a test's way to act mid-sync. */
+    /** Run after every [writeSession] and [writeCalories]. */
     var afterWrite: () -> Unit = {}
 
     /** Thrown from [writeCalories] alone, when set: a session written and its calories refused. */
@@ -132,12 +128,12 @@ class FakeHealthConnect(
     /** Thrown from [deleteSession] alone, when set: a session record the provider would not remove. */
     var sessionDeleteFailure: Throwable? = null
 
-    /** Thrown from every write and read instead of answering, when set. */
+    /** Thrown from every write and read. */
     var failure: Throwable? = null
 
     /**
-     * Sessions, and measurements, whose records the provider refuses as invalid: a write holding
-     * one throws an `IllegalArgumentException` and writes nothing, as the client does.
+     * Sessions, and measurements, whose records the provider refuses as invalid: a write holding one throws an
+     * `IllegalArgumentException` and writes nothing, as the client does.
      */
     var rejected: Set<Long> = emptySet()
 
@@ -212,8 +208,6 @@ class FakeHealthConnect(
     ): Set<Long> {
         (failure ?: setFigureReadFailure)?.let { throw it }
         setFigureReads += metric to (sessionStartedAt until sessionEndedAt)
-        // Overlapping the span, as the provider's time filter matches an interval record, and
-        // this session's own by the key, as the adapter tells them apart.
         return setFigures
             .filter {
                 it.figure.metric == metric && it.sessionId == sessionId && it.sessionStartedAt == sessionStartedAt &&
@@ -252,7 +246,6 @@ class FakeHealthConnect(
     ): List<HealthConnectCaloriesRecord> {
         (failure ?: caloriesReadFailure)?.let { throw it }
         caloriesReads += from until until
-        // Overlapping the window, as the provider's time filter matches an interval record.
         return caloriesRecords.filter { it.startedAt < until && it.endedAt > from }
     }
 
@@ -261,7 +254,6 @@ class FakeHealthConnect(
         until: Long,
     ): HealthConnectHeartRate? {
         failure?.let { throw it }
-        // Counted before it fails, so a test can tell how many reads were tried.
         heartRateReads += from until until
         heartRateReadFailure?.let { throw it }
         return heartRates[from until until]
@@ -354,12 +346,7 @@ class FakeHealthConnect(
     }
 }
 
-/**
- * The local side, as a list of finished sessions with what their exercises were.
- *
- * Holds the unique-id rule `health_connect_id` holds in SQLite, so an import that tries to store a
- * record twice is caught here the way the database would catch it.
- */
+/** The local side, as a list of finished sessions with what their exercises were. */
 class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
 
     val performedSets = mutableMapOf<Long, List<PerformedSet>>()
@@ -404,7 +391,7 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
         )
     }
 
-    /** Every [getToShare] call's limit, in order — how a test sees the batches. */
+    /** Every [getToShare] call's limit, in order. */
     val shareReads = mutableListOf<Int>()
 
     override suspend fun getToShare(
@@ -451,7 +438,7 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
     /** Every [storeMeasuredCalories] call, as `sessionId to kilocalories`, in order. */
     val measuredCaloriesStores = mutableListOf<Pair<Long, Int>>()
 
-    /** Run inside [storeMeasuredCalories] before it decides — a test's way to save a figure mid-read. */
+    /** Run inside [storeMeasuredCalories] before it decides. */
     var beforeStoreMeasuredCalories: () -> Unit = {}
 
     override suspend fun storeMeasuredCalories(
@@ -472,7 +459,7 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
     /** Every [storeHeartRate] call, as `sessionId to heartRate`, in order. */
     val heartRateStores = mutableListOf<Pair<Long, SessionHeartRate>>()
 
-    /** Run inside [storeHeartRate] before it writes — a test's way to remove the session mid-read. */
+    /** Run inside [storeHeartRate] before it writes. */
     var beforeStoreHeartRate: () -> Unit = {}
 
     override suspend fun storeHeartRate(
@@ -494,10 +481,7 @@ class FakeHealthConnectSessionRepository : HealthConnectSessionRepository {
     val imported: List<WorkoutSession> get() = sessions.map { it.session }.filter { it.isImported }
 }
 
-/**
- * The sync queue as a list of the sessions it was asked for, written or deleted. Set [failure]
- * for a queue that refuses the request.
- */
+/** The sync queue as a list of the sessions it was asked for, written or deleted. */
 class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
 
     val requested = mutableListOf<Long>()
@@ -527,8 +511,8 @@ class RecordingHealthConnectSyncScheduler : HealthConnectSyncScheduler {
 }
 
 /**
- * The version sequence in memory, as the app's keeps it on disk: at least what is asked for, and
- * above every version it has returned before.
+ * The version sequence in memory, as the app's keeps it on disk: at least what is asked for, and above every version it
+ * has returned before.
  */
 class FakeHealthConnectVersions : HealthConnectVersions {
 
@@ -536,8 +520,8 @@ class FakeHealthConnectVersions : HealthConnectVersions {
     var last: Long? = null
 
     /**
-     * Run as each version is taken, before it is returned: for an edit, or another pass, that
-     * lands between a pass reading its rows and writing them.
+     * Run as each version is taken, before it is returned: for an edit, or another pass, that lands between a pass
+     * reading its rows and writing them.
      */
     var onNext: suspend () -> Unit = {}
 

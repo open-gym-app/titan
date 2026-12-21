@@ -36,24 +36,7 @@ import com.titan.feature.history.library.ExerciseLibraryEvent
 import com.titan.feature.history.library.ExerciseLibraryUiState
 import com.titan.feature.history.library.SEEDED_CATALOGUE_SIZE
 
-/**
- * Every filter the library has, in a bottom sheet.
- *
- * A sheet rather than the two scrolling chip rows that used to sit at the top of the list.
- * Those cost 90dp of the list permanently to show about four of seventeen muscles, and the
- * other thirteen were behind a sideways swipe on a strip the user had first to scroll back up
- * to — so the common case paid for the control and the real case could not use it. Here the
- * list keeps its height, and the filters get a surface big enough to show all of them at once.
- *
- * Filters apply as they are tapped rather than on a confirm, so the button at the bottom says
- * how many exercises are left rather than "apply": it is live feedback that happens to also be
- * the way out, which is what lets somebody try a combination and see whether it was worth it
- * without closing the sheet.
- *
- * [LibraryFilterPanel] is the part with the layout in it, so a test can drive the filters
- * without a sheet's animation and window behaviour in the way — the same split
- * `ExerciseFormSheet` makes.
- */
+/** Every filter the library has, in a bottom sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryFilterSheet(
@@ -65,8 +48,6 @@ internal fun LibraryFilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        // A half-expanded stop would cut the vocabulary in half, which is the one thing this
-        // sheet exists not to do.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { SheetDragHandle() },
@@ -75,14 +56,7 @@ internal fun LibraryFilterSheet(
     }
 }
 
-/**
- * The two vocabularies, each under its own heading, each wrapped rather than scrolled.
- *
- * They look alike and behave differently on purpose. A muscle is a choice between
- * alternatives — "chest or quads" is not a question anybody asks — so the section has an ALL
- * chip and one selection. Equipment is a set, because "barbell or dumbbell" is a question
- * people ask constantly. The chips announce themselves accordingly; see `TitanFilterChip`.
- */
+/** The two vocabularies, each under its own heading, each wrapped. */
 @Composable
 internal fun LibraryFilterPanel(
     state: ExerciseLibraryUiState,
@@ -93,8 +67,6 @@ internal fun LibraryFilterPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // Scrollable because the taxonomy decides the height, not the design: seventeen
-            // muscles wrap to four lines today and the seed is free to ship more.
             .verticalScroll(rememberScrollState())
             .padding(horizontal = TitanTheme.spacing.screen)
             .padding(bottom = TitanTheme.spacing.section),
@@ -110,9 +82,6 @@ internal fun LibraryFilterPanel(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            // Absent rather than disabled when there is nothing to clear, for the reason
-            // `TitanSearchField` hides its own: a permanently visible clear button that
-            // does nothing reads as one that is broken.
             if (state.hasChipFilters) {
                 TextButton(onClick = { onEvent(ExerciseLibraryEvent.FiltersReset) }) {
                     Eyebrow(
@@ -133,8 +102,6 @@ internal fun LibraryFilterPanel(
                 TitanFilterChip(
                     label = group.displayName(),
                     selected = group.id == state.selectedMuscleGroupId,
-                    // Tapping the selected chip clears it, so ALL is a shortcut rather than
-                    // the only way back to an unfiltered list.
                     onClick = {
                         val next = group.id.takeIf { it != state.selectedMuscleGroupId }
                         onEvent(ExerciseLibraryEvent.MuscleFilterSelected(next))
@@ -145,8 +112,6 @@ internal fun LibraryFilterPanel(
 
         ChipSection(label = stringResource(R.string.library_filter_equipment)) {
             state.equipmentTypes.forEach { equipment ->
-                // OTHER has no label by design — see `EquipmentType.labelOrNull` — so it never
-                // gets a chip, even if the vocabulary offers one.
                 val label = equipment.labelOrNull() ?: return@forEach
                 TitanFilterChip(
                     label = label,
@@ -174,7 +139,7 @@ internal fun LibraryFilterPanel(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private const val PREVIEW_CHEST_ID = 1L
 
@@ -209,13 +174,7 @@ private val PREVIEW_STATE = ExerciseLibraryUiState(
     isLoading = false,
 )
 
-/**
- * On `surface`, which is what [LibraryFilterSheet] puts behind it.
- *
- * `showBackground` alone gives the preview a white backdrop whatever the theme, and the dark
- * scheme's `onSurface` is `#ECECEA` — so the dark reference rendered as near-white text on
- * white and could not have caught a dark-theme regression, which is the only thing it is for.
- */
+/** On `surface`. */
 @Composable
 private fun FilterPanelPreview(state: ExerciseLibraryUiState) {
     Surface(color = MaterialTheme.colorScheme.surface) {

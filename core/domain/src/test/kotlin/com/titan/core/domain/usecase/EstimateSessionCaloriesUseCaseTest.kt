@@ -17,9 +17,8 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * That the use case hands [CalorieEstimate] the right inputs: the session's exercises, their
- * catalogue entries, the user's own default rest and the weight they had that day. The pricing
- * itself is `CalorieEstimateTest`'s.
+ * That the use case hands [CalorieEstimate] the right inputs: the session's exercises, their catalogue entries, the
+ * user's own default rest and the weight they had that day.
  */
 class EstimateSessionCaloriesUseCaseTest {
 
@@ -54,7 +53,6 @@ class EstimateSessionCaloriesUseCaseTest {
 
             val estimate = useCase(history, defaultRest = 90)(sessionId, performed(sessionId), at = 5_000)
 
-            // Two sets of ten and the one rest between them, at 70 kg.
             val expected = CalorieEstimate.STRENGTH_MET * 70 * (2 * 30 + 90) / 3_600
             assertEquals(expected.roundToInt(), estimate)
         }

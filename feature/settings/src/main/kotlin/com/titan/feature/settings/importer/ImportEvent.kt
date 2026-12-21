@@ -2,7 +2,7 @@ package com.titan.feature.settings.importer
 
 import com.titan.core.domain.importer.HistoryImportSource
 
-/** Everything the import screen can report. One event per thing that happened, as elsewhere. */
+/** Everything the import screen can report. */
 sealed interface ImportEvent {
 
     /** An app was picked from the list; its guide opens. */
@@ -12,9 +12,9 @@ sealed interface ImportEvent {
     data object GuideClosed : ImportEvent
 
     /**
-     * The system document picker handed a file back. A cancelled picker sends nothing.
+     * The system document picker handed a file back.
      *
-     * @property uri the document, as a string, so the state carries no platform type.
+     * @property uri the document, as a string.
      */
     data class FileChosen(val uri: String) : ImportEvent
 
@@ -42,9 +42,6 @@ sealed interface ImportEvent {
     /** After a failure: back to the list, to pick a different app. */
     data object ChooseAnotherApp : ImportEvent
 
-    /**
-     * The outcome has been read — a report's Done, a stopped import's Done, an interrupted
-     * one's Not now. The screen starts afresh.
-     */
+    /** The outcome has been read. */
     data object OutcomeDismissed : ImportEvent
 }

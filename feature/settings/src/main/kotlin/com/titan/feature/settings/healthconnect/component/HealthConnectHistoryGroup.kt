@@ -42,11 +42,8 @@ import com.titan.feature.settings.healthconnect.HealthConnectEvent
 import com.titan.feature.settings.healthconnect.HealthConnectUiState
 
 /**
- * Sharing what was logged before connecting: one row that opens the dialog, or, while a run is
- * going, how far it has got and the way to stop it.
- *
- * A group of its own rather than a row in [WorkoutsGroup]: it sends weigh-ins as well as workouts,
- * and it is the one thing on the screen that keeps going after the user leaves it.
+ * Sharing what was logged before connecting: one row that opens the dialog, or, while a run is going, how far it has
+ * got and the way to stop it.
  */
 @Composable
 internal fun HistoryGroup(
@@ -96,11 +93,8 @@ private fun backfillDetail(
     }
 
 /**
- * How far a run has got, drawn and spoken as one line: a progress bar a screen reader skips is
- * a run the user cannot follow. Polite, so a batch landing does not cut off what is being read.
- * Indeterminate until the run has counted its rows — waiting rather than counting when Health
- * Connect held the count back — and the count is clamped: rows logged or deleted since it began
- * can leave [HealthConnectBackfillRun.Running.done] past its total.
+ * How far a run has got, drawn and spoken as one line: a progress bar a screen reader skips is a run the user cannot
+ * follow.
  */
 @Composable
 private fun BackfillProgress(run: HealthConnectBackfillRun.Running) {
@@ -144,13 +138,8 @@ private fun BackfillProgress(run: HealthConnectBackfillRun.Running) {
 }
 
 /**
- * The dialog before sharing: the three ranges, each with what it would send, the choice about
- * workouts imported from files, and "Share" — offered only once the counts are in and the chosen
- * range holds something, so nothing is ever sent without its number having been on screen.
- *
- * The file imports are left out unless ticked, with the reason beside the box: the app they came
- * from may have written them to Health Connect already, and Health Connect cannot tell its record
- * and Titan's apart. The box is only drawn when the chosen range holds any.
+ * The dialog before sharing: the three ranges, each with what it would send, the choice about workouts imported from
+ * files, and "Share".
  */
 @Composable
 internal fun BackfillDialog(
@@ -208,10 +197,7 @@ internal fun BackfillDialog(
     )
 }
 
-/**
- * The file imports' box, the whole row one [Role.Checkbox] target, as [ChoiceRow] is one radio:
- * a box with its own handler would be a second, smaller control announcing the same thing.
- */
+/** The checkbox for sharing file imports; the whole row is one [Role.Checkbox] target. */
 @Composable
 private fun FileImportsRow(
     count: Int,
@@ -244,8 +230,8 @@ private fun FileImportsRow(
 }
 
 /**
- * What one range would send: its workouts — with the file imports when they are ticked — and its
- * weigh-ins, leaving out a kind the grant does not let through, or "nothing to share".
+ * What one range would send: its workouts — with the file imports when they are ticked — and its weigh-ins, leaving out
+ * a kind the grant does not let through, or "nothing to share".
  */
 @Composable
 private fun countText(

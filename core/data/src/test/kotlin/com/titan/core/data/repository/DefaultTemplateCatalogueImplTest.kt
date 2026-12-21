@@ -18,10 +18,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Locale
 
-/**
- * The names [DefaultTemplateCatalogueImpl] recognises a default by. What it resolves the
- * exercises to is `DatabaseSeedTest`'s, against the seeded catalogue.
- */
+/** The names [DefaultTemplateCatalogueImpl] recognises a default by. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class DefaultTemplateCatalogueImplTest {
@@ -37,7 +34,6 @@ class DefaultTemplateCatalogueImplTest {
 
     @Test
     fun `the shipped languages are the ones this module translates`() {
-        // Gradle runs unit tests from the module directory.
         val translated = File("src/main/res").list().orEmpty()
             .filter { it.startsWith("values-") }
             .map { Locale.forLanguageTag(it.removePrefix("values-").replace("-r", "-")).toLanguageTag() }
@@ -70,8 +66,6 @@ class DefaultTemplateCatalogueImplTest {
     @Test
     fun `no name belongs to two defaults`() =
         runBlocking {
-            // A translation that collided with another default's name would make deleting one of the
-            // two invisible to the restore, which would see the other and call it present.
             val owners = catalogue.getNames()
                 .flatMapIndexed { index, name -> name.everyLanguage.map { it.trim().lowercase(Locale.ROOT) to index } }
                 .distinct()

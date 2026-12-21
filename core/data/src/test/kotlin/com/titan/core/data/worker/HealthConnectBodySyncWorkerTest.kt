@@ -36,11 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * What the queued body pass reports back to WorkManager — the mapping
- * [HealthConnectSyncWorkerTest] pins for sessions, held to here for body measurements. Whether to
- * write is `SyncBodyToHealthConnectUseCase`'s subject and tested there.
- */
+/** What the queued body pass reports back to WorkManager. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HealthConnectBodySyncWorkerTest {
@@ -75,7 +71,6 @@ class HealthConnectBodySyncWorkerTest {
 
     @Test
     fun `a write the provider refuses for want of a grant is a success, not a retry`() {
-        // The grant was taken back between the use case's check and the write.
         healthConnect.failure = SecurityException("WRITE_WEIGHT not granted")
 
         assertEquals(ListenableWorker.Result.success(), run(runAttemptCount = 0))
@@ -97,7 +92,6 @@ class HealthConnectBodySyncWorkerTest {
 
     @Test
     fun `a batch is one pass over every entry in it`() {
-        // The second entry is gone: its pass removes its records, and the batch still succeeds.
         val result = run(
             measurementIds = longArrayOf(MEASUREMENT_ID, MEASUREMENT_ID + 1),
             measuredAts = longArrayOf(MEASURED_AT, MEASURED_AT),

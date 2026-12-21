@@ -3,21 +3,8 @@ package com.titan.core.domain.model
 /**
  * A streak as it stands after one finished session was applied to it.
  *
- * [StreakResult] says what the session *did*; it does not say what the streak now is, because
- * [StreakResult.Counted] and [StreakResult.Unchanged] carry no figure of their own and
- * [StreakResult.streakAfter] needs the streak it was computed against to answer. Pairing the two
- * is [com.titan.core.domain.gamification.StreakCalculator.advance]'s job, and this is what it
- * answers with — the same value
- * [com.titan.core.domain.repository.GamificationRepository.updateStreak] returns, because
- * the store writes the rule's answer rather than composing one of its own.
- *
- * The pair is what the cascade needs on both counts: [weeks] is the figure
- * [AchievementProgress.currentStreak] is built from, and [result] is what a surface pattern-
- * matches on to tell a streak that was just lost from one that was never long — see
- * [StreakResult]'s own doc for why that distinction is a type rather than a number.
- *
  * @property result what the session did to the streak.
- * @property state the whole of the streak state after it, which is what the store persists.
+ * @property state the whole of the streak state after it.
  */
 data class StreakUpdate(
     val result: StreakResult,
@@ -27,19 +14,9 @@ data class StreakUpdate(
     /** The streak held after the session, in weeks that met the goal. */
     val weeks: Int get() = state.currentStreak
 
-    /**
-     * What is left of this month's protection allowance.
-     *
-     * Readable on every update rather than only on a [StreakResult.Protected] one, because
-     * the allowance is a standing figure a surface shows whether or not this session moved it
-     * — and because the rollover into a new month is applied on every transition, so an
-     * update that spent nothing can still be the one that refilled the count.
-     */
+    /** What is left of this month's protection allowance. */
     val protectionsRemaining: Int get() = state.protection.remaining
 
-    /**
-     * Whether this session's break was paid for out of the allowance — the fact the recap and
-     * #39's notification announce.
-     */
+    /** Whether this session's break was paid for out of the allowance. */
     val protectionConsumed: Boolean get() = result is StreakResult.Protected
 }

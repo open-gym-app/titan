@@ -32,23 +32,7 @@ import com.titan.feature.settings.R
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
-/**
- * Every runtime dependency the app ships, and the licence it comes under (#208).
- *
- * The list itself is not hand-maintained: the AboutLibraries Gradle plugin, applied to `:app`,
- * walks the dependency graph at build time and writes it to `R.raw.aboutlibraries`. This screen
- * only renders it — the one thing it owns is which columns show and what a tap does, both set
- * below to match the acceptance criteria: name, version and licence name per row, and tapping a
- * row opens the full licence text in a dialog.
- *
- * ### Why the resource is read by name
- *
- * [produceLibraries] with no argument resolves `raw/aboutlibraries` by *name*, through
- * `Resources.getIdentifier`, rather than through a compile-time `R.raw` constant — this module
- * cannot see `:app`'s generated `R` class, and `:app` is the only module the plugin is applied
- * to. AGP 9's optimized resource shrinking cannot see that lookup either, which is what
- * `app/src/main/res/xml/keep_aboutlibraries.xml` is for.
- */
+/** Every runtime dependency the app ships, and the licence it comes under. */
 @Composable
 fun OpenSourceLicencesRoute(
     onBack: () -> Unit,
@@ -81,14 +65,6 @@ private fun OpenSourceLicencesScreen(
             else -> LibrariesContainer(
                 libraries = libraries,
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
-                // A plain list — name, version, licence name: the acceptance criteria ask for
-                // exactly those three columns. The author and description are both off; a
-                // description doubles the height of every row for text nobody asked to read
-                // here. Tapping a row opens the licence text in a dialog by default when
-                // `onLibraryClick` is left null — nothing to set for that, but only for a
-                // licence that *has* text: the container ignores a tap on one that does not.
-                // The text comes from `config/aboutlibraries/licenses/` at build time; see the
-                // `aboutLibraries` block in `app/build.gradle.kts`.
                 showAuthor = false,
                 showDescription = false,
                 showVersion = true,
@@ -98,7 +74,7 @@ private fun OpenSourceLicencesScreen(
     }
 }
 
-/** The screen's own bar. The shell hides its chrome outside the tabs — see `TitanApp`. */
+/** The screen's own bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenSourceLicencesTopBar(onBack: () -> Unit) {
@@ -128,7 +104,7 @@ private fun OpenSourceLicencesTopBar(onBack: () -> Unit) {
     }
 }
 
-// --- previews -------------------------------------------------------------------------
+// previews
 
 private val PREVIEW_LIBRARIES = Libs(
     libraries = persistentListOf(
@@ -198,9 +174,7 @@ fun OpenSourceLicencesScreenLoadingPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- */
+/** Every label at twice its size. */
 @Preview(
     name = "Open source licences - twice the font",
     showBackground = true,

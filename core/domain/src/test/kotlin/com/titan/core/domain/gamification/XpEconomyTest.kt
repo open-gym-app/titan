@@ -8,27 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The target the XP economy is tuned to: **level 100 after a year** of training to the default
- * weekly goal.
- *
- * Adds up a reference year from the catalogues themselves — [XpCalculator]'s prices, every quest
- * in [Quests] the year clears, every achievement in [Achievements] it reaches — so a retune of
- * any of them that moves the year fails here, with the level it lands on, rather than surfacing
- * as a number on a screenshot.
- *
- * The same year holds the curve's shape: several levels in the first week, one or two a week as
- * the year closes, and at least one a week through the second — the promise [XpCalculator]'s
- * class doc makes, and the reason its curve is a power rather than a line or an exponential.
- *
- * ### The reference lifter
- *
- * [StreakCalculator.DEFAULT_WEEKLY_GOAL] sessions every week for 52 weeks, each the size of one
- * of the default push, pull and legs templates. The records and the volume are the demo
- * dataset's (`tools/demo/`), which is the app's own progression engine run over five months:
- * nearer four records a session over the year than the dozens of the first sessions, and about
- * nine tonnes moved per session.
- */
+/** The target the XP economy is tuned to: level 100 after a year of training to the default weekly goal. */
 class XpEconomyTest {
 
     @Test
@@ -47,8 +27,6 @@ class XpEconomyTest {
 
     @Test
     fun `as the first year closes a level still comes once or twice a week`() {
-        // The last four weeks rather than the last one, so a level that straddles a week's end
-        // does not decide the answer.
         val year = referenceYearXp()
         val gained = XpCalculator.levelForTotalXp(year) -
             XpCalculator.levelForTotalXp(year * (WEEKS_PER_YEAR - 4) / WEEKS_PER_YEAR)
@@ -58,9 +36,6 @@ class XpEconomyTest {
 
     @Test
     fun `the second year still pays at least a level a week`() {
-        // At the first year's rate, which flatters it slightly: a second year unlocks fewer
-        // achievements and beats fewer records. The margin is what absorbs that — about 58
-        // levels against the 52 asserted.
         val year = referenceYearXp()
         val gained = XpCalculator.levelForTotalXp(year * 2) - XpCalculator.levelForTotalXp(year)
 
@@ -69,8 +44,6 @@ class XpEconomyTest {
 
     @Test
     fun `the last rank opens on the year's target`() {
-        // [LevelTitles] places its bands against this same reference year; the top one is the
-        // year itself, and a retune of either side that pulls them apart fails here.
         assertEquals(LevelTitles.LEGEND, LevelTitles.ALL.last())
         assertEquals(TARGET_LEVEL, LevelTitles.LEGEND.fromLevel)
     }
@@ -85,10 +58,6 @@ class XpEconomyTest {
 
     @Test
     fun `the reference session sits inside every session cap, so the caps take nothing from the year`() {
-        // The year below multiplies a session's sets and records by the prices as if every one
-        // were paid. That holds only while [SessionXp]'s floor and ceilings leave the reference
-        // session alone; a cap tightened past it would cut the real year and leave this sum
-        // reading as if nothing had changed.
         assertTrue(SETS_PER_SESSION >= SessionXp.MIN_SETS_FOR_SESSION_XP)
         assertTrue(SETS_PER_SESSION <= SessionXp.MAX_PAID_SETS)
         assertTrue(RECORDS_PER_SESSION <= SessionXp.MAX_PAID_RECORDS)

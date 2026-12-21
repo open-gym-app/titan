@@ -5,55 +5,23 @@ import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.PreferencesPayload
 
-/**
- * Writes an [ExportDocument] into an [ExportSink] a page of rows at a time, without ever
- * holding the whole thing.
- *
- * ### Why the document is not simply serialized
- *
- * `Json.encodeToString(document)` needs the document, and a document needs every row of every
- * table in memory at once — 50,000 `workout_set` rows at the scale
- * `LargeHistoryBenchmarkTest` targets, and that is before the string it encodes into. This
- * writes the same bytes incrementally instead: the envelope, then each table's array opened,
- * filled a page at a time, and closed. Peak memory is one page of rows plus the text of that
- * page, whatever the history's size. `ExportFormatTest` asserts the output is byte-identical to
- * what serializing the equivalent document would have produced, which is what lets the importer
- * decode with the ordinary decoder and lets docs/export-schema.md describe one format rather
- * than two.
- *
- * ### The protocol
- *
- * [writeHeader] once, then [writeRows] for tables in [BackupTable.entries] order, then
- * [finish]. A table may be filled by any number of [writeRows] calls — that is the point — but
- * the tables themselves must not go backwards, because a table already closed cannot be
- * reopened without rewriting bytes the sink has already been handed. A table that is never
- * mentioned is written as an empty array, so the document always carries all twenty keys
- * whether or not the caller bothered to ask about an empty table.
- *
- * Misuse throws [IllegalStateException] rather than producing a document that parses into
- * something other than what was exported. This is a class with a lifecycle over a stream, and
- * the ways to hold it wrong are exactly the ways to write a file the user cannot restore.
- *
- * Not thread-safe, and deliberately so: it is a cursor over one document, driven by one
- * coroutine — `ExportUseCase`'s flow.
- */
+/** Writes an [ExportDocument] into an [ExportSink] a page of rows at a time, without ever holding the whole thing. */
 class ExportWriter(private val sink: ExportSink) {
 
     /** The table whose array is currently open, or null before the first one and after [finish]. */
     private var openTable: BackupTable? = null
 
-    /** How many rows have gone into [openTable], so the writer knows whether a row needs a comma before it. */
+    /** How many rows have gone into [openTable]. */
     private var rowsInOpenTable = 0L
 
-    /** The first table not yet written. Anything before it has been opened and closed already. */
+    /** The first table not yet written. */
     private var nextTableIndex = 0
 
     private var headerWritten = false
     private var finished = false
 
     /**
-     * Opens the document and writes its envelope: the schema version, [exportedAt],
-     * [appVersion] and [preferences].
+     * Opens the document and writes its envelope: the schema version, [exportedAt], [appVersion] and [preferences].
      *
      * @throws IllegalStateException if called twice, or after [finish].
      */
@@ -69,14 +37,11 @@ class ExportWriter(private val sink: ExportSink) {
     }
 
     /**
-     * Appends [rows] to [table]'s array, opening it — and closing whatever table was open
-     * before — if this is the first page of it.
+     * Appends [rows] to [table]'s array, opening it — and closing whatever table was open before — if this is the first
+     * page of it.
      *
-     * An empty [rows] still opens the table, which is how a caller says "this table is done and
-     * held nothing" without a second method.
-     *
-     * @throws IllegalStateException if the header has not been written, the document is
-     *   finished, or [table] comes before one already written.
+     * @throws IllegalStateException if the header has not been written, the document is finished, or [table] comes
+     *   before one already written.
      */
     suspend fun writeRows(
         table: BackupTable,
@@ -99,14 +64,9 @@ class ExportWriter(private val sink: ExportSink) {
     }
 
     /**
-     * Closes the open table, writes empty arrays for every table never mentioned, and closes
-     * the document.
+     * Closes the open table, writes empty arrays for every table never mentioned, and closes the document.
      *
-     * Idempotent is *not* what this is: calling it twice would append a second `}`. It throws
-     * instead, for the reason the rest of the protocol does.
-     *
-     * @throws IllegalStateException if the header has not been written, or the document is
-     *   already finished.
+     * @throws IllegalStateException if the header has not been written, or the document is already finished.
      */
     suspend fun finish() {
         check(headerWritten) { "the header must be written before the document is finished" }
@@ -157,13 +117,6 @@ class ExportWriter(private val sink: ExportSink) {
 
     private companion object {
 
-        /*
-         * The document's punctuation, named rather than spelled inline. Table names are the
-         * only strings this class interpolates and they come from a closed enum of SQLite
-         * identifiers — no quote, backslash or control character among them — so quoting is a
-         * pair of `"` rather than an escaper. `ExportFormatTest`'s byte-for-byte comparison
-         * against kotlinx's own encoder is what holds that true.
-         */
         const val KEY_SEPARATOR = ","
         const val NAME_SEPARATOR = ":"
         const val ROW_SEPARATOR = ","

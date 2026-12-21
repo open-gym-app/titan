@@ -50,11 +50,7 @@ interface PetUnlockDao {
     @Query("UPDATE unlock_drop SET seen = 1 WHERE event IN (:events)")
     suspend fun markSeen(events: List<String>)
 
-    /**
-     * Claims [event] and stores what [roll] drops, given every key owned, in one transaction: two
-     * callers racing on the same event cannot both roll it. Returns null for an event already
-     * claimed, else the claim written.
-     */
+    /** Claims [event] and stores what [roll] drops, given every key owned, in one transaction. */
     @Transaction
     suspend fun claim(
         event: String,

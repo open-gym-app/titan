@@ -17,10 +17,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.ZoneOffset
 
-/**
- * The safety net under every parser: whatever a parser does with a file nobody vouches for, the
- * engine gets a typed answer back rather than an exception.
- */
+/** What [parseSafely] returns for each way a parser can end. */
 class HistoryParserTest {
 
     private val context = ImportContext(zone = ZoneOffset.UTC, unitSystem = UnitSystem.METRIC)
@@ -82,10 +79,6 @@ class HistoryParserTest {
         assertEquals(ParseOutcome.TooManySets(12), outcome)
     }
 
-    /**
-     * Every parser, on one of its own samples: it reads a history of exactly the limit, and stops
-     * at one set fewer rather than holding the history and leaving the refusal to the engine.
-     */
     @Test
     fun `every parser stops as soon as it has read one set more than the limit`() {
         val samples = mapOf(

@@ -6,22 +6,15 @@ import androidx.compose.ui.graphics.Color
 /**
  * One species form's art: what [TITAN_FORMS] generates for each `species.stage[.branch]` key.
  *
- * A form is not a new drawing. It is the dumbbell's own tree ([TITAN_SPRITE]) with the pixels of
- * [SpritePart.HEAD] (and its brow, eyes and smile) and of both legs swapped for the form's, and
- * every other part moved by the form's anchors so the bar, the food and the water still meet it:
- * see [sprite]. The gear is fitted to the form's body ([FormGear]).
- *
  * @property key the form key, a storage contract: `species.stage[.branch]`.
  * @property name the form's name.
  * @property palette the form's own inks, fixed in both themes, in [FORM_INKS] order.
- * @property gearDy how far the bar, the core and the zz move down: the form's head top less the
- *   dumbbell's.
- * @property faceDy how far the mouth and the food's path move down: the form's eye row less the
- *   dumbbell's.
- * @property swimLift how far the form rises in the pool, so its eyes stay above the water.
+ * @property gearDy how far the bar, the core and the zz move down: the form's head top less the dumbbell's.
+ * @property faceDy how far the mouth and the food's path move down: the form's eye row less the dumbbell's.
+ * @property swimLift how far the form rises in the pool.
  * @property shadowWidth the shadow's width, centred under the form.
  */
-@Suppress("LongParameterList") // One argument a part, as the generator writes them.
+@Suppress("LongParameterList")
 internal class TitanFormArt(
     val key: String,
     @param:StringRes @get:StringRes val name: Int,
@@ -117,12 +110,8 @@ private fun SpriteNode.reshaped(
         }
     val own = when (part) {
         SpritePart.HEAD, SpritePart.LEG_L, SpritePart.LEG_R -> art.pixels(part)
-
         SpritePart.SHADOW -> listOf(px(CENTRE_X - art.shadowWidth / 2, SHADOW_Y, art.shadowWidth, 1, SpriteInk.K))
-
-        // The bite is the head's paper over the food; on a form, the head is its body.
         SpritePart.BITE -> pixels.map { px(it.x, it.y + shift, it.width, it.height, SpriteInk.BODY) }
-
         else -> (gear.fit(part, pixels) ?: pixels).map { px(it.x, it.y + shift, it.width, it.height, it.ink) }
     }
     val kept = children.filter { part != SpritePart.HEAD || it.part !in FACE }.map { it.reshaped(art, gear, shift) }
@@ -130,7 +119,7 @@ private fun SpriteNode.reshaped(
     return SpriteNode(part, alpha, own, face + kept)
 }
 
-/** A run string's pixels: see [TITAN_FORMS]. */
+/** The pixels a run string describes. */
 private fun decode(runs: String): List<SpritePixel> =
     runs.chunked(RUN_LENGTH).map { run ->
         px(

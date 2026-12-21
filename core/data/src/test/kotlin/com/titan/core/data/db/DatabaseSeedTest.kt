@@ -36,16 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
 
-/**
- * Verifies the onCreate seed populates the bundled exercise catalogue and the
- * reference data the schema requires.
- *
- * The catalogue is generated (`make seed`), so these assertions are about its
- * *shape* - taxonomy coverage, link invariants, enum validity - rather than its
- * exact contents, which would otherwise churn on every upstream refresh. The
- * spot checks are the exception: they pin a handful of movements that any
- * exercise dataset worth seeding has to contain.
- */
+/** Verifies the onCreate seed populates the bundled exercise catalogue and the reference data the schema requires. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class DatabaseSeedTest {
@@ -66,8 +57,6 @@ class DatabaseSeedTest {
     @After
     fun tearDown() = db.close()
 
-    // --- reference data ---------------------------------------------------
-
     @Test
     fun `seed inserts the seventeen muscle groups`() =
         runBlocking {
@@ -87,10 +76,6 @@ class DatabaseSeedTest {
         runBlocking {
             val systemTags = db.tagDao().getSystemTags().first().map { it.name }.toSet()
             assertEquals(
-                // DYNAMIC arrived with the warm-up suggestion (#214): it is what tells a leg
-                // swing from a seated hamstring stretch, and the generator derives it from the
-                // upstream `category` and `force` fields. SPEED and SWIM arrived with the timed
-                // records (#225): how a cardio movement reads its best pace.
                 setOf("PUSH", "PULL", "STATIC", "CARRY", "COMPOUND", "ISOLATION", "DYNAMIC", "SPEED", "SWIM"),
                 systemTags,
             )
@@ -111,7 +96,6 @@ class DatabaseSeedTest {
                 setOf("Bicycling", "Bicycling, Stationary", "Recumbent Bike", "Rowing, Stationary", "Skating"),
                 tagged,
             )
-            // A run is the untagged case, and reads a pace per kilometre.
             assertEquals(
                 0,
                 count(
@@ -132,7 +116,6 @@ class DatabaseSeedTest {
         assertEquals("RUNNING", activities["Running, Treadmill"])
         assertEquals("BIKING", activities["Bicycling, Stationary"])
         assertEquals("ROWING", activities["Rowing, Stationary"])
-        // Cardio Health Connect has no type for is left to read as "other workout".
         assertEquals(null, activities.getValue("Prowler Sprint"))
         assertEquals(null, activities.getValue("Rope Jumping"))
         assertEquals(
@@ -141,10 +124,6 @@ class DatabaseSeedTest {
         )
     }
 
-    /**
-     * `MIGRATION_1_2` and the version 1 backup upgrade give a seeded row the activity a fresh install
-     * seeds it with, from a list of their own. Held here to the generated seed, so the two agree.
-     */
     @Test
     fun `the version 1 backfill names exactly the activities the seed writes`() {
         val seeded = db.query(
@@ -170,8 +149,6 @@ class DatabaseSeedTest {
     @Test
     fun `the dynamic tag marks movements a warm-up can be built from`() =
         runBlocking {
-            // Every tagged exercise is stretching or plyometrics, so nothing a warm-up card
-            // could suggest is a bench press — and there is more than one of them to pick from.
             val disciplines = distinctValues(
                 """
                 SELECT DISTINCT e.discipline FROM exercise e
@@ -191,8 +168,6 @@ class DatabaseSeedTest {
                 ) >= 20,
             )
         }
-
-    // --- catalogue --------------------------------------------------------
 
     @Test
     fun `seed inserts a baseline exercise library`() {
@@ -256,8 +231,6 @@ class DatabaseSeedTest {
 
     @Test
     fun `discipline survives the fold into exercise_type`() {
-        // Five disciplines share ExerciseType.STRENGTH, so the column only earns
-        // its place if it still separates them afterwards.
         assertTrue(
             "discipline should distinguish rows that exercise_type flattens",
             count(
@@ -310,8 +283,6 @@ class DatabaseSeedTest {
         )
     }
 
-    // --- spot checks ------------------------------------------------------
-
     @Test
     fun `known exercises are seeded with their muscle group links`() =
         runBlocking {
@@ -329,7 +300,6 @@ class DatabaseSeedTest {
 
                 val links = db.exerciseDao().getMuscleGroupLinks(exercise!!.id).first()
                 assertTrue("$name has no muscle groups", links.isNotEmpty())
-                // getMuscleGroupLinks orders is_primary first.
                 val primary = links.first()
                 assertEquals("wrong primary muscle for $name", primaryMuscle, primary.muscleGroupName)
                 assertTrue("$name's first link should be flagged primary", primary.isPrimary)
@@ -353,12 +323,8 @@ class DatabaseSeedTest {
             )
         }
 
-    // --- idempotency ------------------------------------------------------
-
     @Test
     fun `replaying the seed inserts no duplicate catalogue rows`() {
-        // The catalogue only. The default templates are the seed's one step that is not
-        // idempotent, by design — see the section below.
         val before = listOf("exercise", "muscle_group", "tag", "exercise_muscle_group", "exercise_tag")
             .associateWith { countRows(it) }
 
@@ -367,17 +333,11 @@ class DatabaseSeedTest {
         assertEquals(before, before.keys.associateWith { countRows(it) })
     }
 
-    // --- default templates ------------------------------------------------
-
     @Test
     fun `a fresh database holds every default template, named in the device's language`() =
         runBlocking {
             val stored = templates().getAll().first()
 
-            // Seventeen, pinned, so a default that quietly fails to resolve fails here and not
-            // only in the reference check below. #213's table also lists a Run and a Swim; the
-            // catalogue has no outdoor run or freestyle swim to build them over, so they are
-            // not defined.
             assertEquals(17, DefaultTemplates.all.size)
             assertEquals(
                 DefaultTemplates.all.map { context().getString(it.nameRes) }.sorted(),
@@ -387,7 +347,6 @@ class DatabaseSeedTest {
                 TemplateCategory.HYPERTROPHY,
                 stored.single { it.name == "Legs" }.category,
             )
-            // `icon` is left for the row's initial — see `TemplateRow`.
             assertTrue(stored.all { it.icon == null })
         }
 
@@ -434,22 +393,18 @@ class DatabaseSeedTest {
     @Test
     fun `the defaults plan the sets the issue lays out`() =
         runBlocking {
-            // Reps only, and a weight on nothing: a default cannot know the user's loads.
             assertEquals(listOf(4, 3, 3, 3, 3, 3), exercisesOf("Push").map { it.sets.size })
             assertEquals(listOf(8, 10, 10, 15, 12, 10), exercisesOf("Push").map { it.sets.first().reps })
             assertTrue(
                 templates().getAllExercises().first().flatMap { it.sets }.all { it.weight == null },
             )
 
-            // Three supersets of two, each resting after the pair.
             assertEquals(listOf(0, 0, 1, 1, 2, 2), exercisesOf("Arms").map { it.supersetGroup })
 
-            // One superset of five, four interval sets each.
             val hiit = exercisesOf("HIIT")
             assertEquals(List(5) { 0 }, hiit.map { it.supersetGroup })
             assertTrue(hiit.all { exercise -> exercise.sets == List(4) { PlannedSet(setType = SetType.INTERVAL) } })
 
-            // A warm-up, five intervals and a steady piece, none of them with a figure planned.
             assertEquals(
                 listOf(SetType.WARMUP) + List(5) { SetType.INTERVAL } + SetType.NORMAL,
                 exercisesOf("Row").single().sets.map { it.setType },
@@ -459,7 +414,6 @@ class DatabaseSeedTest {
                 exercisesOf("Bike").single().sets,
             )
 
-            // A hold plans no reps.
             assertEquals(List(3) { PlannedSet() }, exercisesOf("Abs").first().sets)
         }
 
@@ -503,8 +457,6 @@ class DatabaseSeedTest {
     fun `a custom exercise sharing a seeded name does not capture a default's reference`() =
         runBlocking {
             val seededSquat = exercisesOf("Legs").first().exerciseId
-            // The seeded row's name and equipment and no brand — which the unique index lets
-            // through, since SQLite treats two NULLs as distinct.
             val custom = db.exerciseDao().insert(
                 exercise(name = "Barbell Squat", equipmentType = "BARBELL").copy(isCustom = true),
             )
@@ -515,8 +467,6 @@ class DatabaseSeedTest {
             assertNotEquals(custom, exercisesOf("Legs").first().exerciseId)
             assertEquals(seededSquat, exercisesOf("Legs").first().exerciseId)
         }
-
-    // --- helpers ----------------------------------------------------------
 
     private fun context(): Context = ApplicationProvider.getApplicationContext()
 

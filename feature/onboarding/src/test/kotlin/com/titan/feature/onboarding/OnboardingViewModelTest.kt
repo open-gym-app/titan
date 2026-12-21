@@ -23,13 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 
-/**
- * The onboarding ViewModel against an in-memory store.
- *
- * `uiState` is a `stateIn(WhileSubscribed)`, so every test collects it in the background
- * first: without a collector the flow is not started and the state stays at its initial value,
- * which would make every assertion below pass for the wrong reason.
- */
+/** The onboarding ViewModel against an in-memory store. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingViewModelTest {
 
@@ -37,8 +31,6 @@ class OnboardingViewModelTest {
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so a launched write has run by the
-        // time the call that started it returns.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -68,8 +60,6 @@ class OnboardingViewModelTest {
 
             assertEquals(OnboardingStep.GOAL, viewModel.uiState.value.step)
             viewModel.onEvent(OnboardingEvent.TrainingGoalSelected(TrainingGoal.HYPERTROPHY))
-            // Written as it is chosen, not banked for the end — which is what makes the app
-            // killed on step three relaunch knowing the answer to step two.
             assertEquals(TrainingGoal.HYPERTROPHY, preferences.current.trainingGoal)
             viewModel.onEvent(OnboardingEvent.Continued)
 
@@ -101,8 +91,6 @@ class OnboardingViewModelTest {
     @Test
     fun `skipping every step applies the documented defaults and still completes`() =
         runTest {
-            // Started from the *opposite* of every default, so "the defaults were applied" cannot
-            // pass by the store simply never having been written.
             val stored = FakeUserPreferencesRepository(
                 UserPreferences(
                     unitSystem = UnitSystem.IMPERIAL,
@@ -125,7 +113,6 @@ class OnboardingViewModelTest {
 
             viewModel.onEvent(OnboardingEvent.Continued)
 
-            // A user who answered nothing has still been through onboarding, and is not asked again.
             assertTrue(stored.current.onboardingCompleted)
             assertTrue(viewModel.uiState.value.isFinished)
         }
@@ -150,8 +137,6 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.BackPressed)
             assertEquals(OnboardingStep.WELCOME, viewModel.uiState.value.step)
 
-            // The screen does not register a handler on the first step, so this cannot happen
-            // through the UI. It is answered anyway, because "nowhere to go" must not be a crash.
             viewModel.onEvent(OnboardingEvent.BackPressed)
             assertEquals(OnboardingStep.WELCOME, viewModel.uiState.value.step)
         }
@@ -166,12 +151,8 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.TrainingGoalSelected(TrainingGoal.ENDURANCE))
             viewModel.onEvent(OnboardingEvent.Skipped)
 
-            // Skip means "the default", not "whatever is in there" — otherwise a user who
-            // mistapped an option has no way of un-answering the question.
             assertEquals(OnboardingViewModel.DEFAULT_TRAINING_GOAL, preferences.current.trainingGoal)
         }
-
-    // --- the level step (#M7-11) ------------------------------------------
 
     @Test
     fun `the level is asked after the goal and written as it is chosen`() =
@@ -186,7 +167,6 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.FitnessLevelSelected(FitnessLevel.ADVANCED))
 
             assertEquals(FitnessLevel.ADVANCED, preferences.current.fitnessLevel)
-            // Choosing does not advance: the step is left for `Continue`, like every other.
             assertEquals(OnboardingStep.LEVEL, viewModel.uiState.value.step)
         }
 
@@ -202,8 +182,6 @@ class OnboardingViewModelTest {
 
             viewModel.onEvent(OnboardingEvent.BackPressed)
 
-            // Nothing is undone by going back: the answer is on disk, and coming forward again
-            // shows it selected rather than the default.
             assertEquals(OnboardingStep.GOAL, viewModel.uiState.value.step)
             assertEquals(FitnessLevel.INTERMEDIATE, viewModel.uiState.value.preferences.fitnessLevel)
         }
@@ -219,7 +197,6 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.Continued)
             viewModel.onEvent(OnboardingEvent.Skipped)
 
-            // The safe answer: a user who did not want to say is progressed most cautiously.
             assertEquals(FitnessLevel.BEGINNER, OnboardingViewModel.DEFAULT_FITNESS_LEVEL)
             assertEquals(FitnessLevel.BEGINNER, stored.current.fitnessLevel)
             assertEquals(OnboardingStep.UNITS, viewModel.uiState.value.step)
@@ -237,8 +214,6 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.Continued)
 
             assertEquals(OnboardingMessage.SAVE_FAILED, viewModel.uiState.value.message)
-            // Said out loud, but not a wall: the value that failed to write is the default the
-            // store is already reporting, and trapping a new user in step two over it is worse.
             assertEquals(OnboardingStep.LEVEL, viewModel.uiState.value.step)
         }
 
@@ -252,8 +227,6 @@ class OnboardingViewModelTest {
 
             viewModel.onEvent(OnboardingEvent.ImportRequested)
 
-            // Recorded first, exactly as the footer's button records it: the import is somewhere
-            // to go in the app, and onboarding is over either way.
             assertTrue(preferences.current.onboardingCompleted)
             assertTrue(viewModel.uiState.value.isFinished)
             assertTrue(viewModel.uiState.value.finishesIntoImport)
@@ -278,7 +251,6 @@ class OnboardingViewModelTest {
 
             viewModel.onEvent(OnboardingEvent.ImportRequested)
 
-            // Only the last step draws the button; anything else would skip questions unasked.
             assertEquals(OnboardingStep.WELCOME, viewModel.uiState.value.step)
             assertFalse(viewModel.uiState.value.isFinished)
             assertFalse(preferences.current.onboardingCompleted)
@@ -299,8 +271,6 @@ class OnboardingViewModelTest {
 
             viewModel.onEvent(OnboardingEvent.Continued)
 
-            // The one failure that must stop the user: navigating to Home without the flag on disk
-            // means the next launch asks all five questions over again.
             assertEquals(OnboardingMessage.FINISH_FAILED, viewModel.uiState.value.message)
             assertFalse(viewModel.uiState.value.isFinished)
             assertFalse(viewModel.uiState.value.isFinishing)
@@ -314,8 +284,6 @@ class OnboardingViewModelTest {
             val viewModel = viewModel()
             collectState(viewModel)
 
-            // Skipped on the *goal* step: the welcome step asks nothing, so skipping it writes
-            // nothing and there would be no failure to report.
             viewModel.onEvent(OnboardingEvent.Continued)
             viewModel.onEvent(OnboardingEvent.Skipped)
             assertEquals(OnboardingMessage.SAVE_FAILED, viewModel.uiState.value.message)
@@ -323,8 +291,6 @@ class OnboardingViewModelTest {
             viewModel.onEvent(OnboardingEvent.MessageShown)
             assertNull(viewModel.uiState.value.message)
         }
-
-    // --- process death (#183) ---------------------------------------------
 
     @Test
     fun `the step the user had reached comes back after process death`() =
@@ -353,16 +319,12 @@ class OnboardingViewModelTest {
             before.onEvent(OnboardingEvent.Continued)
             before.onEvent(OnboardingEvent.FitnessLevelSelected(FitnessLevel.ADVANCED))
 
-            // The store outlives the process where the ViewModel does not; the answer was
-            // written when it was given, so the rebuilt flow reads it back rather than a draft.
             val restored = viewModel(savedState = handle.afterProcessDeath())
             collectState(restored)
 
             assertEquals(OnboardingStep.LEVEL, restored.uiState.value.step)
             assertEquals(FitnessLevel.ADVANCED, restored.uiState.value.preferences.fitnessLevel)
         }
-
-    // --- helpers ----------------------------------------------------------
 
     private fun viewModel(
         preferences: FakeUserPreferencesRepository = this.preferences,

@@ -30,41 +30,7 @@ import com.titan.feature.progression.quests.LootDrop
 import com.titan.feature.progression.quests.dropSourceLabel
 import com.titan.feature.progression.quests.label
 
-/**
- * The latest drops: what fell out, how rare it was, and what produced it.
- *
- * ### Rarity is a word and an emphasis, not a colour ramp
- *
- * The obvious drawing of a five-band rarity ladder is five hues, and this app does not have them
- * to spend. #86's rule is that there is one accent and that everything which matters is drawn in
- * it; a second hue that survives past the celebration screen is a bug in the design system. Five
- * would make the accent mean "decorated" rather than "this is the thing", and a common drop tinted
- * grey-blue and an epic one tinted purple would be the app's only place where a hue encodes a
- * quantity.
- *
- * So the band is carried by its **name** — which is exact, translatable and reaches a screen
- * reader for free — and the accent marks the single binary question the eye actually asks across a
- * list of three: *is this one worth looking at*. [Rarity] is an ordered enum precisely so that
- * "rarer than" is a comparison (its KDoc says so, naming this screen), and the threshold is stated
- * once in [isNotable].
- *
- * `TitanPlateColors` is not a precedent for doing otherwise. That ramp is *functional* — it
- * matches the colours of real plates so a loaded barbell can be read at a glance — and a drop has
- * no such counterpart in the world.
- *
- * ### One tile, not eight
- *
- * Every drop takes the same mark. Eight collectibles would be eight icons to draw, none of which
- * exists, and a set of near-identical glyphs would say less than one consistent one: the row's
- * information is in its words. The tile follows the rarity's emphasis so the section still has a
- * shape when read at arm's length.
- *
- * ### Each row speaks once
- *
- * A drop is one fact — "Pet egg, rare, from a finished workout, 24 APR" — and the four pieces are
- * four nodes to swipe past if left alone. The row replaces them wholesale, the call
- * [StreakCard] and `TrainingCalendar` both already make.
- */
+/** The latest drops: what fell out, how rare it was, and what produced it. */
 @Composable
 internal fun RecentLootCard(
     drops: List<LootDrop>,
@@ -89,14 +55,8 @@ private fun LootRow(drop: LootDrop) {
     val band = rarity.label()
     val source = dropSourceLabel(drop.item.source)
     val date = formatDayAndMonth(drop.item.acquiredAt.toEpochMilli())
-    // Resolved out here: the semantics lambda below is not composable, and the four parts join
-    // in a translatable resource rather than with a comma written into Kotlin.
     val spoken = stringResource(R.string.quest_log_loot_description, name, band, source, date)
 
-    // Not an `accented` card, though it would be the obvious third place to say "notable". The
-    // accented border is the hero's signal on this screen — `LevelHeroCard` is the only card
-    // wearing it — and three glowing rows under it would take that meaning away from the thing
-    // the screen is actually about. The tile and the band badge carry the emphasis between them.
     TitanCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -121,10 +81,6 @@ private fun LootRow(drop: LootDrop) {
                 },
             )
 
-            // The band sits on the name's line rather than at the end of the row, which is what
-            // leaves the line under it the whole width. Beside the tile it was a third column,
-            // and the source and the date — the two things #104 actually asks this section to
-            // show — were the half that got ellipsed away on a 360dp screen.
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs),
@@ -158,15 +114,5 @@ private fun LootRow(drop: LootDrop) {
     }
 }
 
-/**
- * Whether a band is one worth marking in the accent.
- *
- * `RARE` and up, as a *comparison* rather than a set — see [Rarity], whose declaration order is
- * the ladder and whose KDoc names this screen as the reason it is ordered. A band inserted into
- * the middle of that enum therefore moves this threshold with it, which is the point: the question
- * is "is this near the top", not "is it one of these three names".
- *
- * An unplaceable drop (null) is not notable. Nothing is known about it, and drawing it in the
- * accent would be the screen guessing in the user's favour about loot it cannot even name.
- */
+/** Whether a band is one worth marking in the accent. An unplaceable drop (null) is not notable. */
 private fun Rarity?.isNotable(): Boolean = this != null && this >= Rarity.RARE

@@ -13,18 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The body diagram.
- *
- * What a drawn illustration can be asserted on in a unit test is its *description*, and that
- * turns out to be the part worth asserting: the picture is covered by four screenshot
- * references, while the content description is the only thing a user of TalkBack gets and
- * nothing else checks it.
- *
- * The mapping from a muscle group to a drawn region is checked here too, because it is where
- * the seeded taxonomy and the illustration have to agree and neither one can tell when the
- * other moves.
- */
+/** The body diagram. */
 @RunWith(RobolectricTestRunner::class)
 class BodyDiagramTest {
 
@@ -51,8 +40,6 @@ class BodyDiagramTest {
 
     @Test
     fun `a muscle worked by several exercises is named once, at its highest emphasis`() {
-        // What a caller unioning a push day hands in: chest is the target three times over,
-        // and the triceps that assist the bench are the point of the dips.
         composeTestRule.setContent {
             TitanTheme {
                 BodyDiagram(
@@ -62,8 +49,6 @@ class BodyDiagramTest {
             }
         }
 
-        // Not "Chest, Triceps, Chest … Also worked: Triceps, Chest", which the picture —
-        // which resolves the overlap at `secondary.toRegions() - primaryRegions` — denies.
         composeTestRule
             .onNodeWithContentDescription(
                 "Body diagram. Worked directly: Chest, Triceps. Also worked: Shoulders.",
@@ -162,7 +147,7 @@ class BodyDiagramTest {
 
     private companion object {
 
-        /** The taxonomy in `tools/seed/generate_seed.py`, restated so a drift is a red test. */
+        /** The taxonomy in `tools/seed/generate_seed.py`, restated. */
         val SEEDED_MUSCLE_GROUPS = listOf(
             "ABDOMINALS", "ABDUCTORS", "ADDUCTORS", "BICEPS", "CALVES", "CHEST",
             "FOREARMS", "GLUTES", "HAMSTRINGS", "LATS", "LOWER_BACK", "MIDDLE_BACK",

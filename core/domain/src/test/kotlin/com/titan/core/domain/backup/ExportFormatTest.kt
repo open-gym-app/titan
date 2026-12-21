@@ -11,11 +11,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * What a document looks like on the way out, and that streaming it produces the same one.
- *
- * The refusals live in [ExportFormatDecodeTest]; this half is about the bytes.
- */
+/** What a document looks like on the way out, and that streaming it produces the same one. */
 class ExportFormatTest {
 
     private val json = Json {
@@ -23,11 +19,6 @@ class ExportFormatTest {
         explicitNulls = true
     }
 
-    /**
-     * The load-bearing one. [ExportWriter] hand-rolls the JSON so it never holds the history,
-     * which is only safe while it produces exactly what kotlinx would have — otherwise the
-     * exporter's encoder and the importer's decoder are two formats that happen to agree today.
-     */
     @Test
     fun `a streamed document is byte-identical to the encoded one`() =
         runTest {
@@ -48,10 +39,6 @@ class ExportFormatTest {
             assertEquals(ExportFormat.Decoded.Success(document), decoded)
         }
 
-    /**
-     * The page size is a memory trade and must not be a format decision: a document written one
-     * row at a time and one written in a single page have to be the same bytes.
-     */
     @Test
     fun `the page size does not change the document`() =
         runTest {
@@ -88,7 +75,6 @@ class ExportFormatTest {
             assertNotNull(root["preferences"])
         }
 
-    /** Row keys are column names, so a reader can line a file up against the exported schema. */
     @Test
     fun `a row's keys are its table's column names, in the table's order`() =
         runTest {
@@ -106,7 +92,6 @@ class ExportFormatTest {
             )
         }
 
-    /** A null column is written as `null`, not dropped — so a row carries exactly its table's columns. */
     @Test
     fun `a null column is written rather than omitted`() =
         runTest {
@@ -126,7 +111,6 @@ class ExportFormatTest {
         assertEquals(BackupTable.entries.sumOf { document.rows(it).size }.toLong(), document.rowCount)
     }
 
-    /** The fixture has to reach every table, or half of what these tests assert is vacuous. */
     @Test
     fun `every table is reachable through rows`() {
         val document = sampleDocument()
@@ -143,13 +127,7 @@ class ExportFormatTest {
     }
 }
 
-/**
- * Streams [document] through an [ExportWriter] and returns the whole text it produced.
- *
- * Top-level so [ExportFormatDecodeTest] and [ExportWriterTest] share one driver, and so the
- * protocol the writer documents — header, tables in order, finish — is spelled out once. For a
- * document too big to want as a value, use [writeTo] and give it somewhere to go.
- */
+/** Streams [document] through an [ExportWriter] and returns the whole text it produced. */
 internal suspend fun stream(
     document: ExportDocument,
     pageSize: Int = 2,
@@ -159,12 +137,7 @@ internal suspend fun stream(
     return text.toString()
 }
 
-/**
- * Writes [document] into [sink] a page at a time, in the order [ExportWriter] documents.
- *
- * The whole of the export protocol as a test drives it: header, every table in [BackupTable]
- * order — empty ones included, because the document's key set is constant — then finish.
- */
+/** Writes [document] into [sink] a page at a time, in the order [ExportWriter] documents. */
 internal suspend fun writeTo(
     sink: ExportSink,
     document: ExportDocument,

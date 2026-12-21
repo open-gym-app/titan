@@ -28,7 +28,6 @@ class HealthConnectCaloriesTest {
 
     @Test
     fun `no energy is nothing to write`() {
-        // The sync removes the record instead; a record of zero would still count as a workout's figure.
         assertThrows(IllegalArgumentException::class.java) {
             HealthConnectCalories(startedAt = 1_000L, endedAt = 2_000L, kilocalories = 0, source = null)
         }

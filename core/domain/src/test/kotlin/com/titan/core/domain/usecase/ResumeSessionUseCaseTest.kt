@@ -80,7 +80,6 @@ class ResumeSessionUseCaseTest {
     @Test
     fun `resuming adopts a session left in progress by a lost state machine`() =
         runTest {
-            // What a process restart looks like: the row survives, the state does not.
             val restarted = FakeSessionStateRepository()
             sessions.insert(
                 WorkoutSession(isInProgress = true, lastActiveAt = 100L, createdAt = 100L, updatedAt = 100L),

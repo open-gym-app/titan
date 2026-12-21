@@ -39,13 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * What the queued write reports back to WorkManager.
- *
- * Whether to write is `SyncToHealthConnectUseCase`'s subject and tested there; what is left here
- * is the mapping from its answer to a [ListenableWorker.Result] — which decides whether a user
- * who never connected Health Connect costs a retry loop on every finish.
- */
+/** What the queued write reports back to WorkManager. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HealthConnectSyncWorkerTest {
@@ -61,7 +55,6 @@ class HealthConnectSyncWorkerTest {
 
     @Test
     fun `a write that is not granted is a success, not a retry`() {
-        // The state of most users. A retry would be refused again, on every finish.
         healthConnect.granted = emptySet()
 
         assertEquals(ListenableWorker.Result.success(), run())
@@ -77,7 +70,6 @@ class HealthConnectSyncWorkerTest {
 
     @Test
     fun `a write the provider refuses for want of a grant is a success, not a retry`() {
-        // The grant was taken back between the use case's check and the write.
         healthConnect.failure = SecurityException("WRITE_EXERCISE not granted")
 
         assertEquals(ListenableWorker.Result.success(), run(runAttemptCount = 0))
@@ -100,7 +92,6 @@ class HealthConnectSyncWorkerTest {
         )
     }
 
-    /** Sharing past workouts can spend the quota for a while; a finish waiting behind it is not lost. */
     @Test
     fun `a rate limit is waited out past the attempts a failure gets, then dropped`() {
         healthConnect.failure = IllegalStateException("Rate limited request")
@@ -198,7 +189,6 @@ class HealthConnectSyncWorkerTest {
             failure?.let { throw it }
         }
 
-        // The session has no calories, so a sync with every permission removes their record.
         override suspend fun deleteCalories(
             sessionId: Long,
             startedAt: Long,
@@ -218,7 +208,6 @@ class HealthConnectSyncWorkerTest {
             figures: List<HealthConnectSetFigure>,
         ) = error("the session has no cardio sets, so the sync writes no set figures")
 
-        // A sync with every permission looks for its sets' earlier records, and finds none.
         override suspend fun readSetFigureIds(
             metric: HealthConnectSetMetric,
             sessionId: Long,

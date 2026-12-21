@@ -25,29 +25,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlin.time.Duration
 
-// The rig the two domain integration tests share.
-//
-// These tests compose the real use cases, calculators and validator against in-memory
-// repositories — the seam the domain is defined at — rather than mocking anything
-// inside :core:domain. What is faked here is only what the module declares and does
-// not implement: the repository interfaces, the Clock, and the coroutine scheduler the
-// rest timer sleeps on.
-
-/**
- * In-memory [ExerciseRepository] over a fixed catalogue.
- *
- * The session use cases never touch it — sets carry a `sessionExerciseId`, not an
- * exercise — but two things an integration run has to do need the catalogue: choosing
- * how a set is validated ([Exercise.type] is what [SetValidator] branches on) and
- * attributing volume to muscles. Both are lookups the UI layer will make, so the tests
- * make them the same way rather than hard-coding the answers.
- *
- * Only the reads those two need are backed by the catalogue; the rest of the interface
- * is present because the contract declares it.
- */
+/** In-memory [ExerciseRepository] over a fixed catalogue. */
 class FakeExerciseRepository(
     exercises: List<Exercise> = emptyList(),
-    /** The mobility half of the catalogue, for the warm-up suggestion. Empty for every other caller. */
+    /** The mobility half of the catalogue, for the warm-up suggestion. */
     private val mobility: List<MobilityExercise> = emptyList(),
 ) : ExerciseRepository {
 
@@ -76,7 +57,7 @@ class FakeExerciseRepository(
             stored[exerciseId].orEmpty().sortedWith(primaryFirst)
         }
 
-    /** The same links, keyed by exercise — the bulk read the exercise library does. */
+    /** The same links, keyed by exercise. */
     override fun getAllMuscleGroupLinks(): Flow<Map<Long, List<ExerciseMuscleGroupLink>>> =
         links.map { stored -> stored.mapValues { (_, value) -> value.sortedWith(primaryFirst) } }
 
@@ -114,8 +95,6 @@ class FakeExerciseRepository(
         muscleGroups: List<ExerciseMuscleGroupLink>,
     ) {
         update(exercise)
-        // Replaced, not merged — the contract's word. Removing the entry rather than storing
-        // an empty list keeps `getAllMuscleGroupLinks` free of empty groups, as the real one is.
         links.value = if (muscleGroups.isEmpty()) {
             links.value - exercise.id
         } else {
@@ -145,17 +124,7 @@ class FakeExerciseRepository(
 private val primaryFirst = compareByDescending<ExerciseMuscleGroupLink> { it.isPrimary }
     .thenBy { it.muscleGroup.name }
 
-/**
- * Virtual time and the wall clock, advanced together.
- *
- * The two measure different things and both matter here: the rest timer counts down on
- * the [TestScope] scheduler, while the session's duration comes from
- * [com.titan.core.domain.time.Clock] readings stamped onto the row. Advancing one
- * without the other would produce a run in which a 90-second rest cost the session no
- * time at all, which is not a session any assertion should be made about.
- *
- * Nothing sleeps for real: a whole workout of rests runs in microseconds.
- */
+/** Virtual time and the wall clock, advanced together. */
 class Timeline(
     private val scope: TestScope,
     private val clock: MutableClock,
@@ -175,14 +144,8 @@ class Timeline(
 }
 
 /**
- * Validates [set] against how [exerciseType] is logged and stores it, failing the test
- * on a set the validator would refuse.
- *
- * This is the composition the issue asks these tests to pin down: sets reach the store
- * through [SetValidator], not around it. `:core:domain` has no log-a-set use case to do
- * it for us — [com.titan.core.domain.repository.SessionRepository] exposes no set
- * write at all, since M3 left logging to the screen that owns it — so the tests play
- * the caller's part, which is exactly the wiring a ViewModel will have to get right.
+ * Validates [set] against how [exerciseType] is logged and stores it, failing the test on a set the validator would
+ * refuse.
  */
 fun FakeSessionRepository.logValidated(
     sessionExerciseId: Long,
@@ -206,8 +169,6 @@ fun completedSet(
     restAfter: Long? = null,
 ): WorkoutSet =
     WorkoutSet(
-        // Filled in by the store; a caller that numbered its own sets would be one reorder
-        // away from a duplicate (session_exercise_id, set_number).
         sessionExerciseId = 0,
         setNumber = 0,
         reps = reps,
@@ -221,7 +182,7 @@ fun completedSet(
         updatedAt = completedAt,
     )
 
-/** Kilograms in the canonical storage unit, so the fixtures read as the weights they are. */
+/** Kilograms in the canonical storage unit. */
 fun kg(value: Long): Long = value * 1_000_000L
 
 /** The catalogue the integration runs train against: one loaded lift and one timed hold. */

@@ -24,13 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * What a sync request hands WorkManager: one write per session, carrying its id, waiting on
- * nothing — and what a delete request hands it: one removal, carrying the id and the start.
- *
- * Work with no constraints runs the moment the test WorkManager is given it, so what is asserted
- * is what *ran* — through stand-in workers that record what they were handed. The real workers'
- * mapping of outcomes is `HealthConnectSyncWorkerTest`'s and `HealthConnectDeleteWorkerTest`'s
- * subject.
+ * What a sync request hands WorkManager: one write per session, carrying its id, waiting on nothing — and what a delete
+ * request hands it: one removal, carrying the id and the start.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -54,8 +49,6 @@ class WorkManagerHealthConnectSyncSchedulerTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
             Configuration.Builder()
-                // Synchronous, and a plain `Worker` below rather than a coroutine one, so the
-                // work has finished by the time the request returns.
                 .setExecutor(SynchronousExecutor())
                 .setWorkerFactory(RecordingWorkerFactory())
                 .build(),
@@ -87,7 +80,6 @@ class WorkManagerHealthConnectSyncSchedulerTest {
 
     @Test
     fun `a session can be written again after its first write has run`() {
-        // A rename after the finish's write: the unique name must not swallow the second.
         scheduler.requestSync(7L)
         scheduler.requestSync(7L)
 
@@ -109,8 +101,6 @@ class WorkManagerHealthConnectSyncSchedulerTest {
 
     @Test
     fun `a second delete of the same session runs the removal again`() {
-        // A sync that wrote the records while the session was being deleted hands their removal
-        // over again, and the unique name must not swallow it.
         scheduler.requestDelete(7L, startedAt = 1_000L, finishedAt = 3_601_000L)
         scheduler.requestDelete(7L, startedAt = 1_000L, finishedAt = 3_601_000L)
 
@@ -123,7 +113,6 @@ class WorkManagerHealthConnectSyncSchedulerTest {
             WorkManagerHealthConnectSyncScheduler.workNameFor(7L),
             WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 1_000L),
         )
-        // The same id given out again, to a session that started later, is another removal.
         assertNotEquals(
             WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 1_000L),
             WorkManagerHealthConnectSyncScheduler.deleteWorkNameFor(7L, 2_000L),

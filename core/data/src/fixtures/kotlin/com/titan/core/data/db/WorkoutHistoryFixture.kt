@@ -4,10 +4,8 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 
 /**
- * Shape of the history [WorkoutHistoryFixture] seeds: [sessionCount] sessions,
- * each with [exercisesPerSession] exercises drawn from a catalogue of
- * [exerciseCount], each with [setsPerExercise] completed sets - so the fixture
- * writes [setCount] `workout_set` rows in total.
+ * Shape of the history [WorkoutHistoryFixture] seeds: [sessionCount] sessions, each with [exercisesPerSession]
+ * exercises drawn from a catalogue of [exerciseCount], each with [setsPerExercise] completed sets -.
  */
 data class HistorySpec(
     val sessionCount: Int,
@@ -15,14 +13,12 @@ data class HistorySpec(
     val setsPerExercise: Int,
     val exerciseCount: Int = DEFAULT_EXERCISE_COUNT,
     val muscleGroupsPerExercise: Int = DEFAULT_MUSCLE_GROUPS_PER_EXERCISE,
-    /** One record per session, so `personal_record` grows with history too. */
+    /** One record per session. */
     val withPersonalRecords: Boolean = true,
     /** An extra, most-recently-active in-progress session for `getActive`. */
     val withActiveSession: Boolean = true,
 ) {
     init {
-        // Positions within a session are unique, and an exercise is not repeated
-        // inside one session, so the catalogue has to be at least a session wide.
         require(exerciseCount >= exercisesPerSession) {
             "exerciseCount ($exerciseCount) must cover exercisesPerSession ($exercisesPerSession)"
         }
@@ -48,18 +44,7 @@ data class SeededHistory(
     val activeSessionId: Long?,
 )
 
-/**
- * Builds a workout history through the DAO layer - the same insert path the app
- * uses, so foreign keys, indexes and defaults all apply - for tests that need
- * volume rather than a hand-written fixture: the cross-DAO integration test, the
- * performance guards, and anything else that needs a populated database.
- *
- * Every generated value is a pure function of the row's position in the history
- * ([sessionCreatedAt], [setCompletedAt], [repsFor], [weightFor], [exerciseSlotOf]),
- * so a test can assert what it reads back without the fixture having to hand it a
- * copy of everything it inserted. Values vary between sets on purpose: a
- * round-trip that mixed up two sets, or dropped a column, changes them.
- */
+/** Builds a workout history through the DAO layer - the same insert path the app uses. */
 class WorkoutHistoryFixture(private val db: TitanDatabase) {
 
     suspend fun seed(spec: HistorySpec): SeededHistory =
@@ -83,11 +68,7 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
         return db.muscleGroupDao().getAll().first().map { it.id }
     }
 
-    /**
-     * Links every exercise to one primary and [HistorySpec.muscleGroupsPerExercise] - 1
-     * secondary muscle groups, so the muscle-group aggregate has a realistic
-     * fan-out instead of an empty join.
-     */
+    /** Links every exercise to one primary and [HistorySpec.muscleGroupsPerExercise] - 1 secondary muscle groups. */
     private suspend fun seedExercises(
         spec: HistorySpec,
         muscleGroupIds: List<Long>,
@@ -121,9 +102,6 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
                 completedAt = finishedAt,
             ),
         )
-        // Plain `for` loops here and in [seedSets], not `forEach`: this is the inner loop of a
-        // fixture that writes 50,000 rows, and it now runs on a phone as well as on a JVM - see
-        // `BenchmarkHistorySeeder`.
         for (exerciseSlot in 0 until spec.exercisesPerSession) {
             val exerciseId = exerciseIds[exerciseSlotOf(sessionIndex, exerciseSlot, exerciseIds.size)]
             val sessionExerciseId = db.sessionExerciseDao().insert(
@@ -152,7 +130,6 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
                     weight = weightFor(exerciseSlot, setNumber),
                 ),
             )
-            // The opening set of each session also sets a record.
             if (spec.withPersonalRecords && exerciseSlot == 0 && setNumber == 1) {
                 db.personalRecordDao().insert(
                     personalRecord(
@@ -174,19 +151,19 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
     }
 
     companion object {
-        /** A representative slice of the seeded taxonomy - see `DatabaseSeed`. */
+        /** A representative slice of the seeded taxonomy -. */
         val MUSCLE_GROUPS =
             listOf("CHEST", "LATS", "SHOULDERS", "BICEPS", "TRICEPS", "QUADRICEPS", "ABDOMINALS")
 
         private const val MILLIS_PER_DAY = 86_400_000L
 
-        /** One session per day, so 1,000 sessions is a bit under three years of history. */
+        /** One session per day. */
         private const val SESSION_INTERVAL_MILLIS = MILLIS_PER_DAY
 
         /** Ninety seconds between sets, i.e. a session is a contiguous block of work. */
         private const val SET_INTERVAL_MILLIS = 90_000L
 
-        /** Sessions start mid-morning, so a bucket that ignored the time of day would show. */
+        /** Sessions start mid-morning. */
         private const val SESSION_START_MILLIS = 10 * 3_600_000L
 
         private const val MILLIGRAMS_PER_KILOGRAM = 1_000_000L
@@ -204,11 +181,7 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
             exerciseCount: Int,
         ): Int = (sessionIndex + exerciseSlot) % exerciseCount
 
-        /**
-         * Epoch millis at which session [sessionIndex] was closed out: one rest interval
-         * after its last set, so a session is a block of work with an end rather than a
-         * row whose `completed_at` the consistency aggregate would have to guess at.
-         */
+        /** Epoch millis at which session [sessionIndex] was closed out: one rest interval after its last set. */
         fun sessionFinishedAt(
             spec: HistorySpec,
             sessionIndex: Int,

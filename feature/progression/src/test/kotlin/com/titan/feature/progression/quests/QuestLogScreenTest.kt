@@ -16,40 +16,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The quest log, driven by hand-built state.
- *
- * The stateless half, per CONTRIBUTING.md § Screens — no ViewModel and no Hilt graph. What is
- * asserted here is what the screen *draws*; whether a quest's progress figure is right is
- * `QuestProgressUseCaseTest`'s question, and whether the rank table maps a level correctly is
- * `LevelTitlesTest`'s.
- *
- * The three states are the three #104 asks for, and they come from the same fixtures the
- * `@Preview`s render.
- */
+/** The quest log, driven by hand-built state. */
 @RunWith(RobolectricTestRunner::class)
-// A phone's worth of window: Robolectric's default is 320x470dp, on which this screen is one long
-// scroll and every assertion becomes a scroll first.
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class QuestLogScreenTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // ─── Populated ──────────────────────────────────────────────────────────────────────
-
-    /**
-     * The level *digit* is deliberately not asserted here, in this test or the two below it.
-     * [com.titan.core.ui.chart.ProgressRing] clears its own subtree and replaces it with one
-     * sentence — `LVL` and `40` as two nodes are two swipes for one fact — so the figure inside
-     * the ring is not a node to find. The sentence is asserted instead, and it carries the level.
-     */
     @Test
     fun `the hero shows the level, its rank and the xp into it`() {
         setContent(populatedQuestLog())
 
         composeTestRule.onNodeWithText("Steel Forged").assertIsDisplayed()
-        // 14,853 total; level 40 opens at 14,613, and costs 566.
         composeTestRule.onNodeWithText("240 / 566 XP").assertIsDisplayed()
     }
 
@@ -76,7 +55,6 @@ class QuestLogScreenTest {
     fun `a completed quest is announced as complete and reports what it earned`() {
         setContent(populatedQuestLog())
 
-        // Three sessions met the three-session quest.
         composeTestRule
             .onNodeWithContentDescription("Train three times, complete, earned 60 XP")
             .performScrollTo()
@@ -87,8 +65,6 @@ class QuestLogScreenTest {
     fun `the board opens on this week, with its own score`() {
         setContent(populatedQuestLog())
 
-        // Two of the four weekly quests are banked, leaving 100 + 70 XP reachable. The cadence
-        // card speaks as one node — see `QuestPeriodHeader`.
         composeTestRule.onNodeWithText("THIS WEEK").assertIsDisplayed()
         composeTestRule
             .onNodeWithContentDescription("This week, 2 of 4 cleared, 170 XP still to earn")
@@ -100,10 +76,6 @@ class QuestLogScreenTest {
     fun `the month is a tab of its own, composed but not on screen`() {
         setContent(populatedQuestLog())
 
-        // `assertExists` rather than `assertIsDisplayed`: the cadences are pages of a pager and
-        // only one is on screen at a time. What this pins is that the second page is *composed*
-        // — `beyondViewportPageCount = 1`, so the pager's height is the taller of the two and a
-        // swipe does not resize the screen under the thumb making it. See `QuestSections`.
         composeTestRule.onNodeWithText("THIS MONTH").assertIsDisplayed()
         composeTestRule
             .onNodeWithContentDescription("This month, 0 of 3 cleared, 830 XP still to earn")
@@ -114,8 +86,6 @@ class QuestLogScreenTest {
     fun `a cleared quest leaves the live group for the cleared one`() {
         setContent(populatedQuestLog())
 
-        // The board leads with what is left to do, and says what has been banked underneath.
-        // A cleared row keeps its name and its reward and loses its bar — see `ClearedQuestRow`.
         composeTestRule
             .onNodeWithText("Cleared · 2")
             .performScrollTo()
@@ -138,7 +108,6 @@ class QuestLogScreenTest {
 
     @Test
     fun `there is no cleared group on a board with nothing banked`() {
-        // A heading over nothing would be the screen listing what the user has not done.
         setContent(emptyQuestLog())
 
         composeTestRule.onAllNodesWithText("Cleared · 0").assertCountEquals(0)
@@ -148,8 +117,6 @@ class QuestLogScreenTest {
     fun `the achievements are one row away, counted`() {
         setContent(populatedQuestLog())
 
-        // Three of the six, on a link rather than a grid: an achievement is a permanent unlock
-        // with nothing to act on today, so it is a screen away. See `AchievementsScreen`.
         composeTestRule
             .onNodeWithContentDescription("Achievements, everything you have unlocked: 3 of 6")
             .performScrollTo()
@@ -180,7 +147,6 @@ class QuestLogScreenTest {
 
     @Test
     fun `a streak that ties the best says so instead of repeating the figure`() {
-        // "3 weeks, best 3" is two figures the reader has to compare to find the fact.
         setContent(justLevelledUpQuestLog())
 
         composeTestRule
@@ -188,8 +154,6 @@ class QuestLogScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
-
-    // ─── Zero state ─────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a brand-new user is level one with an empty ring`() {
@@ -236,13 +200,8 @@ class QuestLogScreenTest {
             .assertIsDisplayed()
     }
 
-    // ─── Just levelled up ───────────────────────────────────────────────────────────────
-
     @Test
     fun `a level just reached draws the new rank and a nearly empty ring`() {
-        // The state a level-up leaves behind. There is no transient highlight on this screen —
-        // the crossing is celebrated on the session summary, where it is actually observed — so
-        // what matters is that the ring resets rather than carrying the previous level's fill.
         setContent(justLevelledUpQuestLog())
 
         composeTestRule.onNodeWithText("Iron Disciple").assertIsDisplayed()
@@ -253,13 +212,10 @@ class QuestLogScreenTest {
 
     @Test
     fun `the lifetime total is drawn beside the level's own progress`() {
-        // Two different figures, and the screen shows both: 5 points into level 20, 4,974 in total.
         setContent(justLevelledUpQuestLog())
 
         composeTestRule.onNodeWithText("4,974 XP earned in total").assertIsDisplayed()
     }
-
-    // ─── Streak protection ──────────────────────────────────────────────────────────────
 
     @Test
     fun `a spent allowance says it is gone rather than drawing a zero`() {
@@ -273,8 +229,6 @@ class QuestLogScreenTest {
 
     @Test
     fun `a brand-new user is shown a full allowance beside their absent streak`() {
-        // Drawn in both streak states: a user with no streak still has an allowance, and it is
-        // what keeps the run they are about to start from being lost to one short week.
         setContent(emptyQuestLog())
 
         composeTestRule
@@ -282,8 +236,6 @@ class QuestLogScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
-
-    // ─── The week against the goal ──────────────────────────────────────────────────────
 
     @Test
     fun `the week in progress is counted against the goal`() {
@@ -305,8 +257,6 @@ class QuestLogScreenTest {
 
         composeTestRule.onNodeWithText("0 of 4 workouts this week").performScrollTo().assertIsDisplayed()
     }
-
-    // ─── Recent loot ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a drop is drawn with its rarity and what produced it`() {
@@ -334,8 +284,6 @@ class QuestLogScreenTest {
 
     @Test
     fun `a user with no drops gets no loot section at all`() {
-        // Absent rather than empty: a heading over a blank would promise a thing the user cannot
-        // go and do, since a drop is rolled by the app rather than earned on purpose.
         setContent(emptyQuestLog())
 
         composeTestRule.onAllNodesWithText("RECENT LOOT").assertCountEquals(0)

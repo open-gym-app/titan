@@ -7,10 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * The figures the trend models derive from their own buckets — the ones a screen reads
- * straight off, and which nothing but these assertions holds to their documented shape.
- */
+/** The figures the trend models derive from their own buckets. */
 class ProgressionTrendTest {
 
     private companion object {
@@ -38,8 +35,6 @@ class ProgressionTrendTest {
             hasEverTrained = true,
         )
 
-        // Identical to VolumeTrend.EMPTY in every figure a chart reads; the one bit that
-        // differs is the one that decides whether a first-session prompt is shown.
         assertEquals(VolumeTrend.EMPTY.weeks, lapsed.weeks)
         assertEquals(VolumeTrend.EMPTY.totalVolume, lapsed.totalVolume)
         assertEquals(VolumeTrend.EMPTY.previousTotalVolume, lapsed.previousTotalVolume)
@@ -56,7 +51,6 @@ class ProgressionTrendTest {
         )
 
         assertEquals(7_500L, trend.totalVolume)
-        // 7,500 against 5,000 is half as much again.
         assertEquals(0.5, trend.volumeChangeRatio!!, 1e-9)
     }
 
@@ -87,7 +81,6 @@ class ProgressionTrendTest {
 
         assertEquals(7, trend.totalTrainingDays)
         assertEquals(9, trend.totalSessions)
-        // 7 days over 2 weeks - the doubles do not enter the average.
         assertEquals(3.5, trend.averagePerWeek, 1e-9)
         assertEquals(1.5, trend.changePerWeek!!, 1e-9)
     }

@@ -43,11 +43,6 @@ class TitanSimulationTest {
         assertNotEquals(1, lives.map { it.recent }.toSet().size)
     }
 
-    /**
-     * The property the design rests on: working the titan out in one go after an absence gives
-     * exactly what working it out again and again while the app was open would have given, at
-     * every moment, whatever the meals.
-     */
     @Test
     fun `catching up after an absence is exactly living through it`() {
         val random = Random(PROPERTY_SEED)

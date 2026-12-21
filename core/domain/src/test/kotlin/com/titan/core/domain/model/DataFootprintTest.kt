@@ -6,14 +6,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [DataFootprint]'s two claims: a footprint of all zeroes reads as empty, and a count cannot
- * be negative.
- *
- * Both matter because of where the value is rendered. The delete-all dialog's wording turns
- * on [DataFootprint.isEmpty], and a footprint that mis-reported an empty database would tell
- * a user with 200 sessions that there is nothing to lose.
- */
+/** [DataFootprint]'s two claims: a footprint of all zeroes reads as empty, and a count cannot be negative. */
 class DataFootprintTest {
 
     @Test
@@ -24,8 +17,6 @@ class DataFootprintTest {
 
     @Test
     fun `any single non-zero count makes it non-empty`() {
-        // One per field: `isEmpty` is a six-way conjunction, and the way it goes wrong is a
-        // field left out of it — which only a case per field detects.
         assertFalse(DataFootprint(sessions = 1).isEmpty)
         assertFalse(DataFootprint(sets = 1).isEmpty)
         assertFalse(DataFootprint(templates = 1).isEmpty)

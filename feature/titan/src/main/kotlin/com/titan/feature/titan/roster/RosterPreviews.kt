@@ -9,7 +9,7 @@ import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 /** Three titans: the active one in its gear, one paused with a full tank, one paused hungry. */
 internal val PREVIEW_ROSTER = listOf(

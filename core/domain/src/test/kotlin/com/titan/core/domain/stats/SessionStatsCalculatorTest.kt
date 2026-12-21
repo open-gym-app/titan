@@ -27,11 +27,7 @@ private fun set(
     updatedAt = 0,
 )
 
-/**
- * Every case is a fixed set list against exact expected counts and volumes.
- * The breakdown is compared as a whole list, so a rule that silently reordered or
- * dropped an exercise fails here rather than in the UI.
- */
+/** Every case is a fixed set list against exact expected counts and volumes. */
 class SessionStatsCalculatorTest {
 
     @Test
@@ -136,7 +132,6 @@ class SessionStatsCalculatorTest {
         val sets = listOf(
             set(sessionExerciseId = 1, isCompleted = true),
             set(sessionExerciseId = 1, isCompleted = false),
-            // Planned but never performed: this exercise must not appear at all.
             set(sessionExerciseId = 2, isCompleted = false),
         )
 
@@ -183,7 +178,6 @@ class SessionStatsCalculatorTest {
 
     @Test
     fun `a backwards window is clamped to zero rather than reported negative`() {
-        // A device clock adjusted mid-session can end a session before it began.
         val stats = SessionStatsCalculator.calculate(emptyList(), startedAt = 5_000L, endedAt = 1_000L)
 
         assertEquals(0L, stats.durationSeconds)
@@ -213,8 +207,6 @@ class SessionStatsCalculatorTest {
 
     @Test
     fun `a hundred set session accumulates no rounding error`() {
-        // 100 sets at 8 reps x 62.5 kg spread over four exercises: milligram-reps
-        // are exact, so the expected total is an equality, not a tolerance.
         val sets = List(100) { index ->
             set(sessionExerciseId = (index % 4).toLong(), reps = 8, weight = 62_500_000L)
         }

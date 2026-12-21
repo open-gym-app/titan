@@ -15,23 +15,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/**
- * The template use cases the app has a consumer for.
- *
- * Separate from [SessionUseCaseModule] because they are a different concern with a
- * different set of repositories behind them, per ARCHITECTURE.md's rule against a
- * single module of unrelated bindings.
- *
- * The two reads have been here from the start. [CreateTemplateUseCase] joined them with
- * #27's "save as template", and template authoring (#92) supplied the callers the last two
- * were waiting for: the templates tab renames, duplicates and deletes, and the editor
- * rewrites. [RestoreDefaultTemplatesUseCase] is the settings row that puts back a default the
- * user deleted (#213). The rule being followed throughout is "a binding nothing injects is an
- * unverified claim that the wiring works" — every use case here now has a consumer.
- *
- * See [SessionUseCaseModule] for why the use cases are wired from `:core:data` at all,
- * and why these are `@Provides` rather than constructor injection.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object TemplateUseCaseModule {
