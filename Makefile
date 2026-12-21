@@ -93,10 +93,10 @@ screenshots-verify: ## Compare the rendered UI against the committed references
 # Regenerates the store listing's assets: see tools/demo/README.md.
 STORE_ASSETS := ./gradlew :app:testDebugUnitTest -Ptitan.storeAssets.record=true --rerun
 
-demo-data: ## Regenerate the demo exports under tools/demo/ the store screenshots are taken from
+demo-data: ## Generate the demo exports under tools/demo/ (not committed) and their checksums
 	$(STORE_ASSETS) --tests "com.titan.app.store.DemoDatasetTest"
 
-store-screenshots: ## Re-capture the Play listing's phone screenshots in all four locales
+store-screenshots: demo-data ## Re-capture the Play listing's phone screenshots in all four locales
 	$(STORE_ASSETS) --tests "com.titan.app.store.StoreScreenshotTest"
 
 lint: ## Run detekt and the Android linter
@@ -128,7 +128,7 @@ a11y-scan: ## Install the debug app, switch Accessibility Scanner on and open th
 	fi
 	@$(A11Y_SETTINGS) enable-service $(SCANNER_SERVICE)
 	$(ADB) shell monkey -p $(APP_ID) -c android.intent.category.LAUNCHER 1 >/dev/null
-	@echo "Scanner is on: tap its floating button on each of the twenty screens in docs/ACCESSIBILITY.md."
+	@echo "Scanner is on: tap its floating button on every screen listed in docs/ACCESSIBILITY.md."
 
 a11y-talkback: ## Switch TalkBack on for the linear-navigation walk (a11y-reset turns it off again)
 	@for service in $(TALKBACK_SERVICES); do \
@@ -151,7 +151,7 @@ a11y-settings-test: ## Check that a11y-reset puts back the phone's own accessibi
 	bash tools/a11y/settings-test.sh
 
 # The rows adb cannot read are passed as optional variables:
-#   make a11y-record SCANNER_ERRORS="0 on all twenty" TALKBACK_WALK="..." FONT_SCALE="..." DEVIATIONS="none"
+#   make a11y-record SCANNER_ERRORS="0 on every screen" TALKBACK_WALK="..." FONT_SCALE="..." DEVIATIONS="none"
 a11y-record: ## Write the device rows of the pass record in docs/ACCESSIBILITY.md from the phone on adb
 	$(PYTHON) tools/a11y/record.py --adb $(ADB) \
 		$(if $(SCANNER_ERRORS),--scanner-errors "$(SCANNER_ERRORS)") \

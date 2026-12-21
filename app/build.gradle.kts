@@ -118,8 +118,8 @@ android {
             all { test ->
                 // The repository root, for the tests that read or write the store listing's assets.
                 test.jvmArgumentProviders += RepositoryRoot(rootProject.projectDir)
-                test.inputs.files(rootProject.fileTree("tools/demo") { include("*.json") })
-                    .withPropertyName("demoExports")
+                test.inputs.files(rootProject.file("tools/demo/titan-demo.sha256"))
+                    .withPropertyName("demoChecksums")
                     .withPathSensitivity(PathSensitivity.RELATIVE)
                 // Set by `make demo-data` and `make store-screenshots` to write the store listing's assets.
                 test.systemProperty(
