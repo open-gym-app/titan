@@ -1,14 +1,22 @@
 package com.titan.feature.settings.importer
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.titan.core.domain.importer.HistoryImportError
 import com.titan.core.domain.importer.HistoryImportReport
 import com.titan.core.domain.importer.HistoryImportSource
 import com.titan.core.domain.importer.ImportSkips
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.NamedStates
 
 @Preview(name = "Import - report", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Import - report, twice the font",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
+    fontScale = 2f,
+)
 @Composable
 fun ImportReportPreview() {
     PreviewScreen(ImportUiState(stage = ImportStage.Completed(HistoryImportSource.STRONG, SAMPLE_REPORT)))
@@ -39,7 +47,12 @@ fun ImportReportWithSkipsPreview() {
 }
 
 /** The same file run twice: everything was a duplicate, and nothing new was earned. */
-@Preview(name = "Import - report of a re-run, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Import - report of a re-run, dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ImportReportRerunPreview() {
     PreviewScreen(
@@ -62,82 +75,49 @@ fun ImportReportRerunPreview() {
                 ),
             ),
         ),
-        ThemePreference.DARK,
     )
+}
+
+internal class ImportEndingStates :
+    NamedStates<ImportUiState>(
+        "failed, not recognised" to ImportUiState(
+            stage = ImportStage.Failed(HistoryImportSource.STRONG, HistoryImportError.NotRecognised),
+        ),
+        "failed, malformed" to ImportUiState(
+            stage = ImportStage.Failed(HistoryImportSource.FITBOD, HistoryImportError.Malformed("row 4")),
+        ),
+        "failed, too large" to ImportUiState(
+            stage = ImportStage.Failed(HistoryImportSource.JEFIT, HistoryImportError.TooLarge(limitBytes = 33_554_432)),
+        ),
+        "failed, unreadable" to ImportUiState(
+            stage = ImportStage.Failed(HistoryImportSource.HEVY, HistoryImportError.Unreadable("revoked")),
+        ),
+        "failed, nothing to import" to ImportUiState(
+            stage = ImportStage.Failed(HistoryImportSource.PLAIN_CSV, HistoryImportError.NothingToImport),
+        ),
+        "interrupted" to ImportUiState(stage = ImportStage.Interrupted(SAMPLE_REQUEST)),
+        "stopped during photos" to ImportUiState(
+            stage = ImportStage.Stopped(HistoryImportSource.HEVY, ImportStop.PHOTOS_SKIPPED),
+        ),
+    )
+
+@Preview(name = "Import", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Composable
+fun ImportEndingStatesPreview(@PreviewParameter(ImportEndingStates::class) state: ImportUiState) {
+    PreviewScreen(state)
 }
 
 @Preview(
-    name = "Import - report, twice the font",
+    name = "Import - failed, storage, dark",
     showBackground = true,
-    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
-    fontScale = 2f,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
 )
-@Composable
-fun ImportReportLargeFontPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Completed(HistoryImportSource.STRONG, SAMPLE_REPORT)))
-}
-
-@Preview(name = "Import - failed, not recognised", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportFailedNotRecognisedPreview() {
-    PreviewScreen(
-        ImportUiState(stage = ImportStage.Failed(HistoryImportSource.STRONG, HistoryImportError.NotRecognised)),
-    )
-}
-
-@Preview(name = "Import - failed, malformed", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportFailedMalformedPreview() {
-    PreviewScreen(
-        ImportUiState(stage = ImportStage.Failed(HistoryImportSource.FITBOD, HistoryImportError.Malformed("row 4"))),
-    )
-}
-
-@Preview(name = "Import - failed, too large", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportFailedTooLargePreview() {
-    PreviewScreen(
-        ImportUiState(
-            stage = ImportStage.Failed(HistoryImportSource.JEFIT, HistoryImportError.TooLarge(limitBytes = 33_554_432)),
-        ),
-    )
-}
-
-@Preview(name = "Import - failed, unreadable", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportFailedUnreadablePreview() {
-    PreviewScreen(
-        ImportUiState(stage = ImportStage.Failed(HistoryImportSource.HEVY, HistoryImportError.Unreadable("revoked"))),
-    )
-}
-
-@Preview(name = "Import - failed, nothing to import", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportFailedNothingPreview() {
-    PreviewScreen(
-        ImportUiState(stage = ImportStage.Failed(HistoryImportSource.PLAIN_CSV, HistoryImportError.NothingToImport)),
-    )
-}
-
-@Preview(name = "Import - failed, storage, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun ImportFailedStoragePreview() {
     PreviewScreen(
         ImportUiState(
             stage = ImportStage.Failed(HistoryImportSource.STRONGLIFTS, HistoryImportError.StorageFailure("full")),
         ),
-        ThemePreference.DARK,
     )
-}
-
-@Preview(name = "Import - interrupted", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportInterruptedPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Interrupted(SAMPLE_REQUEST)))
-}
-
-@Preview(name = "Import - stopped during photos", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ImportStoppedPhotosPreview() {
-    PreviewScreen(ImportUiState(stage = ImportStage.Stopped(HistoryImportSource.HEVY, ImportStop.PHOTOS_SKIPPED)))
 }

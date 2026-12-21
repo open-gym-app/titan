@@ -66,9 +66,6 @@ object InventoryBag {
     /** The piece worn on each slot of [loadout], for the slot buttons; a slot left empty is missing. */
     fun wornBySlot(loadout: Map<String, String>): Map<GearSlot, Gear> = Gear.wornIn(loadout).associateBy { it.slot }
 
-    /** How many stored pieces are still new. */
-    fun newCount(items: List<InventoryItem>): Int = items.count { it.isNew }
-
     private fun item(
         unlockable: Unlockable,
         owned: List<OwnedItem>,

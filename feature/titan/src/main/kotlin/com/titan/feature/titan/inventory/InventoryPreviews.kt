@@ -1,5 +1,6 @@
 package com.titan.feature.titan.inventory
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -12,7 +13,6 @@ import com.titan.core.domain.model.Habitat
 import com.titan.core.domain.model.InventorySort
 import com.titan.core.domain.model.OwnedItem
 import com.titan.core.domain.model.PantryEntry
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 
@@ -66,15 +66,15 @@ internal fun previewInventory(
 @Preview(name = "Inventory, gear", widthDp = 390, heightDp = 1500)
 @Composable
 fun InventoryGearPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         InventoryScreen(previewInventory(), {}, {})
     }
 }
 
-@Preview(name = "Inventory, gear, head only, dark", widthDp = 390, heightDp = 900)
+@Preview(name = "Inventory, gear, head only, dark", widthDp = 390, heightDp = 900, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun InventoryGearDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         InventoryScreen(previewInventory(slot = GearSlot.HEAD, sort = InventorySort.RECENT), {}, {})
     }
 }
@@ -82,7 +82,7 @@ fun InventoryGearDarkPreview() {
 @Preview(name = "Inventory, backdrops", widthDp = 390, heightDp = 900)
 @Composable
 fun InventoryBackdropsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         InventoryScreen(previewInventory(InventoryTab.BACKDROPS), {}, {})
     }
 }
@@ -90,7 +90,7 @@ fun InventoryBackdropsPreview() {
 @Preview(name = "Inventory, food, twice the font", widthDp = 390, heightDp = 1400, fontScale = 2f)
 @Composable
 fun InventoryFoodLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         InventoryScreen(previewInventory(InventoryTab.FOOD), {}, {})
     }
 }
@@ -99,7 +99,7 @@ fun InventoryFoodLargeFontPreview() {
 @Preview(name = "Inventory, a piece sheet", widthDp = 390, heightDp = 640)
 @Composable
 fun InventoryPieceSheetPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             val inventory = previewInventory(sheet = Gear.HELMET.key)
             PieceSheetContent(inventory.sheet!!, "Brick", inventory.look) {}
@@ -107,10 +107,10 @@ fun InventoryPieceSheetPreview() {
     }
 }
 
-@Preview(name = "Inventory, a piece not found yet, dark", widthDp = 390, heightDp = 400)
+@Preview(name = "Inventory, a piece not found yet, dark", widthDp = 390, heightDp = 400, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun InventoryUnknownSheetDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             val inventory = previewInventory(sheet = Gear.JETPACK.key)
             PieceSheetContent(inventory.sheet!!, "Brick", inventory.look) {}

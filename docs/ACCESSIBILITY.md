@@ -147,10 +147,9 @@ every preview. The notable decisions:
 
 Every screen has a `fontScale = 2f` preview — "*Screen* - twice the font" — recorded under
 `src/test/screenshots` like any other reference, so a change that starts clipping or
-overlapping text at 2× is an image diff in the pull request. Home's `HomeScreenLargeFontPreview`
-was the pattern; the rest follow it. Robolectric's font metrics are not a phone's (see
-*What this does not cover*), so these are the regression guard, and the device walk below is
-the result.
+overlapping text at 2× is an image diff in the pull request. Robolectric's font metrics are not
+a phone's (see *What this does not cover*), so these are the regression guard, and the device
+walk below is the result.
 
 ## Accepted deviations
 

@@ -1,5 +1,6 @@
 package com.titan.core.ui.component.titan
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,6 @@ import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.PetLean
 import com.titan.core.domain.model.PetSpecies
 import com.titan.core.domain.model.PetStage
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.R
 import com.titan.core.ui.component.TitanCard
@@ -115,31 +115,26 @@ private val LEAN_LABEL = 72.dp
 
 /** Every species, each in its eight forms: hatchling, juvenile, then adult and titan per branch. */
 @Preview(name = "Titan forms, every species", widthDp = 400, heightDp = 540)
+@Preview(name = "Titan forms, every species, dark", widthDp = 400, heightDp = 540, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanFormsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { FormCatalogue(PetSpeciesCatalogue.ALL) }
-}
-
-@Preview(name = "Titan forms, every species, dark", widthDp = 400, heightDp = 540)
-@Composable
-fun TitanFormsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { FormCatalogue(PetSpeciesCatalogue.ALL) }
+    TitanTheme(reducedMotion = true) { FormCatalogue(PetSpeciesCatalogue.ALL) }
 }
 
 /** One branch's titan in every pose, steadfast, beside its ghost: the rig's anchors at work. */
 @Preview(name = "Titan form, every pose", widthDp = 360, heightDp = 640)
 @Composable
 fun TitanFormPosesPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         PoseCatalogue(PetForm("sled_ox", PetStage.TITAN, PetBranch.ENGINE))
     }
 }
 
 /** The smallest form in every pose: the hatchling the gear and the pool have to fit. */
-@Preview(name = "Titan hatchling, every pose", widthDp = 360, heightDp = 640)
+@Preview(name = "Titan hatchling, every pose", widthDp = 360, heightDp = 640, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanHatchlingPosesPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         PoseCatalogue(PetForm("chalk_sprite", PetStage.HATCHLING, null))
     }
 }
@@ -151,7 +146,7 @@ fun TitanHatchlingPosesPreview() {
 @Preview(name = "Titan lean", widthDp = 360)
 @Composable
 fun TitanLeanPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             TitanCard(modifier = Modifier.padding(TitanTheme.spacing.md)) {
                 TitanLean(

@@ -17,7 +17,4 @@ data class AutoBackupSchedule(
 
     /** Whether the most recent run gave up for good. */
     val hasFailed: Boolean get() = lastFailureAt != null
-
-    /** Whether a run has ever produced a file. */
-    val hasRun: Boolean get() = lastSuccessAt != null
 }

@@ -20,8 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.PillShape
 import com.titan.core.ui.theme.TitanTheme
@@ -102,18 +101,10 @@ fun TitanFilterChipRow(
 
 // Previews
 
-@Preview(name = "Filter chips", widthDp = 360)
+@ThemePreviews
 @Composable
 fun TitanFilterChipPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        FilterChipCatalogue()
-    }
-}
-
-@Preview(name = "Filter chips, dark", widthDp = 360)
-@Composable
-fun TitanFilterChipDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         FilterChipCatalogue()
     }
 }

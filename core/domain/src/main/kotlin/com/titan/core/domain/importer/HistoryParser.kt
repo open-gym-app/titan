@@ -91,40 +91,6 @@ internal fun RecordReading.readAll(
         ParseResult.Malformed(failure.message.orEmpty())
     }
 
-/** Rows that cannot be read before every date in the file has been seen. */
-internal interface DatedRows {
-
-    /** The cell of [record] that holds its year-last date, or null when it has none. */
-    fun date(record: List<String>): String?
-
-    /** A reading of the rows, with their dates read in [order]. */
-    fun reading(order: DayMonthOrder?): RecordReading
-}
-
-/**
- * Reads [rows] from [source] in two passes: the first, over [first], collects nothing but the order of the dates, and
- * the second reads the rows in that order as they arrive.
- *
- * @param first the reader the parser recognised the file with, positioned after the header.
- */
-internal fun readInTwoPasses(
-    source: ImportSource,
-    first: CsvReader,
-    rows: DatedRows,
-    context: ImportContext,
-): ParseResult {
-    val order = try {
-        SourceValues.dayMonthOrder(first.records().map(rows::date).asIterable())
-    } catch (failure: MalformedCsvException) {
-        return ParseResult.Malformed(failure.message.orEmpty())
-    }
-    return source.open().use { stream ->
-        val second = CsvReader.open(stream, first.delimiter)
-        second.readRecord()
-        rows.reading(order).readAll(second, context)
-    }
-}
-
 /** The largest file an import from another app will read: 32 MiB. */
 const val MAX_SOURCE_BYTES: Long = 32L * 1024 * 1024
 

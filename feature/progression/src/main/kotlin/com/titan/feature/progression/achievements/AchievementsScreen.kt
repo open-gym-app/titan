@@ -1,5 +1,6 @@
 package com.titan.feature.progression.achievements
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
@@ -124,26 +124,11 @@ internal fun AchievementsScreen(
 // Previews
 
 @Preview(name = "Achievements", showBackground = true, heightDp = 760)
+@Preview(name = "Achievements - twice the font", showBackground = true, heightDp = 1400, fontScale = 2f)
+@Preview(name = "Achievements - dark", showBackground = true, heightDp = 760, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun AchievementsScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        AchievementsScreen(state = populatedAchievements(), onBack = {})
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Achievements - twice the font", showBackground = true, heightDp = 1400, fontScale = 2f)
-@Composable
-fun AchievementsScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        AchievementsScreen(state = populatedAchievements(), onBack = {})
-    }
-}
-
-@Preview(name = "Achievements - dark", showBackground = true, heightDp = 760)
-@Composable
-fun AchievementsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         AchievementsScreen(state = populatedAchievements(), onBack = {})
     }
 }
@@ -151,7 +136,7 @@ fun AchievementsScreenDarkPreview() {
 @Preview(name = "Achievements - none held", showBackground = true, heightDp = 760)
 @Composable
 fun AchievementsScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         AchievementsScreen(state = emptyAchievements(), onBack = {})
     }
 }

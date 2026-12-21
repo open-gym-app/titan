@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,6 @@ import com.titan.core.domain.model.ExerciseStats
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionStats
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.distanceSuffix
 import com.titan.core.ui.format.formatAsElapsed
@@ -337,7 +337,7 @@ private val PREVIEW_STATS = SessionStats(
 @Preview(name = "Stats - summary grid", widthDp = 360)
 @Composable
 fun SessionStatGridPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Column(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -355,10 +355,10 @@ fun SessionStatGridPreview() {
     }
 }
 
-@Preview(name = "Stats - summary grid, dark", widthDp = 360)
+@Preview(name = "Stats - summary grid, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun SessionStatGridDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         Column(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -397,7 +397,7 @@ private val PREVIEW_CARDIO_STATS = SessionStats(
 @Preview(name = "Stats - a cardio session", widthDp = 360)
 @Composable
 fun SessionStatGridCardioPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Column(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -413,7 +413,7 @@ fun SessionStatGridCardioPreview() {
 @Preview(name = "Stats - a single accented tile", widthDp = 360)
 @Composable
 fun StatTileAccentedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)

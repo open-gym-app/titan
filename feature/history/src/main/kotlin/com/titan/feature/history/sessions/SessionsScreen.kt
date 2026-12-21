@@ -1,5 +1,6 @@
 package com.titan.feature.history.sessions
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
@@ -24,14 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.DeleteSessionDialog
 import com.titan.core.ui.component.TemplateNameDialog
 import com.titan.core.ui.component.TitanSearchField
 import com.titan.core.ui.component.TitanTabRow
 import com.titan.core.ui.format.formatTimeOfDay
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.sessions.component.CalendarPane
@@ -278,9 +280,11 @@ private fun SessionsMessage.labelRes(): Int =
 // Previews
 
 @Preview(name = "Sessions - history", showBackground = true, heightDp = 720)
+@Preview(name = "Sessions - twice the font", showBackground = true, heightDp = 1200, fontScale = 2f)
+@Preview(name = "Sessions - history, dark", showBackground = true, heightDp = 720, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun SessionsScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         SessionsScreen(
             state = previewState(),
             onEvent = {},
@@ -290,94 +294,19 @@ fun SessionsScreenPreview() {
     }
 }
 
-/** Every label at twice its size. */
-@Preview(name = "Sessions - twice the font", showBackground = true, heightDp = 1200, fontScale = 2f)
-@Composable
-fun SessionsScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = previewState(),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
+internal class SessionsScreenStates :
+    NamedStates<SessionsUiState>(
+        "templates" to previewState(tab = SessionsTab.TEMPLATES),
+        "calendar" to previewState(tab = SessionsTab.CALENDAR),
+        "nothing logged" to SessionsUiState(isLoading = false, isLoadingTemplates = false),
+        "nothing matches" to previewState().copy(query = "deadlift", months = emptyList(), matchCount = 0),
+        "no templates" to previewState(tab = SessionsTab.TEMPLATES).copy(templates = emptyList()),
+    )
 
-@Preview(name = "Sessions - history, dark", showBackground = true, heightDp = 720)
+@Preview(name = "Sessions", showBackground = true, heightDp = 720)
 @Composable
-fun SessionsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        SessionsScreen(
-            state = previewState(),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
-
-@Preview(name = "Sessions - templates", showBackground = true, heightDp = 720)
-@Composable
-fun SessionsScreenTemplatesPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = previewState(tab = SessionsTab.TEMPLATES),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
-
-@Preview(name = "Sessions - calendar", showBackground = true, heightDp = 720)
-@Composable
-fun SessionsScreenCalendarPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = previewState(tab = SessionsTab.CALENDAR),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
-
-@Preview(name = "Sessions - nothing logged", showBackground = true, heightDp = 720)
-@Composable
-fun SessionsScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = SessionsUiState(isLoading = false, isLoadingTemplates = false),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
-
-@Preview(name = "Sessions - nothing matches", showBackground = true, heightDp = 720)
-@Composable
-fun SessionsScreenNoResultsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = previewState().copy(query = "deadlift", months = emptyList(), matchCount = 0),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
-    }
-}
-
-@Preview(name = "Sessions - no templates", showBackground = true, heightDp = 720)
-@Composable
-fun SessionsScreenNoTemplatesPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionsScreen(
-            state = previewState(tab = SessionsTab.TEMPLATES).copy(templates = emptyList()),
-            onEvent = {},
-            onSessionClick = {},
-            onStartSession = {},
-        )
+fun SessionsScreenStatesPreview(@PreviewParameter(SessionsScreenStates::class) state: SessionsUiState) {
+    TitanTheme {
+        SessionsScreen(state = state, onEvent = {}, onSessionClick = {}, onStartSession = {})
     }
 }

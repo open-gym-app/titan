@@ -117,18 +117,6 @@ class InProgressSessionRepositoryTest {
         }
 
     @Test
-    fun `restoring a draft recovers the session state the user left`() =
-        runTest {
-            val session = maximalSession()
-            repository.save(session)
-
-            val restored = repository.load()
-
-            assertEquals(session.toSessionState(), restored?.toSessionState())
-            assertEquals(session.currentExercise, restored?.currentExercise)
-        }
-
-    @Test
     fun `a draft restored long after it was written restores a rest that is over`() =
         runTest {
             val savedAt = STARTED_AT + 60_000

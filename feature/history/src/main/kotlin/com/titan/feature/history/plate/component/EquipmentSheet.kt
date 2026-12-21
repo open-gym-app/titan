@@ -1,5 +1,6 @@
 package com.titan.feature.history.plate.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.plate.PlateInventory
@@ -280,15 +280,10 @@ private fun EquipmentCatalogue() {
 }
 
 @Preview(name = "Bar & plates", widthDp = 360, heightDp = 640)
+@Preview(name = "Bar & plates, dark", widthDp = 360, heightDp = 640, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun EquipmentPanelPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { EquipmentCatalogue() }
-}
-
-@Preview(name = "Bar & plates, dark", widthDp = 360, heightDp = 640)
-@Composable
-fun EquipmentPanelDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { EquipmentCatalogue() }
+    TitanTheme { EquipmentCatalogue() }
 }
 
 /** A 20 kg Olympic bar. */

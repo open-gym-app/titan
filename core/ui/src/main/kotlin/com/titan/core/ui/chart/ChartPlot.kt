@@ -22,13 +22,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.TitanCard
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.roundToInt
@@ -189,18 +188,10 @@ private fun ChartTooltipBubble(entry: ChartEntry) {
 
 // Previews
 
-@Preview(name = "Chart plot - a mark touched", widthDp = 360)
+@ThemePreviews
 @Composable
 fun ChartPlotPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ChartPlotCatalogue()
-    }
-}
-
-@Preview(name = "Chart plot - a mark touched, dark", widthDp = 360)
-@Composable
-fun ChartPlotDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ChartPlotCatalogue()
     }
 }

@@ -27,7 +27,6 @@
     <string name="settings_auto_open_rest_timer_detail">Desativado, a contagem fica embaixo até você tocar</string>
     <string name="settings_bar_weight">Barra da calculadora de anilhas</string>
     <string name="settings_bar_weight_detail">A barra vazia, antes das anilhas</string>
-    <string name="settings_bar_weight_custom">Personalizada</string>
     <string name="settings_training_goal">Objetivo de treino</string>
     <string name="settings_fitness_level">Nível de treino</string>
     <string name="settings_one_rep_max_formula">Fórmula de 1RM</string>
@@ -101,9 +100,6 @@
     <string name="settings_licences_detail">Cada biblioteca usada pelo app, e sua licença</string>
     <string name="settings_donate">Doar</string>
     <string name="settings_footer">Sem conta. Sem nuvem. Tudo fica neste celular.</string>
-
-    <!-- Row affordances -->
-    <string name="settings_soon_detail">Em uma versão futura</string>
 
     <!-- Pickers -->
     <string name="settings_dialog_cancel">Cancelar</string>

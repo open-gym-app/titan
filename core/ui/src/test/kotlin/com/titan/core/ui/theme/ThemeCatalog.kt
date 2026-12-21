@@ -1,5 +1,6 @@
 package com.titan.core.ui.theme
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.StreakProtection
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.plate.PlateCount
 import com.titan.core.domain.plate.PlateInventory
@@ -46,6 +46,7 @@ import com.titan.core.ui.component.TitanBadge
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.format.formatAsClock
 import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.preview.ThemePreviews
 import kotlin.time.Duration.Companion.seconds
 
 /** The accent family and the error family. */
@@ -423,100 +424,58 @@ private fun ShapeSpecimen(
     }
 }
 
-@Preview(name = "Catalog - colour - light", widthDp = 360)
+@ThemePreviews
 @Composable
-fun ColorCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { ColorCatalog() }
+fun ColorCatalogPreview() {
+    TitanTheme { ColorCatalog() }
 }
 
-@Preview(name = "Catalog - colour - dark", widthDp = 360)
+@ThemePreviews
 @Composable
-fun ColorCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { ColorCatalog() }
+fun SurfaceCatalogPreview() {
+    TitanTheme { SurfaceCatalog() }
 }
 
-@Preview(name = "Catalog - surfaces - light", widthDp = 360)
+@ThemePreviews
 @Composable
-fun SurfaceCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { SurfaceCatalog() }
+fun TypeCatalogPreview() {
+    TitanTheme { TypeCatalog() }
 }
 
-@Preview(name = "Catalog - surfaces - dark", widthDp = 360)
+@ThemePreviews
 @Composable
-fun SurfaceCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { SurfaceCatalog() }
+fun LayoutCatalogPreview() {
+    TitanTheme { LayoutCatalog() }
 }
 
-@Preview(name = "Catalog - type - light", widthDp = 360)
+@ThemePreviews
 @Composable
-fun TypeCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { TypeCatalog() }
-}
-
-@Preview(name = "Catalog - type - dark", widthDp = 360)
-@Composable
-fun TypeCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { TypeCatalog() }
-}
-
-@Preview(name = "Catalog - layout - light", widthDp = 360)
-@Composable
-fun LayoutCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { LayoutCatalog() }
-}
-
-@Preview(name = "Catalog - layout - dark", widthDp = 360)
-@Composable
-fun LayoutCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { LayoutCatalog() }
-}
-
-@Preview(name = "Catalog - components - light", widthDp = 360)
-@Composable
-fun ComponentCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { ComponentCatalog() }
-}
-
-@Preview(name = "Catalog - components - dark", widthDp = 360)
-@Composable
-fun ComponentCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { ComponentCatalog() }
+fun ComponentCatalogPreview() {
+    TitanTheme { ComponentCatalog() }
 }
 
 @Preview(name = "Catalog - celebration - light", widthDp = 360, heightDp = CELEBRATION_SHEET_HEIGHT_DP)
+@Preview(
+    name = "Catalog - celebration - dark",
+    widthDp = 360,
+    heightDp = CELEBRATION_SHEET_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun CelebrationCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) { CelebrationCatalog() }
+fun CelebrationCatalogPreview() {
+    TitanTheme(reducedMotion = true) { CelebrationCatalog() }
 }
 
-@Preview(name = "Catalog - celebration - dark", widthDp = 360, heightDp = CELEBRATION_SHEET_HEIGHT_DP)
+@ThemePreviews
 @Composable
-fun CelebrationCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) { CelebrationCatalog() }
+fun ChoiceCatalogPreview() {
+    TitanTheme { ChoiceCatalog() }
 }
 
-@Preview(name = "Catalog - choices - light", widthDp = 360)
+@ThemePreviews
 @Composable
-fun ChoiceCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { ChoiceCatalog() }
-}
-
-@Preview(name = "Catalog - choices - dark", widthDp = 360)
-@Composable
-fun ChoiceCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { ChoiceCatalog() }
-}
-
-@Preview(name = "Catalog - plates - light", widthDp = 360)
-@Composable
-fun PlateCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { PlateCatalog() }
-}
-
-@Preview(name = "Catalog - plates - dark", widthDp = 360)
-@Composable
-fun PlateCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { PlateCatalog() }
+fun PlateCatalogPreview() {
+    TitanTheme { PlateCatalog() }
 }
 
 /** Tall enough for the whole sheet. */

@@ -1,12 +1,12 @@
 package com.titan.feature.titan.roster
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.Gear
 import com.titan.core.domain.model.PetBranch
 import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.PetStage
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 // Previews
@@ -51,17 +51,10 @@ internal val PREVIEW_ROSTER = listOf(
 )
 
 @Preview(name = "Titan roster", widthDp = 390, heightDp = 700)
+@Preview(name = "Titan roster, dark", widthDp = 390, heightDp = 700, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun RosterPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
-        RosterScreen(RosterUiState.Ready(PREVIEW_ROSTER), {}, {})
-    }
-}
-
-@Preview(name = "Titan roster, dark", widthDp = 390, heightDp = 700)
-@Composable
-fun RosterDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         RosterScreen(RosterUiState.Ready(PREVIEW_ROSTER), {}, {})
     }
 }
@@ -69,15 +62,15 @@ fun RosterDarkPreview() {
 @Preview(name = "Titan roster, one titan", widthDp = 390, heightDp = 400)
 @Composable
 fun RosterOnePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         RosterScreen(RosterUiState.Ready(PREVIEW_ROSTER.take(1)), {}, {})
     }
 }
 
-@Preview(name = "Titan roster, none", widthDp = 390, heightDp = 400)
+@Preview(name = "Titan roster, none", widthDp = 390, heightDp = 400, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun RosterEmptyPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         RosterScreen(RosterUiState.Ready(emptyList()), {}, {})
     }
 }
@@ -85,7 +78,7 @@ fun RosterEmptyPreview() {
 @Preview(name = "Titan roster, a release to confirm", widthDp = 390, heightDp = 700)
 @Composable
 fun RosterReleasePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         RosterScreen(RosterUiState.Ready(PREVIEW_ROSTER, releasing = PREVIEW_ROSTER[2]), {}, {})
     }
 }

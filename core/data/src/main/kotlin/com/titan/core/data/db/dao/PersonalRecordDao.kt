@@ -1,12 +1,10 @@
 package com.titan.core.data.db.dao
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.projection.ExerciseTagNameRow
 import com.titan.core.data.db.projection.PersonalRecordEntryRow
@@ -19,12 +17,6 @@ interface PersonalRecordDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(record: PersonalRecordEntity): Long
-
-    @Update
-    suspend fun update(record: PersonalRecordEntity)
-
-    @Query("DELETE FROM personal_record WHERE id = :id")
-    suspend fun delete(id: Long)
 
     /** Deletes every record set in a session finished at or after [finishedAt] and returns how many went. */
     @Query(
@@ -77,10 +69,6 @@ interface PersonalRecordDao {
     @Query("SELECT * FROM personal_record WHERE exercise_id = :exerciseId ORDER BY achieved_at DESC")
     fun getByExercise(exerciseId: Long): Flow<List<PersonalRecordEntity>>
 
-    /** Paginated variant of [getByExercise]. */
-    @Query("SELECT * FROM personal_record WHERE exercise_id = :exerciseId ORDER BY achieved_at DESC")
-    fun getByExercisePaginated(exerciseId: Long): PagingSource<Int, PersonalRecordEntity>
-
     @Query(
         """
         SELECT * FROM personal_record
@@ -93,13 +81,6 @@ interface PersonalRecordDao {
         exerciseId: Long,
         prType: String,
     ): PersonalRecordEntity?
-
-    /**
-     * The [limit] most recently achieved records across every exercise, for the "recent PRs" summary on the home and
-     * session-summary screens.
-     */
-    @Query("SELECT * FROM personal_record ORDER BY achieved_at DESC LIMIT :limit")
-    fun getRecentRecords(limit: Int): Flow<List<PersonalRecordEntity>>
 
     /**
      * One window of every record, newest first, with what each one beat and where it was set. `previous_value` must

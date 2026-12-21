@@ -1,5 +1,6 @@
 package com.titan.feature.history.sessions.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SheetDragHandle
 import com.titan.core.ui.component.TitanFilterChip
 import com.titan.core.ui.format.formatSessionDate
@@ -203,15 +203,15 @@ private val PREVIEW_RANGE = DateFilter.Between(
 @Preview(name = "Date filter", showBackground = true)
 @Composable
 fun DateFilterPanelPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         DateFilterPanel(filter = DateFilter.All, onFilterSelected = {}, onDone = {})
     }
 }
 
-@Preview(name = "Date filter - a window set", showBackground = true)
+@Preview(name = "Date filter - a window set", showBackground = true, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DateFilterPanelSelectedPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         DateFilterPanel(
             filter = PREVIEW_RANGE,
             onFilterSelected = {},

@@ -1,5 +1,6 @@
 package com.titan.feature.progression.records
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.TitanFilterChip
@@ -296,26 +296,11 @@ private fun RetryButton(
 // Previews
 
 @Preview(name = "Personal records", showBackground = true, heightDp = 700)
+@Preview(name = "Personal records - twice the font", showBackground = true, heightDp = 1200, fontScale = 2f)
+@Preview(name = "Personal records - dark", showBackground = true, heightDp = 700, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PersonalRecordsScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PreviewScreen(state = PersonalRecordsUiState(totalRecords = 4, isLoading = false))
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Personal records - twice the font", showBackground = true, heightDp = 1200, fontScale = 2f)
-@Composable
-fun PersonalRecordsScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PreviewScreen(state = PersonalRecordsUiState(totalRecords = 4, isLoading = false))
-    }
-}
-
-@Preview(name = "Personal records - dark", showBackground = true, heightDp = 700)
-@Composable
-fun PersonalRecordsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         PreviewScreen(state = PersonalRecordsUiState(totalRecords = 4, isLoading = false))
     }
 }
@@ -323,7 +308,7 @@ fun PersonalRecordsScreenDarkPreview() {
 @Preview(name = "Personal records - filtered", showBackground = true, heightDp = 700)
 @Composable
 fun PersonalRecordsScreenFilteredPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         PreviewScreen(
             state = PersonalRecordsUiState(
                 filter = PrType.MAX_REPS,
@@ -337,7 +322,7 @@ fun PersonalRecordsScreenFilteredPreview() {
 @Preview(name = "Personal records - none yet", showBackground = true, heightDp = 700)
 @Composable
 fun PersonalRecordsScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         PreviewScreen(
             state = PersonalRecordsUiState(totalRecords = 0, isLoading = false),
             records = flowOf(PagingData.empty()),
@@ -347,17 +332,10 @@ fun PersonalRecordsScreenEmptyPreview() {
 
 /** The two failure states, drawn directly. */
 @Preview(name = "Personal records - unreadable", showBackground = true, widthDp = 360)
+@Preview(name = "Personal records - unreadable, dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PersonalRecordsFailurePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        FailureCatalogue()
-    }
-}
-
-@Preview(name = "Personal records - unreadable, dark", showBackground = true, widthDp = 360)
-@Composable
-fun PersonalRecordsFailureDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         FailureCatalogue()
     }
 }

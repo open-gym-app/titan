@@ -358,6 +358,18 @@ class StrongParserTest : HistoryParserContract("strong", StrongParser()) {
     }
 
     @Test
+    fun `a workout's note is the first one its rows give`() {
+        val csv = """
+            Date,Workout Name,Exercise Name,Set Order,Weight (kg),Reps,Workout Notes
+            2024-03-02 18:04:11,Push,Bench Press (Barbell),1,60,5,
+            2024-03-02 18:04:11,Push,Bench Press (Barbell),2,60,5,Slept badly
+            2024-03-02 18:04:11,Push,Bench Press (Barbell),3,60,5,Slept well
+        """.trimIndent()
+
+        assertEquals("Slept badly", parsedText(csv).workouts.single().notes)
+    }
+
+    @Test
     fun `the sets a damaged file loses are counted in the report, not dropped in silence`() {
         val plan = ImportPlanner.plan(
             parsed("strong-damaged.csv"),

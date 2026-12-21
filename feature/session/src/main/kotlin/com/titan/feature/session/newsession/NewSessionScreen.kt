@@ -1,5 +1,6 @@
 package com.titan.feature.session.newsession
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -53,7 +55,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateSummary
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.ExerciseListItem
@@ -64,6 +65,7 @@ import com.titan.core.ui.component.SessionNameDialog
 import com.titan.core.ui.component.TemplateRow
 import com.titan.core.ui.component.TitanBadge
 import com.titan.core.ui.format.formatAsEstimate
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
@@ -508,12 +510,6 @@ private fun NewSessionMessage.labelRes(): Int =
 // Previews
 
 @Preview(name = "New session", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun NewSessionScreenPreview() {
-    PreviewScreen(NewSessionUiState(templates = previewTemplates(), isLoading = false))
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "New session - twice the font",
     showBackground = true,
@@ -521,30 +517,27 @@ fun NewSessionScreenPreview() {
     fontScale = 2f,
 )
 @Composable
-fun NewSessionScreenLargeFontPreview() {
+fun NewSessionScreenPreview() {
     PreviewScreen(NewSessionUiState(templates = previewTemplates(), isLoading = false))
 }
 
-@Preview(name = "New session - dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "New session - dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun NewSessionScreenDarkPreview() {
     PreviewScreen(
         state = NewSessionUiState(templates = previewTemplates(), isLoading = false),
-        theme = ThemePreference.DARK,
     )
 }
 
-@Preview(name = "New session - no templates", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun NewSessionScreenEmptyPreview() {
-    PreviewScreen(NewSessionUiState(isLoading = false))
-}
-
-@Preview(name = "New session - ready from a template", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun NewSessionScreenReadyPreview() {
-    PreviewScreen(
-        NewSessionUiState(
+internal class NewSessionScreenStates :
+    NamedStates<NewSessionUiState>(
+        "no templates" to NewSessionUiState(isLoading = false),
+        "ready from a template" to NewSessionUiState(
             templates = previewTemplates(),
             isLoading = false,
             step = NewSessionStep.ReadyToStart(
@@ -559,14 +552,7 @@ fun NewSessionScreenReadyPreview() {
                 ),
             ),
         ),
-    )
-}
-
-@Preview(name = "New session - ready from scratch", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun NewSessionScreenReadyEmptyStartPreview() {
-    PreviewScreen(
-        NewSessionUiState(
+        "ready from scratch" to NewSessionUiState(
             isLoading = false,
             step = NewSessionStep.ReadyToStart(
                 name = null,
@@ -575,14 +561,16 @@ fun NewSessionScreenReadyEmptyStartPreview() {
             ),
         ),
     )
+
+@Preview(name = "New session", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Composable
+fun NewSessionScreenStatesPreview(@PreviewParameter(NewSessionScreenStates::class) state: NewSessionUiState) {
+    PreviewScreen(state)
 }
 
 @Composable
-private fun PreviewScreen(
-    state: NewSessionUiState,
-    theme: ThemePreference = ThemePreference.LIGHT,
-) {
-    TitanTheme(theme = theme) {
+private fun PreviewScreen(state: NewSessionUiState) {
+    TitanTheme {
         NewSessionScreen(state = state, onEvent = {}, onCancel = {}, onPickExercises = {})
     }
 }

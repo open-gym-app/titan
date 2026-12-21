@@ -1,7 +1,6 @@
 package com.titan.core.domain.importer.plain
 
 import com.titan.core.domain.backup.ImportSource
-import com.titan.core.domain.importer.DatedRows
 import com.titan.core.domain.importer.DayMonthOrder
 import com.titan.core.domain.importer.HistoryParser
 import com.titan.core.domain.importer.ImportContext
@@ -10,8 +9,8 @@ import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
 import com.titan.core.domain.importer.WeightFigure
 import com.titan.core.domain.importer.csv.CsvHeader
-import com.titan.core.domain.importer.csv.CsvReader
-import com.titan.core.domain.importer.readInTwoPasses
+import com.titan.core.domain.importer.csv.UnitColumn
+import com.titan.core.domain.importer.csv.readCsv
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -26,31 +25,15 @@ class PlainCsvParser : HistoryParser {
         source: ImportSource,
         context: ImportContext,
     ): ParseResult =
-        source.open().use { stream ->
-            val reader = CsvReader.open(stream)
-            val layout = reader.readHeader()?.let { header ->
-                val canonical = CsvHeader(header.columns.map(::canonicalColumn))
-                WorkoutColumns.of(canonical, context) ?: MeasurementColumns.of(canonical, context)
-            }
-            val problem = layout?.problem
-            when {
-                layout == null -> ParseResult.NotRecognised
-                problem != null -> ParseResult.Malformed(problem)
-                else -> readInTwoPasses(source, reader, layout, context)
-            }
+        readCsv(source, context) { header ->
+            val canonical = CsvHeader(header.columns.map(::canonicalColumn))
+            WorkoutColumns.of(canonical, context) ?: MeasurementColumns.of(canonical, context)
         }
-}
-
-/** One of the two kinds of file the format has, as its header describes it. */
-internal sealed interface PlainCsvLayout : DatedRows {
-
-    /** Why no figure in one of the columns can be read, its header naming no unit Titan reads; null when none. */
-    val problem: String?
 }
 
 /**
  * [column] as the format names it: lower case, with every run of anything but letters and digits one underscore, and a
- * trailing parenthesis kept apart — `Weight (KG)` is `weight (KG)`, `Workout Date` is `workout_date`, `Avg.
+ * trailing parenthesis kept apart — `Weight (KG)` is `weight (KG)`, `Workout Date` is `workout_date`.
  */
 internal fun canonicalColumn(column: String): String {
     val match = QUALIFIED_COLUMN.matchEntire(column.trim())
@@ -64,37 +47,6 @@ internal fun canonicalColumn(column: String): String {
 /** A name and what its last parentheses hold. */
 private val QUALIFIED_COLUMN = Regex("(.*)\\(([^()]*)\\)")
 private val NAME_SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
-
-/**
- * A figure's column, and the unit its header names.
- *
- * @property name the column's name, as [CsvHeader.get] reads it.
- * @property unit the unit its header names, or null when it names none or names one [unit] could not read.
- * @property label what its header named the unit, or null when it named none.
- */
-internal class UnitColumn<U : Any>(
-    val name: String,
-    val unit: U?,
-    private val label: String?,
-) {
-    /** Why no figure under it can be read — its header names a unit that is none — or null. */
-    val problem: String?
-        get() = if (label != null && unit == null) "the column \"$name\" is not in a unit Titan reads" else null
-}
-
-/**
- * The column holding [name]'s figures, as `name`, `name (unit)` or `name_unit`, with the unit its header names; null
- * when the header has none.
- */
-internal fun <U : Any> CsvHeader.unitColumn(
-    name: String,
-    parse: (String) -> U?,
-): UnitColumn<U>? {
-    qualified(name)?.let { column -> return UnitColumn(column.name, column.qualifier?.let(parse), column.qualifier) }
-    return suffixed(name).firstNotNullOfOrNull { column ->
-        column.qualifier?.let(parse)?.let { unit -> UnitColumn(column.name, unit, column.qualifier) }
-    }
-}
 
 /** The column called [name], with or without a parenthesis after it, which is ignored; null when the header has none. */
 internal fun CsvHeader.plainColumn(name: String): String? = qualified(name)?.name

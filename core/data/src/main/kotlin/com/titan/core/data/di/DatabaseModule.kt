@@ -8,12 +8,18 @@ import com.titan.core.data.db.dao.BodyMeasurementDao
 import com.titan.core.data.db.dao.CollectedItemDao
 import com.titan.core.data.db.dao.DeletedHealthConnectSessionDao
 import com.titan.core.data.db.dao.ExerciseDao
+import com.titan.core.data.db.dao.LoadoutDao
 import com.titan.core.data.db.dao.MuscleGroupDao
+import com.titan.core.data.db.dao.PantryDao
 import com.titan.core.data.db.dao.PersonalRecordDao
+import com.titan.core.data.db.dao.PetDao
+import com.titan.core.data.db.dao.PetStateDao
+import com.titan.core.data.db.dao.PetUnlockDao
 import com.titan.core.data.db.dao.ProgressPhotoDao
 import com.titan.core.data.db.dao.QuestCompletionDao
 import com.titan.core.data.db.dao.SessionExerciseDao
 import com.titan.core.data.db.dao.SessionLootClaimDao
+import com.titan.core.data.db.dao.SessionPetClaimDao
 import com.titan.core.data.db.dao.SessionXpClaimDao
 import com.titan.core.data.db.dao.TagDao
 import com.titan.core.data.db.dao.UserProgressDao
@@ -30,6 +36,7 @@ import javax.inject.Singleton
 /** Shared with `LocalDataRepositoryImpl`, which stats the file by name, and `:app`'s `BackupRulesTest`. */
 const val DATABASE_NAME = "titan.db"
 
+/** The Room database and its DAOs. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -113,4 +120,28 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideProgressPhotoDao(db: TitanDatabase): ProgressPhotoDao = db.progressPhotoDao()
+
+    @Provides
+    @Singleton
+    fun providePetDao(db: TitanDatabase): PetDao = db.petDao()
+
+    @Provides
+    @Singleton
+    fun providePetStateDao(db: TitanDatabase): PetStateDao = db.petStateDao()
+
+    @Provides
+    @Singleton
+    fun providePantryDao(db: TitanDatabase): PantryDao = db.pantryDao()
+
+    @Provides
+    @Singleton
+    fun providePetUnlockDao(db: TitanDatabase): PetUnlockDao = db.petUnlockDao()
+
+    @Provides
+    @Singleton
+    fun provideSessionPetClaimDao(db: TitanDatabase): SessionPetClaimDao = db.sessionPetClaimDao()
+
+    @Provides
+    @Singleton
+    fun provideLoadoutDao(db: TitanDatabase): LoadoutDao = db.loadoutDao()
 }

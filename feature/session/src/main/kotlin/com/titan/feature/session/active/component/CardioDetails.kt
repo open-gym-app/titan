@@ -1,5 +1,6 @@
 package com.titan.feature.session.active.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.SetMenuAction
 import com.titan.core.ui.format.elevationSuffix
 import com.titan.core.ui.format.formatCount
@@ -202,7 +202,7 @@ private fun CardioDetailsForm(
 @Preview(name = "Cardio details", showBackground = true, widthDp = 360)
 @Composable
 fun CardioDetailsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Column {
             CardioDetailsLine(setNumber = 2, elevation = "120", steps = "8400", onEdit = {})
             CardioDetailsForm(
@@ -223,10 +223,10 @@ fun CardioDetailsPreview() {
     }
 }
 
-@Preview(name = "Cardio details - dark", showBackground = true, widthDp = 360)
+@Preview(name = "Cardio details - dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun CardioDetailsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         Column {
             CardioDetailsLine(setNumber = 2, elevation = "", steps = "8400", onEdit = {})
             CardioDetailsForm(

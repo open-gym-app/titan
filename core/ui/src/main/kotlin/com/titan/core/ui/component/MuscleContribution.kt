@@ -19,13 +19,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatVolume
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.PillShape
 import com.titan.core.ui.theme.TitanTheme
 
@@ -192,18 +191,10 @@ private fun previewContributions(): List<MuscleContribution> =
         primaryMuscleIds = setOf(PREVIEW_CHEST_ID, PREVIEW_SHOULDERS_ID),
     )
 
-@Preview(name = "Muscle contribution", widthDp = 360)
+@ThemePreviews
 @Composable
 fun MuscleContributionListPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MuscleContributionCatalogue()
-    }
-}
-
-@Preview(name = "Muscle contribution, dark", widthDp = 360)
-@Composable
-fun MuscleContributionListDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MuscleContributionCatalogue()
     }
 }

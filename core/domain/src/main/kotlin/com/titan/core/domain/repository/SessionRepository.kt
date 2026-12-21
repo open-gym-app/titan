@@ -24,9 +24,6 @@ interface SessionRepository {
     /** The set count and volume of every session, keyed by session id. */
     fun getTotals(): Flow<Map<Long, SessionTotals>>
 
-    /** The ground covered by the completed sets of every session closed out by [atMillis], inclusive, in centimetres. */
-    suspend fun getDistanceFinishedBy(atMillis: Long): Long
-
     /**
      * How many sessions the user had finished by [atMillis] — closed out, not merely started — counting one that
      * finished at that very millisecond.

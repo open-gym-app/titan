@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.PreferenceGroup
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
@@ -33,7 +32,7 @@ fun ProgressPhotosGroup(
 @Preview(name = "Progress photos row", showBackground = true, widthDp = 360)
 @Composable
 fun ProgressPhotosGroupPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ProgressPhotosGroup(onOpen = {})
     }
 }

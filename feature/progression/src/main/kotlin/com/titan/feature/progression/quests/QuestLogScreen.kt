@@ -1,5 +1,6 @@
 package com.titan.feature.progression.quests
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.IconTile
 import com.titan.core.ui.component.SectionHeading
@@ -272,26 +272,11 @@ private fun AchievementsLink(
 // Previews
 
 @Preview(name = "Quest log", showBackground = true, heightDp = 1400)
+@Preview(name = "Quest log - twice the font", showBackground = true, heightDp = 2400, fontScale = 2f)
+@Preview(name = "Quest log - dark", showBackground = true, heightDp = 1400, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun QuestLogScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        QuestLogScreen(state = populatedQuestLog(), onBack = {}, onOpenAchievements = {})
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Quest log - twice the font", showBackground = true, heightDp = 2400, fontScale = 2f)
-@Composable
-fun QuestLogScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        QuestLogScreen(state = populatedQuestLog(), onBack = {}, onOpenAchievements = {})
-    }
-}
-
-@Preview(name = "Quest log - dark", showBackground = true, heightDp = 1400)
-@Composable
-fun QuestLogScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         QuestLogScreen(state = populatedQuestLog(), onBack = {}, onOpenAchievements = {})
     }
 }
@@ -299,7 +284,7 @@ fun QuestLogScreenDarkPreview() {
 @Preview(name = "Quest log - brand new", showBackground = true, heightDp = 1400)
 @Composable
 fun QuestLogScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         QuestLogScreen(state = emptyQuestLog(), onBack = {}, onOpenAchievements = {})
     }
 }
@@ -307,7 +292,7 @@ fun QuestLogScreenEmptyPreview() {
 @Preview(name = "Quest log - just levelled up", showBackground = true, heightDp = 1400)
 @Composable
 fun QuestLogScreenLevelledUpPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         QuestLogScreen(state = justLevelledUpQuestLog(), onBack = {}, onOpenAchievements = {})
     }
 }

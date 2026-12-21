@@ -333,7 +333,6 @@
     <string name="quest_log_quests_monthly">Ce mois-ci</string>
     <string name="quest_log_quest_progress">%1$s / %2$s</string>
     <string name="quest_log_quest_reward">+%1$d XP</string>
-    <string name="quest_log_quest_done">Terminée</string>
     <string name="quest_log_quest_description">%1$s, %2$s, vaut %3$d XP</string>
     <string name="quest_log_quest_description_done">%1$s, terminée, %2$d XP gagnés</string>
     <string name="quest_log_quests_empty">Aucune quête dans cette version</string>
@@ -366,7 +365,6 @@
     <string name="achievements_heading">Paliers</string>
     <string name="achievements_caption">Débloqués pour de bon. Contrairement aux quêtes, ils ne se réinitialisent jamais.</string>
     <string name="achievements_count">%1$d / %2$d</string>
-    <string name="achievements_locked">Verrouillé</string>
     <string name="achievements_locked_description">%1$s, verrouillé</string>
     <string name="achievements_unlocked_description">%1$s, débloqué, médaille : %2$s</string>
     <string name="achievements_unlocked_dated_description">%1$s, débloqué, %2$s, obtenu le %3$s</string>

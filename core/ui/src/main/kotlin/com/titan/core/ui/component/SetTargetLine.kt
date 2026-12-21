@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatSet
@@ -154,25 +154,11 @@ private const val LARGE_FONT_PREVIEW_HEIGHT_DP = 900
 // Previews
 
 @Preview(name = "Set target - the four reasons", widthDp = 360)
-@Composable
-fun SetTargetLinePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TargetLines()
-    }
-}
-
-@Preview(name = "Set target - the four reasons, dark", widthDp = 360)
-@Composable
-fun SetTargetLineDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        TargetLines()
-    }
-}
-
+@Preview(name = "Set target - the four reasons, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Preview(name = "Set target - twice the font", widthDp = 320, heightDp = LARGE_FONT_PREVIEW_HEIGHT_DP, fontScale = 2f)
 @Composable
-fun SetTargetLineLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+fun SetTargetLinePreview() {
+    TitanTheme {
         TargetLines()
     }
 }

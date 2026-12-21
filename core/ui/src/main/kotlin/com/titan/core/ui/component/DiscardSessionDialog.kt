@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.TitanTheme
 
@@ -63,15 +63,15 @@ fun DiscardSessionDialog(
 @Preview(name = "Discard - a workout with sets in it", widthDp = 360)
 @Composable
 fun DiscardSessionDialogPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         DiscardSessionDialog(loggedSets = 11, onConfirm = {}, onDismiss = {})
     }
 }
 
-@Preview(name = "Discard - nothing logged, dark", widthDp = 360)
+@Preview(name = "Discard - nothing logged, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DiscardSessionDialogEmptyDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         DiscardSessionDialog(loggedSets = 0, onConfirm = {}, onDismiss = {})
     }
 }

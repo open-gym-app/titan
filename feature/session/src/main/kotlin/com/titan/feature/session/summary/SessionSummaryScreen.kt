@@ -1,5 +1,6 @@
 package com.titan.feature.session.summary
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,11 +41,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.DeleteSessionDialog
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.Eyebrow
@@ -57,6 +58,7 @@ import com.titan.core.ui.format.formatAsClock
 import com.titan.core.ui.format.formatCount
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.format.formatTimeOfDay
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.session.R
 import com.titan.feature.session.summary.component.AchievementsUnlockedCard
@@ -592,66 +594,46 @@ private fun SessionSummaryMessage.labelRes(): Int =
 // Previews
 
 @Preview(name = "Session summary", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenPreview() {
-    PreviewScreen(previewState())
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Session summary - twice the font",
     showBackground = true,
     heightDp = FULL_SCREEN_HEIGHT_DP * 2,
     fontScale = 2f,
 )
+@Preview(
+    name = "Session summary - dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun SessionSummaryScreenLargeFontPreview() {
+fun SessionSummaryScreenPreview() {
     PreviewScreen(previewState())
 }
 
-@Preview(name = "Session summary - dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenDarkPreview() {
-    PreviewScreen(previewState(), theme = ThemePreference.DARK)
-}
+internal class SessionSummaryScreenStates :
+    NamedStates<SessionSummaryUiState>(
+        "nothing beaten" to previewState(records = emptyList(), notes = null),
+        "historical" to previewState(mode = SessionSummaryMode.HISTORICAL),
+        "editing the note" to previewState(notesDraft = "Felt strong on bench. Bumped to 80 kg × 5 for the top set."),
+        "saving a template" to previewState(templateName = "Push Day · Upper"),
+        "no such session" to SessionSummaryUiState(mode = SessionSummaryMode.HISTORICAL, isLoading = false),
+    )
 
-@Preview(name = "Session summary - nothing beaten", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(name = "Session summary", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
-fun SessionSummaryScreenNoRecordsPreview() {
-    PreviewScreen(previewState(records = emptyList(), notes = null))
-}
-
-@Preview(name = "Session summary - historical", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenHistoricalPreview() {
-    PreviewScreen(previewState(mode = SessionSummaryMode.HISTORICAL))
-}
-
-@Preview(name = "Session summary - editing the note", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenNoteEditPreview() {
-    PreviewScreen(previewState(notesDraft = "Felt strong on bench. Bumped to 80 kg × 5 for the top set."))
-}
-
-@Preview(name = "Session summary - saving a template", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenTemplatePreview() {
-    PreviewScreen(previewState(templateName = "Push Day · Upper"))
-}
-
-@Preview(name = "Session summary - no such session", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun SessionSummaryScreenMissingPreview() {
-    PreviewScreen(SessionSummaryUiState(mode = SessionSummaryMode.HISTORICAL, isLoading = false))
+fun SessionSummaryScreenStatesPreview(
+    @PreviewParameter(SessionSummaryScreenStates::class) state: SessionSummaryUiState,
+) {
+    PreviewScreen(state)
 }
 
 @Composable
 internal fun PreviewScreen(
     state: SessionSummaryUiState,
-    theme: ThemePreference = ThemePreference.LIGHT,
     reducedMotion: Boolean = false,
 ) {
-    TitanTheme(theme = theme, reducedMotion = reducedMotion) {
+    TitanTheme(reducedMotion = reducedMotion) {
         SessionSummaryScreen(state = state, onEvent = {}, onExit = {})
     }
 }

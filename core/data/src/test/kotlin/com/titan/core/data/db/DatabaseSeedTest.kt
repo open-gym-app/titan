@@ -74,7 +74,7 @@ class DatabaseSeedTest {
     @Test
     fun `seed inserts the nine system tags and marks them system`() =
         runBlocking {
-            val systemTags = db.tagDao().getSystemTags().first().map { it.name }.toSet()
+            val systemTags = db.tagDao().getAll().first().filter { it.isSystem }.map { it.name }.toSet()
             assertEquals(
                 setOf("PUSH", "PULL", "STATIC", "CARRY", "COMPOUND", "ISOLATION", "DYNAMIC", "SPEED", "SWIM"),
                 systemTags,
@@ -319,7 +319,10 @@ class DatabaseSeedTest {
             assertTrue("instructions should be seeded", !squat.instructions.isNullOrBlank())
             assertEquals(
                 setOf("PUSH", "COMPOUND"),
-                db.exerciseDao().getTags(squat.id).first().map { it.name }.toSet(),
+                distinctValues(
+                    "SELECT t.name FROM tag t JOIN exercise_tag et ON et.tag_id = t.id " +
+                        "WHERE et.exercise_id = ${squat.id}",
+                ),
             )
         }
 

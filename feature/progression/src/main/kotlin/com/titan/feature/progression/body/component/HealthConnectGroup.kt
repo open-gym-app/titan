@@ -1,12 +1,12 @@
 package com.titan.feature.progression.body.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.PreferenceGroup
 import com.titan.core.ui.component.PreferenceRow
 import com.titan.core.ui.theme.TitanTheme
@@ -39,17 +39,10 @@ fun HealthConnectGroup(
 // Previews
 
 @Preview(name = "Health Connect", showBackground = true, widthDp = 360)
+@Preview(name = "Health Connect - dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun HealthConnectGroupPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HealthConnectGroup(onOpen = {})
-    }
-}
-
-@Preview(name = "Health Connect - dark", showBackground = true, widthDp = 360)
-@Composable
-fun HealthConnectGroupDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         HealthConnectGroup(onOpen = {})
     }
 }

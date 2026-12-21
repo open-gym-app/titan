@@ -1,5 +1,6 @@
 package com.titan.feature.progression.body.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.validation.BodyMeasurementValidator
 import com.titan.core.ui.component.Eyebrow
@@ -256,17 +256,16 @@ private val BODY_FAT_RANGE = BodyMeasurementValidator.BODY_FAT_MIN..BodyMeasurem
 // Previews
 
 @Preview(name = "Measurement form", showBackground = true, widthDp = 360, heightDp = 900)
+@Preview(
+    name = "Measurement form - dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 900,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun MeasurementFormPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MeasurementForm(entry = previewFormEntry(), onSave = {}, onCancel = {})
-    }
-}
-
-@Preview(name = "Measurement form - dark", showBackground = true, widthDp = 360, heightDp = 900)
-@Composable
-fun MeasurementFormDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MeasurementForm(entry = previewFormEntry(), onSave = {}, onCancel = {})
     }
 }

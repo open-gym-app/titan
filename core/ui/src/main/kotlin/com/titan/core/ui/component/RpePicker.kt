@@ -29,13 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatRpe
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -180,18 +179,10 @@ private val PICKER_MIN_HEIGHT: Dp = 40.dp
 
 // Previews
 
-@Preview(name = "RPE picker", widthDp = 360)
+@ThemePreviews
 @Composable
 fun RpePickerPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        RpePickerCatalogue()
-    }
-}
-
-@Preview(name = "RPE picker, dark", widthDp = 360)
-@Composable
-fun RpePickerDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         RpePickerCatalogue()
     }
 }

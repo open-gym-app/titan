@@ -2,6 +2,7 @@
 
 package com.titan.feature.session.active
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -63,7 +64,6 @@ import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionStats
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.timer.RestTimerState
 import com.titan.core.ui.component.DiscardSessionDialog
@@ -673,26 +673,11 @@ private fun ActiveSessionMessage.labelRes(): Int =
 // Previews
 
 @Preview(name = "Active session", showBackground = true, heightDp = 1800)
+@Preview(name = "Active session - twice the font", showBackground = true, heightDp = 3000, fontScale = 2f)
+@Preview(name = "Active session, dark", showBackground = true, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun ActiveSessionScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ActiveSessionScreen(state = previewState(), onEvent = {}, clocks = ::previewClocks)
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Active session - twice the font", showBackground = true, heightDp = 3000, fontScale = 2f)
-@Composable
-fun ActiveSessionScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ActiveSessionScreen(state = previewState(), onEvent = {}, clocks = ::previewClocks)
-    }
-}
-
-@Preview(name = "Active session, dark", showBackground = true)
-@Composable
-fun ActiveSessionScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ActiveSessionScreen(state = previewState(), onEvent = {}, clocks = ::previewClocks)
     }
 }
@@ -700,7 +685,7 @@ fun ActiveSessionScreenDarkPreview() {
 @Preview(name = "Active session - refused finish", showBackground = true)
 @Composable
 fun ActiveSessionScreenNoSetsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ActiveSessionScreen(
             state = previewState().copy(
                 exercises = previewState().exercises.map { it.copy(sets = emptyList()) },
@@ -721,7 +706,7 @@ fun ActiveSessionScreenNoSetsPreview() {
 @Preview(name = "Active session - correcting a set", showBackground = true, heightDp = 1000)
 @Composable
 fun ActiveSessionScreenEditingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         val base = previewState()
         ActiveSessionScreen(
             state = base.copy(
@@ -750,7 +735,7 @@ fun ActiveSessionScreenEditingPreview() {
 @Preview(name = "Active session - resting", showBackground = true)
 @Composable
 fun ActiveSessionScreenRestingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ActiveSessionScreen(
             state = previewState().copy(restTarget = RestTarget(weight = 80_000_000L, reps = 5)),
             onEvent = {},
@@ -765,7 +750,7 @@ fun ActiveSessionScreenRestingPreview() {
 @Preview(name = "Active session - with suggestions", showBackground = true, heightDp = 2400)
 @Composable
 fun ActiveSessionScreenSuggestionsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ActiveSessionScreen(
             state = previewState().copy(
                 warmup = MobilityCard(
@@ -796,7 +781,7 @@ fun ActiveSessionScreenSuggestionsPreview() {
 @Preview(name = "Active session - paused", showBackground = true)
 @Composable
 fun ActiveSessionScreenPausedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ActiveSessionScreen(state = previewState().copy(isPaused = true), onEvent = {}, clocks = ::previewClocks)
     }
 }
@@ -808,16 +793,21 @@ fun ActiveSessionScreenPausedPreview() {
 @Preview(name = "Active session - a hold and a run", showBackground = true, heightDp = 1000)
 @Composable
 fun ActiveSessionScreenTimedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ActiveSessionScreen(state = previewTimedState(), onEvent = {}, clocks = ::previewClocks)
     }
 }
 
 /** The same workout with the plank being held: the stopwatch reading, and its stop control. */
-@Preview(name = "Active session - timing a hold, dark", showBackground = true, heightDp = 1000)
+@Preview(
+    name = "Active session - timing a hold, dark",
+    showBackground = true,
+    heightDp = 1000,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun ActiveSessionScreenTimingDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ActiveSessionScreen(
             state = previewTimedState().copy(timedExerciseId = 5L),
             onEvent = {},

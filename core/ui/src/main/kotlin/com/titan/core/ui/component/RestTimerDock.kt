@@ -41,13 +41,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.timer.RestTimerState
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsClock
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration.Companion.seconds
 
@@ -272,18 +271,10 @@ private const val TINT_ALPHA = 0.12f
 
 // Previews
 
-@Preview(name = "Rest dock", widthDp = 360)
+@ThemePreviews
 @Composable
 fun RestTimerDockPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        RestTimerDockCatalogue()
-    }
-}
-
-@Preview(name = "Rest dock, dark", widthDp = 360)
-@Composable
-fun RestTimerDockDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         RestTimerDockCatalogue()
     }
 }

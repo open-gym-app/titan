@@ -4,25 +4,25 @@ import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.importer.HistoryParser
 import com.titan.core.domain.importer.ImportContext
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
-import com.titan.core.domain.importer.ImportedWorkout
-import com.titan.core.domain.importer.ImportedWorkoutExercise
 import com.titan.core.domain.importer.ParseResult
-import com.titan.core.domain.importer.RecordReading
 import com.titan.core.domain.importer.SourceDistanceUnit
 import com.titan.core.domain.importer.SourceDurationUnit
 import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
 import com.titan.core.domain.importer.SuffixedExerciseNames
 import com.titan.core.domain.importer.csv.CsvHeader
-import com.titan.core.domain.importer.csv.CsvReader
-import com.titan.core.domain.importer.csv.QualifiedColumn
-import com.titan.core.domain.importer.readAll
+import com.titan.core.domain.importer.csv.CsvLayout
+import com.titan.core.domain.importer.csv.LineDraft
+import com.titan.core.domain.importer.csv.OnePass
+import com.titan.core.domain.importer.csv.SetColumns
+import com.titan.core.domain.importer.csv.SetRowReading
+import com.titan.core.domain.importer.csv.UnitColumn
+import com.titan.core.domain.importer.csv.WorkoutDraft
+import com.titan.core.domain.importer.csv.figure
+import com.titan.core.domain.importer.csv.readCsv
 import com.titan.core.domain.model.SetType
-import java.time.ZoneId
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
@@ -34,17 +34,7 @@ class FitbodParser : HistoryParser {
     override fun parse(
         source: ImportSource,
         context: ImportContext,
-    ): ParseResult =
-        source.open().use { stream ->
-            val reader = CsvReader.open(stream)
-            val layout = reader.readHeader()?.let { FitbodLayout.of(it, context) }
-            val problem = layout?.problem
-            when {
-                layout == null -> ParseResult.NotRecognised
-                problem != null -> ParseResult.Malformed(problem)
-                else -> FitbodReading(layout).readAll(reader, context)
-            }
-        }
+    ): ParseResult = readCsv(source, context) { header -> FitbodReading.layout(header, context) }
 
     internal companion object {
 
@@ -82,150 +72,41 @@ class FitbodParser : HistoryParser {
     }
 }
 
-/** The columns one Fitbod export has, and the units its figures are in. */
-private class FitbodLayout(
-    private val header: CsvHeader,
-    val zone: ZoneId,
-    val exerciseColumn: String,
-    val weightColumn: String,
-    val durationColumn: String?,
-    val distanceColumn: String?,
-    private val weightUnit: SourceWeightUnit?,
-    val distanceUnit: SourceDistanceUnit?,
-    val durationUnit: SourceDurationUnit,
-    /** Why no figure in one of the columns can be read, its header naming no unit Titan knows; null when none. */
-    val problem: String?,
-) {
-    operator fun get(
-        record: List<String>,
-        column: String?,
-    ): String? = column?.let { header[record, it] }
-
-    /** [kilogramsOrPounds], read in this export's weight unit, in milligrams. */
-    fun milligrams(kilogramsOrPounds: Double): Long =
-        when (weightUnit) {
-            SourceWeightUnit.POUND -> SourceWeightUnit.POUND.toMilligrams(kilogramsOrPounds)
-            else -> FitbodParser.milligrams(kilogramsOrPounds)
-        }
-
-    companion object {
-
-        /** [header]'s layout, or null when it is not a Fitbod export's. */
-        fun of(
-            header: CsvHeader,
-            context: ImportContext,
-        ): FitbodLayout? {
-            val exercise = listOf(EXERCISE, EXERCISE_NAME).firstOrNull(header::contains)
-            val weight = column(header, WEIGHT)
-            if (exercise == null || weight == null || !header.containsAll(listOf(DATE, REPS, IS_WARMUP))) return null
-            val duration = column(header, DURATION)
-            val distance = column(header, DISTANCE)
-
-            val weightUnit = weight.qualifier
-                ?.let(SourceWeightUnit::parse)
-                ?: SourceWeightUnit.of(context.unitSystem).takeIf { weight.qualifier == null }
-            val distanceUnit = distance?.qualifier
-                ?.let(SourceDistanceUnit::parse)
-                ?: SourceDistanceUnit.of(context.unitSystem).takeIf { distance?.qualifier == null }
-            val durationUnit = duration?.qualifier
-                ?.let(SourceDurationUnit::parse)
-                ?: SourceDurationUnit.SECOND.takeIf { duration?.qualifier == null }
-            val problem = listOfNotNull(
-                weight.takeIf { weightUnit == null },
-                distance.takeIf { distanceUnit == null },
-                duration.takeIf { durationUnit == null },
-            ).firstOrNull()?.let { "the column \"${it.name}\" is not in a unit Titan reads" }
-
-            return FitbodLayout(
-                header = header,
-                zone = context.zone,
-                exerciseColumn = exercise,
-                weightColumn = weight.name,
-                durationColumn = duration?.name,
-                distanceColumn = distance?.name,
-                weightUnit = weightUnit,
-                distanceUnit = distanceUnit,
-                durationUnit = durationUnit ?: SourceDurationUnit.SECOND,
-                problem = problem,
-            )
-        }
-
-        /**
-         * The column for [name], as the app's export writes it (`Weight(kg)`) or as the support extract does
-         * (`weight_kg`), or null when the header has neither.
-         */
-        private fun column(
-            header: CsvHeader,
-            name: String,
-        ): QualifiedColumn? = header.qualified(name) ?: header.suffixed(name).firstOrNull()
-    }
-}
-
 /** One pass over an export's rows, building the workouts as it goes. */
-private class FitbodReading(private val layout: FitbodLayout) : RecordReading {
+private class FitbodReading(
+    private val header: CsvHeader,
+    private val context: ImportContext,
+    private val exerciseColumn: String,
+    private val sets: SetColumns,
+) : SetRowReading(
+    SuffixedExerciseNames(FITBOD_CATALOGUE_NAMES, leadingEquipment = true),
+    required = "a date and an exercise",
+) {
+    private val drafts = LinkedHashMap<Long, WorkoutDraft<ImportedExercise>>()
 
-    private val names = SuffixedExerciseNames(FITBOD_CATALOGUE_NAMES, leadingEquipment = true)
-    private val exercises = HashMap<String, ImportedExercise>()
-    private val workouts = LinkedHashMap<Long, WorkoutDraft>()
-    private var rows = 0
+    override val workouts get() = drafts.values
 
-    override var setCount = 0
-        private set
-
-    override fun read(record: List<String>) {
-        rows++
-        val date = layout[record, DATE]
-        val startedAt = SourceValues.localTimestamp(date, layout.zone)
-            ?: SourceValues.localDateAtNoon(date, layout.zone)
+    override fun readRow(record: List<String>) {
+        val date = header[record, DATE]
+        val startedAt = SourceValues.localTimestamp(date, context.zone)
+            ?: SourceValues.localDateAtNoon(date, context.zone)
             ?: return
-        val exerciseName = layout[record, layout.exerciseColumn] ?: return
+        val exerciseName = header[record, exerciseColumn] ?: return
 
-        val workout = workouts.getOrPut(startedAt) { WorkoutDraft(startedAt) }
-        val block = workout.blocks.lastOrNull()?.takeIf { it.exercise.name == exerciseName }
-            ?: ExerciseDraft(exercises.getOrPut(exerciseName) { names.exercise(exerciseName) })
-                .also(workout.blocks::add)
-        block.note(layout[record, NOTE])
-        block.sets += set(record, block.isAssisted)
-        setCount++
-    }
-
-    override fun result(): ParseResult =
-        if (workouts.isEmpty() && rows > 0) {
-            ParseResult.Malformed("none of the export's $rows rows has a date and an exercise that can be read")
-        } else {
-            ParseResult.Parsed(ImportedHistory(workouts = workouts.values.map(WorkoutDraft::toWorkout)))
-        }
-
-    /** The set [record] describes, or one with nothing recorded when a figure in it is not a number. */
-    private fun set(
-        record: List<String>,
-        assisted: Boolean,
-    ): ImportedSet {
-        val type = if (layout[record, IS_WARMUP].equals(TRUE, ignoreCase = true)) SetType.WARMUP else SetType.NORMAL
-        val weightText = layout[record, layout.weightColumn].takeUnless { assisted }
-        val repsText = layout[record, REPS]
-        val durationText = layout[record, layout.durationColumn]
-        val distanceText = layout[record, layout.distanceColumn]
-        val weight = SourceValues.decimal(weightText)
-        val reps = SourceValues.decimal(repsText)
-        val duration = layout.durationUnit.seconds(durationText)
-        val distance = SourceValues.decimal(distanceText)
-        val unreadable = SourceValues.isUnread(weightText, weight) || SourceValues.isUnread(repsText, reps) ||
-            SourceValues.isUnread(durationText, duration) || SourceValues.isUnread(distanceText, distance)
-        if (unreadable) return ImportedSet(setType = type)
-
-        val performed = ImportedSet(
-            setType = type,
-            reps = reps?.roundToInt(),
-            weight = weight?.let(layout::milligrams),
-            duration = duration,
-            distance = distance?.let { layout.distanceUnit?.toCentimetres(it) },
+        val workout = drafts.getOrPut(startedAt) { WorkoutDraft(startedAt) }
+        val line = workout.lines.lastOrNull()?.takeIf { it.exercise.name == exerciseName }
+            ?: LineDraft(exercise(exerciseName), assisted = SuffixedExerciseNames.namesAssistance(exerciseName))
+                .also(workout.lines::add)
+        line.notes.add(header[record, NOTE])
+        val type = if (header[record, IS_WARMUP].equals(TRUE, ignoreCase = true)) SetType.WARMUP else SetType.NORMAL
+        val set = sets.read(record, type, line.assisted)
+        line.addSet(
+            if (!line.assisted && isHoldInReps(set, header[record, MULTIPLIER])) {
+                set.copy(reps = null, duration = set.reps?.toLong())
+            } else {
+                set
+            },
         )
-        return if (!assisted && isHoldInReps(performed, layout[record, MULTIPLIER])) {
-            performed.copy(reps = null, duration = performed.reps?.toLong())
-        } else {
-            performed
-        }
     }
 
     /**
@@ -238,32 +119,45 @@ private class FitbodReading(private val layout: FitbodLayout) : RecordReading {
     ): Boolean =
         SourceValues.decimal(multiplier) == 0.0 && (set.reps ?: 0) > 0 && (set.duration ?: 0L) == 0L &&
             (set.distance ?: 0L) == 0L
-}
 
-private class WorkoutDraft(val startedAt: Long) {
+    companion object {
 
-    val blocks = mutableListOf<ExerciseDraft>()
+        /** [header]'s layout, or null when it is not a Fitbod export's. */
+        fun layout(
+            header: CsvHeader,
+            context: ImportContext,
+        ): CsvLayout? {
+            val exercise = listOf(EXERCISE, EXERCISE_NAME).firstOrNull(header::contains)
+            val weight = header.figures(WEIGHT, SourceWeightUnit::parse)
+            if (exercise == null || weight == null || !header.containsAll(listOf(DATE, REPS, IS_WARMUP))) return null
+            val distance = header.figures(DISTANCE, SourceDistanceUnit::parse)
+            val duration = header.figures(DURATION, SourceDurationUnit::parse)
+            val sets = SetColumns(
+                header = header,
+                unitSystem = context.unitSystem,
+                reps = REPS,
+                weights = listOf(weight),
+                distances = listOfNotNull(distance),
+                duration = duration,
+                milligrams = { unit, figure ->
+                    if (unit == SourceWeightUnit.POUND) unit.toMilligrams(figure) else FitbodParser.milligrams(figure)
+                },
+            )
+            return OnePass(
+                reading = FitbodReading(header, context, exercise, sets),
+                problem = listOfNotNull(weight, distance, duration).firstNotNullOfOrNull(UnitColumn<*>::problem),
+            )
+        }
 
-    fun toWorkout() = ImportedWorkout(startedAt = startedAt, exercises = blocks.map(ExerciseDraft::toLine))
-}
-
-private class ExerciseDraft(val exercise: ImportedExercise) {
-    val sets = mutableListOf<ImportedSet>()
-
-    /** Whether the exercise names assistance, whose weight is a counterweight. */
-    val isAssisted: Boolean = SuffixedExerciseNames.namesAssistance(exercise.name)
-    private val notes = LinkedHashSet<String>()
-
-    fun note(text: String?) {
-        SourceValues.note(text)?.let(notes::add)
+        /**
+         * The column for [name]'s figures, as the app's export writes it (`Weight(kg)`) or as the support extract does
+         * (`weight_kg`), or null when the header has neither.
+         */
+        private fun <U : Any> CsvHeader.figures(
+            name: String,
+            parse: (String) -> U?,
+        ): UnitColumn<U>? = (qualified(name) ?: suffixed(name).firstOrNull())?.let { UnitColumn(it, parse) }
     }
-
-    fun toLine() =
-        ImportedWorkoutExercise(
-            exercise = exercise,
-            sets = sets.toList(),
-            notes = notes.joinToString("\n").ifEmpty { null },
-        )
 }
 
 private const val DATE = "Date"

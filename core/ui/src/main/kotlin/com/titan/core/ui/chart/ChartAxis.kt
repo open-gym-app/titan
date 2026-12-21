@@ -11,9 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.roundToInt
 
@@ -73,18 +72,10 @@ private const val MAX_AXIS_LABELS = 3
 
 // Previews
 
-@Preview(name = "Chart axis", widthDp = 360)
+@ThemePreviews
 @Composable
 fun ChartAxisLabelsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ChartAxisCatalogue()
-    }
-}
-
-@Preview(name = "Chart axis, dark", widthDp = 360)
-@Composable
-fun ChartAxisLabelsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ChartAxisCatalogue()
     }
 }

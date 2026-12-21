@@ -333,7 +333,6 @@
     <string name="quest_log_quests_monthly">Este mês</string>
     <string name="quest_log_quest_progress">%1$s / %2$s</string>
     <string name="quest_log_quest_reward">+%1$d XP</string>
-    <string name="quest_log_quest_done">Concluída</string>
     <string name="quest_log_quest_description">%1$s, %2$s, vale %3$d XP</string>
     <string name="quest_log_quest_description_done">%1$s, concluída, %2$d XP ganhos</string>
     <string name="quest_log_quests_empty">Nenhuma missão nesta versão</string>
@@ -366,7 +365,6 @@
     <string name="achievements_heading">Marcos</string>
     <string name="achievements_caption">Desbloqueios permanentes. Ao contrário das missões, nunca são reiniciados.</string>
     <string name="achievements_count">%1$d / %2$d</string>
-    <string name="achievements_locked">Bloqueada</string>
     <string name="achievements_locked_description">%1$s, bloqueada</string>
     <string name="achievements_unlocked_description">%1$s, desbloqueada, medalha: %2$s</string>
     <string name="achievements_unlocked_dated_description">%1$s, desbloqueada, %2$s, conquistada em %3$s</string>

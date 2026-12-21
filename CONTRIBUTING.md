@@ -340,7 +340,7 @@ Text(
   can say *which* bound was missed. A form does `parse ?: "not a number"`, then validates.
 - **Rounding is reporting, not deciding.** The formatters never snap a value onto a plate
   increment — a 20 kg bar reads `44.09 lb` and not `45 lb`, because the user has to be able to
-  load what they read. `roundToPlateIncrement` is for the things that *choose* a weight.
+  load what they read.
 
 `core/ui/src/test/.../format/FormatCatalog.kt` renders every formatter in both unit systems;
 open its previews rather than guessing what a weight or a rest looks like.
@@ -587,6 +587,14 @@ fun ExerciseLibraryScreenEmptyPreview() {
     }
 }
 ```
+
+One function holds every variant of a state, and the annotations say how they differ:
+
+- `@ThemePreviews` draws a component at 360dp in the light and the dark theme.
+- Stacked `@Preview`s cover other sizes, `fontScale = 2f` and `uiMode = UI_MODE_NIGHT_YES`. Call
+  `TitanTheme` without a theme, so that it follows `uiMode`.
+- Three or more states that differ only in one argument are a `NamedStates` passed through
+  `@PreviewParameter`; each name ends up in its screenshot's file name.
 
 Then `make screenshots` and commit the new PNGs under the module's `src/test/screenshots`.
 

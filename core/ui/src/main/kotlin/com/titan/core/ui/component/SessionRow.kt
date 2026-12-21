@@ -22,9 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsLength
 import com.titan.core.ui.format.formatClockValue
@@ -35,6 +33,7 @@ import com.titan.core.ui.format.formatTimeOfDay
 import com.titan.core.ui.format.formatVolume
 import com.titan.core.ui.format.formatWeekday
 import com.titan.core.ui.format.localDateOf
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -242,18 +241,10 @@ private const val PREVIEW_STARTED_AT = 1_777_377_600_000L
 private const val PREVIEW_VOLUME = 4_820_000_000L
 private const val PREVIEW_SETS = 12
 
-@Preview(name = "Session row", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SessionRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionRowCatalogue()
-    }
-}
-
-@Preview(name = "Session row - dark", widthDp = 360)
-@Composable
-fun SessionRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SessionRowCatalogue()
     }
 }

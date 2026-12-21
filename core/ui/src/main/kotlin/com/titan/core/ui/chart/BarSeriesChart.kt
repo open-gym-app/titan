@@ -17,9 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 
@@ -113,18 +112,10 @@ private fun DrawScope.drawBarSeries(
 
 // Previews
 
-@Preview(name = "Bar chart", widthDp = 360)
+@ThemePreviews
 @Composable
 fun BarSeriesChartPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        BarSeriesChartCatalogue()
-    }
-}
-
-@Preview(name = "Bar chart, dark", widthDp = 360)
-@Composable
-fun BarSeriesChartDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         BarSeriesChartCatalogue()
     }
 }

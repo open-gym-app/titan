@@ -521,48 +521,6 @@ class AnalyticsDaoTest : RoomTestBase() {
             assertEquals(0, tally.exerciseCount)
         }
 
-    @Test
-    fun `recent records are newest-achieved first across every exercise`() =
-        runBlocking {
-            val dao = db.personalRecordDao()
-            val benchId = db.exerciseDao().insert(exercise(name = "Bench Press"))
-            val squatId = db.exerciseDao().insert(exercise(name = "Squat"))
-            val benchSetId = db.workoutSetDao().insert(
-                workoutSet(seedSessionExerciseFor(benchId), setNumber = 1),
-            )
-            val squatSetId = db.workoutSetDao().insert(
-                workoutSet(seedSessionExerciseFor(squatId), setNumber = 1),
-            )
-            dao.insert(personalRecord(benchId, benchSetId, achievedAt = at(WEEK_1)))
-            dao.insert(personalRecord(squatId, squatSetId, achievedAt = at(WEEK_3)))
-            dao.insert(personalRecord(benchId, benchSetId, achievedAt = at(WEEK_2)))
-
-            val achieved = dao.getRecentRecords(limit = 10).first().map { it.achievedAt }
-
-            assertEquals(listOf(at(WEEK_3), at(WEEK_2), at(WEEK_1)), achieved)
-        }
-
-    @Test
-    fun `recent records are capped at the requested limit`() =
-        runBlocking {
-            val dao = db.personalRecordDao()
-            val (exerciseId, sessionExerciseId) = seedSessionExercise()
-            val setId = db.workoutSetDao().insert(workoutSet(sessionExerciseId, setNumber = 1))
-            (1..5).forEach { day ->
-                dao.insert(personalRecord(exerciseId, setId, achievedAt = at(WEEK_1 + day)))
-            }
-
-            val achieved = dao.getRecentRecords(limit = 2).first().map { it.achievedAt }
-
-            assertEquals(listOf(at(WEEK_1 + 5), at(WEEK_1 + 4)), achieved)
-        }
-
-    @Test
-    fun `recent records is empty when no personal record has been set`() =
-        runBlocking {
-            assertTrue(db.personalRecordDao().getRecentRecords(limit = 10).first().isEmpty())
-        }
-
     private var sharedExercise: Long? = null
 
     /** One exercise for the fixtures that do not care which; created on first use. */

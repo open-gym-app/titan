@@ -46,7 +46,6 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    implementation(libs.room.paging)
     ksp(libs.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
@@ -73,7 +72,6 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
-    testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.turbine)
 

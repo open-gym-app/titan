@@ -2,6 +2,7 @@
 
 package com.titan.core.ui.component.titan
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +22,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.Habitat
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 
@@ -166,20 +166,10 @@ private val STRAW = Color(0xFFC9A75E)
 private val LINE = Color(0xFFE8EEF4)
 
 @Preview(name = "Titan habitats", widthDp = 360, heightDp = 1000)
+@Preview(name = "Titan habitats, dark", widthDp = 360, heightDp = 1000, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanHabitatsPreview() {
-    HabitatsPreview(ThemePreference.LIGHT)
-}
-
-@Preview(name = "Titan habitats, dark", widthDp = 360, heightDp = 1000)
-@Composable
-fun TitanHabitatsDarkPreview() {
-    HabitatsPreview(ThemePreference.DARK)
-}
-
-@Composable
-private fun HabitatsPreview(theme: ThemePreference) {
-    TitanTheme(theme = theme, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.padding(TitanTheme.spacing.screen),

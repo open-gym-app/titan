@@ -1,5 +1,6 @@
 package com.titan.core.ui.format
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.TitanCard
@@ -185,25 +185,15 @@ private fun CatalogSheet(
 }
 
 @Preview(name = "Formatters - metric - light", widthDp = 360, heightDp = 1000)
+@Preview(name = "Formatters - metric - dark", widthDp = 360, heightDp = 1000, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun FormatCatalogMetricLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, unitSystem = UnitSystem.METRIC) { FormatCatalog() }
-}
-
-@Preview(name = "Formatters - metric - dark", widthDp = 360, heightDp = 1000)
-@Composable
-fun FormatCatalogMetricDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, unitSystem = UnitSystem.METRIC) { FormatCatalog() }
+fun FormatCatalogMetricPreview() {
+    TitanTheme(unitSystem = UnitSystem.METRIC) { FormatCatalog() }
 }
 
 @Preview(name = "Formatters - imperial - light", widthDp = 360, heightDp = 1000)
+@Preview(name = "Formatters - imperial - dark", widthDp = 360, heightDp = 1000, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun FormatCatalogImperialLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, unitSystem = UnitSystem.IMPERIAL) { FormatCatalog() }
-}
-
-@Preview(name = "Formatters - imperial - dark", widthDp = 360, heightDp = 1000)
-@Composable
-fun FormatCatalogImperialDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, unitSystem = UnitSystem.IMPERIAL) { FormatCatalog() }
+fun FormatCatalogImperialPreview() {
+    TitanTheme(unitSystem = UnitSystem.IMPERIAL) { FormatCatalog() }
 }

@@ -16,14 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -193,18 +192,10 @@ private val PREVIEW_LINKS = listOf(
     previewLink("SHOULDERS", primary = false),
 )
 
-@Preview(name = "Exercise - card and rows", widthDp = 360)
+@ThemePreviews
 @Composable
 fun ExerciseCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseCatalogue()
-    }
-}
-
-@Preview(name = "Exercise - card and rows, dark", widthDp = 360)
-@Composable
-fun ExerciseCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ExerciseCatalogue()
     }
 }

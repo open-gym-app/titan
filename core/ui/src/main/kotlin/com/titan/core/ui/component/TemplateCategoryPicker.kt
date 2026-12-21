@@ -12,10 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.TemplateCategory
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -53,18 +52,10 @@ fun TemplateCategoryPicker(
 
 // Previews
 
-@Preview(name = "Template category picker", widthDp = 360)
+@ThemePreviews
 @Composable
 fun TemplateCategoryPickerPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateCategoryPickerCatalogue()
-    }
-}
-
-@Preview(name = "Template category picker, dark", widthDp = 360)
-@Composable
-fun TemplateCategoryPickerDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TemplateCategoryPickerCatalogue()
     }
 }

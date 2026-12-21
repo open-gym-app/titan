@@ -430,7 +430,6 @@
          with a separator, not a ratio to be spoken. -->
     <string name="quest_log_quest_progress">%1$s / %2$s</string>
     <string name="quest_log_quest_reward">+%1$d XP</string>
-    <string name="quest_log_quest_done">Done</string>
     <!-- One sentence per quest row, for a screen reader. -->
     <string name="quest_log_quest_description">%1$s, %2$s, worth %3$d XP</string>
     <string name="quest_log_quest_description_done">%1$s, complete, earned %2$d XP</string>
@@ -479,7 +478,6 @@
     <string name="achievements_caption">Permanent unlocks. Unlike quests, they never reset.</string>
     <!-- %1$d held, %2$d in the catalogue. -->
     <string name="achievements_count">%1$d / %2$d</string>
-    <string name="achievements_locked">Locked</string>
     <!-- A locked medal says only that it is locked — #104 is explicit that it reveals nothing
          about how to unlock it beyond what the catalogue already defines. -->
     <string name="achievements_locked_description">%1$s, locked</string>

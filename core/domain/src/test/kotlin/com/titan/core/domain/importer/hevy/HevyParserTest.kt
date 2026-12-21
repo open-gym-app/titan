@@ -249,6 +249,28 @@ class HevyParserTest : HistoryParserContract("hevy", HevyParser()) {
     }
 
     @Test
+    fun `a set index that repeats is the first set of the same exercise done again`() {
+        val csv = """
+            title,start_time,exercise_title,set_index,weight_kg,reps
+            W,"1 Jan 2024, 10:00",Leg Extension (Machine),0,40,12
+            W,"1 Jan 2024, 10:00",Leg Extension (Machine),0,30,15
+        """.trimIndent()
+
+        assertEquals(listOf(1, 1), parsedText(csv).workouts.single().exercises.map { it.sets.size })
+    }
+
+    @Test
+    fun `superset groups are numbered from zero in each workout`() {
+        val csv = """
+            title,start_time,exercise_title,superset_id,set_index,weight_kg,reps
+            A,"1 Jan 2024, 10:00",Bench Press (Barbell),1,0,100,5
+            B,"2 Jan 2024, 10:00",Bench Press (Barbell),2,0,100,5
+        """.trimIndent()
+
+        assertEquals(listOf(0, 0), parsedText(csv).workouts.map { it.line(0).supersetGroup })
+    }
+
+    @Test
     fun `a file carrying both units reads whichever column the row filled`() {
         val csv = """
             title,start_time,exercise_title,set_index,weight_kg,weight_lbs,reps,distance_meters
@@ -376,14 +398,15 @@ class HevyParserTest : HistoryParserContract("hevy", HevyParser()) {
     }
 
     @Test
-    fun `an end before the start, or one that does not read, leaves the duration to the planner`() {
+    fun `an end no later than the start, or one that does not read, leaves the duration to the planner`() {
         val csv = """
             title,start_time,end_time,exercise_title,set_index,weight_kg,reps
             A,"1 Jan 2024, 10:00","1 Jan 2024, 09:00",Bench Press (Barbell),0,100,5
             B,"2 Jan 2024, 10:00",soon,Bench Press (Barbell),0,100,5
+            C,"3 Jan 2024, 10:00","3 Jan 2024, 10:00",Bench Press (Barbell),0,100,5
         """.trimIndent()
 
-        assertEquals(listOf(null, null), parsedText(csv).workouts.map(ImportedWorkout::durationSeconds))
+        assertEquals(listOf(null, null, null), parsedText(csv).workouts.map(ImportedWorkout::durationSeconds))
     }
 
     @Test

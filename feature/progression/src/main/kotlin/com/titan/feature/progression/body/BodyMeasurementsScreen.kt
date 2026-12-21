@@ -1,5 +1,6 @@
 package com.titan.feature.progression.body
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,7 +36,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.BodyMeasurement
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.format.formatSessionDate
@@ -227,14 +227,6 @@ private fun EmptyBody(onEvent: (BodyMeasurementsEvent) -> Unit) {
 // Previews
 
 @Preview(name = "Body measurements", showBackground = true, widthDp = 360, heightDp = 1100)
-@Composable
-fun BodyMeasurementsScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        BodyMeasurementsScreen(state = previewBodyState(), onEvent = {}, onBack = {}, onOpenHealthConnect = {})
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Body measurements - twice the font",
     showBackground = true,
@@ -242,17 +234,16 @@ fun BodyMeasurementsScreenPreview() {
     heightDp = 1800,
     fontScale = 2f,
 )
+@Preview(
+    name = "Body measurements - dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 1100,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun BodyMeasurementsScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        BodyMeasurementsScreen(state = previewBodyState(), onEvent = {}, onBack = {}, onOpenHealthConnect = {})
-    }
-}
-
-@Preview(name = "Body measurements - dark", showBackground = true, widthDp = 360, heightDp = 1100)
-@Composable
-fun BodyMeasurementsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+fun BodyMeasurementsScreenPreview() {
+    TitanTheme {
         BodyMeasurementsScreen(state = previewBodyState(), onEvent = {}, onBack = {}, onOpenHealthConnect = {})
     }
 }
@@ -260,7 +251,7 @@ fun BodyMeasurementsScreenDarkPreview() {
 @Preview(name = "Body measurements - weight only", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
 fun BodyMeasurementsWeightOnlyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         BodyMeasurementsScreen(state = previewWeightOnlyState(), onEvent = {}, onBack = {}, onOpenHealthConnect = {})
     }
 }
@@ -268,7 +259,7 @@ fun BodyMeasurementsWeightOnlyPreview() {
 @Preview(name = "Body measurements - nothing logged", showBackground = true, widthDp = 360, heightDp = 600)
 @Composable
 fun BodyMeasurementsEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         BodyMeasurementsScreen(
             state = BodyMeasurementsUiState(isLoading = false),
             onEvent = {},
@@ -281,7 +272,7 @@ fun BodyMeasurementsEmptyPreview() {
 @Preview(name = "Body measurements - the form", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 fun BodyMeasurementsFormPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         val state = previewBodyState()
         BodyMeasurementsScreen(
             state = state.copy(form = state.history.first().copy(id = NEW_ENTRY)),

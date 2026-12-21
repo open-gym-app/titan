@@ -103,9 +103,6 @@
     <string name="active_no_exercises_title">Aún no hay ejercicios</string>
     <string name="active_no_exercises_body">Esta sesión empezó vacía. Añade el primer ejercicio abajo y empieza a registrar.</string>
 
-    <string name="active_rpe_title">¿Qué tan dura fue?</string>
-    <string name="active_rpe_body">Esfuerzo percibido, para la serie que estás registrando. Toca el valor otra vez para borrarlo.</string>
-
     <string name="active_missing_title">Esta sesión ya no existe</string>
     <string name="active_missing_body">Se eliminó o se terminó en otro sitio. Aquí ya no se puede registrar nada.</string>
     <string name="active_missing_leave">Atrás</string>

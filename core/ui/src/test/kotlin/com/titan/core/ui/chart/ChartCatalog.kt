@@ -1,5 +1,6 @@
 package com.titan.core.ui.chart
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,22 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.theme.TitanTheme
 
 @Preview(name = "Catalog - charts - light", widthDp = 360, heightDp = 620)
+@Preview(name = "Catalog - charts - dark", widthDp = 360, heightDp = 620, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun ChartCatalogLightPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { ChartCatalog() }
-}
-
-@Preview(name = "Catalog - charts - dark", widthDp = 360, heightDp = 620)
-@Composable
-fun ChartCatalogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { ChartCatalog() }
+fun ChartCatalogPreview() {
+    TitanTheme { ChartCatalog() }
 }
 
 @Composable

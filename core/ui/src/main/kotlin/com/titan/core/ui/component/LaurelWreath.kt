@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -26,7 +27,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.LocalReducedMotion
 import com.titan.core.ui.theme.TitanTheme
@@ -162,17 +162,10 @@ private val CATALOGUE_VALUES = listOf(0f, 0.45f, 1f)
 // Previews
 
 @Preview(name = "Laurel wreath")
+@Preview(name = "Laurel wreath - dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun LaurelWreathPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        LaurelWreathCatalogue()
-    }
-}
-
-@Preview(name = "Laurel wreath - dark")
-@Composable
-fun LaurelWreathDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         LaurelWreathCatalogue()
     }
 }

@@ -1,5 +1,6 @@
 package com.titan.feature.history.library.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.ChipSection
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.SheetDragHandle
@@ -185,15 +185,15 @@ private fun FilterPanelPreview(state: ExerciseLibraryUiState) {
 @Preview(name = "Library filters", showBackground = true, widthDp = 360)
 @Composable
 fun LibraryFilterPanelPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         FilterPanelPreview(PREVIEW_STATE)
     }
 }
 
-@Preview(name = "Library filters - narrowed, dark", showBackground = true, widthDp = 360)
+@Preview(name = "Library filters - narrowed, dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun LibraryFilterPanelNarrowedPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         FilterPanelPreview(
             PREVIEW_STATE.copy(
                 selectedMuscleGroupId = PREVIEW_CHEST_ID,

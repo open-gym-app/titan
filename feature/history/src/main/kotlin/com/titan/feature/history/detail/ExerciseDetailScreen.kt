@@ -1,5 +1,6 @@
 package com.titan.feature.history.detail
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,7 +57,6 @@ import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SuggestionReason
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.ExerciseHeroImage
@@ -68,6 +69,7 @@ import com.titan.core.ui.component.label
 import com.titan.core.ui.component.labelOrNull
 import com.titan.core.ui.component.trackedLabel
 import com.titan.core.ui.format.formatCount
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.detail.component.MusclesWorkedCard
@@ -576,31 +578,21 @@ private val PREVIEW_CUSTOM_STATE = ExerciseDetailUiState(
 private const val FULL_SCREEN_HEIGHT_DP = 1600
 
 @Preview(name = "Exercise detail", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ExerciseDetailScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseDetailScreen(state = PREVIEW_BENCH_STATE, onEvent = {}, onBack = {})
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Exercise detail - twice the font",
     showBackground = true,
     heightDp = FULL_SCREEN_HEIGHT_DP,
     fontScale = 2f,
 )
+@Preview(
+    name = "Exercise detail - dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun ExerciseDetailScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseDetailScreen(state = PREVIEW_BENCH_STATE, onEvent = {}, onBack = {})
-    }
-}
-
-@Preview(name = "Exercise detail - dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun ExerciseDetailScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+fun ExerciseDetailScreenPreview() {
+    TitanTheme {
         ExerciseDetailScreen(state = PREVIEW_BENCH_STATE, onEvent = {}, onBack = {})
     }
 }
@@ -608,7 +600,7 @@ fun ExerciseDetailScreenDarkPreview() {
 @Preview(name = "Exercise detail - from the picker", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun ExerciseDetailScreenPickingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseDetailScreen(
             state = PREVIEW_BENCH_STATE,
             onEvent = {},
@@ -619,44 +611,29 @@ fun ExerciseDetailScreenPickingPreview() {
     }
 }
 
-@Preview(name = "Exercise detail - custom, sparse", showBackground = true)
+internal class ExerciseDetailScreenStates :
+    NamedStates<ExerciseDetailUiState>(
+        "custom, sparse" to PREVIEW_CUSTOM_STATE,
+        "deleting" to PREVIEW_CUSTOM_STATE.copy(confirmingDelete = true),
+        "no such exercise" to ExerciseDetailUiState(isLoading = false),
+    )
+
+@Preview(name = "Exercise detail", showBackground = true)
 @Composable
-fun ExerciseDetailScreenCustomPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseDetailScreen(state = PREVIEW_CUSTOM_STATE, onEvent = {}, onBack = {})
+fun ExerciseDetailScreenStatesPreview(
+    @PreviewParameter(ExerciseDetailScreenStates::class) state: ExerciseDetailUiState,
+) {
+    TitanTheme {
+        ExerciseDetailScreen(state = state, onEvent = {}, onBack = {})
     }
 }
 
 @Preview(name = "Exercise detail - editing the note", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun ExerciseDetailScreenNoteEditPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseDetailScreen(
             state = PREVIEW_BENCH_STATE.copy(notesDraft = "Seat the scapula before unracking."),
-            onEvent = {},
-            onBack = {},
-        )
-    }
-}
-
-@Preview(name = "Exercise detail - deleting", showBackground = true)
-@Composable
-fun ExerciseDetailScreenDeletePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseDetailScreen(
-            state = PREVIEW_CUSTOM_STATE.copy(confirmingDelete = true),
-            onEvent = {},
-            onBack = {},
-        )
-    }
-}
-
-@Preview(name = "Exercise detail - no such exercise", showBackground = true)
-@Composable
-fun ExerciseDetailScreenMissingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseDetailScreen(
-            state = ExerciseDetailUiState(isLoading = false),
             onEvent = {},
             onBack = {},
         )

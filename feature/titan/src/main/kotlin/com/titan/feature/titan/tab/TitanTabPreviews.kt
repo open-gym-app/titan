@@ -1,7 +1,9 @@
 package com.titan.feature.titan.tab
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.BranchScores
 import com.titan.core.domain.model.CollectedItem
@@ -13,10 +15,10 @@ import com.titan.core.domain.model.PetBranch
 import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.PetLean
 import com.titan.core.domain.model.PetStage
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.TitanBout
 import com.titan.core.domain.model.UnseenDrop
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import java.time.Instant
 
@@ -51,15 +53,15 @@ internal fun previewTitan(tab: SuppliesTab = SuppliesTab.FOOD) =
 @Preview(name = "Titan tab", widthDp = 390, heightDp = 1200)
 @Composable
 fun TitanTabPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(previewTitan(), {}, {})
     }
 }
 
-@Preview(name = "Titan tab, dark, gear, an egg waiting", widthDp = 390, heightDp = 2600)
+@Preview(name = "Titan tab, dark, gear, an egg waiting", widthDp = 390, heightDp = 2600, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanTabDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(previewTitan(SuppliesTab.GEAR).copy(eggs = listOf(PREVIEW_EGG)), {}, {})
     }
 }
@@ -67,24 +69,46 @@ fun TitanTabDarkPreview() {
 @Preview(name = "Titan tab, habitat, twice the font", widthDp = 390, heightDp = 2400, fontScale = 2f)
 @Composable
 fun TitanTabLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(previewTitan(SuppliesTab.HABITAT), {}, {})
     }
 }
 
-/** The reveal of a piece of gear, at rest: what is left on screen once the animation has played. */
-@Preview(name = "Titan tab, a gear drop revealed", widthDp = 390, heightDp = 800)
+internal class TitanTabRevealStates :
+    NamedStates<TitanTabUiState>(
+        // The reveal of a piece of gear, at rest: what is left on screen once the animation has played.
+        "a gear drop revealed" to previewTitan().copy(drops = listOf(UnseenDrop("level:15", Gear.SCARF.key, 0))),
+        // A piece of gear revealed on a titan of a species, in its gear: the reveal draws its own form.
+        "a gear drop revealed on a form" to previewTitan().copy(
+            speciesId = "box_frog",
+            form = PetForm("box_frog", PetStage.ADULT, PetBranch.FLOW),
+            drops = listOf(UnseenDrop("level:30", Gear.JETPACK.key, 0)),
+        ),
+        // An egg hatched beside Brick: the newcomer joins the roster, and is offered the active spot.
+        "a hatched titan offered" to previewTitan().copy(
+            titans = 2,
+            offer = TitanTabUiState.TitanCard(
+                petId = 2,
+                speciesId = "kettle_ram",
+                name = null,
+                level = 1,
+                form = PetForm("kettle_ram", PetStage.HATCHLING, null),
+            ),
+        ),
+    )
+
+@Preview(name = "Titan tab", widthDp = 390, heightDp = 800)
 @Composable
-fun TitanTabGearDropPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
-        TitanTabScreen(previewTitan().copy(drops = listOf(UnseenDrop("level:15", Gear.SCARF.key, 0))), {}, {})
+fun TitanTabRevealStatesPreview(@PreviewParameter(TitanTabRevealStates::class) state: TitanTabUiState) {
+    TitanTheme(reducedMotion = true) {
+        TitanTabScreen(state, {}, {})
     }
 }
 
-@Preview(name = "Titan tab, a habitat drop revealed, dark", widthDp = 390, heightDp = 800)
+@Preview(name = "Titan tab, a habitat drop revealed, dark", widthDp = 390, heightDp = 800, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanTabHabitatDropDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(
             previewTitan().copy(drops = listOf(UnseenDrop("achievement:first_workout", Habitat.SUMMIT.key, 0))),
             {},
@@ -97,7 +121,7 @@ fun TitanTabHabitatDropDarkPreview() {
 @Preview(name = "Titan tab, leaning", widthDp = 390, heightDp = 1400)
 @Composable
 fun TitanTabLeaningPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(
             previewTitan().copy(
                 speciesId = "rope_hare",
@@ -112,53 +136,14 @@ fun TitanTabLeaningPreview() {
     }
 }
 
-/** A piece of gear revealed on a titan of a species, in its gear: the reveal draws its own form. */
-@Preview(name = "Titan tab, a gear drop revealed on a form", widthDp = 390, heightDp = 800)
-@Composable
-fun TitanTabGearDropOnFormPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
-        TitanTabScreen(
-            previewTitan().copy(
-                speciesId = "box_frog",
-                form = PetForm("box_frog", PetStage.ADULT, PetBranch.FLOW),
-                drops = listOf(UnseenDrop("level:30", Gear.JETPACK.key, 0)),
-            ),
-            {},
-            {},
-        )
-    }
-}
-
 /** A steadfast titan just evolved: the evolution moment, over the tab. */
-@Preview(name = "Titan tab, evolved, dark", widthDp = 390, heightDp = 900)
+@Preview(name = "Titan tab, evolved, dark", widthDp = 390, heightDp = 900, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanTabEvolvedPreview() {
     val titan = PetForm("sled_ox", PetStage.TITAN, PetBranch.POWER)
-    TitanTheme(theme = ThemePreference.DARK, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(
             previewTitan().copy(speciesId = "sled_ox", level = 50, form = titan, steadfast = true, evolution = titan),
-            {},
-            {},
-        )
-    }
-}
-
-/** An egg hatched beside Brick: the newcomer joins the roster, and is offered the active spot. */
-@Preview(name = "Titan tab, a hatched titan offered", widthDp = 390, heightDp = 800)
-@Composable
-fun TitanTabOfferPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
-        TitanTabScreen(
-            previewTitan().copy(
-                titans = 2,
-                offer = TitanTabUiState.TitanCard(
-                    petId = 2,
-                    speciesId = "kettle_ram",
-                    name = null,
-                    level = 1,
-                    form = PetForm("kettle_ram", PetStage.HATCHLING, null),
-                ),
-            ),
             {},
             {},
         )
@@ -168,7 +153,7 @@ fun TitanTabOfferPreview() {
 @Preview(name = "Titan tab, no titan, an egg", widthDp = 390, heightDp = 700)
 @Composable
 fun TitanTabNoTitanPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT, reducedMotion = true) {
+    TitanTheme(reducedMotion = true) {
         TitanTabScreen(
             TitanTabUiState.NoTitan(
                 eggs = listOf(PREVIEW_EGG),

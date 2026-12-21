@@ -9,7 +9,6 @@ import androidx.room.Update
 import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
-import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.projection.CatalogueMuscleGroupLinkRow
 import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
 import com.titan.core.data.db.projection.MobilityExerciseRow
@@ -48,23 +47,11 @@ interface ExerciseDao {
     )
     suspend fun getSeededByName(names: Collection<String>): List<SeededExerciseKeyRow>
 
-    @Query("SELECT * FROM exercise WHERE exercise_type = :type ORDER BY name ASC")
-    fun getByType(type: String): Flow<List<ExerciseEntity>>
-
-    @Query("SELECT * FROM exercise WHERE equipment_type = :equipmentType ORDER BY name ASC")
-    fun getByEquipmentType(equipmentType: String): Flow<List<ExerciseEntity>>
-
     @Query("SELECT * FROM exercise WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
     fun searchByPartialName(query: String): Flow<List<ExerciseEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addMuscleGroup(ref: ExerciseMuscleGroupEntity)
-
-    @Query("DELETE FROM exercise_muscle_group WHERE exercise_id = :exerciseId AND muscle_group_id = :muscleGroupId")
-    suspend fun removeMuscleGroup(
-        exerciseId: Long,
-        muscleGroupId: Long,
-    )
 
     @Query("DELETE FROM exercise_muscle_group WHERE exercise_id = :exerciseId")
     suspend fun clearMuscleGroups(exerciseId: Long)
@@ -154,20 +141,4 @@ interface ExerciseDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTag(ref: ExerciseTagEntity)
-
-    @Query("DELETE FROM exercise_tag WHERE exercise_id = :exerciseId AND tag_id = :tagId")
-    suspend fun removeTag(
-        exerciseId: Long,
-        tagId: Long,
-    )
-
-    @Query(
-        """
-        SELECT t.* FROM tag t
-        INNER JOIN exercise_tag et ON t.id = et.tag_id
-        WHERE et.exercise_id = :exerciseId
-        ORDER BY t.name ASC
-        """,
-    )
-    fun getTags(exerciseId: Long): Flow<List<TagEntity>>
 }

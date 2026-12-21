@@ -16,10 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -72,18 +71,10 @@ val SHIELD_MARK_SIZE: Dp = 16.dp
 
 // Previews
 
-@Preview(name = "Streak shields", widthDp = 360)
+@ThemePreviews
 @Composable
 fun StreakShieldsPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        StreakShieldsCatalogue()
-    }
-}
-
-@Preview(name = "Streak shields, dark", widthDp = 360)
-@Composable
-fun StreakShieldsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         StreakShieldsCatalogue()
     }
 }

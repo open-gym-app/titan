@@ -1,5 +1,6 @@
 package com.titan.feature.progression.exercise
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseProgression
 import com.titan.core.domain.model.ExerciseType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.SectionHeading
@@ -246,14 +246,6 @@ private fun Readings(
 // Previews
 
 @Preview(name = "Exercise progression", showBackground = true, widthDp = 360, heightDp = 1100)
-@Composable
-fun ExerciseProgressionScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseProgressionScreen(state = previewState(), onEvent = {}, onBack = {})
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Exercise progression - twice the font",
     showBackground = true,
@@ -261,17 +253,16 @@ fun ExerciseProgressionScreenPreview() {
     heightDp = 1800,
     fontScale = 2f,
 )
+@Preview(
+    name = "Exercise progression - dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 1100,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun ExerciseProgressionScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseProgressionScreen(state = previewState(), onEvent = {}, onBack = {})
-    }
-}
-
-@Preview(name = "Exercise progression - dark", showBackground = true, widthDp = 360, heightDp = 1100)
-@Composable
-fun ExerciseProgressionScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+fun ExerciseProgressionScreenPreview() {
+    TitanTheme {
         ExerciseProgressionScreen(state = previewState(), onEvent = {}, onBack = {})
     }
 }
@@ -279,7 +270,7 @@ fun ExerciseProgressionScreenDarkPreview() {
 @Preview(name = "Exercise progression - the chooser", showBackground = true, widthDp = 360, heightDp = 500)
 @Composable
 fun ExerciseProgressionChooserPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseProgressionScreen(state = previewChooserState(), onEvent = {}, onBack = {})
     }
 }
@@ -287,7 +278,7 @@ fun ExerciseProgressionChooserPreview() {
 @Preview(name = "Exercise progression - one session", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
 fun ExerciseProgressionSingleSessionPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseProgressionScreen(state = previewSingleSessionState(), onEvent = {}, onBack = {})
     }
 }
@@ -295,7 +286,7 @@ fun ExerciseProgressionSingleSessionPreview() {
 @Preview(name = "Exercise progression - a quiet window", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 fun ExerciseProgressionQuietPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseProgressionScreen(state = previewQuietState(), onEvent = {}, onBack = {})
     }
 }
@@ -303,7 +294,7 @@ fun ExerciseProgressionQuietPreview() {
 @Preview(name = "Exercise progression - nothing logged", showBackground = true, widthDp = 360, heightDp = 500)
 @Composable
 fun ExerciseProgressionNothingLoggedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseProgressionScreen(
             state = ExerciseProgressionUiState(isLoading = false),
             onEvent = {},

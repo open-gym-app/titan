@@ -24,10 +24,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.format.firstDayOfWeek
 import com.titan.core.ui.format.formattingLocale
 import com.titan.core.ui.format.weekdayInitial
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
@@ -142,18 +142,10 @@ private const val WRAPPED_DAYS_PER_LINE = 4
 
 // Previews
 
-@Preview(name = "Weekday picker", widthDp = 360)
+@ThemePreviews
 @Composable
 fun WeekdayPickerPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        WeekdayPickerCatalogue()
-    }
-}
-
-@Preview(name = "Weekday picker, dark", widthDp = 360)
-@Composable
-fun WeekdayPickerDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         WeekdayPickerCatalogue()
     }
 }
@@ -162,7 +154,7 @@ fun WeekdayPickerDarkPreview() {
 @Preview(name = "Weekday picker, wide", widthDp = 480)
 @Composable
 fun WeekdayPickerWidePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Column(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)

@@ -117,7 +117,7 @@ class LocalDataRepositoryImplTest {
     private lateinit var idleSessionMonitor: AndroidIdleSessionMonitor
     private val backupFiles = AutoBackupFiles(AppBackupDirectory(context))
 
-    /** The weekly backup's own store, over its own file, as `AutoBackupModule` builds it. */
+    /** The weekly backup's own store, over its own file, as `PlatformModule` builds it. */
     private lateinit var autoBackupStore: DataStore<Preferences>
     private lateinit var autoBackupRepository: AutoBackupRepositoryImpl
 

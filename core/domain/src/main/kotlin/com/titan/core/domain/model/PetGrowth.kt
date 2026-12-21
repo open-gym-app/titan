@@ -42,7 +42,4 @@ data class PetGrowth(
 
     /** True when the session carried the pet over at least one level threshold. */
     val leveledUp: Boolean get() = levelAfter > levelBefore
-
-    /** True when the session carried the pet into a new stage. */
-    val stageChanged: Boolean get() = stageAfter != stageBefore
 }

@@ -594,7 +594,10 @@ class BackupViewModelTest {
 
             backend.autoBackup.recordSuccess(LAST_BACKUP_AT)
 
-            assertEquals(LAST_BACKUP_AT, viewModel.uiState.first { it.autoBackup.hasRun }.autoBackup.lastSuccessAt)
+            assertEquals(
+                LAST_BACKUP_AT,
+                viewModel.uiState.first { it.autoBackup.lastSuccessAt != null }.autoBackup.lastSuccessAt,
+            )
         }
 
     @Test

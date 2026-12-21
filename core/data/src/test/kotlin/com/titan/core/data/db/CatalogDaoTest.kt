@@ -19,26 +19,6 @@ class CatalogDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `getSystemTags returns only system tags`() =
-        runBlocking {
-            val dao = db.tagDao()
-            dao.insert(tag("PUSH", isSystem = true))
-            dao.insert(tag("Favourites", isSystem = false))
-            assertEquals(listOf("PUSH"), dao.getSystemTags().first().map { it.name })
-        }
-
-    @Test
-    fun `deleteCustom removes a custom tag but leaves system tags`() =
-        runBlocking {
-            val dao = db.tagDao()
-            val systemId = dao.insert(tag("PULL", isSystem = true))
-            val customId = dao.insert(tag("Mine", isSystem = false))
-            dao.deleteCustom(customId)
-            dao.deleteCustom(systemId)
-            assertEquals(listOf("PULL"), dao.getAll().first().map { it.name })
-        }
-
-    @Test
     fun `a template's superset grouping survives the round trip`() =
         runBlocking {
             val dao = db.workoutTemplateDao()

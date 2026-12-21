@@ -9,10 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.component.StatChip
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -68,18 +67,10 @@ data class ChartChange(
 
 // Previews
 
-@Preview(name = "Change chip", widthDp = 360)
+@ThemePreviews
 @Composable
 fun ChangeChipPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ChangeChipCatalogue()
-    }
-}
-
-@Preview(name = "Change chip, dark", widthDp = 360)
-@Composable
-fun ChangeChipDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ChangeChipCatalogue()
     }
 }

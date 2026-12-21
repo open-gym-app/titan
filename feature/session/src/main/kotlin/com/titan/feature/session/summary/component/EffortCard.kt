@@ -1,5 +1,6 @@
 package com.titan.feature.session.summary.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.validation.SessionEffortValidator
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.format.formatCount
@@ -314,17 +314,10 @@ private fun CaloriesEditor(
 // Previews
 
 @Preview(name = "Effort card", widthDp = 360, heightDp = 960)
+@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 960, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun EffortCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        EffortCatalogue()
-    }
-}
-
-@Preview(name = "Effort card, dark", widthDp = 360, heightDp = 960)
-@Composable
-fun EffortCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         EffortCatalogue()
     }
 }

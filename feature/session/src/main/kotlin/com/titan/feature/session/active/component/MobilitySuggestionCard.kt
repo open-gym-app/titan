@@ -1,5 +1,6 @@
 package com.titan.feature.session.active.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.component.TitanCard
@@ -216,23 +216,11 @@ private fun MobilityKind.titleRes(): Int =
 // Previews
 
 @Preview(name = "Warm-up card", showBackground = true, widthDp = 360)
+@Preview(name = "Warm-up card, dark", showBackground = true, widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
+@Preview(name = "Warm-up card - twice the font", showBackground = true, widthDp = 360, fontScale = 2f)
 @Composable
 fun MobilitySuggestionCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MobilitySuggestionCard(
-            card = previewWarmup(),
-            kind = MobilityKind.WARMUP,
-            onExpand = {},
-            onAdd = {},
-            onDismiss = {},
-        )
-    }
-}
-
-@Preview(name = "Warm-up card, dark", showBackground = true, widthDp = 360)
-@Composable
-fun MobilitySuggestionCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MobilitySuggestionCard(
             card = previewWarmup(),
             kind = MobilityKind.WARMUP,
@@ -247,7 +235,7 @@ fun MobilitySuggestionCardDarkPreview() {
 @Preview(name = "Cool-down card, added", showBackground = true, widthDp = 360)
 @Composable
 fun MobilitySuggestionCardAddedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         MobilitySuggestionCard(
             card = MobilityCard(
                 movements = listOf(
@@ -258,21 +246,6 @@ fun MobilitySuggestionCardAddedPreview() {
                 isAdded = true,
             ),
             kind = MobilityKind.COOLDOWN,
-            onExpand = {},
-            onAdd = {},
-            onDismiss = {},
-        )
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Warm-up card - twice the font", showBackground = true, widthDp = 360, fontScale = 2f)
-@Composable
-fun MobilitySuggestionCardLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MobilitySuggestionCard(
-            card = previewWarmup(),
-            kind = MobilityKind.WARMUP,
             onExpand = {},
             onAdd = {},
             onDismiss = {},

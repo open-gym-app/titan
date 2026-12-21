@@ -1,5 +1,6 @@
 package com.titan.feature.history.library
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,6 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.ExerciseListItem
 import com.titan.core.ui.component.HairlineDivider
@@ -502,49 +502,21 @@ private val PREVIEW_STATE = ExerciseLibraryUiState(
 )
 
 @Preview(name = "Exercise library", showBackground = true)
+@Preview(name = "Exercise library - twice the font", showBackground = true, heightDp = 900, fontScale = 2f)
+@Preview(name = "Exercise library - dark", showBackground = true, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun ExerciseLibraryScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseLibraryScreen(state = PREVIEW_STATE, onEvent = {}, onExerciseClick = {})
     }
 }
 
-/** Every label at twice its size. */
-@Preview(name = "Exercise library - twice the font", showBackground = true, heightDp = 900, fontScale = 2f)
-@Composable
-fun ExerciseLibraryScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseLibraryScreen(state = PREVIEW_STATE, onEvent = {}, onExerciseClick = {})
-    }
-}
-
-/** The picker at 2x: the row that carries a checkbox and an info button is the one to watch. */
+/** The picker. At 2x, the row that carries a checkbox and an info button is the one to watch. */
 @Preview(name = "Exercise picker - twice the font", showBackground = true, heightDp = 900, fontScale = 2f)
-@Composable
-fun ExercisePickerLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        ExerciseLibraryScreen(
-            state = PREVIEW_STATE.copy(selection = listOf(PREVIEW_BENCH_ID, PREVIEW_PULL_UP_ID)),
-            onEvent = {},
-            onBack = {},
-            selecting = true,
-            onExerciseClick = {},
-        )
-    }
-}
-
-@Preview(name = "Exercise library - dark", showBackground = true)
-@Composable
-fun ExerciseLibraryScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        ExerciseLibraryScreen(state = PREVIEW_STATE, onEvent = {}, onExerciseClick = {})
-    }
-}
-
 @Preview(name = "Exercise library - selecting", showBackground = true)
 @Composable
-fun ExerciseLibraryScreenSelectingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+fun ExercisePickerPreview() {
+    TitanTheme {
         ExerciseLibraryScreen(
             state = PREVIEW_STATE.copy(selection = listOf(PREVIEW_BENCH_ID, PREVIEW_PULL_UP_ID)),
             onEvent = {},
@@ -558,7 +530,7 @@ fun ExerciseLibraryScreenSelectingPreview() {
 @Preview(name = "Exercise library - filtered", showBackground = true)
 @Composable
 fun ExerciseLibraryScreenFilteredPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseLibraryScreen(
             state = PREVIEW_STATE.copy(
                 selectedMuscleGroupId = PREVIEW_LATS.id,
@@ -574,7 +546,7 @@ fun ExerciseLibraryScreenFilteredPreview() {
 @Preview(name = "Exercise library - empty catalogue", showBackground = true)
 @Composable
 fun ExerciseLibraryScreenEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ExerciseLibraryScreen(state = ExerciseLibraryUiState(isLoading = false), onEvent = {})
     }
 }
