@@ -57,7 +57,9 @@ android {
     // :app does not apply a convention plugin, so these are a second copy of the levels in
     // build-logic/.../AndroidSdk.kt. Bump both together, or the APK ships against an older
     // platform than the libraries it packages were compiled for.
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "app.titan.gym"

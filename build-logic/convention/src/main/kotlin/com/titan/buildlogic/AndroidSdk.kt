@@ -16,6 +16,10 @@ package com.titan.buildlogic
  */
 internal object AndroidSdk {
     const val COMPILE = 37
+
+    /** The minor API level of [COMPILE]: modules compile against Android 37.1. */
+    const val COMPILE_MINOR = 1
+
     const val MIN = 26
 
     /**

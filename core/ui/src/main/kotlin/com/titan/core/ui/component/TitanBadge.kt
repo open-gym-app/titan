@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import com.titan.core.ui.theme.PillShape
 import com.titan.core.ui.theme.TitanTheme
 
@@ -41,7 +41,7 @@ fun TitanBadge(
     }
 
     Text(
-        text = text.uppercase(Locale.current.platformLocale),
+        text = text.uppercase(LocalLocale.current.platformLocale),
         style = TitanTheme.typography.eyebrow,
         color = content,
         // One line, always. A badge is a label rather than prose: wrapped, `HYPERTROPHY` comes

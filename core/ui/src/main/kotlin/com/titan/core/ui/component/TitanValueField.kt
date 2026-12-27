@@ -78,6 +78,8 @@ fun TitanValueField(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs),
     ) {
+        // The state-based overload owns its text; this field is hoisted, and its caller may refuse an edit.
+        @Suppress("DEPRECATION")
         BasicTextField(
             value = value,
             onValueChange = onValueChange,

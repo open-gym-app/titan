@@ -2,6 +2,7 @@ package com.titan.core.ui.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -556,7 +557,7 @@ class SetLogRowTest {
                         onCommit = { commits++ },
                     )
                     // Somewhere else to put the focus, which is what leaving the row is.
-                    BasicTextField(value = "", onValueChange = {}, modifier = Modifier.testTag(ELSEWHERE))
+                    BasicTextField(state = rememberTextFieldState(), modifier = Modifier.testTag(ELSEWHERE))
                 }
             }
         }

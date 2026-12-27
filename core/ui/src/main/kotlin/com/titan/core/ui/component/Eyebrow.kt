@@ -5,9 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.titan.core.ui.theme.TitanTheme
@@ -73,7 +73,7 @@ fun Eyebrow(
 ) {
     val spoken = contentDescription
     Text(
-        text = text.uppercase(Locale.current.platformLocale),
+        text = text.uppercase(LocalLocale.current.platformLocale),
         style = TitanTheme.typography.eyebrow,
         color = color,
         textAlign = textAlign,

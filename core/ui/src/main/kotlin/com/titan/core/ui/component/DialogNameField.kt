@@ -65,6 +65,8 @@ internal fun DialogNameField(
         MaterialTheme.colorScheme.outlineVariant
     }
 
+    // The state-based overload owns its text; this field is hoisted, and its caller may refuse an edit.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = name,
         onValueChange = onNameChange,
