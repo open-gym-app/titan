@@ -310,13 +310,6 @@ fun ActiveSessionRoute(
  *   way out is END or DISCARD.
  */
 @Composable
-/*
- * Over the complexity threshold, and it is the branching a screen this size has: three dialogs,
- * four page states, a snackbar that is two different offers, and a list that changes shape while
- * an exercise is held. Every branch is a state the workout can genuinely be in, and pulling them
- * into helpers would move the `when` rather than remove it — see `SessionBody`, which is the
- * split that was worth making.
- */
 @Suppress("CyclomaticComplexMethod")
 fun ActiveSessionScreen(
     state: ActiveSessionUiState,
@@ -686,13 +679,6 @@ private fun RestSheet(
 }
 
 @Composable
-/*
- * One branch per thing the page draws or leaves out, which is what the count is measuring: the
- * stats, the inline refusal, the empty state, the join between each pair of cards, the add
- * action — and, over all of them, whether an exercise is being held. Splitting the list into
- * per-section composables would move the branches rather than remove them, and it would put the
- * `LazyListScope` this all belongs to behind five signatures.
- */
 @Suppress("CyclomaticComplexMethod")
 private fun SessionBody(
     state: ActiveSessionUiState,
@@ -1002,34 +988,29 @@ private fun SessionExerciseRow.name(): String = exercise?.name ?: stringResource
  * make it shorter is to split it into two tables that a reader then has to find both of.
  */
 @StringRes
-/*
- * One branch per message, which is what the count is measuring. An exhaustive `when` over an
- * enum has no paths through it to get wrong — the compiler is what checks it is complete — so
- * the threshold is counting cases rather than complexity. A lookup table keyed by the enum
- * would satisfy it and would be the same lines again with a map in front of them.
- */
 @Suppress("CyclomaticComplexMethod")
-private fun ActiveSessionMessage.labelRes(): Int = when (this) {
-    ActiveSessionMessage.NO_SETS_LOGGED -> R.string.active_error_no_sets
-    ActiveSessionMessage.FINISH_FAILED -> R.string.active_error_finish
-    ActiveSessionMessage.DISCARD_FAILED -> R.string.active_error_discard
-    ActiveSessionMessage.SET_REJECTED -> R.string.active_error_set
-    ActiveSessionMessage.PAUSE_FAILED -> R.string.active_error_pause
-    ActiveSessionMessage.ADD_EXERCISES_FAILED -> R.string.active_error_add
-    ActiveSessionMessage.EXERCISE_HAS_SETS -> R.string.active_error_exercise_has_sets
-    ActiveSessionMessage.REMOVE_EXERCISE_FAILED -> R.string.active_error_remove
-    ActiveSessionMessage.RENAME_FAILED -> R.string.active_error_rename
-    ActiveSessionMessage.SUPERSET_FAILED -> R.string.active_error_superset
-    ActiveSessionMessage.REORDER_FAILED -> R.string.active_error_reorder
-    ActiveSessionMessage.SWAP_HAS_SETS -> R.string.active_error_swap_has_sets
-    ActiveSessionMessage.SWAP_FAILED -> R.string.active_error_swap
-    ActiveSessionMessage.SET_EDIT_REJECTED -> R.string.active_error_set_edit
-    ActiveSessionMessage.DELETE_SET_FAILED -> R.string.active_error_delete_set
-    ActiveSessionMessage.SET_COMPLETION_FAILED -> R.string.active_error_set_completion
-    ActiveSessionMessage.RESTORE_SET_FAILED -> R.string.active_error_restore_set
-    ActiveSessionMessage.SET_RESTORED_AT_END -> R.string.active_error_restored_at_end
-    ActiveSessionMessage.RESTORE_FAILED -> R.string.active_error_restore
-}
+private fun ActiveSessionMessage.labelRes(): Int =
+    when (this) {
+        ActiveSessionMessage.NO_SETS_LOGGED -> R.string.active_error_no_sets
+        ActiveSessionMessage.FINISH_FAILED -> R.string.active_error_finish
+        ActiveSessionMessage.DISCARD_FAILED -> R.string.active_error_discard
+        ActiveSessionMessage.SET_REJECTED -> R.string.active_error_set
+        ActiveSessionMessage.PAUSE_FAILED -> R.string.active_error_pause
+        ActiveSessionMessage.ADD_EXERCISES_FAILED -> R.string.active_error_add
+        ActiveSessionMessage.EXERCISE_HAS_SETS -> R.string.active_error_exercise_has_sets
+        ActiveSessionMessage.REMOVE_EXERCISE_FAILED -> R.string.active_error_remove
+        ActiveSessionMessage.RENAME_FAILED -> R.string.active_error_rename
+        ActiveSessionMessage.SUPERSET_FAILED -> R.string.active_error_superset
+        ActiveSessionMessage.REORDER_FAILED -> R.string.active_error_reorder
+        ActiveSessionMessage.SWAP_HAS_SETS -> R.string.active_error_swap_has_sets
+        ActiveSessionMessage.SWAP_FAILED -> R.string.active_error_swap
+        ActiveSessionMessage.SET_EDIT_REJECTED -> R.string.active_error_set_edit
+        ActiveSessionMessage.DELETE_SET_FAILED -> R.string.active_error_delete_set
+        ActiveSessionMessage.SET_COMPLETION_FAILED -> R.string.active_error_set_completion
+        ActiveSessionMessage.RESTORE_SET_FAILED -> R.string.active_error_restore_set
+        ActiveSessionMessage.SET_RESTORED_AT_END -> R.string.active_error_restored_at_end
+        ActiveSessionMessage.RESTORE_FAILED -> R.string.active_error_restore
+    }
 
 // ─── Previews ───────────────────────────────────────────────────────────────────────────
 

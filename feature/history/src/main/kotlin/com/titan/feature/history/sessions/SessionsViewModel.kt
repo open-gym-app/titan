@@ -76,12 +76,6 @@ import kotlin.time.Duration.Companion.seconds
  * not show — a faster 5 km that tied the last one on distance.
  */
 @HiltViewModel
-/*
- * Nine injected dependencies, which is over the threshold and is what this screen is: four reads
- * for the three tabs, the three template use cases the tab's row actions call, and the session
- * delete a history row's long press calls. Bundling any of them would be a type invented to
- * satisfy a count.
- */
 @Suppress("LongParameterList")
 class SessionsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,

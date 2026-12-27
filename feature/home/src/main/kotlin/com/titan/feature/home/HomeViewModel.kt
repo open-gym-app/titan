@@ -101,15 +101,6 @@ import kotlin.time.Duration.Companion.seconds
  */
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-/*
- * Eleven constructor parameters, and every one is a graph edge: the sessions and their draft,
- * the catalogue the draft's exercise is named from, the templates the quick-start list offers,
- * the two transitions the banner's Discard runs, the clock the banner is drawn against, the
- * three progression sources #110 added — the standing, the last record broken, and the volume
- * series — and the quest board #104 builds the dashboard card from. Bundling them behind a
- * holder to satisfy the count would put a type in the way of reading what the screen depends
- * on, which is the one thing the list is good for. The same trade `NewSessionViewModel` records.
- */
 @Suppress("LongParameterList")
 class HomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,

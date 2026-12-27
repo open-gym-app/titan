@@ -92,17 +92,6 @@ import kotlin.time.Duration.Companion.seconds
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-/*
- * Over the size threshold on purpose, for the reason the ViewModel it covers is over two of its
- * own: this is the one screen a workout can be logged, edited, named, paused, finished and
- * thrown away on, and the tests for those are one subject each — they are already grouped under
- * headings, and none of the groups is long.
- *
- * What a split would cost is the support block at the bottom: `viewModel()` wires eighteen
- * dependencies over five fakes this class owns as fields, and a second class would either
- * duplicate that or hoist it into `ActiveSessionTestDoubles` as a factory taking all five back
- * as parameters. Both are more machinery between a failure and what it means than a heading is.
- */
 @Suppress("LargeClass")
 class ActiveSessionViewModelTest {
 
