@@ -152,7 +152,10 @@
       "matchPackageNames": [
         "androidx.compose:compose-bom"
       ],
-      "groupName": "compose bom"
+      "groupName": "compose bom",
+      "prBodyNotes": [
+        "⚠️ **May need a `compileSdk` bump before it can merge.** If `checkDebugAarMetadata` fails, raise the level in both `build-logic/.../AndroidSdk.kt` and `app/build.gradle.kts`. Deprecated calls also fail the build."
+      ]
     }
   ],
   "automerge": true,

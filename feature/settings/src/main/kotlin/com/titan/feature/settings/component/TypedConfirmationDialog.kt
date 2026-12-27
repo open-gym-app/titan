@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -93,8 +94,12 @@ fun TypedConfirmationDialog(
         text = {
             // Scrollable, because the list of what is at stake grows with the user's history
             // and the confirmation field must stay reachable however long it gets.
+            //
+            // It takes the dialog's initial focus: on the field, that focus scrolls the warning away.
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .focusTarget()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.lg),
             ) {
                 Text(

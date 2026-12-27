@@ -17,8 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.titan.core.domain.model.ThemePreference
@@ -106,7 +106,7 @@ fun TitanFilterChip(
         ),
     ) {
         Text(
-            text = label.uppercase(Locale.current.platformLocale),
+            text = label.uppercase(LocalLocale.current.platformLocale),
             style = TitanTheme.typography.eyebrow,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

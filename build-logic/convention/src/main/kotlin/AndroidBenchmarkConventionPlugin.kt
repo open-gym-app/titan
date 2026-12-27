@@ -34,7 +34,9 @@ class AndroidBenchmarkConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.test")
 
             extensions.configure<TestExtension> {
-                compileSdk = AndroidSdk.COMPILE
+                compileSdk {
+                    version = release(AndroidSdk.COMPILE) { minorApiLevel = AndroidSdk.COMPILE_MINOR }
+                }
 
                 defaultConfig {
                     minSdk = AndroidSdk.BENCHMARK_MIN

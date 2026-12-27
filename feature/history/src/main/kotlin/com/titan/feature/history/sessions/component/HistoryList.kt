@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ internal fun HistoryList(
         modifier = modifier
             .fillMaxSize()
             .testTag(TitanTestTags.SESSIONS_HISTORY_LIST),
+        cacheWindow = CACHE_WINDOW,
     ) {
         if (state.months.isEmpty()) {
             // Nothing is drawn while the first read is in flight: the query is one indexed
@@ -188,3 +190,6 @@ private fun HistoryEmptyState(
 /* Stable keys for the two items that are not rows. */
 private const val EMPTY_KEY = "empty"
 private const val FOOTER_KEY = "footer"
+
+/** Rows kept composed around the viewport: one viewport ahead of a fling, half of one behind it. */
+private val CACHE_WINDOW = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0.5f)
