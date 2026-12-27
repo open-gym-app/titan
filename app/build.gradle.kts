@@ -285,6 +285,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    constraints { ksp(libs.kotlin.metadata.jvm) }
 
     // `:app` is where WorkManager is configured, because it is the module that owns the
     // `Application`: the auto-backup worker (#181) is constructed by `HiltWorkerFactory`,

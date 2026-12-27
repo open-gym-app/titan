@@ -107,7 +107,7 @@
       "groupName": "kotlin and ksp"
     },
     {
-      "description": "Coil is held back by Hilt, not by choice: Hilt bundles a kotlin-metadata-jvm that reads only up to a given metadata version, and a Coil compiled by a newer Kotlin fails `:app:hiltJavaCompileDebug` with an error that names neither library. gradle/libs.versions.toml says the same thing at the `coil` entry. Grouping them means the bump that fixes the constraint arrives with the bump that needs it.",
+      "description": "Hilt reads the Kotlin metadata of Coil's classes, and fails `:app:hiltJavaCompileDebug` on metadata newer than its kotlin-metadata-jvm supports. The build raises that library to the catalogue's Kotlin version, so a Coil compiled by a newer Kotlin needs the Kotlin bump first.",
       "matchPackageNames": [
         "com.google.dagger:{/,}**",
         "io.coil-kt.coil3:{/,}**"
