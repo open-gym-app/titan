@@ -5,8 +5,8 @@
 jdk = "17"
 jdkVendor = "ADOPTIUM"
 agp = "9.5.3"
-kotlin = "2.4.21"
-ksp = "2.3.14"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 coreKtx = "1.19.1"
 lifecycle = "2.11.1"
 # Compiled against the Android 37 APIs, as is lifecycle 2.11.0 above — both need
@@ -19,13 +19,10 @@ splashscreen = "1.2.0"
 composeBom = "2026.12.00"
 # 2.8+ is the floor for type-safe `composable<Route>` destinations; see docs/ARCHITECTURE.md.
 navigation = "2.10.2"
-# Coil and Hilt move together, and the pairing is load-bearing rather than tidiness. Coil
-# 3.5.0 is compiled with Kotlin 2.4; Hilt bundles its own kotlin-metadata-jvm, and 2.59.2's
-# read at most metadata 2.3.0 — so that Coil against that Hilt failed
-# `:app:hiltJavaCompileDebug` on the *transitive* Coil classes, with an error naming neither
-# library nor this file. Hilt 2.60.1 reads the newer metadata, which is what unblocked the
-# 3.4.0 → 3.5.0 bump here. Keep bumping the two together, and run
-# `./gradlew :app:assembleDebug` after — it is the task that fails, and the only one that does.
+# Hilt reads the Kotlin metadata of Coil's classes, and fails `:app:hiltJavaCompileDebug` on
+# metadata newer than its kotlin-metadata-jvm supports. `kotlin-metadata-jvm` below raises that
+# library to `kotlin`, so a Coil compiled by a newer Kotlin needs the Kotlin bump first.
+# Run `./gradlew :app:assembleDebug` after bumping either.
 # renovate.json groups them into one PR for this reason.
 coil = "3.6.3"
 hilt = "2.61"
@@ -133,6 +130,8 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3" 
 androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+# The metadata reader Hilt's processors use, raised to the version of the Kotlin compiler.
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
