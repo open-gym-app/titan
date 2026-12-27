@@ -112,7 +112,10 @@
         "com.google.dagger:{/,}**",
         "io.coil-kt.coil3:{/,}**"
       ],
-      "groupName": "hilt and coil"
+      "groupName": "hilt and coil",
+      "prBodyNotes": [
+        "⚠️ **May need a `compileSdk` bump before it can merge.** If `checkDebugAarMetadata` fails, raise the level in both `build-logic/.../AndroidSdk.kt` and `app/build.gradle.kts`. Deprecated calls also fail the build."
+      ]
     },
     {
       "description": "The build toolchain is JDK 17 (`jdk` in gradle/libs.versions.toml, which every module's toolchain reads), and CI must run the same JDK the toolchain asks for. Bumping `java-version` alone only changes the JDK Gradle itself runs on; it is a deliberate project decision, made together with the catalogue, not a routine update.",
