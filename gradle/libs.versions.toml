@@ -101,11 +101,8 @@ aboutlibraries = "13.2.1"
 aboutlibrariesPlugin = "15.3.0"
 # Roborazzi's preview-scanning support delegates to this; it is a separate project on its
 # own release train, so it carries its own version rather than sharing `roborazzi`.
-# Held at 0.9.x: Roborazzi (1.79.0, the latest) calls `ComposablePreview.invoke(Composer, int)`,
-# which 0.10.0 moved to a parent interface, so every scanned preview test dies with
-# `NoSuchMethodError` at `RoborazziPreviewScannerSupport.kt:102`. Move it only together with a
-# Roborazzi release whose stack trace no longer shows that; renovate.json holds it below 0.10.
-composablePreviewScanner = "0.9.3"
+# Roborazzi 1.82.0 and later refuse to configure with a scanner below 0.10.0.
+composablePreviewScanner = "0.11.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
