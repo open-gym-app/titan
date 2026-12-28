@@ -60,14 +60,6 @@ import kotlin.time.Duration.Companion.seconds
  * elsewhere and a picker showing a stale list is a picker showing templates that are gone.
  */
 @HiltViewModel
-/*
- * Seven constructor parameters, one over the threshold, and every one is a graph edge: the
- * templates, the catalogue, the sessions, and the four transitions this screen can cause —
- * start, and the resume/discard pair that answers a start it was refused. Bundling them behind
- * a holder to satisfy the count would put a type in the way of reading what the flow depends
- * on, which is the one thing the list is good for. The same trade `ActiveSessionViewModel`
- * records, at a fifth of the size.
- */
 @Suppress("LongParameterList")
 class NewSessionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,

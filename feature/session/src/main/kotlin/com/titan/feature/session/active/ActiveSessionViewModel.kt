@@ -157,22 +157,6 @@ import kotlin.time.TimeSource
  * puts the two back on the same side of it before the user can tap anything.
  */
 @HiltViewModel
-/*
- * Two thresholds are exceeded on purpose, and both are about the same thing: this is the screen
- * the app exists for, and it is the one place a workout can be logged, edited, named, paused,
- * finished and thrown away.
- *
- * - **The parameter list.** Thirty constructor parameters, and every one is a graph edge: the
- *   saved state, three stores, the catalogue, the settings, eighteen use cases, the progression
- *   handoff, the records store, the rest timer, the idle monitor, the skip channel, a clock and a
- *   time source. Bundling them into a holder to satisfy a count would put a type in the way of
- *   reading what this screen depends on, which is the one thing the list is good for.
- * - **The function count, and the size that follows from it.** The handlers are already
- *   grouped — `onEntryEvent`, `onSetEditEvent`, `onNameEvent` and `onLayoutEvent` each own one
- *   subject — and what is left is one private method per thing the user can do. Splitting
- *   further means a second class over the same `MutableStateFlow`, which is two owners of one
- *   piece of state to satisfy a number.
- */
 @Suppress("LargeClass", "LongParameterList", "TooManyFunctions")
 class ActiveSessionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,

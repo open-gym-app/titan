@@ -28,8 +28,6 @@ import org.robolectric.annotation.Config
  * `@Preview`s render.
  */
 @RunWith(RobolectricTestRunner::class)
-// A phone's worth of window: Robolectric's default is 320x470dp, on which this screen is one long
-// scroll and every assertion becomes a scroll first.
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class QuestLogScreenTest {
 

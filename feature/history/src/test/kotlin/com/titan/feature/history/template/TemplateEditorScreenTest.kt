@@ -144,14 +144,6 @@ class TemplateEditorScreenTest {
     }
 
     @Test
-    /*
-     * A phone-sized window for this one test. Robolectric's default is 320 x 470 dp — smaller
-     * than any phone shipped this decade — and with the save bar now holding the bottom of the
-     * page the first join falls below the fold there, then scrolls up under the top bar, where
-     * a tap lands on the bar instead of on it. Pinned per test rather than on the class: the
-     * viewport is four times the surface to render and the whole class at that size runs the
-     * test JVM out of heap. What the page looks like is answered on a device, not here.
-     */
     @Config(qualifiers = "w411dp-h891dp")
     fun `the join between two neighbours makes a superset of them`() {
         setContent(populated())

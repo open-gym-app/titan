@@ -121,6 +121,9 @@ style:
     maxLineLength: 140
     excludePackageStatements: true
     excludeImportStatements: true
+  # Off: escaped regexes and CSV fixtures with `\n` in them are written as ordinary strings.
+  StringShouldBeRawString:
+    active: false
   ReturnCount:
     max: 3
     excludeGuardClauses: true

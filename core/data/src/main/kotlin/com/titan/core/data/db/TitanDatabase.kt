@@ -105,7 +105,6 @@ import com.titan.core.domain.time.Clock
     version = 4,
     exportSchema = true,
 )
-// One abstract getter per DAO is what a Room database is, so the count grows with the schema.
 @Suppress("TooManyFunctions")
 abstract class TitanDatabase : RoomDatabase() {
 

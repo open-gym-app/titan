@@ -90,18 +90,6 @@ import kotlin.time.Duration.Companion.seconds
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
-/*
- * Over the size threshold, for the reason `ActiveSessionViewModelTest` is over its own: this is
- * the one screen a workout is logged, edited, paced, named, finished and thrown away on, and the
- * tests for those are one subject each under a heading of its own.
- *
- * A split would cost the support block at the bottom, which is what makes the failures readable:
- * `state()` builds the push day every test starts from, `scrollTo` composes a node inside a lazy
- * list before touching it, and `hold`/`drag`/`release` carry one gesture across a list that
- * changes shape underneath it. A second class would either duplicate all of that or hoist it
- * somewhere both could reach, which is more machinery between a failure and its meaning than a
- * heading is.
- */
 @Suppress("LargeClass")
 class ActiveSessionScreenTest {
 
