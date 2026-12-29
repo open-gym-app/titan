@@ -3,7 +3,8 @@ package com.titan.core.data.notification
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.repository.SessionRepository
@@ -161,26 +162,13 @@ class AndroidIdleSessionMonitorTest {
     private fun completedSet(
         at: Long,
         done: Boolean = true,
-    ) = WorkoutSet(
-        sessionExerciseId = 1L,
-        setNumber = 1,
-        completedAt = at,
-        isCompleted = done,
-        createdAt = at,
-        updatedAt = at,
-    )
+    ) = aSet(completedAt = at, isCompleted = done)
 
     private companion object {
         const val SESSION_ID = 7L
         const val STARTED_AT = 1_700_000_000_000L
         val THRESHOLD = IdleSessionMonitor.IDLE_THRESHOLD.inWholeMilliseconds
 
-        val SESSION = WorkoutSession(
-            id = SESSION_ID,
-            name = "Push day",
-            lastActiveAt = STARTED_AT,
-            createdAt = STARTED_AT,
-            updatedAt = STARTED_AT,
-        )
+        val SESSION = aSession(id = SESSION_ID, name = "Push day", createdAt = STARTED_AT)
     }
 }

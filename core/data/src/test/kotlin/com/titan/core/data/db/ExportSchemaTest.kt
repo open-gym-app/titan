@@ -8,6 +8,7 @@ import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.UserProgressRow
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.usecase.ExportUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
@@ -29,7 +30,7 @@ class ExportSchemaTest : RoomTestBase() {
     private val export by lazy {
         ExportUseCase(
             backupRepository = backup,
-            userPreferencesRepository = InMemoryUserPreferencesRepository(),
+            userPreferencesRepository = FakeUserPreferencesRepository(),
             clock = { 0 },
         )
     }

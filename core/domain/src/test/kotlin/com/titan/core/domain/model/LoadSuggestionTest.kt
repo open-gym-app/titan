@@ -1,5 +1,6 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.fake.aSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -85,14 +86,6 @@ class LoadSuggestionTest {
     }
 
     private companion object {
-        val BODYWEIGHT_SET = WorkoutSet(
-            sessionExerciseId = 1,
-            setNumber = 1,
-            reps = 8,
-            isCompleted = true,
-            completedAt = 0,
-            createdAt = 0,
-            updatedAt = 0,
-        )
+        val BODYWEIGHT_SET = aSet(reps = 8, isCompleted = true)
     }
 }

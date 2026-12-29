@@ -1,5 +1,6 @@
 package com.titan.core.data.mapper
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.model.BodyMeasurement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -34,7 +35,7 @@ class BodyMeasurementMapperTest {
 
     @Test
     fun `round trips an entry that records weight alone`() {
-        val measurement = BodyMeasurement(weight = 80_000_000, createdAt = 100, updatedAt = 100)
+        val measurement = aMeasurement(weight = 80_000_000, createdAt = 100)
 
         val roundTripped = mapper.toDomain(mapper.toEntity(measurement))
 
@@ -48,7 +49,7 @@ class BodyMeasurementMapperTest {
 
     @Test
     fun `round trips an entry with no weight in it`() {
-        val measurement = BodyMeasurement(waist = 820, createdAt = 100, updatedAt = 100)
+        val measurement = aMeasurement(waist = 820, createdAt = 100)
 
         val roundTripped = mapper.toDomain(mapper.toEntity(measurement))
 

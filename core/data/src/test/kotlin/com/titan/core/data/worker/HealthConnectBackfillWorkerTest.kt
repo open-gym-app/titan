@@ -16,21 +16,13 @@ import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.BodyMeasurementRepositoryImpl
 import com.titan.core.data.repository.HealthConnectSessionRepositoryImpl
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRequest
-import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
-import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
 import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
-import com.titan.core.domain.healthconnect.HealthConnectCalories
-import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
-import com.titan.core.domain.healthconnect.HealthConnectHeartRate
-import com.titan.core.domain.healthconnect.HealthConnectRecord
 import com.titan.core.domain.healthconnect.HealthConnectSession
-import com.titan.core.domain.healthconnect.HealthConnectSetFigure
-import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.healthconnect.HealthConnectSetsConsent
 import com.titan.core.domain.usecase.BackfillHealthConnectUseCase
 import com.titan.core.domain.usecase.SyncBodyToHealthConnectUseCase
@@ -339,7 +331,7 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
     }
 
     /** Health Connect as the records it holds, one per client record id: a write under a key already held replaces it. */
-    private class UpsertingHealthConnect : HealthConnect {
+    private class UpsertingHealthConnect : HealthConnect by unused() {
 
         var granted: Set<HealthConnectAccess> = setOf(
             HealthConnectAccess.WRITE_EXERCISE,
@@ -399,66 +391,10 @@ class HealthConnectBackfillWorkerTest : RoomTestBase() {
             startedAt: Long,
         ) = Unit
 
-        override suspend fun writeCalories(
-            sessionId: Long,
-            version: Long,
-            calories: HealthConnectCalories,
-        ) = error("the seeded sessions have no calories")
-
-        override suspend fun deleteSession(
-            sessionId: Long,
-            startedAt: Long,
-        ) = error("no session is deleted while it is shared here")
-
-        override suspend fun writeSetFigures(
-            sessionId: Long,
-            sessionStartedAt: Long,
-            version: Long,
-            figures: List<HealthConnectSetFigure>,
-        ) = error("the seeded sessions have no cardio sets")
-
-        override suspend fun readSetFigureIds(
-            metric: HealthConnectSetMetric,
-            sessionId: Long,
-            sessionStartedAt: Long,
-            sessionEndedAt: Long,
-        ): Set<Long> = error("the set figures' write is not granted here")
-
-        override suspend fun deleteSetFigures(
-            metric: HealthConnectSetMetric,
-            sessionId: Long,
-            sessionStartedAt: Long,
-            setIds: Set<Long>,
-        ) = error("the set figures' write is not granted here")
-
         override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) {
             failure?.let { throw it }
             writes.forEach { weights += "${it.reading.metric}-${it.measurementId}-${it.reading.measuredAt}" }
         }
-
-        override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) =
-            error("every seeded entry holds its weight")
-
-        override suspend fun readCalories(
-            from: Long,
-            until: Long,
-        ): List<HealthConnectCaloriesRecord> = error("sharing never reads")
-
-        override suspend fun readHeartRate(
-            from: Long,
-            until: Long,
-        ): HealthConnectHeartRate? = error("sharing never reads")
-
-        override suspend fun readSessions(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): List<HealthConnectRecord> = error("sharing never reads")
-
-        override suspend fun readBodyReadings(
-            metric: HealthConnectBodyMetric,
-            measuredFrom: Long,
-            measuredUntil: Long,
-        ): List<HealthConnectBodyRecord> = error("sharing never reads")
 
         override val canRevokeAccess: Boolean = true
 

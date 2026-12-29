@@ -1,10 +1,10 @@
 package com.titan.core.domain.importer.fitnotes
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.importer.ExerciseRef
-import com.titan.core.domain.importer.ImportContext
+import com.titan.core.domain.importer.HistoryParserContract
 import com.titan.core.domain.importer.ImportPlanner
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
 import com.titan.core.domain.importer.ImportedWorkout
 import com.titan.core.domain.importer.ImporterFixtures
@@ -17,56 +17,34 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import kotlin.random.Random
 
 /**
  * The FitNotes parser over sample exports in each of the layouts FitNotes has written — the current one, the older one
  * with the unit in the weight's header, FitNotes for iOS's — and its body tracker export, and over the files it has to
  * turn away or survive.
  */
-class FitNotesParserTest {
+class FitNotesParserTest : HistoryParserContract("fitnotes", FitNotesParser()) {
 
-    private val parser = FitNotesParser()
-
-    private fun parsed(
-        sample: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.resource("fitnotes/$sample"), context)
-
-    private fun parsedText(
-        csv: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.text(csv), context)
-
-    private fun read(csv: String): ParseResult = ImporterFixtures.read(parser, ImporterFixtures.text(csv))
-
-    private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
-
-    private fun ImportedWorkout.line(index: Int) = exercises[index]
-
-    private fun ImportedWorkout.names() = exercises.map { it.exercise.name }
-
-    private val plannedNow = millis("2026-11-16T00:00:00Z")
+    override val lookalikes = listOf(
+        "Date,Exercise,Category,Reps,Distance,Distance Unit,Time\n2026-10-05,Bench,Chest,5,,,\n",
+        "Date,Exercise,Weight,Weight Unit,Reps\n2026-10-05,Bench,80,kgs,5\n",
+        "Date,Time,Measurement,Value\n2026-10-01,07:10:00,Bodyweight,82\n",
+        "\"Date,Exercise,Category,Weight,Reps\n",
+    )
+    override val empty get() = listOf(header, "Date,Time,Measurement,Value,Unit,Comment")
+    override val unreadable get() = Refused(
+        header + "last week,Deadlift,Back,140,kgs,3,,,,\"\"\n2026-10-05,,Back,140,kgs,3,,,,\"\"\n",
+        reason = "2 rows",
+    )
+    override val broken get() = Refused(
+        header +
+            "2026-10-05,Deadlift,Back,140,kgs,3,,,,\"\"\n" +
+            "2026-10-05,Deadlift,Back,140,kgs,3,,,,\"never closed\n",
+        reason = "line 3",
+    )
+    override val importable = listOf("fitnotes-export.csv", "fitnotes-body-tracker.csv")
 
     private val header = "Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment\n"
-
-    @Test
-    fun `anything that is not a FitNotes export is not recognised`() {
-        listOf(
-            ImporterFixtures.bytes(ByteArray(0)),
-            ImporterFixtures.text("hello world\nthis is a shopping list\n"),
-            ImporterFixtures.bytes(Random(seed = 249).nextBytes(4_096)),
-            ImporterFixtures.text(
-                "Date,Exercise,Category,Reps,Distance,Distance Unit,Time\n2026-10-05,Bench,Chest,5,,,\n",
-            ),
-            ImporterFixtures.text("Date,Exercise,Weight,Weight Unit,Reps\n2026-10-05,Bench,80,kgs,5\n"),
-            ImporterFixtures.text("Date,Time,Measurement,Value\n2026-10-01,07:10:00,Bodyweight,82\n"),
-            ImporterFixtures.text("\"Date,Exercise,Category,Weight,Reps\n"),
-        ).forEachIndexed { index, source ->
-            assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
 
     @Test
     fun `the full backup is a database, not a spreadsheet, and is not recognised rather than broken`() {
@@ -74,87 +52,6 @@ class FitNotesParserTest {
             ParseResult.NotRecognised,
             ImporterFixtures.read(parser, ImporterFixtures.resource("fitnotes/FitNotes_Backup.fitnotes")),
         )
-    }
-
-    @Test
-    fun `no Strong or Hevy export is a FitNotes export`() {
-        listOf(
-            "strong/strong-ios.csv",
-            "strong/strong-android.csv",
-            "strong/strong-unit-columns.csv",
-            "strong/strong-early.csv",
-            "strong/strong-damaged.csv",
-            "strong/strong-header-only.csv",
-            "hevy/hevy-workouts.csv",
-            "hevy/hevy-workouts-web.csv",
-            "hevy/hevy-workouts-de.csv",
-            "hevy/hevy-measurements.csv",
-            "hevy/hevy-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource(sample)),
-            )
-        }
-    }
-
-    @Test
-    fun `no JEFIT export is a FitNotes export`() {
-        listOf("jefit-export.csv", "jefit-export-2024.csv", "jefit-damaged.csv").forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("jefit/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no Fitbod export is a FitNotes export`() {
-        listOf(
-            "fitbod-export.csv",
-            "fitbod-export-resaved.csv",
-            "fitbod-support-export.csv",
-            "fitbod-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitbod/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no StrongLifts export is a FitNotes export`() {
-        listOf(
-            "stronglifts-export.csv",
-            "stronglifts-export-lb.csv",
-            "stronglifts-export-semicolon.csv",
-            "stronglifts-spreadsheet.csv",
-            "stronglifts-spreadsheet-us.csv",
-            "stronglifts-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("stronglifts/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no plain CSV file is a FitNotes export`() {
-        ImporterFixtures.plainCsvSamples.forEach { (sample, source) ->
-            assertEquals(sample, ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `an export with no workouts or no measurements in it is an empty history, not a broken file`() {
-        assertEquals(ImportedHistory(), parsedText(header))
-        assertEquals(ImportedHistory(), parsedText("Date,Time,Measurement,Value,Unit,Comment"))
     }
 
     @Test
@@ -453,7 +350,7 @@ class FitNotesParserTest {
                     createdAt = millis("2026-10-08T07:05:00Z"),
                     updatedAt = millis("2026-10-08T07:05:00Z"),
                 ),
-                BodyMeasurement(
+                aMeasurement(
                     weight = 82_000_000,
                     createdAt = millis("2026-10-15T07:00:00Z"),
                     updatedAt = millis("2026-10-15T07:00:00Z"),
@@ -565,24 +462,6 @@ class FitNotesParserTest {
     }
 
     @Test
-    fun `a file whose every row is unreadable is malformed`() {
-        val result = read(header + "last week,Deadlift,Back,140,kgs,3,,,,\"\"\n2026-10-05,,Back,140,kgs,3,,,,\"\"\n")
-
-        assertTrue(result.toString(), result is ParseResult.Malformed)
-    }
-
-    @Test
-    fun `CSV that breaks past the header is malformed, naming the line`() {
-        val result = read(
-            header +
-                "2026-10-05,Deadlift,Back,140,kgs,3,,,,\"\"\n" +
-                "2026-10-05,Deadlift,Back,140,kgs,3,,,,\"never closed\n",
-        )
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "line 3" in result.reason)
-    }
-
-    @Test
     fun `hostile text in names and comments is carried as text`() {
         val csv = header +
             "2026-10-05,'; DROP TABLE session; --,Chest,80,kgs,5,,,,\"<script>\u0000</script>\"\n" +
@@ -643,19 +522,6 @@ class FitNotesParserTest {
     }
 
     @Test
-    fun `importing the same file again is a duplicate of every workout`() {
-        val history = parsed("fitnotes-export.csv")
-        val first = ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow))
-
-        val again = ImportPlanner.plan(
-            history,
-            ImporterFixtures.freshInstall(plannedNow).copy(sessionStarts = first.workouts.map { it.startedAt }.toSet()),
-        )
-        assertEquals(3, again.skipped.duplicateWorkouts)
-        assertTrue(again.workouts.isEmpty())
-    }
-
-    @Test
     fun `a day imported before its noon is refused until an import after noon adds it`() {
         val history = parsed("fitnotes-export.csv")
 
@@ -673,20 +539,11 @@ class FitNotesParserTest {
     }
 
     @Test
-    fun `a body tracker export plans into measurements, and an import run twice writes them once`() {
+    fun `a body tracker export plans into measurements`() {
         val history = parsed("fitnotes-body-tracker.csv")
         val first = ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow))
 
         assertTrue(first.skipped.toString(), first.skipped.isEmpty)
         assertEquals(4, first.measurements.size)
-
-        val again = ImportPlanner.plan(
-            history,
-            ImporterFixtures.freshInstall(
-                plannedNow,
-            ).copy(measurementTimes = first.measurements.map { it.createdAt }.toSet()),
-        )
-        assertEquals(4, again.skipped.duplicateMeasurements)
-        assertTrue(again.measurements.isEmpty())
     }
 }

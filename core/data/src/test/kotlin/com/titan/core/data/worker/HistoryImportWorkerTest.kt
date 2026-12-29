@@ -15,11 +15,11 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.TestProgressUpdater
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.titan.core.data.db.HistoryImportStack
-import com.titan.core.data.db.InMemoryUserPreferencesRepository
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.importer.HistoryImportNotifications
 import com.titan.core.data.importer.HistoryImportWatchers
 import com.titan.core.data.importer.HistoryImportWork
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.importer.HistoryImportError
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportRequest
@@ -50,7 +50,7 @@ import java.util.UUID
 class HistoryImportWorkerTest : RoomTestBase() {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val preferences = InMemoryUserPreferencesRepository()
+    private val preferences = FakeUserPreferencesRepository()
     private val stack by lazy { HistoryImportStack(db, preferences, Clock { NOW }) }
     private val published = mutableListOf<HistoryImportProgress>()
     private val watchers = HistoryImportWatchers()

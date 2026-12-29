@@ -1,7 +1,7 @@
 package com.titan.feature.session.active
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.ExerciseType
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 import org.junit.Assert.assertEquals
@@ -74,17 +74,13 @@ class SetEntryRecordsTest {
         )
 
     private fun completedSetWith(present: Set<Field>) =
-        WorkoutSet(
-            sessionExerciseId = 1,
-            setNumber = 1,
+        aSet(
             weight = 10_000_000L.takeIf { Field.WEIGHT in present },
             reps = 5.takeIf { Field.REPS in present },
             duration = 90L.takeIf { Field.DURATION in present },
             distance = 500_000L.takeIf { Field.DISTANCE in present },
             isCompleted = true,
             completedAt = 1,
-            createdAt = 1,
-            updatedAt = 1,
         )
 
     private companion object {

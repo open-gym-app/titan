@@ -1,5 +1,6 @@
 package com.titan.core.domain.importer
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
@@ -552,7 +553,7 @@ class ImportPlannerTest {
     private fun measurement(
         at: Long = DAY,
         weight: Long? = 80_000_000,
-    ) = BodyMeasurement(id = 99, weight = weight, createdAt = at, updatedAt = 1)
+    ) = aMeasurement(id = 99, weight = weight, createdAt = at, updatedAt = 1)
 
     @Test
     fun `a measurement is stored as taken, with the store left to assign its id`() {

@@ -1,5 +1,8 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.draft
+import com.titan.core.domain.fake.plannedSets
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateError
 import com.titan.core.domain.model.UserPreferences

@@ -1,5 +1,7 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeTitanLives
 import com.titan.core.domain.gamification.TitanPause
 import com.titan.core.domain.gamification.TitanSimulation
 import com.titan.core.domain.model.SwitchTitanResult

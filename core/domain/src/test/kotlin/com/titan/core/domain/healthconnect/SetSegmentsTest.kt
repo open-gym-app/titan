@@ -1,8 +1,8 @@
 package com.titan.core.domain.healthconnect
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,7 +24,7 @@ class SetSegmentsTest {
         discipline: Discipline? = Discipline.STRENGTH,
         activity: WorkoutActivity? = null,
     ) = PerformedSet(
-        set = WorkoutSet(
+        set = aSet(
             id = id,
             sessionExerciseId = exercise,
             setNumber = setNumber,
@@ -35,7 +35,6 @@ class SetSegmentsTest {
             completedAt = completedAt,
             isCompleted = completed,
             createdAt = 0L,
-            updatedAt = 0L,
         ),
         exerciseName = name,
         discipline = discipline,

@@ -28,17 +28,14 @@ import com.titan.core.domain.usecase.FeedUseCase
 import com.titan.core.domain.usecase.HatchEggUseCase
 import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import com.titan.core.domain.usecase.WearGearUseCase
-import kotlinx.coroutines.Dispatchers
+import com.titan.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration
@@ -56,11 +53,8 @@ class TitanTabViewModelTest {
     private val saved = SavedStateHandle()
     private val history = FakeHistory()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
 
     private fun viewModel(handle: SavedStateHandle = saved) =
         TitanTabViewModel(

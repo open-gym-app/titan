@@ -8,19 +8,10 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
-import com.titan.core.domain.healthconnect.HealthConnectBodyMetric
-import com.titan.core.domain.healthconnect.HealthConnectBodyRecord
-import com.titan.core.domain.healthconnect.HealthConnectBodyRemoval
-import com.titan.core.domain.healthconnect.HealthConnectBodyWrite
-import com.titan.core.domain.healthconnect.HealthConnectCalories
-import com.titan.core.domain.healthconnect.HealthConnectCaloriesRecord
-import com.titan.core.domain.healthconnect.HealthConnectHeartRate
-import com.titan.core.domain.healthconnect.HealthConnectRecord
-import com.titan.core.domain.healthconnect.HealthConnectSession
-import com.titan.core.domain.healthconnect.HealthConnectSetFigure
 import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.usecase.DeleteSessionFromHealthConnectUseCase
 import kotlinx.coroutines.runBlocking
@@ -208,7 +199,7 @@ class HealthConnectDeleteWorkerTest {
     }
 
     /** Health Connect as the records deleted from it, as `"session 7@1000"`. */
-    private class DeletingHealthConnect : HealthConnect {
+    private class DeletingHealthConnect : HealthConnect by unused() {
 
         var availability: HealthConnectAvailability = HealthConnectAvailability.AVAILABLE
         var granted: Set<HealthConnectAccess> = HealthConnectAccess.entries.toSet()
@@ -242,13 +233,6 @@ class HealthConnectDeleteWorkerTest {
             deleted += "$metric $sessionId@$sessionStartedAt ${setIds.sorted()}"
         }
 
-        override suspend fun writeSetFigures(
-            sessionId: Long,
-            sessionStartedAt: Long,
-            version: Long,
-            figures: List<HealthConnectSetFigure>,
-        ) = error("a delete never writes")
-
         override fun supportsSets(): Boolean = false
 
         override fun availability(): HealthConnectAvailability = availability
@@ -272,45 +256,6 @@ class HealthConnectDeleteWorkerTest {
             failure?.let { throw it }
             deleted += "session $sessionId@$startedAt"
         }
-
-        override suspend fun writeSession(
-            sessionId: Long,
-            version: Long,
-            session: HealthConnectSession,
-        ) = error("a delete never writes")
-
-        override suspend fun readSessions(
-            startedFrom: Long,
-            startedUntil: Long,
-        ): List<HealthConnectRecord> = error("a delete never reads")
-
-        override suspend fun readCalories(
-            from: Long,
-            until: Long,
-        ): List<HealthConnectCaloriesRecord> = error("a delete never reads")
-
-        override suspend fun readHeartRate(
-            from: Long,
-            until: Long,
-        ): HealthConnectHeartRate? = error("a delete never reads")
-
-        override suspend fun writeCalories(
-            sessionId: Long,
-            version: Long,
-            calories: HealthConnectCalories,
-        ) = error("a delete never writes")
-
-        override suspend fun writeBodyReadings(writes: List<HealthConnectBodyWrite>) =
-            error("a session delete never writes a body reading")
-
-        override suspend fun deleteBodyReadings(removals: List<HealthConnectBodyRemoval>) =
-            error("a session delete never deletes a body reading")
-
-        override suspend fun readBodyReadings(
-            metric: HealthConnectBodyMetric,
-            measuredFrom: Long,
-            measuredUntil: Long,
-        ): List<HealthConnectBodyRecord> = error("a delete never reads")
 
         override val canRevokeAccess: Boolean = true
 

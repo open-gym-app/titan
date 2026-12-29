@@ -17,11 +17,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SuggestionReason
 import com.titan.core.domain.model.UnitSystem
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.ui.theme.LocalUnitSystem
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
@@ -178,16 +178,7 @@ class SetTargetLineTest {
         previousWeight = previousWeight,
         basis = PastPerformance(
             listOf(
-                WorkoutSet(
-                    sessionExerciseId = 1,
-                    setNumber = 1,
-                    reps = 6,
-                    weight = previousWeight,
-                    isCompleted = true,
-                    completedAt = 0,
-                    createdAt = 0,
-                    updatedAt = 0,
-                ),
+                aSet(reps = 6, weight = previousWeight, isCompleted = true),
             ),
         ),
     )

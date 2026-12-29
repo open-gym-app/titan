@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeProgressionRepository
 import com.titan.core.domain.model.WeeklyTraining
 import com.titan.core.domain.stats.TrainingWeek
 import kotlinx.coroutines.flow.first

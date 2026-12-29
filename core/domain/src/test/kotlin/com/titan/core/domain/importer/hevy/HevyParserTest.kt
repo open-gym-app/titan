@@ -1,10 +1,10 @@
 package com.titan.core.domain.importer.hevy
 
+import com.titan.core.domain.fake.aMeasurement
 import com.titan.core.domain.importer.ExerciseRef
-import com.titan.core.domain.importer.ImportContext
+import com.titan.core.domain.importer.HistoryParserContract
 import com.titan.core.domain.importer.ImportPlanner
 import com.titan.core.domain.importer.ImportedExercise
-import com.titan.core.domain.importer.ImportedHistory
 import com.titan.core.domain.importer.ImportedSet
 import com.titan.core.domain.importer.ImportedWorkout
 import com.titan.core.domain.importer.ImporterFixtures
@@ -19,144 +19,31 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import kotlin.random.Random
 
 /**
  * The Hevy parser over sample exports from the app and the website, in kilograms and pounds, in English and in German,
  * and over the files it has to turn away or survive.
  */
-class HevyParserTest {
+class HevyParserTest : HistoryParserContract("hevy", HevyParser()) {
 
-    private val parser = HevyParser()
-
-    private fun parsed(
-        sample: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.resource("hevy/$sample"), context)
-
-    private fun parsedText(
-        csv: String,
-        context: ImportContext = ImporterFixtures.METRIC_UTC,
-    ): ImportedHistory = ImporterFixtures.parsed(parser, ImporterFixtures.text(csv), context)
-
-    private fun read(csv: String): ParseResult = ImporterFixtures.read(parser, ImporterFixtures.text(csv))
-
-    private fun millis(instant: String) = Instant.parse(instant).toEpochMilli()
-
-    private fun ImportedWorkout.line(index: Int) = exercises[index]
-
-    private val plannedNow = millis("2026-11-16T00:00:00Z")
-
-    @Test
-    fun `anything that is not a Hevy export is not recognised`() {
-        listOf(
-            ImporterFixtures.bytes(ByteArray(0)),
-            ImporterFixtures.text("hello world\nthis is a shopping list\n"),
-            ImporterFixtures.bytes(Random(seed = 248).nextBytes(4_096)),
-            ImporterFixtures.text(
-                "title,start_time,end_time,exercise_title,reps\nPush,\"1 Jan 2024, 10:00\",,Bench,5\n",
-            ),
-            ImporterFixtures.text("date,fat_percent,weight\n\"1 Jan 2024, 10:00\",15,80\n"),
-            ImporterFixtures.text("\"title,start_time,exercise_title,set_index\n"),
-        ).forEachIndexed { index, source ->
-            assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `no Strong export is a Hevy export`() {
-        listOf(
-            "strong-ios.csv",
-            "strong-android.csv",
-            "strong-unit-columns.csv",
-            "strong-early.csv",
-            "strong-damaged.csv",
-            "strong-header-only.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("strong/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no FitNotes export, nor its backup, is a Hevy export`() {
-        listOf(
-            "fitnotes-export.csv",
-            "fitnotes-export-legacy.csv",
-            "fitnotes-ios.csv",
-            "fitnotes-body-tracker.csv",
-            "fitnotes-damaged.csv",
-            "FitNotes_Backup.fitnotes",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitnotes/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no JEFIT export is a Hevy export`() {
-        listOf("jefit-export.csv", "jefit-export-2024.csv", "jefit-damaged.csv").forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("jefit/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no Fitbod export is a Hevy export`() {
-        listOf(
-            "fitbod-export.csv",
-            "fitbod-export-resaved.csv",
-            "fitbod-support-export.csv",
-            "fitbod-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("fitbod/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no StrongLifts export is a Hevy export`() {
-        listOf(
-            "stronglifts-export.csv",
-            "stronglifts-export-lb.csv",
-            "stronglifts-export-semicolon.csv",
-            "stronglifts-spreadsheet.csv",
-            "stronglifts-spreadsheet-us.csv",
-            "stronglifts-damaged.csv",
-        ).forEach { sample ->
-            assertEquals(
-                sample,
-                ParseResult.NotRecognised,
-                ImporterFixtures.read(parser, ImporterFixtures.resource("stronglifts/$sample")),
-            )
-        }
-    }
-
-    @Test
-    fun `no plain CSV file is a Hevy export`() {
-        ImporterFixtures.plainCsvSamples.forEach { (sample, source) ->
-            assertEquals(sample, ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
-        }
-    }
-
-    @Test
-    fun `an export with no workouts or no measurements in it is an empty history, not a broken file`() {
-        assertEquals(ImportedHistory(), parsedText("title,start_time,end_time,exercise_title,set_index,set_type\n"))
-        assertEquals(ImportedHistory(), parsedText("date,weight_kg,fat_percent,waist_cm\n"))
-    }
+    override val lookalikes = listOf(
+        "title,start_time,end_time,exercise_title,reps\nPush,\"1 Jan 2024, 10:00\",,Bench,5\n",
+        "date,fat_percent,weight\n\"1 Jan 2024, 10:00\",15,80\n",
+        "\"title,start_time,exercise_title,set_index\n",
+    )
+    override val empty = listOf(
+        "title,start_time,end_time,exercise_title,set_index,set_type\n",
+        "date,weight_kg,fat_percent,waist_cm\n",
+    )
+    override val unreadable =
+        Refused("title,start_time,exercise_title,set_index\nPush,last week,Bench,0\nPush,,Bench,1\n", reason = "2 rows")
+    override val broken = Refused(
+        "title,start_time,exercise_title,set_index\n" +
+            "Push,\"1 Jan 2024, 10:00\",Bench,0\n" +
+            "Push,\"1 Jan 2024, 10:00\",\"Bench,1\n",
+        reason = "line 3",
+    )
+    override val importable = listOf("hevy-workouts.csv", "hevy-measurements.csv")
 
     @Test
     fun `an app export becomes its workouts, in file order, each starting at its time and lasting until its end`() {
@@ -392,7 +279,7 @@ class HevyParserTest {
 
         assertEquals(
             listOf(
-                BodyMeasurement(
+                aMeasurement(
                     weight = 81_873_423,
                     createdAt = millis("2026-06-24T00:00:00Z"),
                     updatedAt = millis("2026-06-24T00:00:00Z"),
@@ -412,7 +299,7 @@ class HevyParserTest {
                     createdAt = millis("2026-07-01T08:30:00Z"),
                     updatedAt = millis("2026-07-01T08:30:00Z"),
                 ),
-                BodyMeasurement(
+                aMeasurement(
                     waist = 787,
                     createdAt = millis("2026-07-15T00:00:00Z"),
                     updatedAt = millis("2026-07-15T00:00:00Z"),
@@ -517,24 +404,6 @@ class HevyParserTest {
     }
 
     @Test
-    fun `a file whose every row is unreadable is malformed`() {
-        val result = read("title,start_time,exercise_title,set_index\nPush,last week,Bench,0\nPush,,Bench,1\n")
-
-        assertTrue(result.toString(), result is ParseResult.Malformed)
-    }
-
-    @Test
-    fun `CSV that breaks past the header is malformed, naming the line`() {
-        val result = read(
-            "title,start_time,exercise_title,set_index\n" +
-                "Push,\"1 Jan 2024, 10:00\",Bench,0\n" +
-                "Push,\"1 Jan 2024, 10:00\",\"Bench,1\n",
-        )
-
-        assertTrue(result.toString(), result is ParseResult.Malformed && "line 3" in result.reason)
-    }
-
-    @Test
     fun `hostile text in names and notes is carried as text`() {
         val csv = "title,start_time,description,exercise_title,exercise_notes,set_index,weight_kg,reps\n" +
             "\"'; DROP TABLE session; --\",\"1 Jan 2024, 10:00\",\"<script>\u0000</script>\"," +
@@ -615,20 +484,11 @@ class HevyParserTest {
     }
 
     @Test
-    fun `a measurement export plans into measurements, and an import run twice writes them once`() {
+    fun `a measurement export plans into measurements`() {
         val history = parsed("hevy-measurements.csv")
         val first = ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow))
 
         assertTrue(first.skipped.toString(), first.skipped.isEmpty)
         assertEquals(3, first.measurements.size)
-
-        val again = ImportPlanner.plan(
-            history,
-            ImporterFixtures.freshInstall(
-                plannedNow,
-            ).copy(measurementTimes = first.measurements.map { it.createdAt }.toSet()),
-        )
-        assertEquals(3, again.skipped.duplicateMeasurements)
-        assertTrue(again.measurements.isEmpty())
     }
 }

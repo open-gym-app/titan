@@ -24,6 +24,12 @@ import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.gamification.StreakCalculator
 import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.PetStats
@@ -52,21 +58,21 @@ import kotlin.time.Duration.Companion.days
 class HostileBackupTest : RoomTestBase() {
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
-    private val preferences = InMemoryUserPreferencesRepository()
+    private val preferences = FakeUserPreferencesRepository()
 
     private val export by lazy {
         ExportUseCase(backupRepository = backup, userPreferencesRepository = preferences, clock = { EXPORTED_AT })
     }
 
     /** The draft store, kept. */
-    private val drafts = CountingInProgressSessionRepository()
+    private val drafts = FakeInProgressSessionRepository()
 
     private val import by lazy {
         ImportUseCase(
             backupRepository = backup,
             userPreferencesRepository = preferences,
             inProgressSessionRepository = drafts,
-            templateDraftRepository = CountingTemplateDraftRepository(),
+            templateDraftRepository = FakeTemplateDraftRepository(),
             sessionStateRepository = SessionStateRepositoryImpl(),
             backgroundRestTimer = RecordingBackgroundRestTimer(),
             idleSessionMonitor = RecordingIdleSessionMonitor(),

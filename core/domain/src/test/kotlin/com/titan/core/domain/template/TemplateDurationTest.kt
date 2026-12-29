@@ -1,5 +1,6 @@
 package com.titan.core.domain.template
 
+import com.titan.core.domain.fake.draft
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.PlannedExercise

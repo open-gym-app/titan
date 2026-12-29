@@ -444,6 +444,19 @@ A comment states what the class, function or block does. It never justifies it.
 `make comment-length-check` fails on any Kotlin comment block over 8 lines of text, not counting
 the first line of each `@param`-style tag.
 
+## Writing tests
+
+- **One layer per rule.** A domain rule is tested in `:core:domain`; a ViewModel test covers state
+  mapping, event routing and what survives process death. A query is tested through its
+  `*RepositoryImplTest`, and through its DAO only for constraints, tiebreaks and aggregates the
+  repository does not expose. A screen test covers interaction and semantics; text a preview
+  already draws is pinned by its screenshot.
+- **Fakes and builders come from `:core:domain`'s test fixtures**: `FakeSessionRepository`,
+  `aSession()`, `aSet()`. Pass only the arguments the test is about.
+- **A ViewModel test** runs `Dispatchers.Main` with `MainDispatcherRule` from `:core:testing`.
+- **An import parser's test** extends `HistoryParserContract`, which holds what every format
+  promises, and adds the format's own cases.
+
 ## Test coverage
 
 `:core:domain` carries coverage floors enforced by JaCoCo. It is the only module that

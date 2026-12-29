@@ -1,7 +1,7 @@
 package com.titan.core.domain.gamification
 
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.random.RandomSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,14 +59,5 @@ class FoodDropTest {
     private fun set(
         type: SetType = SetType.NORMAL,
         completed: Boolean = true,
-    ) = WorkoutSet(
-        sessionExerciseId = 1,
-        setNumber = 1,
-        reps = 5,
-        setType = type,
-        isCompleted = completed,
-        completedAt = 0,
-        createdAt = 0,
-        updatedAt = 0,
-    )
+    ) = aSet(reps = 5, setType = type, isCompleted = completed)
 }

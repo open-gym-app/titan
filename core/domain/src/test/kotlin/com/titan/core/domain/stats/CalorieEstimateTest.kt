@@ -1,6 +1,8 @@
 package com.titan.core.domain.stats
 
-import com.titan.core.domain.model.BodyMeasurement
+import com.titan.core.domain.fake.aMeasurement
+import com.titan.core.domain.fake.aSessionExercise
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.SessionExercise
@@ -196,14 +198,7 @@ class CalorieEstimateTest {
     ): SessionExercise {
         val id = catalogue.size + 1L
         catalogue[id] = Exercise(id = id, name = "Exercise $id", type = type, defaultRest = rest)
-        return SessionExercise(
-            id = id,
-            sessionId = 1,
-            exerciseId = id,
-            position = position,
-            createdAt = 0,
-            updatedAt = 0,
-        ).also(exercises::add)
+        return aSessionExercise(id = id, exerciseId = id, position = position).also(exercises::add)
     }
 
     private fun set(
@@ -212,20 +207,17 @@ class CalorieEstimateTest {
         duration: Long? = null,
         completed: Boolean = true,
     ) {
-        sets += WorkoutSet(
+        sets += aSet(
             sessionExerciseId = exercise.id,
             setNumber = sets.count { it.sessionExerciseId == exercise.id } + 1,
             reps = reps,
             duration = duration,
             isCompleted = completed,
-            completedAt = 0,
-            createdAt = 0,
-            updatedAt = 0,
         )
     }
 
     private fun measurement(
         at: Long,
         weight: Long?,
-    ) = BodyMeasurement(weight = weight, waist = 800, createdAt = at, updatedAt = at)
+    ) = aMeasurement(weight = weight, waist = 800, createdAt = at)
 }

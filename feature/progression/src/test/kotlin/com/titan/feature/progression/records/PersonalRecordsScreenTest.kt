@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
@@ -65,13 +66,6 @@ class PersonalRecordsScreenTest {
         composeTestRule
             .onNodeWithContentDescription("Removed exercise", substring = true)
             .assertIsDisplayed()
-    }
-
-    @Test
-    fun `the header counts every record, whatever the filter`() {
-        setContent(PersonalRecordsUiState(filter = PrType.MAX_REPS, totalRecords = 4, isLoading = false))
-
-        composeTestRule.onNodeWithText("4 RECORDS").assertIsDisplayed()
     }
 
     @Test
@@ -146,16 +140,6 @@ class PersonalRecordsScreenTest {
     }
 
     @Test
-    fun `a user with no records is told to go and train`() {
-        setContent(
-            state = PersonalRecordsUiState(totalRecords = 0, isLoading = false),
-            entries = emptyList(),
-        )
-
-        composeTestRule.onNodeWithText("No records yet").assertIsDisplayed()
-    }
-
-    @Test
     fun `a filter that matches nothing is a different message`() {
         setContent(
             state = PersonalRecordsUiState(filter = PrType.BEST_PACE, totalRecords = 4, isLoading = false),
@@ -216,7 +200,7 @@ class PersonalRecordsScreenTest {
             previousValue = previous,
             isRecent = true,
         )
-        val blank = PersonalRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE, achievedAt = 0)
+        val blank = aRecord(exerciseId = 0, workoutSetId = 0, type = PrType.BEST_PACE)
         return listOf(
             entry(
                 id = 11,

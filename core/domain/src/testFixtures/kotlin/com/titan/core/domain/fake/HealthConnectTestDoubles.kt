@@ -1,4 +1,4 @@
-package com.titan.core.domain.usecase
+package com.titan.core.domain.fake
 
 import com.titan.core.domain.healthconnect.HealthConnect
 import com.titan.core.domain.healthconnect.HealthConnectAccess
@@ -37,6 +37,9 @@ class FakeHealthConnect(
 ) : HealthConnect {
 
     var setsSupported = false
+
+    /** Thrown from [grantedAccess] alone, when set: the provider refusing to say what is granted. */
+    var grantReadFailure: Throwable? = null
 
     /** Records other apps wrote, as [readSessions] will return them. */
     val records = mutableListOf<HealthConnectRecord>()
@@ -79,9 +82,12 @@ class FakeHealthConnect(
     var sessionsReadFailure: Throwable? = null
 
     /**
-     * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it has no heart rate recorded.
+     * What [readHeartRate] answers for a window, keyed by `from until`; a window not in it gets [heartRate].
      */
     val heartRates = mutableMapOf<LongRange, HealthConnectHeartRate>()
+
+    /** What [readHeartRate] answers for a window not in [heartRates]. */
+    var heartRate: HealthConnectHeartRate? = null
 
     /**
      * Every window [readHeartRate] was asked for, as `from until`, reads [heartRateReadFailure] failed included; one
@@ -128,7 +134,7 @@ class FakeHealthConnect(
     /** Thrown from [deleteSession] alone, when set: a session record the provider would not remove. */
     var sessionDeleteFailure: Throwable? = null
 
-    /** Thrown from every write and read. */
+    /** Thrown from every write and read but [grantedAccess]. */
     var failure: Throwable? = null
 
     /**
@@ -137,8 +143,10 @@ class FakeHealthConnect(
      */
     var rejected: Set<Long> = emptySet()
 
-    var revoked = false
+    var revokeCount = 0
         private set
+
+    val revoked: Boolean get() = revokeCount > 0
 
     override fun supportsSets(): Boolean = setsSupported
 
@@ -256,7 +264,7 @@ class FakeHealthConnect(
         failure?.let { throw it }
         heartRateReads += from until until
         heartRateReadFailure?.let { throw it }
-        return heartRates[from until until]
+        return heartRates[from until until] ?: heartRate
     }
 
     override suspend fun readBodyReadings(
@@ -271,8 +279,10 @@ class FakeHealthConnect(
         }
     }
 
-    override suspend fun grantedAccess(): Set<HealthConnectAccess> =
-        if (availability == HealthConnectAvailability.AVAILABLE) granted else emptySet()
+    override suspend fun grantedAccess(): Set<HealthConnectAccess> {
+        grantReadFailure?.let { throw it }
+        return if (availability == HealthConnectAvailability.AVAILABLE) granted else emptySet()
+    }
 
     override suspend fun writeSession(
         sessionId: Long,
@@ -295,10 +305,13 @@ class FakeHealthConnect(
         return records.filter { it.session.startedAt in startedFrom until startedUntil }
     }
 
-    override val canRevokeAccess: Boolean = true
+    /** False plays Android 14 and up, where the app cannot take its own grant back at once. */
+    override var canRevokeAccess: Boolean = true
 
     override suspend fun revokeAccess() {
-        revoked = true
+        check(canRevokeAccess) { "revoking from Android 14 only takes effect when the process dies" }
+        failure?.let { throw it }
+        revokeCount++
         granted = emptySet()
     }
 

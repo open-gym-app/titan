@@ -12,20 +12,17 @@ import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanFuel
 import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.titan.tab.FakeLoadout
 import com.titan.feature.titan.tab.FakePets
 import com.titan.feature.titan.tab.FakeTitans
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration
@@ -40,11 +37,8 @@ class RosterViewModelTest {
     private val loadout = FakeLoadout()
     private val saved = SavedStateHandle()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
 
     private fun viewModel(handle: SavedStateHandle = saved) =
         RosterViewModel(

@@ -1,7 +1,12 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakeHealthConnectSessionRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.XpCalculator
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.Pet
@@ -9,7 +14,6 @@ import com.titan.core.domain.model.PetBranch
 import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.WorkoutActivity
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.FinishedSessionActivity
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -221,7 +225,7 @@ class PetEvolutionUseCasesTest {
     ): Long {
         val end = days(day)
         val start = end - minutes * MINUTE
-        val session = WorkoutSession(
+        val session = aSession(
             completedAt = end,
             isInProgress = false,
             lastActiveAt = end,

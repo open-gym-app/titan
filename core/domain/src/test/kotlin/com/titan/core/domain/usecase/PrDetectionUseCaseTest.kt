@@ -1,14 +1,17 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.integration.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.OneRepMaxFormula
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
-import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.holdLoad
 import com.titan.core.domain.model.paceOf
 import kotlinx.coroutines.test.runTest
@@ -61,15 +64,13 @@ class PrDetectionUseCaseTest {
             val squat = sessions.addExercise(sessionId = sessionId, exerciseId = 20L)
             sessions.addSet(
                 squat,
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = squat,
                     setNumber = 0,
                     weight = 150_000_000,
                     reps = 5,
                     isCompleted = true,
                     completedAt = 2L,
-                    createdAt = 2L,
-                    updatedAt = 2L,
                 ),
             )
 
@@ -338,15 +339,13 @@ class PrDetectionUseCaseTest {
             val squatSlot = sessions.addExercise(sessionId = secondSession, exerciseId = squat)
             sessions.addSet(
                 squatSlot,
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = squatSlot,
                     setNumber = 0,
                     weight = 140_000_000,
                     reps = 5,
                     isCompleted = true,
                     completedAt = 3L,
-                    createdAt = 3L,
-                    updatedAt = 3L,
                 ),
             )
             val secondBeaten = mutableListOf<PersonalRecord>()
@@ -440,7 +439,7 @@ class PrDetectionUseCaseTest {
         type: ExerciseType? = ExerciseType.STRENGTH,
     ): Long {
         if (type != null) exercises.update(Exercise(id = exerciseId, name = "Exercise $exerciseId", type = type))
-        val sessionId = sessions.insert(WorkoutSession(lastActiveAt = 0L, createdAt = 0L, updatedAt = 0L))
+        val sessionId = sessions.insert(aSession())
         val sessionExerciseId = sessions.addExercise(sessionId = sessionId, exerciseId = exerciseId)
         sessionExerciseIds[sessionId] = sessionExerciseId
         return sessionId
@@ -458,7 +457,7 @@ class PrDetectionUseCaseTest {
     ): Long =
         sessions.addSet(
             sessionExerciseIds.getValue(sessionId),
-            WorkoutSet(
+            aSet(
                 sessionExerciseId = sessionExerciseIds.getValue(sessionId),
                 setNumber = 0,
                 weight = weight,
@@ -466,8 +465,6 @@ class PrDetectionUseCaseTest {
                 setType = setType,
                 isCompleted = true,
                 completedAt = completedAt,
-                createdAt = completedAt,
-                updatedAt = completedAt,
             ),
         ).id
 
@@ -482,7 +479,7 @@ class PrDetectionUseCaseTest {
         val sessionExerciseId = sessionExerciseIds.getValue(sessionId)
         sessions.addSet(
             sessionExerciseId,
-            WorkoutSet(
+            aSet(
                 sessionExerciseId = sessionExerciseId,
                 setNumber = 0,
                 weight = weight,
@@ -490,8 +487,6 @@ class PrDetectionUseCaseTest {
                 duration = duration,
                 isCompleted = true,
                 completedAt = completedAt,
-                createdAt = completedAt,
-                updatedAt = completedAt,
             ),
         )
     }

@@ -1,6 +1,7 @@
 package com.titan.core.data.mapper
 
 import com.titan.core.data.db.entity.WorkoutSetEntity
+import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
@@ -71,14 +72,7 @@ class WorkoutSetMapperTest {
 
     @Test
     fun `writes the set type as its constant name`() {
-        val set = WorkoutSet(
-            sessionExerciseId = 1,
-            setNumber = 1,
-            setType = SetType.WARMUP,
-            completedAt = 0,
-            createdAt = 0,
-            updatedAt = 0,
-        )
+        val set = aSet(setType = SetType.WARMUP)
 
         assertEquals("WARMUP", mapper.toEntity(set).setType)
     }

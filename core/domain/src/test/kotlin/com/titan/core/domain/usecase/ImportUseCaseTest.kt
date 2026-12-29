@@ -10,6 +10,17 @@ import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.backup.model.WorkoutSetRow
 import com.titan.core.domain.backup.sampleDocument
 import com.titan.core.domain.backup.samplePreferences
+import com.titan.core.domain.fake.FakeBackupRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeSessionStateRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.FitnessLevel
 import com.titan.core.domain.model.OneRepMaxFormula
@@ -19,21 +30,12 @@ import com.titan.core.domain.model.TemplateDraft
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TrainingGoal
 import com.titan.core.domain.model.UnitSystem
-import com.titan.core.domain.model.UserPreferences
-import com.titan.core.domain.notification.NotificationKind
-import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.plate.PlateInventory
-import com.titan.core.domain.repository.FakeInProgressSessionRepository
-import com.titan.core.domain.repository.FakeTemplateDraftRepository
 import com.titan.core.domain.repository.UnlockRepository
-import com.titan.core.domain.repository.UserPreferencesRepository
-import com.titan.core.domain.session.IdleSessionMonitor
 import com.titan.core.domain.timer.BackgroundRest
-import com.titan.core.domain.timer.BackgroundRestTimer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -47,9 +49,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.DayOfWeek
-import java.time.LocalTime
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** What an import does, and — for every way it can be refused — what it leaves behind. */
@@ -61,13 +60,21 @@ class ImportUseCaseTest {
     }
     private val timeline = mutableListOf<String>()
     private val backup = FakeBackupRepository(emptyDocument()).also { it.timeline = timeline }
-    private val preferences = RecordingUserPreferencesRepository(timeline)
+
+    /** Runs as the settings are cleared, the first write a restore makes to them. */
+    private var onClear: suspend () -> Unit = {}
+    private val preferences = FakeUserPreferencesRepository().also {
+        it.beforeWrite = { method ->
+            if (method == "clear") onClear()
+            timeline += method
+        }
+    }
     private val draft = FakeInProgressSessionRepository(ActiveSession(sessionId = 7, startedAt = 1_000))
     private val templateDraft = FakeTemplateDraftRepository(TemplateDraft(templateId = 3, name = "Push"))
     private val sessionState = FakeSessionStateRepository(SessionState.Active(sessionId = 7, startedAt = 1_000))
-    private val reminders = TimelineReminderScheduler(timeline)
-    private val restTimer = CountingRestTimer()
-    private val idleMonitor = CountingIdleMonitor()
+    private val reminders = RecordingReminderScheduler().also { it.onSync = { timeline += SYNC } }
+    private val restTimer = RecordingBackgroundRestTimer()
+    private val idleMonitor = RecordingIdleSessionMonitor()
 
     /** This class's own locks. */
     private val backupLock = BackupLock()
@@ -317,7 +324,7 @@ class ImportUseCaseTest {
     @Test
     fun `a settings write that cannot land is reported as settings not restored`() =
         runTest {
-            preferences.failure = IOException("read-only filesystem")
+            preferences.writeFailure = IOException("read-only filesystem")
             val document = sampleDocument()
 
             val emissions = importer().invoke(encode(document)).toList()
@@ -334,7 +341,7 @@ class ImportUseCaseTest {
     @Test
     fun `any failure writing the settings after the commit is settings not restored`() =
         runTest {
-            preferences.failure = IllegalStateException("the store's own bug")
+            preferences.writeFailure = IllegalStateException("the store's own bug")
 
             val emissions = importer().invoke(encode(sampleDocument())).toList()
 
@@ -356,7 +363,7 @@ class ImportUseCaseTest {
     @Test
     fun `the reminder alarms are re-synced even when a setting cannot be written`() =
         runTest {
-            preferences.failure = IOException("read-only filesystem")
+            preferences.writeFailure = IOException("read-only filesystem")
 
             importer().invoke(encode(sampleDocument())).toList()
 
@@ -386,7 +393,7 @@ class ImportUseCaseTest {
     @Test
     fun `a settings failure is reported over an alarm sync failure`() =
         runTest {
-            preferences.failure = IOException("read-only filesystem")
+            preferences.writeFailure = IOException("read-only filesystem")
             reminders.failure = IllegalStateException("alarm manager unavailable")
 
             val emissions = importer().invoke(encode(sampleDocument())).toList()
@@ -500,7 +507,7 @@ class ImportUseCaseTest {
     fun `the backup lock is held until the settings are written`() =
         runTest {
             var lockedDuringSettings: Boolean? = null
-            preferences.onClear = { lockedDuringSettings = backupLock.isHeld() }
+            onClear = { lockedDuringSettings = backupLock.isHeld() }
 
             importer().invoke(encode(sampleDocument())).toList()
 
@@ -513,7 +520,7 @@ class ImportUseCaseTest {
         runTest {
             val settingsStarted = CompletableDeferred<Unit>()
             val settingsMayContinue = CompletableDeferred<Unit>()
-            preferences.onClear = {
+            onClear = {
                 settingsStarted.complete(Unit)
                 settingsMayContinue.await()
             }
@@ -654,137 +661,10 @@ class ImportUseCaseTest {
         /** More than the handful of suspension points between an import starting and its first write. */
         const val YIELDS = 50
 
+        /** The [timeline] entry a reminder sync writes. */
+        const val SYNC = "sync"
+
         /** What the clock reads when a restore rolls its drops. */
         const val RESTORED_AT = 1_790_000_000_000L
-    }
-}
-
-/** The rest as the operating system holds it, as a list of what it was told. */
-private class CountingRestTimer : BackgroundRestTimer {
-    val published = mutableListOf<BackgroundRest?>()
-
-    override suspend fun set(rest: BackgroundRest?) {
-        published += rest
-    }
-}
-
-/** The idle nudge, as a count of the times it was taken down. */
-private class CountingIdleMonitor : IdleSessionMonitor {
-    var disarms = 0
-        private set
-
-    override suspend fun arm() = error("a restore never arms the nudge")
-
-    override suspend fun disarm() {
-        disarms++
-    }
-}
-
-/** The [timeline] entry [TimelineReminderScheduler] writes. */
-private const val SYNC = "sync"
-
-/** A [ReminderScheduler] that counts syncs and writes them into the shared call log. */
-private class TimelineReminderScheduler(private val timeline: MutableList<String>) : ReminderScheduler {
-    var syncs = 0
-        private set
-
-    /** Thrown by [sync] after it is counted, when set: the alarms that could not be re-armed. */
-    var failure: Throwable? = null
-
-    override suspend fun sync() {
-        syncs++
-        timeline += SYNC
-        failure?.let { throw it }
-    }
-
-    override fun isExact(): Boolean = true
-}
-
-/** [FakeUserPreferencesRepository] with a call log and a failure switch. */
-private class RecordingUserPreferencesRepository(private val timeline: MutableList<String>) :
-    UserPreferencesRepository {
-
-    private val delegate = FakeUserPreferencesRepository()
-
-    /** Thrown by every setter. */
-    var failure: Exception? = null
-
-    /** Run as [clear] begins. */
-    var onClear: (suspend () -> Unit)? = null
-
-    override fun observe(): Flow<UserPreferences> = delegate.observe()
-
-    override suspend fun setUnitSystem(unitSystem: UnitSystem) =
-        record("setUnitSystem") { delegate.setUnitSystem(unitSystem) }
-
-    override suspend fun setTheme(theme: ThemePreference) = record("setTheme") { delegate.setTheme(theme) }
-
-    override suspend fun setDefaultRestDuration(duration: Duration) =
-        record("setDefaultRestDuration") { delegate.setDefaultRestDuration(duration) }
-
-    override suspend fun setBarWeight(barWeight: Long) = record("setBarWeight") { delegate.setBarWeight(barWeight) }
-
-    override suspend fun setPlateInventory(inventory: PlateInventory?) =
-        record("setPlateInventory") { delegate.setPlateInventory(inventory) }
-
-    override suspend fun setPlatePairs(
-        weight: Long,
-        pairs: Int,
-    ) = record("setPlatePairs") { delegate.setPlatePairs(weight, pairs) }
-
-    override suspend fun setTrainingGoal(trainingGoal: TrainingGoal) =
-        record("setTrainingGoal") { delegate.setTrainingGoal(trainingGoal) }
-
-    override suspend fun setFitnessLevel(fitnessLevel: FitnessLevel) =
-        record("setFitnessLevel") { delegate.setFitnessLevel(fitnessLevel) }
-
-    override suspend fun setCustomRepRange(range: RepRange) =
-        record("setCustomRepRange") { delegate.setCustomRepRange(range) }
-
-    override suspend fun setCustomIncrement(milligrams: Long?) =
-        record("setCustomIncrement") { delegate.setCustomIncrement(milligrams) }
-
-    override suspend fun setOneRepMaxFormula(formula: OneRepMaxFormula) =
-        record("setOneRepMaxFormula") { delegate.setOneRepMaxFormula(formula) }
-
-    override suspend fun setWarmupSuggestions(enabled: Boolean) =
-        record("setWarmupSuggestions") { delegate.setWarmupSuggestions(enabled) }
-
-    override suspend fun setAutoOpenRestTimer(enabled: Boolean) =
-        record("setAutoOpenRestTimer") { delegate.setAutoOpenRestTimer(enabled) }
-
-    override suspend fun setWeeklyWorkoutGoal(goal: Int) =
-        record("setWeeklyWorkoutGoal") { delegate.setWeeklyWorkoutGoal(goal) }
-
-    override suspend fun setOnboardingCompleted(completed: Boolean) =
-        record("setOnboardingCompleted") { delegate.setOnboardingCompleted(completed) }
-
-    override suspend fun setNotificationEnabled(
-        kind: NotificationKind,
-        enabled: Boolean,
-    ) = record("setNotificationEnabled") { delegate.setNotificationEnabled(kind, enabled) }
-
-    override suspend fun setNotificationPermissionRequested() =
-        record("setNotificationPermissionRequested") { delegate.setNotificationPermissionRequested() }
-
-    override suspend fun setReminderDay(
-        day: DayOfWeek,
-        enabled: Boolean,
-    ) = record("setReminderDay") { delegate.setReminderDay(day, enabled) }
-
-    override suspend fun setReminderTime(time: LocalTime) = record("setReminderTime") { delegate.setReminderTime(time) }
-
-    override suspend fun clear() {
-        onClear?.invoke()
-        record("clear") { delegate.clear() }
-    }
-
-    private suspend fun record(
-        name: String,
-        write: suspend () -> Unit,
-    ) {
-        timeline += name
-        failure?.let { throw it }
-        write()
     }
 }

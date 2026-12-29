@@ -5,7 +5,6 @@ import com.titan.core.data.db.entity.CollectedItemEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,27 +36,6 @@ class CollectedItemDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `the same collectible dropping twice leaves two rows`() =
-        runBlocking {
-            val first = dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 1_000))
-            val second = dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 2_000))
-
-            assertNotEquals("the second drop merged into the first", first, second)
-            assertEquals(2, countRows("collected_item"))
-            assertEquals(listOf(PET_EGG, PET_EGG), recent().map { it.collectibleId })
-        }
-
-    @Test
-    fun `a repeat drop keeps its own moment rather than the first one's`() =
-        runBlocking {
-            dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 1_000))
-            dao.insert(drop(PET_EGG, NEW_GYM_EXPLORED, acquiredAt = 2_000))
-
-            assertEquals(listOf(2_000L, 1_000L), recent().map { it.acquiredAt })
-            assertEquals(listOf(NEW_GYM_EXPLORED, SESSION_FINISHED), recent().map { it.source })
-        }
-
-    @Test
     fun `drops come back newest first`() =
         runBlocking {
             dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 1_000))
@@ -74,18 +52,6 @@ class CollectedItemDaoTest : RoomTestBase() {
             val second = dao.insert(drop(DUMBBELL_CHARM, SESSION_FINISHED, acquiredAt = 5_000))
 
             assertEquals(listOf(second, first), recent().map { it.id })
-        }
-
-    @Test
-    fun `the read returns only the newest few it was asked for`() =
-        runBlocking {
-            dao.insert(drop(PET_EGG, SESSION_FINISHED, acquiredAt = 1_000))
-            dao.insert(drop(DUMBBELL_CHARM, SESSION_FINISHED, acquiredAt = 2_000))
-            dao.insert(drop(PET_EGG, NEW_GYM_EXPLORED, acquiredAt = 3_000))
-
-            val newest = dao.observeRecent(limit = 2, excluding = emptyList()).first()
-
-            assertEquals(listOf(3_000L, 2_000L), newest.map { it.acquiredAt })
         }
 
     @Test

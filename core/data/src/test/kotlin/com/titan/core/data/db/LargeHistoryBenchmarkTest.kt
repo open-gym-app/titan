@@ -13,6 +13,7 @@ import com.titan.core.data.repository.ExerciseRepositoryImpl
 import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.SessionDeletionRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.ImportedExercise
@@ -260,7 +261,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             )
             val stack = HistoryImportStack(
                 db,
-                InMemoryUserPreferencesRepository(),
+                FakeUserPreferencesRepository(),
                 Clock { (firstDay + 2 * IMPORTED_WORKOUTS) * DAY_MILLIS },
             )
             warmUp()
@@ -300,7 +301,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                     db.personalRecordDao(),
                     PersonalRecordMapper(),
                 ),
-                userPreferencesRepository = InMemoryUserPreferencesRepository(),
+                userPreferencesRepository = FakeUserPreferencesRepository(),
             )
             val deleteSession = DeleteSessionUseCase(
                 sessionRepository = sessions,

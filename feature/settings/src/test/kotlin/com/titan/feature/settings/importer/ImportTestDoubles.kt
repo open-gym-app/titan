@@ -1,14 +1,12 @@
 package com.titan.feature.settings.importer
 
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.importer.HistoryImportProgress
 import com.titan.core.domain.importer.HistoryImportRequest
 import com.titan.core.domain.importer.HistoryImportRun
 import com.titan.core.domain.importer.HistoryImportRunner
-import com.titan.core.domain.model.SessionExercise
-import com.titan.core.domain.model.SessionExerciseDraft
-import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,44 +46,12 @@ class FakeHistoryImportRunner(initial: HistoryImportRun = HistoryImportRun.None)
 }
 
 /** The one read the import screen makes of the sessions: whether a workout is in progress. */
-class FakeActiveSessions(active: WorkoutSession? = null) : SessionRepository {
+class FakeActiveSessions(active: WorkoutSession? = null) : SessionRepository by unused() {
 
     val active = MutableStateFlow(active)
 
     override fun getActive(): Flow<WorkoutSession?> = active
-
-    override fun getAll(): Flow<List<WorkoutSession>> = unsupported()
-    override fun getById(id: Long): Flow<WorkoutSession?> = unsupported()
-    override fun getExercises(sessionId: Long): Flow<List<SessionExercise>> = unsupported()
-    override fun getSets(sessionExerciseId: Long): Flow<List<WorkoutSet>> = unsupported()
-    override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> = unsupported()
-    override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> = unsupported()
-    override fun getTotals(): Flow<Map<Long, SessionTotals>> = unsupported()
-    override suspend fun getDistanceFinishedBy(atMillis: Long): Long = unsupported()
-    override suspend fun countFinishedBy(atMillis: Long): Int = unsupported()
-    override suspend fun insert(session: WorkoutSession): Long = unsupported()
-    override suspend fun insertExercises(
-        sessionId: Long,
-        exercises: List<SessionExerciseDraft>,
-        createdAt: Long,
-    ): List<Long> = unsupported()
-
-    override suspend fun insertSet(set: WorkoutSet): Long = unsupported()
-    override suspend fun insertSets(sets: List<WorkoutSet>): List<Long> = unsupported()
-    override suspend fun updateSet(set: WorkoutSet) = unsupported()
-    override suspend fun updateSets(sets: List<WorkoutSet>) = unsupported()
-    override suspend fun deleteSet(setId: Long) = unsupported()
-    override suspend fun updateExercise(exercise: SessionExercise) = unsupported()
-    override suspend fun updateExercises(exercises: List<SessionExercise>) = unsupported()
-    override suspend fun deleteExercise(sessionExerciseId: Long) = unsupported()
-    override suspend fun update(session: WorkoutSession) = unsupported()
-    override suspend fun delete(id: Long) = unsupported()
-    override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
-
-    /** The import screen asks one question of the sessions. */
-    private fun unsupported(): Nothing =
-        throw UnsupportedOperationException("the import screen only asks for the active session")
 }
 
 /** A workout that is still open. */
-val OPEN_WORKOUT = WorkoutSession(id = 7, lastActiveAt = 1L, createdAt = 1L, updatedAt = 1L)
+val OPEN_WORKOUT = aSession(id = 7, createdAt = 1L)

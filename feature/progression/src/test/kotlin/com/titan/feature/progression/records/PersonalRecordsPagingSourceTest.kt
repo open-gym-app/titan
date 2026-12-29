@@ -3,6 +3,7 @@ package com.titan.feature.progression.records
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
@@ -146,14 +147,7 @@ private object FailingRecordStore : PersonalRecordRepository by UnusedRecordStor
 
 private fun entry(id: Long) =
     PersonalRecordEntry(
-        record = PersonalRecord(
-            id = id,
-            exerciseId = 1,
-            workoutSetId = id,
-            type = PrType.MAX_WEIGHT,
-            weight = 90_000_000,
-            achievedAt = id,
-        ),
+        record = aRecord(id = id, workoutSetId = id, type = PrType.MAX_WEIGHT, weight = 90_000_000, achievedAt = id),
         exerciseName = "Bench press",
         previousValue = null,
         isRecent = false,

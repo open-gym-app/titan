@@ -46,13 +46,6 @@ class BackupScreenTest {
     }
 
     @Test
-    fun `a device that has logged nothing says so instead of showing a date`() {
-        setContent(footprint = DataFootprint())
-
-        composeTestRule.onNodeWithText("Nothing logged yet", substring = true).assertIsDisplayed()
-    }
-
-    @Test
     fun `the export button reports the running build's version`() {
         setContent(appVersion = "1.4.2")
 
@@ -167,17 +160,6 @@ class BackupScreenTest {
 
         assertEquals(1, pickerOpened)
         assertEquals(emptyList<BackupEvent>(), events)
-    }
-
-    @Test
-    fun `a picked file opens a confirmation that states the replacement and its cost`() {
-        setContent(footprint = FOOTPRINT, pendingRestoreUri = SOME_URI)
-
-        composeTestRule.onNodeWithText("Replace everything?").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Everything below is deleted", substring = true).assertIsDisplayed()
-        composeTestRule.onNodeWithText("sessions").assertIsDisplayed()
-        composeTestRule.onNodeWithText("184").assertIsDisplayed()
-        composeTestRule.onNodeWithText("2,140").assertIsDisplayed()
     }
 
     @Test

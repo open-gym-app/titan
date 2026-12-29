@@ -1,25 +1,24 @@
 package com.titan.feature.history.library
 
 import androidx.lifecycle.SavedStateHandle
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.model.EquipmentType
+import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.exercise.ExerciseDraft
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** The library ViewModel against an in-memory catalogue. */
@@ -29,13 +28,8 @@ class ExerciseLibraryViewModelTest {
     private val exercises = catalogueRepository()
     private val records = FakePersonalRecordRepository()
 
-    @Before
-    fun setUpMainDispatcher() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDownMainDispatcher() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private fun TestScope.viewModel(
         savedState: SavedStateHandle = SavedStateHandle(),
@@ -96,7 +90,7 @@ class ExerciseLibraryViewModelTest {
     fun `a record reaches the row it belongs to and no other`() =
         runTest {
             val viewModel = viewModel(
-                personalRecordRepository = FakePersonalRecordRepository(mapOf(BENCH.id to BENCH_RECORD)),
+                personalRecordRepository = FakePersonalRecordRepository(listOf(BENCH_RECORD)),
             )
 
             val rows = viewModel.uiState.value.sections.flatMap { it.exercises }

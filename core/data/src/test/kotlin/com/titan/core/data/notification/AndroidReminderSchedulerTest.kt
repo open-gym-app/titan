@@ -3,6 +3,7 @@ package com.titan.core.data.notification
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationPreferences
@@ -34,7 +35,7 @@ class AndroidReminderSchedulerTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val alarms: AlarmManager = context.getSystemService(AlarmManager::class.java)
-    private val preferences = FakeUserPreferences(ON_MWF_AT_SIX)
+    private val preferences = FakeUserPreferencesRepository(ON_MWF_AT_SIX)
 
     private val scheduler = AndroidReminderScheduler(context, preferences, Clock { MONDAY_MORNING })
 

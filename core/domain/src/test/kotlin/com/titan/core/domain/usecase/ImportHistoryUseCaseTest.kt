@@ -2,6 +2,24 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.fake.FakeBodyMeasurementRepository
+import com.titan.core.domain.fake.FakeCollectedItemRepository
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeProgressPhotoRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUnlockRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.MutableClock
+import com.titan.core.domain.fake.aMeasurement
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.aSet
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.Drops
@@ -23,7 +41,6 @@ import com.titan.core.domain.importer.ImportedWorkoutExercise
 import com.titan.core.domain.importer.MAX_IMPORT_SETS
 import com.titan.core.domain.importer.ParseResult
 import com.titan.core.domain.importer.TooManySetsException
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.BodyMeasurement
 import com.titan.core.domain.model.CalorieSource
 import com.titan.core.domain.model.EquipmentType
@@ -32,22 +49,16 @@ import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
 import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.PrType
-import com.titan.core.domain.model.ProgressPhoto
 import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.random.RandomSource
-import com.titan.core.domain.repository.FakeBodyMeasurementRepository
 import com.titan.core.domain.repository.HistoryImportRepository
 import com.titan.core.domain.repository.PhotoSource
-import com.titan.core.domain.repository.ProgressPhotoRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -82,7 +93,7 @@ class ImportHistoryUseCaseTest {
     private val records = FakePersonalRecordRepository()
     private val gamification = FakeGamificationRepository()
     private val store = FakeHistoryImportRepository()
-    private val photos = FakeProgressPhotoRepository().also { it.transaction = store }
+    private val photos = FakeProgressPhotoRepository().also { it.inTransaction = { store.isOpen } }
     private val pets = FakePetRepository()
     private val unlocks = FakeUnlockRepository()
 
@@ -222,7 +233,7 @@ class ImportHistoryUseCaseTest {
                     templates = listOf(
                         ImportedTemplate("Chest", listOf(ImportedTemplateExercise(fly, listOf(PlannedSet(reps = 12))))),
                     ),
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             ).report()
 
@@ -244,8 +255,8 @@ class ImportHistoryUseCaseTest {
             import(
                 ImportedHistory(
                     bodyMeasurements = listOf(
-                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
-                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                        aMeasurement(weight = 80_000_000, createdAt = DAY),
+                        aMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
                     ),
                 ),
             )
@@ -259,11 +270,7 @@ class ImportHistoryUseCaseTest {
     fun `the measurements' Health Connect passes are asked for together, not one by one`() =
         runBlocking {
             val batches = mutableListOf<List<HealthConnectBodySyncRequest>>()
-            val batching = object : HealthConnectBodySyncScheduler {
-                override fun requestSync(
-                    measurementId: Long,
-                    measuredAt: Long,
-                ) = error("a file import asks for its passes together")
+            val batching = object : HealthConnectBodySyncScheduler by unused() {
 
                 override fun requestSyncAll(requests: List<HealthConnectBodySyncRequest>) {
                     batches += requests
@@ -273,8 +280,8 @@ class ImportHistoryUseCaseTest {
             useCase(healthConnectBodySync = batching)(
                 ImportedHistory(
                     bodyMeasurements = listOf(
-                        BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY),
-                        BodyMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
+                        aMeasurement(weight = 80_000_000, createdAt = DAY),
+                        aMeasurement(bodyFat = 180, createdAt = 2 * DAY, updatedAt = 2 * DAY),
                     ),
                 ),
             ).toList()
@@ -289,7 +296,7 @@ class ImportHistoryUseCaseTest {
 
             val progress = useCase(healthConnectBodySync = refusing)(
                 ImportedHistory(
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             ).toList()
 
@@ -305,7 +312,7 @@ class ImportHistoryUseCaseTest {
             val progress = import(
                 ImportedHistory(
                     workouts = listOf(workout(day = 1)),
-                    bodyMeasurements = listOf(BodyMeasurement(weight = 80_000_000, createdAt = DAY, updatedAt = DAY)),
+                    bodyMeasurements = listOf(aMeasurement(weight = 80_000_000, createdAt = DAY)),
                 ),
             )
 
@@ -661,7 +668,7 @@ class ImportHistoryUseCaseTest {
         }
 
     private fun finished(day: Long) =
-        WorkoutSession(
+        aSession(
             completedAt = day * DAY + 60_000,
             isInProgress = false,
             lastActiveAt = day * DAY + 60_000,
@@ -675,15 +682,13 @@ class ImportHistoryUseCaseTest {
         val exercise = insertExercises(id, listOf(SessionExerciseDraft(benchPress.id)), session.createdAt).single()
         insertSets(
             listOf(
-                WorkoutSet(
+                aSet(
                     sessionExerciseId = exercise,
-                    setNumber = 1,
                     reps = 5,
                     weight = KG_110,
                     completedAt = session.createdAt + 1,
                     isCompleted = true,
                     createdAt = session.createdAt,
-                    updatedAt = session.createdAt,
                 ),
             ),
         )
@@ -731,49 +736,5 @@ private class FakeHistoryImportRepository : HistoryImportRepository {
     override suspend fun forgetRecordsOfSessionsFinishedFrom(finishedAt: Long): Int {
         forgottenFrom = finishedAt
         return 0
-    }
-}
-
-/** The photo store, in memory: it records what it was handed, and when relative to the transaction. */
-private class FakeProgressPhotoRepository : ProgressPhotoRepository {
-
-    private val photos = MutableStateFlow<List<ProgressPhoto>>(emptyList())
-
-    /** What was stored, as (id, takenAt). */
-    val stored = mutableListOf<Pair<Long, Long>>()
-
-    /** Photos refused as though their bytes were not an image, by their `takenAt`. */
-    var failOn: Set<Long> = emptySet()
-
-    /** Photos whose store throws something other than an `IOException`, by their `takenAt`. */
-    var crashOn: Set<Long> = emptySet()
-
-    /** Whether each store let the image's own time overrule `takenAt`, in order. */
-    val imageTimePreferred = mutableListOf<Boolean>()
-
-    var storedInsideTransaction = 0
-        private set
-
-    var transaction: FakeHistoryImportRepository? = null
-
-    override fun getAll(): Flow<List<ProgressPhoto>> = photos
-
-    override suspend fun add(
-        source: PhotoSource,
-        takenAt: Long,
-        preferImageTime: Boolean,
-    ): Long {
-        if (takenAt in failOn) throw IOException("not an image")
-        if (takenAt in crashOn) throw IllegalStateException("store failure")
-        if (transaction?.isOpen == true) storedInsideTransaction++
-        imageTimePreferred += preferImageTime
-        val id = stored.size + 1L
-        stored += id to takenAt
-        photos.value += ProgressPhoto(id = id, takenAt = takenAt, path = "/photos/$id.jpg", createdAt = takenAt)
-        return id
-    }
-
-    override suspend fun delete(id: Long) {
-        photos.value = photos.value.filterNot { it.id == id }
     }
 }

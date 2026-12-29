@@ -1,5 +1,9 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeQuestRepository
 import com.titan.core.domain.model.Quest
 import com.titan.core.domain.model.QuestCompletion
 import com.titan.core.domain.model.QuestMetric

@@ -1,6 +1,7 @@
 package com.titan.core.domain.usecase
 
-import com.titan.core.domain.notification.NotificationPermission
+import com.titan.core.domain.fake.FakeNotificationPermission
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
@@ -11,7 +12,7 @@ import org.junit.Test
 class RequestNotificationPermissionUseCaseTest {
 
     private val preferences = FakeUserPreferencesRepository()
-    private val permission = FakeNotificationPermission()
+    private val permission = FakeNotificationPermission(allowed = false)
 
     private val requestPermission = RequestNotificationPermissionUseCase(preferences, permission)
 
@@ -48,14 +49,4 @@ class RequestNotificationPermissionUseCaseTest {
             assertFalse(requestPermission())
             assertFalse(preferences.observe().first().notifications.permissionRequested)
         }
-
-    /** Whatever the system is currently saying, as the two answers the domain asks for. */
-    private class FakeNotificationPermission(
-        var allowed: Boolean = false,
-        var runtimePermissionRequired: Boolean = true,
-    ) : NotificationPermission {
-        override fun areNotificationsAllowed(): Boolean = allowed
-
-        override val isRuntimePermissionRequired: Boolean get() = runtimePermissionRequired
-    }
 }

@@ -1,7 +1,7 @@
 package com.titan.core.domain.healthconnect
 
+import com.titan.core.domain.fake.FakeHealthConnect
 import com.titan.core.domain.model.WorkoutSet
-import com.titan.core.domain.usecase.FakeHealthConnect
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

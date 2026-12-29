@@ -1,14 +1,17 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakePetRepository
+import com.titan.core.domain.fake.FakeSessionRepository
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.gamification.PetGrowthRates
 import com.titan.core.domain.gamification.XpCalculator
-import com.titan.core.domain.integration.FakeExerciseRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.Pet
 import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.runTest
@@ -168,7 +171,7 @@ class GrowPetUseCaseTest {
     /** A finished session with [sets] completed sets on each exercise named. */
     private suspend fun session(vararg sets: Pair<Long, Int>): Long {
         val id = sessions.insert(
-            WorkoutSession(completedAt = 1, isInProgress = false, lastActiveAt = 1, createdAt = 0, updatedAt = 1),
+            aSession(completedAt = 1, isInProgress = false, lastActiveAt = 1, updatedAt = 1),
         )
         sets.forEach { (exerciseId, count) ->
             val slot = sessions.addExercise(sessionId = id, exerciseId = exerciseId)

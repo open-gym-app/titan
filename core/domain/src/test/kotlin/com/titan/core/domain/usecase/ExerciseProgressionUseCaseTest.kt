@@ -1,10 +1,13 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakePersonalRecordRepository
+import com.titan.core.domain.fake.FakeProgressionRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.AttemptSet
 import com.titan.core.domain.model.ExerciseAttempt
 import com.titan.core.domain.model.ExerciseEstimate
 import com.titan.core.domain.model.OneRepMaxFormula
-import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -213,7 +216,7 @@ class ExerciseProgressionUseCaseTest {
         recordRepository.insertIfBetter(
             exerciseId = exerciseId,
             type = type,
-            record = PersonalRecord(
+            record = aRecord(
                 exerciseId = exerciseId,
                 workoutSetId = achievedAt,
                 type = type,

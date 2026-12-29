@@ -1,24 +1,17 @@
 package com.titan.feature.history.sessions
 
-import com.titan.core.domain.model.PersonalRecord
+import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
-import com.titan.core.domain.model.RecordTally
 import com.titan.core.domain.model.SessionExercise
-import com.titan.core.domain.model.SessionExerciseDraft
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.TemplateCategory
-import com.titan.core.domain.model.TemplateExercise
-import com.titan.core.domain.model.TemplateExerciseDraft
 import com.titan.core.domain.model.WorkoutSession
-import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
-import com.titan.core.domain.repository.TemplateRepository
-import com.titan.core.domain.time.Clock
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -30,13 +23,8 @@ import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/** A clock whose reading only changes when a test says so. */
-class FixedClock(var now: Long) : Clock {
-    override fun nowMillis(): Long = now
-}
-
 /** The sessions and their aggregates, in memory. */
-class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionRepository {
+class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionRepository by unused() {
 
     private val stored = MutableStateFlow(sessions)
     private val totals = MutableStateFlow<Map<Long, SessionTotals>>(emptyMap())
@@ -44,10 +32,6 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
     override fun getAll(): Flow<List<WorkoutSession>> = stored.filterNotNull()
 
     override fun getTotals(): Flow<Map<Long, SessionTotals>> = totals
-
-    override suspend fun getDistanceFinishedBy(atMillis: Long): Long = unsupported()
-
-    override suspend fun countFinishedBy(atMillis: Long): Int = unsupported()
 
     /** Records what a session logged, as the grouped query would report it. */
     fun setTotals(
@@ -72,33 +56,6 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
 
     /** None, for every session: the history's rows are drawn from totals, never from exercises. */
     override fun getExercises(sessionId: Long): Flow<List<SessionExercise>> = flowOf(emptyList())
-    override fun getSets(sessionExerciseId: Long): Flow<List<WorkoutSet>> = unsupported()
-    override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> = unsupported()
-    override fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>> = unsupported()
-    override suspend fun insert(session: WorkoutSession): Long = unsupported()
-    override suspend fun insertExercises(
-        sessionId: Long,
-        exercises: List<SessionExerciseDraft>,
-        createdAt: Long,
-    ): List<Long> = unsupported()
-
-    override suspend fun insertSet(set: WorkoutSet): Long = unsupported()
-    override suspend fun insertSets(sets: List<WorkoutSet>): List<Long> = unsupported()
-    override suspend fun updateSet(set: WorkoutSet) = unsupported()
-    override suspend fun updateSets(sets: List<WorkoutSet>) = unsupported()
-    override suspend fun deleteSet(setId: Long) = unsupported()
-    override suspend fun updateExercise(exercise: SessionExercise) = unsupported()
-    override suspend fun updateExercises(exercises: List<SessionExercise>) = unsupported()
-    override suspend fun deleteExercise(sessionExerciseId: Long) = unsupported()
-    override suspend fun update(session: WorkoutSession) = unsupported()
-    override suspend fun delete(id: Long) = unsupported()
-    override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
-
-    /**
-     * The sessions browser reads three things, the exercise detail a fourth, and the browser's only write — a session
-     * delete — goes through [FakeSessionDeletions].
-     */
-    private fun unsupported(): Nothing = throw UnsupportedOperationException("the sessions browser only reads")
 
     /** Takes [id] out of the store, for [FakeSessionDeletions]. */
     internal fun remove(id: Long) {
@@ -141,29 +98,9 @@ class FakeSessionDeletions(private val sessions: FakeSessionStore) : SessionDele
 }
 
 /** The records the PR engine writes, as far as the session list reads them: which sessions set one. */
-class FakePersonalRecordStore(private val sessionsWithRecords: Set<Long> = emptySet()) : PersonalRecordRepository {
+class FakePersonalRecordStore(private val sessionsWithRecords: Set<Long> = emptySet()) :
+    PersonalRecordRepository by unused() {
     override fun observeSessionsWithRecords(): Flow<Set<Long>> = MutableStateFlow(sessionsWithRecords)
-
-    override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> =
-        throw UnsupportedOperationException("the list badges sessions, not exercises")
-
-    override fun getRecordsForSession(sessionId: Long): Flow<List<PersonalRecord>> =
-        throw UnsupportedOperationException("the list badges sessions; the recap lists their records")
-
-    override suspend fun count(): Int = throw UnsupportedOperationException("no test here counts records")
-
-    override fun getRecordsForExercise(exerciseId: Long): Flow<List<PersonalRecord>> =
-        throw UnsupportedOperationException("no test here reads one exercise's records")
-
-    override fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally> =
-        throw UnsupportedOperationException("no test here tallies records over a period")
-
-    override suspend fun insertIfBetter(
-        exerciseId: Long,
-        type: PrType,
-        record: PersonalRecord,
-        isBetter: (current: PersonalRecord?) -> Boolean,
-    ): PersonalRecord? = throw UnsupportedOperationException("no test here writes a personal record")
 
     /** Unused here: this fake serves the reads its own screen makes, not the records list. */
     override suspend fun getRecordsPage(
@@ -173,82 +110,6 @@ class FakePersonalRecordStore(private val sessionsWithRecords: Set<Long> = empty
     ): List<PersonalRecordEntry> = emptyList()
 
     override fun observeRecordCount(): Flow<Int> = flowOf(0)
-}
-
-/** The saved templates, in memory, with the writes the tab's row actions make. */
-class FakeTemplateStore(
-    templates: List<WorkoutTemplate> = emptyList(),
-    exercises: List<TemplateExercise> = emptyList(),
-    var writeFailure: Throwable? = null,
-) : TemplateRepository {
-
-    /** When set, every write waits on it before doing anything. */
-    var writeGate: CompletableDeferred<Unit>? = null
-
-    private val stored = MutableStateFlow(templates)
-    private val body = MutableStateFlow(exercises)
-    private var nextId: Long = (templates.maxOfOrNull(WorkoutTemplate::id) ?: 0L) + 1
-
-    override fun getAll(): Flow<List<WorkoutTemplate>> = stored
-
-    override fun getAllExercises(): Flow<List<TemplateExercise>> = body
-
-    override fun getById(id: Long): Flow<WorkoutTemplate?> =
-        stored.map { templates -> templates.firstOrNull { it.id == id } }
-
-    override fun getExercises(templateId: Long): Flow<List<TemplateExercise>> =
-        body.map { rows -> rows.filter { it.templateId == templateId }.sortedBy(TemplateExercise::position) }
-
-    override suspend fun insert(
-        template: WorkoutTemplate,
-        exercises: List<TemplateExerciseDraft>,
-    ): Long {
-        writeGate?.await()
-        writeFailure?.let { throw it }
-        val id = nextId++
-        stored.value += template.copy(id = id)
-        body.value += exercises.rowsFor(id)
-        return id
-    }
-
-    override suspend fun update(
-        template: WorkoutTemplate,
-        exercises: List<TemplateExerciseDraft>,
-    ) {
-        writeGate?.await()
-        writeFailure?.let { throw it }
-        stored.value = stored.value.map { if (it.id == template.id) template else it }
-        body.value = body.value.filterNot { it.templateId == template.id } +
-            exercises.rowsFor(template.id)
-    }
-
-    override suspend fun delete(id: Long) {
-        writeGate?.await()
-        writeFailure?.let { throw it }
-        stored.value = stored.value.filterNot { it.id == id }
-        body.value = body.value.filterNot { it.templateId == id }
-    }
-
-    /** What the store holds now, for a test that wants to assert on the write. */
-    fun templates(): List<WorkoutTemplate> = stored.value
-
-    /** [templateId]'s body as it is stored, in position order. */
-    fun exercisesOf(templateId: Long): List<TemplateExercise> =
-        body.value.filter { it.templateId == templateId }.sortedBy(TemplateExercise::position)
-
-    /** The drafts as rows, numbered from position 0. */
-    private fun List<TemplateExerciseDraft>.rowsFor(templateId: Long): List<TemplateExercise> =
-        mapIndexed { position, draft ->
-            TemplateExercise(
-                id = nextId++,
-                templateId = templateId,
-                exerciseId = draft.exerciseId,
-                position = position,
-                supersetGroup = draft.supersetGroup,
-                sets = draft.sets,
-                notes = draft.notes,
-            )
-        }
 }
 
 /** A template with a name and a category, and nothing else the row draws. */
@@ -275,7 +136,7 @@ fun loggedSession(
 ): WorkoutSession {
     val startedAt = middayOn(date)
 
-    return WorkoutSession(
+    return aSession(
         id = id,
         name = name,
         notes = notes,
@@ -283,6 +144,5 @@ fun loggedSession(
         completedAt = (startedAt + duration.inWholeMilliseconds).takeUnless { isInProgress },
         lastActiveAt = startedAt + duration.inWholeMilliseconds,
         createdAt = startedAt,
-        updatedAt = startedAt,
     )
 }

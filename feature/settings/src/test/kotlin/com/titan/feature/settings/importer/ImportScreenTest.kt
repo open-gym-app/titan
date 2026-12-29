@@ -58,13 +58,6 @@ class ImportScreenTest {
     }
 
     @Test
-    fun `the list says an import adds to the history rather than replacing it`() {
-        setContent(ImportStage.ChooseSource)
-
-        composeTestRule.onNodeWithText("nothing is replaced", substring = true).assertIsDisplayed()
-    }
-
-    @Test
     fun `a guide's button opens the file picker`() {
         setContent(ImportStage.Guide(HistoryImportSource.STRONG))
 

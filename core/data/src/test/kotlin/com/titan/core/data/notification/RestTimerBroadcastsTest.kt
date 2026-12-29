@@ -3,22 +3,20 @@ package com.titan.core.data.notification
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeRestSkipRequests
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.SessionRef
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.notification.NotificationCommand
-import com.titan.core.domain.repository.InProgressSessionRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.timer.BackgroundRest
-import com.titan.core.domain.timer.BackgroundRestTimer
-import com.titan.core.domain.timer.RestSkipRequests
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -45,8 +43,8 @@ class RestTimerBroadcastsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val restTimer = RecordingBackgroundRestTimer()
-    private val skipRequests = TestRestSkipRequests()
-    private val drafts = FakeDraftStore(draft(rest = Snapshot.Running(DEADLINE, 90.seconds)))
+    private val skipRequests = FakeRestSkipRequests()
+    private val drafts = FakeInProgressSessionRepository(draft(rest = Snapshot.Running(DEADLINE, 90.seconds)))
     private val sessions = mockk<SessionRepository> { every { getActive() } returns flowOf(null) }
 
     private val broadcasts = RestTimerBroadcasts(restTimer, skipRequests, drafts, sessions)
@@ -205,7 +203,7 @@ class RestTimerBroadcastsTest {
     @Test
     fun `a press with no draft at all is not an error`() =
         runTest {
-            val empty = FakeDraftStore(null)
+            val empty = FakeInProgressSessionRepository(null)
 
             RestTimerBroadcasts(restTimer, skipRequests, empty, sessions).handle(skipIntent(SESSION_ID))
 
@@ -216,7 +214,7 @@ class RestTimerBroadcastsTest {
     @Test
     fun `a draft that cannot be read still gets the note taken down`() =
         runTest {
-            val broken = FakeDraftStore(draft(Snapshot.Running(DEADLINE, 90.seconds)))
+            val broken = FakeInProgressSessionRepository(draft(Snapshot.Running(DEADLINE, 90.seconds)))
             broken.loadFailure = IllegalStateException("the draft is unreadable")
 
             RestTimerBroadcasts(restTimer, skipRequests, broken, sessions).handle(skipIntent(SESSION_ID))
@@ -285,43 +283,6 @@ class RestTimerBroadcastsTest {
 
     private fun draft(rest: Snapshot) = ActiveSession(sessionId = SESSION_ID, startedAt = STARTED_AT, restTimer = rest)
 
-    /** [BackgroundRestTimer] as a list of what it was told. */
-    private class RecordingBackgroundRestTimer : BackgroundRestTimer {
-        val published = mutableListOf<BackgroundRest?>()
-
-        override suspend fun set(rest: BackgroundRest?) {
-            published += rest
-        }
-    }
-
-    /** The real channel's shape: hot, unbuffered, dropped when nobody is listening. */
-    private class TestRestSkipRequests : RestSkipRequests {
-        private val requests = MutableSharedFlow<Long>()
-
-        override val skipped: Flow<Long> = requests
-
-        override suspend fun skip(sessionId: Long) = requests.emit(sessionId)
-    }
-
-    /** The draft slot, in memory, with a failure a test can arm. */
-    private class FakeDraftStore(private var draft: ActiveSession?) : InProgressSessionRepository {
-
-        var loadFailure: Throwable? = null
-
-        override suspend fun save(session: ActiveSession) {
-            draft = session
-        }
-
-        override suspend fun load(): ActiveSession? {
-            loadFailure?.let { throw it }
-            return draft
-        }
-
-        override suspend fun clear() {
-            draft = null
-        }
-    }
-
     private companion object {
         const val SESSION_ID = 7L
         const val STARTED_AT = 1_700_000_000_000L
@@ -337,11 +298,6 @@ class RestTimerBroadcastsTest {
         )
 
         /** The draft's session as its row, in progress. */
-        val SESSION = WorkoutSession(
-            id = SESSION_ID,
-            lastActiveAt = STARTED_AT,
-            createdAt = STARTED_AT,
-            updatedAt = STARTED_AT,
-        )
+        val SESSION = aSession(id = SESSION_ID, createdAt = STARTED_AT)
     }
 }

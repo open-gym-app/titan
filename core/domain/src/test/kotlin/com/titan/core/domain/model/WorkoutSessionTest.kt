@@ -1,12 +1,13 @@
 package com.titan.core.domain.model
 
+import com.titan.core.domain.fake.aSession
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkoutSessionTest {
 
-    private val session = WorkoutSession(lastActiveAt = 0, createdAt = 0, updatedAt = 0)
+    private val session = aSession()
 
     @Test
     fun `only a figure marked as an estimate is one`() {
