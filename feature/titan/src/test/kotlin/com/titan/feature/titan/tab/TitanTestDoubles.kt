@@ -32,11 +32,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 
-/*
- * In-memory stores for the Titan tab's ViewModel: just enough of each contract for the tab's
- * reads and the use cases it calls.
- */
-
 class FakePets : PetRepository {
 
     val pets = MutableStateFlow<List<Pet>>(emptyList())
@@ -114,9 +109,8 @@ class FakePets : PetRepository {
 }
 
 /**
- * Titans living the real simulation at [now], from a checkpoint per pet (the hatch-day tank
- * at [now] when none is set) and the meals [FakePantry] records. Given [pets], a titan that is not
- * the active one reads paused, and [activate] moves the flag there.
+ * Titans living the real simulation at [now], from a checkpoint per pet (the hatch-day tank at [now] when none is set)
+ * and the meals [FakePantry] records.
  */
 class FakeTitans(
     var now: Long,
@@ -129,7 +123,7 @@ class FakeTitans(
     val checkpoints = MutableStateFlow<Map<Long, TitanCheckpoint>>(emptyMap())
     val meals = MutableStateFlow<Map<Long, List<TitanMeal>>>(emptyMap())
 
-    /** Sets [petId]'s fuel as of [now], so the titan is read with exactly that much. */
+    /** Sets [petId]'s fuel as of [now]. */
     fun fuel(
         petId: Long,
         fuel: Int,

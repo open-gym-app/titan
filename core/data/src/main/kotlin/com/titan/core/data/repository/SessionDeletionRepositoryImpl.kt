@@ -10,25 +10,14 @@ import com.titan.core.domain.repository.SessionDeletionRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * [SessionDeletionRepository] over the one Room database, for [HistoryImportRepositoryImpl]'s
- * reason: [atomically] is a plain [withTransaction], which every DAO call made inside it joins,
- * whichever repository makes it — detection's record writes included.
- *
- * The exercise ids are bound as one list. A session holds a handful of exercises, far under
- * SQLite's bound-parameter limit of 999 on the oldest Android this app runs on.
- */
+/** [SessionDeletionRepository] over Room; every DAO call inside [atomically] joins its transaction. */
 @Singleton
 class SessionDeletionRepositoryImpl @Inject constructor(private val database: TitanDatabase) :
     SessionDeletionRepository {
 
     override suspend fun <T> atomically(block: suspend () -> T): T = database.withTransaction { block() }
 
-    /**
-     * The row and, for an imported session, the memory of its record, in one transaction of its
-     * own — joined to [atomically]'s when called inside it — so the import never sees the row
-     * gone and its record id not yet kept.
-     */
+    /** Deletes the row and, for an imported session, remembers its record, in one transaction. */
     override suspend fun delete(session: WorkoutSession) {
         database.withTransaction {
             session.healthConnectId?.let { recordId ->
@@ -52,11 +41,7 @@ class SessionDeletionRepositoryImpl @Inject constructor(private val database: Ti
         after: Long,
     ): Long? = database.sessionDeletionDao().getFirstFinishWithRecordAfter(exerciseId, type.name, after)
 
-    /**
-     * In a transaction of its own, joined to [atomically]'s when called inside it, so the records
-     * held aside are never missing from a committed state. Nothing is held aside for a stretch
-     * that runs to the end of the history, since nothing finished after it.
-     */
+    /** One transaction. */
     override suspend fun replayRecords(
         exerciseIds: Set<Long>,
         finishedFrom: Long,

@@ -36,29 +36,7 @@ import com.titan.feature.progression.achievements.label
 import kotlinx.coroutines.launch
 import com.titan.core.ui.R as CoreR
 
-/**
- * The newest medal, struck again as the screen opens.
- *
- * ### Why the screen has a hero at all
- *
- * A shelf of six identical discs answers "what is there" and not "what did I just do", and the
- * second is the question somebody opening this screen after a workout actually has. Leading with
- * the most recent unlock answers it before they have read anything — and it gives the ceremony
- * somewhere to play at a size worth watching, which a 84dp cell on a shelf does not.
- *
- * It leads with the *newest* rather than the *rarest* deliberately; see
- * [com.titan.feature.progression.achievements.AchievementsUiState.latest].
- *
- * ### The confetti belongs to the medal, not to the screen
- *
- * It is thrown from behind the disc, sized to the card, and re-thrown on every replay — keyed on
- * [com.titan.core.ui.component.MedalCeremony.plays], since a burst plays once per composition
- * and would otherwise sit still on the second tap. `BURST` rather than `RAIN`: the milestone is
- * arriving *here*, and rain falling past it would put the event somewhere above the medal.
- *
- * Under reduced motion the ceremony lands immediately and [ConfettiBurst] draws nothing at all, so
- * this card is the medal, its name and its date — which is the whole of the information in it.
- */
+/** The newest medal, struck again as the screen opens. */
 @Composable
 internal fun LatestMedalCard(
     entry: AchievementEntry,
@@ -73,7 +51,6 @@ internal fun LatestMedalCard(
     TitanCard(
         modifier = modifier
             .fillMaxWidth()
-            // No ripple, for the reason `MedalShelf` gives: the strike is the feedback.
             .clickable(
                 interactionSource = interactions,
                 indication = null,
@@ -81,12 +58,9 @@ internal fun LatestMedalCard(
                 onClick = { scope.launch { ceremony.play() } },
             )
             .clearAndSetSemantics { contentDescription = spoken },
-        // The one live thing on the screen, which is what an accented card is for.
         accented = true,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            // Sized by the column beside it rather than by itself: a burst measured to nothing
-            // draws a row of stuck dots. See `ConfettiBurst`.
             key(ceremony.plays) {
                 ConfettiBurst(
                     colors = TitanTheme.celebration.confetti,
@@ -135,15 +109,7 @@ internal fun LatestMedalCard(
     }
 }
 
-/**
- * The hero before there is one: a blank disc, and the one sentence that fills it.
- *
- * Not an empty state and drawn in the hero's own place, because the screen is not empty — the
- * shelf below is the whole catalogue, waiting. What this replaces is the card that would have
- * celebrated something, so it says what strikes the first medal and stops. No call to action: the
- * button that starts a workout lives on Home, and a second one here would be this screen asking
- * to be somewhere else.
- */
+/** The hero before there is one: a blank disc, and the one sentence that fills it. */
 @Composable
 internal fun NoMedalsYetCard(modifier: Modifier = Modifier) {
     val title = stringResource(R.string.achievements_none_title)
@@ -163,8 +129,6 @@ internal fun NoMedalsYetCard(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xs),
         ) {
             AchievementMedal(
-                // Bronze, though nothing is drawn in it: a locked medal is neutral whatever its
-                // metal, and the first rung of every ladder is where this user is standing.
                 tier = AchievementTier.BRONZE,
                 metric = AchievementMetric.SESSIONS_FINISHED,
                 isUnlocked = false,

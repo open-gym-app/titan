@@ -4,15 +4,7 @@ import com.titan.core.domain.timer.RestTimerSnapshot
 import com.titan.core.domain.timer.StopwatchSnapshot
 import kotlin.time.Duration.Companion.seconds
 
-/*
- * Drafts the serialization and contract tests share.
- *
- * [maximalSession] exists to be *complete* rather than realistic: every nullable field
- * is non-null and every defaulted one is off its default, so a round trip that drops a
- * field cannot pass by leaving a null where a null was expected.
- */
-
-/** A plausible session start, fixed so the encoded documents are stable. */
+/** A plausible session start, fixed. */
 const val STARTED_AT: Long = 1_700_000_000_000L
 
 /** Every field populated and no field on its default. */
@@ -23,8 +15,6 @@ fun maximalSession(): ActiveSession =
         pausedDuration = 95.seconds,
         pausedAt = STARTED_AT + 600_000,
         exercises = listOf(
-            // The pair is one superset, which is both what makes `supersetGroup` non-null
-            // on every exercise here and the only grouping two exercises can validly have.
             ActiveExercise(
                 exerciseId = 12,
                 sessionExerciseId = 34,

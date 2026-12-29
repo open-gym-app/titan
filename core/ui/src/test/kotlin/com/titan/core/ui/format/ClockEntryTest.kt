@@ -11,10 +11,8 @@ import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
 /**
- * The time and distance a timed set is typed in (#M7-17): what the parser reads, what it refuses,
- * and the unit a distance field is typed in.
- *
- * Robolectric for the ICU formatting the round trip goes through — see [withLocale].
+ * The time and distance a timed set is typed in: what the parser reads, what it refuses, and the unit a distance field
+ * is typed in.
  */
 @RunWith(RobolectricTestRunner::class)
 class ClockEntryTest {
@@ -24,7 +22,6 @@ class ClockEntryTest {
         assertEquals(90L, parseClockSeconds("1:30"))
         assertEquals(1_634L, parseClockSeconds("27:14"))
         assertEquals(45L, parseClockSeconds("0:45"))
-        // The leading field is unbounded: ninety minutes is not something to convert first.
         assertEquals(5_400L, parseClockSeconds("90:00"))
     }
 
@@ -54,7 +51,6 @@ class ClockEntryTest {
 
     @Test
     fun `negative - an ambiguous or malformed time is refused rather than guessed at`() {
-        // A minute and a half to the lifter, a minute and five seconds to a lax parser.
         assertNull(parseClockSeconds("1.5"))
         assertNull(parseClockSeconds("1:75"))
         assertNull(parseClockSeconds("1:60:00"))
@@ -104,7 +100,6 @@ class ClockEntryTest {
     @Test
     fun `a pool length typed in kilometres or miles keeps its metre or yard`() =
         withLocale(Locale.UK) {
-            // A readout's two decimals would store 25 m as 30 m and 50 yd as 0.03 mi, 53 yd.
             assertEquals(2_500L, parseDistanceCentimetres("0.025", DistanceUnit.KILOMETRE))
             assertEquals("0.025", formatDistanceEntry(2_500L, DistanceUnit.KILOMETRE))
             assertEquals(4_828L, parseDistanceCentimetres("0.03", DistanceUnit.MILE))

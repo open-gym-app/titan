@@ -12,17 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Taking the tick off a set, and putting it back.
- *
- * Its own class rather than a section of [SetEditingTest], because it is a different question
- * about a set: that one is about the *values* and about a table whose numbers close up when a row
- * leaves it, and this is about a row that stays exactly where it is and stops counting.
- *
- * The figures are asserted here rather than left to the stats' own tests, because that is the
- * whole of what un-ticking a set is *for*: a set logged by accident that still fed the session's
- * volume would be a tick nobody had actually undone.
- */
+/** Taking the tick off a set, and putting it back. */
 class SetCompletionTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -82,8 +72,6 @@ class SetCompletionTest {
 
             val edited = markSetCompleted(exerciseId, logged.id, isCompleted = false).getOrThrow()
 
-            // The column says when the set was done, and noticing a stray tick ten minutes later is
-            // not a claim about *when*. Only the column that exists to say a row was touched moves.
             assertEquals(logged.completedAt, edited.completedAt)
             assertEquals(logged.createdAt, edited.createdAt)
             assertEquals(605_000L, edited.updatedAt)
@@ -107,9 +95,6 @@ class SetCompletionTest {
     @Test
     fun `ticking off a set that was never performed stamps the clock for the first time`() =
         runTest {
-            // A set a template laid down: in the table, under its number, with `completed_at = 0`
-            // because it has not happened. Leaving the placeholder on the way in would file the set
-            // at epoch 1970 in every aggregate that reads the column — see PERSISTENCE.md.
             val exerciseId = startWithExercise()
             val planned = sessions.addSet(
                 exerciseId,
@@ -142,8 +127,6 @@ class SetCompletionTest {
 
             val unchanged = markSetCompleted(exerciseId, logged.id, isCompleted = true).getOrThrow()
 
-            // A second tap is not an edit. A write per tap would move `updatedAt` for a change nobody
-            // could read back.
             assertEquals(logged, unchanged)
             assertEquals(logged.updatedAt, setsOf(exerciseId).single().updatedAt)
         }
@@ -152,8 +135,6 @@ class SetCompletionTest {
     fun `a set that no longer records its exercise's dimension cannot be ticked back on`() =
         runTest {
             val exerciseId = startWithExercise()
-            // Logged with the bounds checked alone — no exercise type — so a set with no reps is a
-            // set the store will take.
             val logged = logSet(exerciseId, ActiveSet(weight = 70_000_000L)).getOrThrow()
             markSetCompleted(exerciseId, logged.id, isCompleted = false).getOrThrow()
 
@@ -174,9 +155,6 @@ class SetCompletionTest {
             val exerciseId = startWithExercise()
             val logged = logSet(exerciseId, ActiveSet(weight = 70_000_000L)).getOrThrow()
 
-            // The same set, the same exercise type, the other direction: `SetValidator` asks nothing
-            // of a set that is not claimed to have been performed, which is what makes the way out of
-            // a mistaken tick always open.
             val edited = markSetCompleted(
                 sessionExerciseId = exerciseId,
                 setId = logged.id,
@@ -225,10 +203,7 @@ class SetCompletionTest {
         }
 
     private companion object {
-        /**
-         * A session id nothing started, used to hang an exercise off a workout that is not the
-         * running one. `FakeSessionRepository` numbers sessions from 1, so this cannot be one.
-         */
+        /** A session id nothing started, used to hang an exercise off a workout that is not the running one. */
         const val ACTIVE_SESSION_ID_UNUSED_SESSION = 99L
     }
 }

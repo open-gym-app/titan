@@ -10,26 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The data behind the open source licences screen (#208), asserted against the resource the
- * build actually packages rather than the file the plugin writes to `build/generated/`.
- *
- * Two things have already gone wrong here silently, and this test exists so neither can again:
- *
- * - The AboutLibraries Gradle plugin registering nothing. Its `13.x` line hooks into AGP's
- *   legacy variant API, which AGP 9 no longer exposes, and on that pairing it logs a warning
- *   and generates no resource at all — the build passes, and `produceLibraries()` throws
- *   `Resources.NotFoundException` the first time somebody opens the screen. The lookup below
- *   is the same one the runtime does, by name, and fails the build instead.
- * - Licences without text. `offlineMode` stops the plugin fetching the SPDX text, and a row
- *   whose licence has no text does nothing when tapped — the acceptance criterion is a dialog
- *   with the full text. The text is checked in under `config/aboutlibraries/licenses/`, and
- *   every licence the graph pulls in has to have a file there.
- *
- * Parsed with `org.json` rather than `Libs.Builder` because `:app` does not compile against
- * AboutLibraries' runtime — the screen lives in `:feature:settings` — and a test dependency
- * added for a parser would be more than the assertion is worth.
- */
+/** The data behind the open source licences screen, asserted against the resource the build actually packages. */
 @RunWith(RobolectricTestRunner::class)
 class OpenSourceLicencesDataTest {
 
@@ -70,6 +51,6 @@ class OpenSourceLicencesDataTest {
         assertFalse(licences.keys().asSequence().toList().isEmpty())
     }
 
-    /** The same by-name lookup `produceLibraries()` performs; see `OpenSourceLicencesScreen`. */
+    /** The same by-name lookup `produceLibraries()` performs. */
     private fun rawResourceId(): Int = context.resources.getIdentifier("aboutlibraries", "raw", context.packageName)
 }

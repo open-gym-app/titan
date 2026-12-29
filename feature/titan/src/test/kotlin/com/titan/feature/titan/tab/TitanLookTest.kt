@@ -32,12 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Every titan a screen draws is that titan: its species form and the gear it wears. Each sprite,
- * and each inventory slot (its piece drawn as the form wears it), carries the look it was drawn
- * with ([TitanLookKey]), so a path that falls back to the generic dumbbell, or leaves the gear
- * off, fails here.
- */
+/** Every titan a screen draws is that titan: its species form and the gear it wears. */
 @RunWith(RobolectricTestRunner::class)
 class TitanLookTest {
 
@@ -63,13 +58,11 @@ class TitanLookTest {
         }
 
         val looks = looks()
-        // The stage, the reveal and the dialog.
         assertTrue("$looks", looks.size >= DRAWN)
         looks.forEach { look ->
             assertEquals("$look", SPECIES, look.form?.speciesId)
             assertTrue("$look", look.gear.containsAll(WORN))
         }
-        // The reveal wears the new piece with the rest.
         assertTrue("$looks", looks.any { Gear.JETPACK.key in it.gear })
     }
 
@@ -187,7 +180,6 @@ class TitanLookTest {
         }
 
         val looks = looks()
-        // The stage, and the five slot buttons, each piece drawn as the form wears it.
         assertEquals("$looks", 1 + GearSlot.entries.size, looks.size)
         assertEquals(setOf(inventory.look), looks.toSet())
         assertEquals(SPECIES, inventory.look.form?.speciesId)

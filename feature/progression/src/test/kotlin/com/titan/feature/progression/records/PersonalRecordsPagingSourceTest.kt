@@ -17,16 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * The records list's own paging source.
- *
- * ### What is actually being asserted
- *
- * That the list **does not load the whole table** — #103's acceptance criterion — and that the key
- * it pages by survives the one thing that makes a page shorter than it asked for: a row the build
- * cannot read being dropped by the repository. A source that keyed off the returned count would
- * skip a record for every one dropped, silently, and no amount of scrolling would reveal it.
- */
+/** The records list's own paging source. */
 class PersonalRecordsPagingSourceTest {
 
     @Test
@@ -38,24 +29,18 @@ class PersonalRecordsPagingSourceTest {
             val page = source.load(refresh(loadSize = 30)) as PagingSource.LoadResult.Page
 
             assertEquals(30, page.data.size)
-            // The whole criterion, stated as the question the store was asked rather than as the
-            // answer it gave: a source that fetched everything and returned thirty would pass an
-            // assertion on `page.data` alone.
             assertEquals(listOf(0 to 30), store.requested)
         }
 
     @Test
     fun `the next key advances by the window asked for, not by the rows returned`() =
         runTest {
-            // One row in every page is unreadable to this build and is dropped by the repository.
             val store = FakeRecordPageStore(total = 500, dropPerPage = 1)
             val source = PersonalRecordsPagingSource(store, type = null)
 
             val page = source.load(refresh(loadSize = 30)) as PagingSource.LoadResult.Page
 
             assertEquals(29, page.data.size)
-            // 30, not 29. Keying off what came back would leave row 29 unreachable — and it would be
-            // a *different* row skipped on every page, which is the kind of loss nobody notices.
             assertEquals(30, page.nextKey)
         }
 
@@ -68,7 +53,6 @@ class PersonalRecordsPagingSourceTest {
             val page = source.load(append(key = 30, loadSize = 30)) as PagingSource.LoadResult.Page
 
             assertTrue(page.data.isEmpty())
-            // The one unambiguous signal there is nothing further, as opposed to a short page.
             assertNull(page.nextKey)
         }
 
@@ -77,8 +61,6 @@ class PersonalRecordsPagingSourceTest {
         runTest {
             val store = FakeRecordPageStore(total = 500)
             val source = PersonalRecordsPagingSource(store, type = null)
-            // The first page is loaded with `initialLoadSize`, which is where the arithmetic that
-            // looks reasonable goes wrong: its `nextKey` is 60, and 60 minus a page is 30.
             val first = source.load(refresh(loadSize = 60)) as PagingSource.LoadResult.Page
 
             val key = source.getRefreshKey(
@@ -90,10 +72,6 @@ class PersonalRecordsPagingSourceTest {
                 ),
             )
 
-            // Null, so the reload starts at offset 0. Every page carries `prevKey = null`, so a key
-            // taken from the anchor's page would drop the thirty newest records from a newest-first
-            // list and leave no way to load them back — and the only thing that invalidates this
-            // source is a record being written, which belongs at the top.
             assertNull(key)
         }
 
@@ -115,8 +93,6 @@ class PersonalRecordsPagingSourceTest {
 
             val result = source.load(refresh(loadSize = 30))
 
-            // Reported, so the rows already on screen stay and Paging can retry. An exception out of
-            // `load` takes the whole list down for a query that may well succeed a second later.
             assertTrue(result is PagingSource.LoadResult.Error)
         }
 
@@ -137,12 +113,7 @@ class PersonalRecordsPagingSourceTest {
     )
 }
 
-/**
- * A store holding [total] records, which records what it was asked for.
- *
- * @param dropPerPage how many rows a page silently loses — the repository's "drop what this build
- *   cannot read" behaviour, which is what makes a page shorter than its limit.
- */
+/** A store holding [total] records, which records what it was asked for. */
 private class FakeRecordPageStore(
     private val total: Int,
     private val dropPerPage: Int = 0,
@@ -188,13 +159,7 @@ private fun entry(id: Long) =
         isRecent = false,
     )
 
-/**
- * The reads this test never makes.
- *
- * Delegation rather than a hand-written stub of the whole interface: the source touches exactly
- * one method, and a fake that implemented the other six would have to be revisited every time the
- * contract grows for reasons that have nothing to do with paging.
- */
+/** The reads this test never makes. */
 private object UnusedRecordStore : PersonalRecordRepository {
     override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> = flowOf(emptyMap())
     override fun getRecordsForExercise(exerciseId: Long): Flow<List<PersonalRecord>> = flowOf(emptyList())

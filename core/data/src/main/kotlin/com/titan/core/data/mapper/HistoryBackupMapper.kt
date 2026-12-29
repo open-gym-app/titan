@@ -15,16 +15,7 @@ import com.titan.core.domain.backup.model.SessionXpClaimRow
 import com.titan.core.domain.backup.model.WorkoutSessionRow
 import com.titan.core.domain.backup.model.WorkoutSetRow
 
-/**
- * The workout history, its claim tables and its deleted Health Connect sessions, to backup rows
- * and back. See [CatalogueBackupMapper.kt]'s note on why these are top-level functions.
- *
- * `name` passes through as it is, null included: docs/PERSISTENCE.md is explicit that a null
- * `workout_session.name` means genuinely unnamed and is not the same value as `''`, which is
- * what the date-derived title on the history screen keys off. Nothing here normalises it —
- * a round trip has to give back the row that was exported, not the row the write path would
- * have produced.
- */
+/** The workout history to backup rows and back. A null `name` stays null. */
 fun WorkoutSessionEntity.toRow(): WorkoutSessionRow =
     WorkoutSessionRow(
         id = id,

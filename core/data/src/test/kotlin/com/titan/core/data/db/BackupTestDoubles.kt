@@ -28,17 +28,6 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/*
- * The two stores an import touches that are *not* the database, in memory.
- *
- * `:core:domain` has fakes of both in its own test source set, but a test source set is not a
- * published artifact and `:core:data`'s tests cannot see it — so these are deliberate
- * duplicates rather than an oversight. They are kept as small as the round trip needs: what
- * `BackupRoundTripTest` asks of them is that the settings come back and that the draft was
- * cleared, not how either is stored. The real implementations are covered by
- * `UserPreferencesRepositoryImplTest` and `InProgressSessionRepositoryImplTest`.
- */
-
 /** The settings store, in memory, with the same read-whole/write-one-at-a-time shape as the real one. */
 class InMemoryUserPreferencesRepository : UserPreferencesRepository {
 
@@ -103,14 +92,7 @@ class InMemoryUserPreferencesRepository : UserPreferencesRepository {
     private fun write(transform: (UserPreferences) -> UserPreferences) = preferences.update(transform)
 }
 
-/**
- * The auto-backup schedule, in memory, for driving `BackupWorker` without a DataStore.
- *
- * Whether the *store* keeps its promises is `AutoBackupRepositoryImplTest`'s question, over a
- * real file; what the worker's tests need from it is a flag to set and a record to read back.
- * The one behaviour reproduced faithfully is that a success clears the failure before it,
- * because the worker is the only thing that ever calls the two.
- */
+/** The auto-backup schedule, in memory, for driving `BackupWorker` without a DataStore. */
 class InMemoryAutoBackupRepository(enabled: Boolean = true) : AutoBackupRepository {
 
     private val schedule = MutableStateFlow(AutoBackupSchedule(enabled = enabled))
@@ -186,12 +168,7 @@ class CountingTemplateDraftRepository : TemplateDraftRepository {
     }
 }
 
-/**
- * The reminder alarms, as a count of how often a restore asked for them to be re-synced.
- *
- * Whether `sync` schedules the right alarms is `AndroidReminderSchedulerTest`'s question; a
- * restore owes only that it asks once the settings have been replaced.
- */
+/** The reminder alarms, as a count of how often a restore asked for them to be re-synced. */
 class RecordingReminderScheduler : ReminderScheduler {
     var syncs = 0
         private set
@@ -203,12 +180,7 @@ class RecordingReminderScheduler : ReminderScheduler {
     override fun isExact(): Boolean = true
 }
 
-/**
- * The rest's note and alarm, as a list of what a restore told them.
- *
- * Whether `set(null)` really empties the shade and the scheduler is `RestoreLeftoversTest`'s
- * question, over the real classes; the tests that only need a restore to run use this.
- */
+/** The rest's note and alarm, as a list of what a restore told them. */
 class RecordingBackgroundRestTimer : BackgroundRestTimer {
     val published = mutableListOf<BackgroundRest?>()
 

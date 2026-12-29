@@ -22,9 +22,8 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The plain CSV parser over the format `docs/import-csv.md` specifies: its example files, a file
- * that fills every column, a spreadsheet's re-save of one, a measurement file and a damaged one,
- * and the files it has to turn away.
+ * The plain CSV parser over the format `docs/import-csv.md` specifies: its example files, a file that fills every
+ * column, a spreadsheet's re-save of one, a measurement file and a damaged one, and the files it has to turn away.
  */
 class PlainCsvParserTest {
 
@@ -56,11 +55,8 @@ class PlainCsvParserTest {
 
     private val plannedNow = millis("2026-11-16T00:00:00Z")
 
-    // Pound figures as Titan stores them.
     private val lb185 = 83_914_588L
     private val lb225 = 102_058_283L
-
-    // ------------------------------------------------------------------ recognising the file
 
     @Test
     fun `anything that is not a plain CSV file is not recognised`() {
@@ -68,14 +64,10 @@ class PlainCsvParserTest {
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 254).nextBytes(4_096)),
-            // The obvious names, which FitNotes' and Fitbod's exports start with.
             ImporterFixtures.text("Date,Exercise,Reps,Weight\n2026-11-02,Squat,5,100\n"),
-            // A workout file's columns without the exercise, or without the date.
             ImporterFixtures.text("workout_date,reps,weight\n2026-11-02,5,100\n"),
             ImporterFixtures.text("exercise,date,reps\nSquat,2026-11-02,5\n"),
-            // A measurement file without its date.
             ImporterFixtures.text("date,weight,waist\n2026-11-02,80,85\n"),
-            // A first record that is not CSV at all.
             ImporterFixtures.text("\"workout_date,exercise\n2026-11-02,Squat\n"),
         ).forEachIndexed { index, source ->
             assertEquals("source $index", ParseResult.NotRecognised, ImporterFixtures.read(parser, source))
@@ -167,8 +159,6 @@ class PlainCsvParserTest {
         }
     }
 
-    // ------------------------------------------------------------------ a workout file
-
     @Test
     fun `every workout column is read, a row per set, a workout per start`() {
         val history = parsed("plain-workouts.csv")
@@ -221,12 +211,10 @@ class PlainCsvParserTest {
             run.exercises.single().sets,
         )
 
-        // Every different workout note is kept; a workout with no duration is left to the planner.
         assertEquals("Knee felt fine\nShort on time", legs.notes)
         assertNull(legs.durationSeconds)
         assertEquals(listOf("Barbell Squat", "Plank", "Hip Thrust (Barbell)"), legs.names())
         assertEquals(listOf(ImportedSet(duration = 60)), legs.exercises[1].sets)
-        // A row with no figure names its exercise and records no set.
         assertEquals(emptyList<ImportedSet>(), legs.exercises[2].sets)
 
         assertEquals(
@@ -242,7 +230,6 @@ class PlainCsvParserTest {
             listOf(
                 ImportedSet(setType = SetType.WARMUP, reps = 10, weight = kg(40.0), restAfter = 90),
                 ImportedSet(reps = 5, weight = kg(82.5), rpe = 80, restAfter = 180),
-                // `82.5kg` beside a `weight_unit` of `lb`: the cell says what it is.
                 ImportedSet(
                     setType = SetType.FAILURE,
                     reps = 3,
@@ -255,7 +242,6 @@ class PlainCsvParserTest {
         )
         assertEquals("Pause the first rep", bench.first().notes)
         assertEquals(listOf(ImportedSet(setType = SetType.DROP_SET, reps = 8, weight = kg(60.0))), bench.last().sets)
-        // An assisted exercise's weight is its counterweight; a bodyweight set's zero is kept.
         assertEquals(listOf(ImportedSet(reps = 8)), bench[3].sets)
         assertEquals(listOf(ImportedSet(reps = 20, weight = 0)), bench[4].sets)
     }
@@ -268,7 +254,6 @@ class PlainCsvParserTest {
                 "workout_date,exercise,reps,weight,weight_unit\n" +
                     "2026-11-02,Assisted Pull-Up,8,-20,kg\n" +
                     "2026-11-02,Assisted Pull-Up,6,lots,stone\n" +
-                    // Only a counterweight, and a bad one: still a row that says a set, for the planner to count.
                     "2026-11-02,Assisted Pull-Up,,lots,kg\n",
             ),
         )
@@ -310,8 +295,6 @@ class PlainCsvParserTest {
         assertEquals(listOf("Curl", "Pushdown", "Squat", "Curl", "Pushdown", "Squat"), workout.names())
         assertEquals(listOf(2, 1, 2, 1, 1, 1), workout.exercises.map { it.sets.size })
         val groups = workout.exercises.map { it.supersetGroup }
-        // `a` and `A` are one label. The same label later, after a break, is another superset, and
-        // so is a new label straight after it; a label alone on one exercise is for the planner to undo.
         assertEquals(groups[0], groups[1])
         assertNull(groups[2])
         assertTrue(groups[3] != null && groups[3] != groups[0])
@@ -343,7 +326,6 @@ class PlainCsvParserTest {
         )
         assertEquals(EquipmentType.CABLE, byName.getValue("Face Pull").equipment)
         assertEquals("Pushups", byName.getValue("Push-Up").catalogueName)
-        // The equipment at the front of the name.
         assertEquals(EquipmentType.BARBELL, byName.getValue("Barbell Squat").equipment)
         assertEquals(EquipmentType.MACHINE, byName.getValue("Leg Press").equipment)
     }
@@ -371,7 +353,6 @@ class PlainCsvParserTest {
         assertEquals(EquipmentType.OTHER, byName.getValue("Carry").equipment)
         assertNull(byName.getValue("Deadlift").equipment)
         assertEquals("REAR_DELTS", byName.getValue("Deadlift").primaryMuscle)
-        // A column that says the equipment says it over the name.
         assertEquals(EquipmentType.BARBELL, byName.getValue("Dumbbell Row").equipment)
         assertEquals(
             listOf(SetType.WARMUP, SetType.DROP_SET, SetType.WARMUP, SetType.DROP_SET, SetType.FAILURE) +
@@ -421,11 +402,8 @@ class PlainCsvParserTest {
         val day = history.workouts.first()
         assertEquals(5, day.rating)
         assertEquals(300, day.calories)
-        // The third row comes back to the squat after another workout's: still one exercise of this one.
         assertEquals(listOf(3), day.exercises.map { it.sets.size })
     }
-
-    // ------------------------------------------------------------------ dates, times and units
 
     @Test
     fun `a workout starts at its own time, at its time column's, or at noon, in the user's zone`() {
@@ -468,7 +446,6 @@ class PlainCsvParserTest {
         val typed = starts("2026-11-02", "13/11/2026", "2026-11-04")
         assertEquals(typed, starts("2026-11-02 00:00", "13/11/2026 00:00:00", "2026-11-04T00:00:00"))
         assertEquals(typed.take(1), starts("2026-11-02 12:00 AM"))
-        // A midnight with its offset says the moment, not the day; so does one in a time column.
         assertEquals(listOf(millis("2026-11-02T00:00:00Z")), starts("2026-11-02T00:00:00Z"))
         assertEquals(
             listOf(millis("2026-11-01T23:00:00Z")),
@@ -492,7 +469,6 @@ class PlainCsvParserTest {
             ),
             first.exercises[0].sets,
         )
-        // 3.1 mi and 25.5 minutes, in the units the headers name.
         assertEquals(listOf(ImportedSet(distance = 498_897, duration = 1_530)), first.exercises[1].sets)
         assertEquals(
             listOf(ImportedSet(reps = 5, weight = lb225, notes = "Deep, slow")),
@@ -532,7 +508,6 @@ class PlainCsvParserTest {
                     "2026-11-02,Sled,5,225,1000,\n2026-11-02,Sled,5,100,,kg",
             ),
         )
-        // A set's time and rest are seconds and a workout's minutes, unless the header says otherwise.
         val workout = parsedText(
             "workout_date,workout_duration,exercise,duration,rest\n2026-11-02,45,Plank,60,90\n" +
                 "2026-11-03,1:05:00,Plank,1:30,1h\n",
@@ -547,8 +522,6 @@ class PlainCsvParserTest {
             onlySets("workout_date,exercise,duration (min),rest_min\n2026-11-02,Plank,2,0.05"),
         )
     }
-
-    // ------------------------------------------------------------------ a measurement file
 
     @Test
     fun `every measurement column is read, a row per measurement, in the units each row names`() {
@@ -634,8 +607,6 @@ class PlainCsvParserTest {
         assertTrue(nothing.toString(), nothing is ParseResult.Malformed && "2 rows" in nothing.reason)
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad figure costs its set, which the planner counts`() {
         val workout = parsed("plain-damaged.csv").workouts.single()
@@ -648,7 +619,6 @@ class PlainCsvParserTest {
                 ImportedSet(),
                 ImportedSet(),
                 ImportedSet(),
-                // An RPE, a heart rate or a rating that is not a number costs nothing but itself.
                 ImportedSet(reps = 5, weight = kg(100.0)),
             ),
             bench.sets,
@@ -690,14 +660,11 @@ class PlainCsvParserTest {
         assertEquals("ETC", injection.exercise.primaryMuscle)
         assertEquals(listOf(ImportedSet()), injection.sets)
         assertEquals("Bench Press‮\u0000", overflow.exercise.name)
-        // Read as written and clamped; the planner refuses what Titan's bounds do not allow.
         assertEquals(Int.MAX_VALUE, overflow.sets.single().reps)
         assertEquals(Long.MAX_VALUE, overflow.sets.single().weight)
         assertEquals(Long.MAX_VALUE, overflow.sets.single().distance)
         assertEquals(Long.MAX_VALUE, workout.durationSeconds)
     }
-
-    // ------------------------------------------------------------------ through the planner
 
     @Test
     fun `a parsed file plans cleanly against a fresh install, onto the catalogue's own exercises`() {
@@ -715,7 +682,6 @@ class PlainCsvParserTest {
         assertEquals(existing("Pushups"), upper.exercises[4].exercise)
         assertEquals(existing("Barbell Squat"), legs.exercises.first().exercise)
         assertEquals(existing("Leg Press"), evening.exercises.single().exercise)
-        // The superset survives the planner's rules, and the line with no sets does not.
         assertEquals(upper.exercises[1].supersetGroup, upper.exercises[2].supersetGroup)
         assertEquals(2, legs.exercises.size)
         assertEquals(70 * 60 * 1_000L, upper.finishedAt - upper.startedAt)
@@ -767,7 +733,6 @@ class PlainCsvParserTest {
             push.names(),
         )
         assertEquals(push.exercises[1].supersetGroup, push.exercises[2].supersetGroup)
-        // Only the plank, held for time where the catalogue's is counted in reps, is not in Titan's library.
         assertEquals(listOf("Plank"), workoutPlan.newExercises.map { it.exercise.name })
 
         val measurements = ImporterFixtures.parsed(parser, ImporterFixtures.document("import-csv-measurements.csv"))

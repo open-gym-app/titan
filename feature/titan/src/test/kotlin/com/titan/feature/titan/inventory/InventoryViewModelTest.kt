@@ -99,7 +99,6 @@ class InventoryViewModelTest {
                 awaitUntil<InventoryUiState.Ready> { it.worn == listOf("headband") }
                 vm.onEvent(InventoryEvent.Open("helmet"))
                 val sheet = awaitUntil<InventoryUiState.Ready> { it.sheet != null }.sheet!!
-                // The preview wears it before anything is stored.
                 assertEquals(listOf("helmet"), sheet.previewWorn)
                 assertEquals(mapOf("head" to "headband"), loadout.rows.value)
                 vm.onEvent(InventoryEvent.Equip("helmet"))

@@ -1,7 +1,3 @@
-/*
- * Pixel art, drawn block by block on the sprite's grid: its coordinates are the drawing, the way
- * `BodyShapes` records its anatomical ones, and naming each would only rename the picture.
- */
 @file:Suppress("MagicNumber")
 
 package com.titan.core.ui.component.titan
@@ -29,15 +25,7 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 
-/**
- * The habitat chosen as the titan's backdrop, drawn behind it: decor, nothing more. Purely
- * decorative, so it says nothing to a screen reader. [habitat] is a habitat key; one this build
- * cannot draw draws nothing.
- *
- * Drawn on the sprite's own pixel grid, sized the way [TitanSprite] sizes itself in the same
- * box, so the floor meets the sprite's ground line whatever the stage's width. Faint on purpose:
- * the titan stays the thing to look at, in either theme.
- */
+/** The habitat chosen as the titan's backdrop, drawn behind it: decor, nothing more. */
 @Composable
 fun TitanHabitat(
     habitat: String,
@@ -85,7 +73,6 @@ private class Grid(
 
 private fun Grid.track() {
     floor(TERRACOTTA.copy(alpha = SOFT))
-    // Lane lines, and the stands far behind.
     for (x in 0 until cols step 6) block(x, GROUND + 2, 3, 1, LINE.copy(alpha = FAINT))
     for (x in 0 until cols step 4) block(x, 10, 3, 2 + (x / 4) % 2, STONE.copy(alpha = FAINT))
     block(0, 13, cols, 1, STONE.copy(alpha = FAINT))
@@ -93,7 +80,6 @@ private fun Grid.track() {
 
 private fun Grid.rack(ink: Color) {
     floor(STONE.copy(alpha = FAINT))
-    // A rack on each side, with plates stacked on its pegs.
     listOf(3, cols - 9).forEach { x ->
         block(x, 8, 1, GROUND - 8, ink.copy(alpha = FAINT))
         block(x + 5, 8, 1, GROUND - 8, ink.copy(alpha = FAINT))
@@ -106,7 +92,6 @@ private fun Grid.rack(ink: Color) {
 
 private fun Grid.pool() {
     block(0, GROUND, cols, ROWS - GROUND, WATER.copy(alpha = SOFT))
-    // Lane ropes, and the tiles of the far wall.
     for (x in 0 until cols step 3) block(x, GROUND + 2, 2, 1, LINE.copy(alpha = SOFT))
     for (y in 6 until GROUND - 4 step 6) {
         for (x in (y / 6) % 2 * 3 until cols step 6) {
@@ -117,14 +102,12 @@ private fun Grid.pool() {
 
 private fun Grid.ring(ink: Color) {
     floor(ink.copy(alpha = FAINT))
-    // Three ropes behind, between two corner posts.
     listOf(14, 20, 26).forEach { y -> block(0, y, cols, 1, ROPE.copy(alpha = SOFT)) }
     block(2, 12, 2, GROUND - 12, ink.copy(alpha = SOFT))
     block(cols - 4, 12, 2, GROUND - 12, ink.copy(alpha = SOFT))
 }
 
 private fun Grid.sauna() {
-    // Plank walls and benches, and a little steam.
     for (y in 4 until GROUND step 4) block(0, y, cols, 1, WOOD.copy(alpha = FAINT))
     floor(WOOD.copy(alpha = SOFT))
     block(0, GROUND - 7, cols, 2, WOOD.copy(alpha = SOFT))
@@ -136,7 +119,6 @@ private fun Grid.sauna() {
 
 private fun Grid.trail() {
     floor(LEAF.copy(alpha = SOFT))
-    // Rolling hills, and a few trees.
     for (x in 0 until cols) {
         val hill = 4 + ((x * 3) % 17).let { if (it > 8) 17 - it else it } / 2
         block(x, GROUND - hill, 1, hill, LEAF.copy(alpha = FAINT))
@@ -148,7 +130,6 @@ private fun Grid.trail() {
 }
 
 private fun Grid.dojo(ink: Color) {
-    // Tatami underfoot, paper screens behind.
     floor(STRAW.copy(alpha = SOFT))
     for (x in 0 until cols step 10) block(x, GROUND, 1, ROWS - GROUND, ink.copy(alpha = FAINT))
     for (x in 0 until cols step 8) {
@@ -160,7 +141,6 @@ private fun Grid.dojo(ink: Color) {
 
 private fun Grid.summit() {
     floor(STONE.copy(alpha = SOFT))
-    // Two peaks with snow on their tops.
     listOf(cols / 4 to 26, cols * 3 / 4 to 20).forEach { (peak, height) ->
         for (dx in -height..height) {
             val h = height - kotlin.math.abs(dx)

@@ -5,15 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * The two scalar period aggregates the quest board reads.
- *
- * They exist because a quest period is not always a whole number of the Monday weeks
- * `getTrainingByWeek` and `getVolumeByWeek` bucket by — a **calendar month** almost never is —
- * so the cases that matter here are the ragged boundaries. The fixture is anchored on real
- * dates and every expected figure is written as a literal, worked out by hand rather than
- * recomputed with the formula the query uses.
- */
+/** The two scalar period aggregates the quest board reads. */
 class QuestAggregateDaoTest : RoomTestBase() {
 
     private companion object {
@@ -25,7 +17,7 @@ class QuestAggregateDaoTest : RoomTestBase() {
         const val AUG_31 = SEP_1 - 1
         const val OCT_1 = SEP_1 + 30
 
-        /** Midday, so a day's rows are never near a boundary by accident. */
+        /** Midday on [date]. */
         fun at(epochDay: Long): Long = epochDay * MILLIS_PER_DAY + 12 * 3_600_000L
 
         fun kg(value: Long): Long = value * 1_000_000L
@@ -33,8 +25,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
 
     private val sessionDao by lazy { db.workoutSessionDao() }
     private val setDao by lazy { db.workoutSetDao() }
-
-    // ─── Sessions ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a period with no training counts zero rather than returning nothing`() =
@@ -55,8 +45,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
     @Test
     fun `two sessions on one day count twice`() =
         runBlocking {
-            // The one place this differs from `getTrainingByWeek`'s training-day figure: a quest
-            // to train five times is met by five workouts however they fall across the days.
             finishSessionOn(SEP_1)
             finishSessionOn(SEP_1)
 
@@ -66,8 +54,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
     @Test
     fun `a session imported from Health Connect does not count towards a quest`() =
         runBlocking {
-            // A quest pays XP and an import earns nothing, even though it is a day trained and
-            // the consistency series counts it.
             finishSessionOn(SEP_1)
             sessionDao.insert(
                 session(
@@ -85,9 +71,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
     @Test
     fun `a month counts its own first and last day and neither neighbour`() =
         runBlocking {
-            // The ragged boundary. September 2025 closes on a Tuesday, so the 30th sits in a
-            // week that runs into October — and summing the Monday-bucketed series would have
-            // swept the 1st of October in with it.
             finishSessionOn(AUG_31)
             finishSessionOn(SEP_1)
             finishSessionOn(SEP_30)
@@ -104,12 +87,9 @@ class QuestAggregateDaoTest : RoomTestBase() {
             assertEquals(0, sessionsIn(SEP_1, OCT_1))
         }
 
-    // ─── Volume ─────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a period with no lifting sums zero rather than null`() =
         runBlocking {
-            // `SUM` over no rows is NULL, and a period that lifted nothing moved zero.
             assertEquals(0L, volumeIn(SEP_1, OCT_1))
         }
 
@@ -120,7 +100,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
             setDao.insert(workoutSet(slot, setNumber = 1, completedAt = at(SEP_1), reps = 10, weight = kg(100)))
             setDao.insert(workoutSet(slot, setNumber = 2, completedAt = at(SEP_1), reps = 5, weight = kg(60)))
 
-            // 100 kg x 10 + 60 kg x 5 = 1,300 kg.
             assertEquals(kg(1_300), volumeIn(SEP_1, OCT_1))
         }
 
@@ -159,15 +138,12 @@ class QuestAggregateDaoTest : RoomTestBase() {
                 setDao.insert(workoutSet(slot, setNumber = 1, completedAt = at(day), reps = 10, weight = kg(100)))
             }
 
-            // Only September's two days: 1,000 kg each.
             assertEquals(kg(2_000), volumeIn(SEP_1, OCT_1))
         }
 
     @Test
     fun `the scalar agrees with the weekly series over a range that is whole weeks`() =
         runBlocking {
-            // Where both are defined they must be the same figure, or the board and the chart
-            // would disagree about a week the user can see on both.
             listOf(SEP_1, SEP_1 + 3, SEP_1 + 6).forEach { day ->
                 val slot = slotOn(day)
                 setDao.insert(workoutSet(slot, setNumber = 1, completedAt = at(day), reps = 8, weight = kg(80)))
@@ -180,8 +156,6 @@ class QuestAggregateDaoTest : RoomTestBase() {
             val trainedByWeek = sessionDao.getTrainingByWeek(SEP_1, weekEnd).first().sumOf { it.sessionCount }
             assertEquals(trainedByWeek, sessionsIn(SEP_1, weekEnd))
         }
-
-    // ─── Fixture ────────────────────────────────────────────────────────────────────────
 
     private suspend fun sessionsIn(
         startEpochDay: Long,

@@ -23,10 +23,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * What a body sync request hands WorkManager: one pass per entry, carrying its id and its date,
- * waiting on nothing — or, for many entries, a pass per batch of them. Built as
- * [WorkManagerHealthConnectSyncSchedulerTest] is, through a stand-in worker that records what it
- * was handed.
+ * What a body sync request hands WorkManager: one pass per entry, carrying its id and its date, waiting on nothing —
+ * or, for many entries, a pass per batch of them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -98,7 +96,6 @@ class WorkManagerHealthConnectBodySyncSchedulerTest {
 
     @Test
     fun `a body pass is not named like a session's`() {
-        // One id can be a session and a measurement both, and neither may replace the other.
         assertFalse(
             WorkManagerHealthConnectBodySyncScheduler.workNameFor(3L, 1_000L) ==
                 WorkManagerHealthConnectSyncScheduler.workNameFor(3L),
@@ -107,8 +104,6 @@ class WorkManagerHealthConnectBodySyncSchedulerTest {
 
     @Test
     fun `an entry under a reused id is not named like the one it replaced`() {
-        // "Delete all data" hands ids out again; a pass removing the old entry's records must
-        // not be replaced by one for the new entry, which has a key of its own.
         assertFalse(
             WorkManagerHealthConnectBodySyncScheduler.workNameFor(3L, 1_000L) ==
                 WorkManagerHealthConnectBodySyncScheduler.workNameFor(3L, 2_000L),

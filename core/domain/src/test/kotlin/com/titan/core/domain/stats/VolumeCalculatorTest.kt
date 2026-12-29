@@ -23,11 +23,7 @@ private fun set(
     updatedAt = 0,
 )
 
-/**
- * Fixed inputs, exact expected outputs. Volume is integer arithmetic in
- * milligram-reps, so every assertion here is an equality rather than a delta — the
- * 100-set case below pins that there is no drift to tolerate in the first place.
- */
+/** Fixed inputs, exact expected outputs. */
 class VolumeCalculatorTest {
 
     @Test
@@ -54,7 +50,6 @@ class VolumeCalculatorTest {
 
     @Test
     fun `a set with no weight counts as zero rather than being dropped`() {
-        // A timed hold: reps but no load. Mirrors the DAO's COALESCE.
         assertEquals(0L, VolumeCalculator.totalVolume(listOf(set(reps = 3, weight = null))))
     }
 
@@ -90,7 +85,6 @@ class VolumeCalculatorTest {
 
     @Test
     fun `setVolume ignores the completed flag`() {
-        // The filter belongs to totalVolume; the per-set arithmetic is unconditional.
         assertEquals(
             VolumeCalculator.setVolume(set(isCompleted = true)),
             VolumeCalculator.setVolume(set(isCompleted = false)),
@@ -99,18 +93,12 @@ class VolumeCalculatorTest {
 
     @Test
     fun `a hundred set session accumulates no rounding error`() {
-        // 100 sets at 8 reps x 62.5 kg. Half-kilogram loads are exactly where a
-        // Float accumulator would drift; in milligrams the sum is exact, so the
-        // tolerance is 0 rather than the 0.01 kg the acceptance criteria allow.
         val sets = List(100) { set(reps = 8, weight = 62_500_000L) }
         assertEquals(50_000 * KG, VolumeCalculator.totalVolume(sets))
     }
 
     @Test
     fun `a session at the validator ceilings stays well inside Long`() {
-        // The widest set SetValidator will accept is 10 tonnes x 10,000 reps = 1e14
-        // milligram-reps. 100 of them is 1e16, two orders of magnitude below
-        // Long.MAX_VALUE — so the ceilings can rise again before overflow is a risk.
         val widest = set(reps = 10_000, weight = 10_000_000_000L)
         val total = VolumeCalculator.totalVolume(List(100) { widest })
 
@@ -130,7 +118,6 @@ class VolumeCalculatorTest {
         assertEquals(980 * KG, VolumeCalculator.totalVolume(sets))
     }
 
-    /** A restored weight past `SetValidator`'s bound wrapped the product, and the sum, negative. */
     @Test
     fun `a volume past what a Long holds is held at the bound rather than wrapping`() {
         val heavy = set(reps = 10, weight = Long.MAX_VALUE / 2)

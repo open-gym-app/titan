@@ -39,57 +39,15 @@ import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/*
- * The rest between two sets.
- *
- * Four composables over one [RestTimerState], because the same countdown is wanted at several
- * sizes:
- *
- * - [RestTimerSheet] is the body of the bottom sheet that comes up when a set is logged. It
- *   is the sheet's *content*, not a `ModalBottomSheet` — the sheet, its state and when it is
- *   shown belong to the screen (#98), and a component that owned them could not be driven
- *   from a test or drawn in a preview.
- * - [RestCountdown] is the readout on its own: the eyebrow, the figure and the bar, which the
- *   sheet stacks over its controls.
- * - [RestTimerDock] is the countdown at the bottom of the workout, once the sheet is away.
- * - [RestProgressBar] is the bar alone, which the sheet and the dock both draw so that the two
- *   cannot disagree about how far through a rest is.
- *
- * None of them ticks. [RestTimerState] arrives already counting from
- * [com.titan.core.domain.timer.RestTimerController], which is the thing that owns a clock;
- * these draw whatever they are handed, including a `Running` that has stopped changing,
- * which is exactly what a paused screen should look like.
- *
- * ### What a screen reader hears while the rest runs
- *
- * A countdown is the one thing on the screen that changes without a tap, and a value that
- * changes silently does not exist to TalkBack. So the readout carries a **polite live region**
- * — the status eyebrow in [RestCountdown], or the countdown in [RestTimerDock] where the sheet
- * has been swiped away — and what it says is [announcement]: the status and the time left *to
- * the nearest quarter minute*. Not the exact second, and not on the exact figure: a live
- * region speaks every time its text changes, and a region that changed sixty times a minute
- * would talk over everything else on the screen, including the set the user is trying to log.
- * Four times a minute is a cadence a lifter can rest to; the exact figure is still one swipe
- * away on the digits themselves.
- */
-
 /**
  * The rest timer, as a bottom sheet's contents.
  *
- * @param state what the timer is doing. [RestTimerState.Idle] is drawn — as a zeroed,
- *   disabled sheet — rather than refused, because a sheet mid-dismissal composes one more
- *   frame after the timer has been cancelled and a `require` there would crash on the way
- *   out.
- * @param onAdjust called with a signed [Duration]: `+15s` from the extend button, `-15s`
- *   from the shorten one. One lambda rather than two, because the caller's handler is
- *   `controller.adjust(delta)` either way and two would be two places to get the sign wrong.
- * @param onSkip ends the rest. The primary action, and the one the thumb lands on.
- * @param onTogglePause pauses a running rest or resumes a paused one. Null hides the
- *   control — a screen that has no use for a paused rest should not draw a button for it.
- * @param nextSet what is coming, formatted by the caller: `80 kg × 5`. The reason the sheet
- *   is worth looking at rather than waiting out.
- * @param adjustStep how much the two adjust buttons move the countdown by. Labelled from
- *   this value, so a screen that uses 30-second steps gets buttons that say so.
+ * @param state what the timer is doing.
+ * @param onAdjust called with a signed [Duration]: `+15s` from the extend button, `-15s` from the shorten one.
+ * @param onSkip ends the rest.
+ * @param onTogglePause pauses a running rest or resumes a paused one.
+ * @param nextSet what is coming, formatted by the caller: `80 kg × 5`.
+ * @param adjustStep how much the two adjust buttons move the countdown by.
  */
 @Composable
 fun RestTimerSheet(
@@ -169,12 +127,7 @@ fun RestTimerSheet(
 /**
  * The readout alone: what the timer is doing, how long is left, and how far through it is.
  *
- * The figure is [remaining], which the rest dock reads too, so the two cannot drift apart — a
- * dock that rounded `0:00.7` down while the sheet rounded it up would show two different times
- * for one rest.
- *
- * @param valueStyle the type role the figure is set in. The default fills a sheet; pass
- *   `TitanTheme.typography.numericLarge` for a readout inside a card.
+ * @param valueStyle the type role the figure is set in.
  */
 @Composable
 fun RestCountdown(
@@ -197,9 +150,6 @@ fun RestCountdown(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
     ) {
-        // The live region — see the note at the top of the file. On the eyebrow, whose drawn
-        // text is the status, rather than on the figure, which has to keep saying the exact
-        // second to whoever lands on it.
         Eyebrow(
             text = state.statusLabel(),
             color = state.accentOrMuted(),
@@ -221,8 +171,6 @@ fun RestCountdown(
         }
         RestProgressBar(
             state = state,
-            // Padding before height, not after — see [RestProgressBar], which applies the
-            // height last for exactly this reason.
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = TitanTheme.spacing.xs),
@@ -233,20 +181,9 @@ fun RestCountdown(
 /**
  * How far through the rest is, as one bar that fills from empty to full.
  *
- * The whole of the countdown that is *not* a number, and the reason it is shared: the sheet
- * and the rest dock both draw it, and they must draw the same thing. A dock that had a bar of
- * its own would be a second answer to "how much of this rest is left", and two bars
- * disagreeing about that is the one thing a rest timer cannot afford.
- *
- * Continuous, never segmented. [SessionProgressRail] *is* segmented and is counting something
- * else entirely — exercises done, not seconds passed — and the difference in shape is what
- * keeps the two readable as two different facts.
- *
- * @param color the fill. Defaults to the scheme's primary; the dock passes the accent for a
- *   running rest and a neutral for a paused one, on the same rule the big figure follows — the
- *   accent means time is passing, so a frozen bar must not wear it.
+ * @param color the fill.
  * @param trackColor what the unfilled remainder is drawn on.
- * @param height how thick the bar is. The default fills a sheet; the dock passes its own.
+ * @param height how thick the bar is.
  */
 @Composable
 fun RestProgressBar(
@@ -258,14 +195,10 @@ fun RestProgressBar(
 ) {
     LinearProgressIndicator(
         progress = { state.elapsedFraction() },
-        // Height last: a `height` that follows a `padding` sizes the bar, while one that
-        // precedes it sizes the bar *and* the gap, leaving a 2dp line.
         modifier = modifier.height(height),
         color = color,
         trackColor = trackColor,
         strokeCap = StrokeCap.Round,
-        // Material 1.4 splits the bar with a gap and a stop dot. Neither is wanted on a rest
-        // bar: the gap reads as a second segment and the dot as a target.
         gapSize = 0.dp,
         drawStopIndicator = {},
     )
@@ -274,22 +207,11 @@ fun RestProgressBar(
 /** Defaults for the rest timer components. */
 object RestTimerDefaults {
 
-    /**
-     * How much the adjust buttons move a rest by.
-     *
-     * Fifteen seconds because it is the smallest step that is worth pressing a button for —
-     * a rest is a minute or three, and five-second nudges are a fidget — and because two
-     * presses is the common case of "give me another half minute".
-     */
+    /** How much the adjust buttons move a rest by. */
     val ADJUST_STEP: Duration = 15.seconds
 }
 
-// ─── State, read four ways ──────────────────────────────────────────────────────────────
-
-/*
- * Every `when` over [RestTimerState] in this file is exhaustive over the sealed interface, so
- * a state added to the domain is a compile error here rather than a sheet that renders blank.
- */
+// State, read four ways
 
 internal fun RestTimerState.remaining(): Duration =
     when (this) {
@@ -306,17 +228,7 @@ private fun RestTimerState.total(): Duration? =
         RestTimerState.Finished, RestTimerState.Idle -> null
     }
 
-/**
- * How much of the rest has gone, 0..1.
- *
- * `Finished` is a full bar and `Idle` an empty one. A zero-length total would divide by zero;
- * `RestTimerState` forbids it for `Running`, but `Paused` allows a zero remainder and total,
- * so it is guarded rather than assumed.
- *
- * An infinite total or remainder is an empty bar. No rest the app starts is infinite, but a
- * workout draft written from a rest a restored backup made too long to hold can be, and
- * subtracting one infinity from another throws, on every recomposition of the sheet.
- */
+/** How much of the rest has gone, 0..1. */
 internal fun RestTimerState.elapsedFraction(): Float {
     val total = total() ?: return if (this is RestTimerState.Finished) 1f else 0f
     if (!total.isFinite() || !remaining().isFinite()) return 0f
@@ -333,13 +245,7 @@ internal fun RestTimerState.statusLabel(): String =
         RestTimerState.Idle -> stringResource(R.string.rest_timer_idle)
     }
 
-/**
- * The accent while the rest is live, a neutral once it is not.
- *
- * A paused countdown in the accent is the bug this exists to prevent: the accent means
- * "happening now", and a frozen figure wearing it is the screen saying time is passing when
- * it is not.
- */
+/** The accent while the rest is live, a neutral once it is not. */
 @Composable
 private fun RestTimerState.accentOrMuted(): Color =
     when (this) {
@@ -351,16 +257,7 @@ private fun RestTimerState.accentOrMuted(): Color =
 internal fun spokenRemaining(remaining: Duration): String =
     stringResource(R.string.rest_timer_remaining, remaining.formatAsClock())
 
-/**
- * What the live region says — see the note at the top of the file.
- *
- * A running rest is announced to the nearest [ANNOUNCEMENT_STEP] *above* the remainder, so `1:23`
- * is "1:30 left" and the sentence changes exactly when the countdown crosses a quarter-minute:
- * four announcements a minute, never more. Rounded up rather than down because "0:00 left" with
- * fourteen seconds still to go is a lie the alert then contradicts; the last thing said before
- * the rest ends is "0:15 left", and the next is "Rest complete". A paused rest is frozen, so it
- * is announced exactly — the figure is not going to change under the sentence.
- */
+/** What the live region says. */
 @Composable
 internal fun RestTimerState.announcement(): String =
     when (this) {
@@ -374,14 +271,14 @@ internal fun RestTimerState.announcement(): String =
         RestTimerState.Idle -> stringResource(R.string.rest_timer_idle)
     }
 
-/** The smallest multiple of [step] that is not below this duration. Zero stays zero. */
+/** The smallest multiple of [step] that is not below this duration. */
 private fun Duration.roundedUpTo(step: Duration): Duration {
     val steps = inWholeMilliseconds / step.inWholeMilliseconds
     val remainder = inWholeMilliseconds % step.inWholeMilliseconds
     return step * (steps + if (remainder > 0) 1 else 0).toInt()
 }
 
-/** How often a running rest is announced. See [announcement]. */
+/** How often a running rest is announced. */
 private val ANNOUNCEMENT_STEP: Duration = 15.seconds
 
 @Composable
@@ -409,10 +306,10 @@ private fun PauseResumeButton(
     }
 }
 
-/** The height of the progress bar. Thick enough to read across a room, thin enough to rule. */
+/** The height of the progress bar. */
 private val PROGRESS_HEIGHT: Dp = 6.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Rest timer - running", widthDp = 360)
 @Composable

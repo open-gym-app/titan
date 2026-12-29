@@ -68,42 +68,7 @@ fun QuestLogRoute(
     )
 }
 
-/**
- * The quest board: level and rank, streak, and what there is to clear this week and this month.
- *
- * ### One screen, kept off the bottom bar
- *
- * The whole point of #32's split is that gamification lives in one place a user can ignore rather
- * than being woven through the app. It is reached from the stats hub's explore section and from
- * nowhere else — the bottom bar is four tabs on purpose; see `TopLevelDestination`.
- *
- * ### Achievements are not quests, and no longer share this screen
- *
- * They were one grid at the bottom of this board, and the two read as one idea because they were
- * drawn as one. They are not: a quest **resets** — it has a deadline, partial progress and a
- * reward that is paid again next period — while an achievement is a permanent, one-shot unlock.
- * Putting a rolling weekly target beside "first workout logged" made both of them harder to
- * understand, and it left this screen long enough that the quests it is named for started below
- * the fold. They have their own screen now; see `AchievementsScreen`. What stays here is a single
- * row saying how many are held, which is the one thing about them worth knowing from the board.
- *
- * ### The zero state is the default, not a branch
- *
- * There is no "empty screen" here. A brand-new user gets level 1 with an empty ring, an invitation
- * to start a streak, and every quest at zero — which is a real, correct and rather encouraging
- * screen, and is what #104 asks for. The only thing gated on loading is the claim that a build has
- * no quests at all; see [QuestLogUiState.showsEmptyQuests].
- *
- * ### The order is what the user came for, then what happened to them
- *
- * Level, streak, quests, milestones, loot. The first four are things the user is *doing* — a rank
- * they are climbing, a run they are keeping, a board to clear, a count to raise — and the board is
- * placed above the milestone row because it is the only part of this screen that expires. Loot is
- * last because it is the one section the user cannot act on at all: a drop is rolled by the app
- * when a workout ends, so it is a reward to notice on the way past rather than a thing to go and
- * get. It is also the only section that is absent rather than empty when there is nothing in it —
- * see [QuestLogUiState.showsLoot].
- */
+/** The quest board: level and rank, streak, and what there is to clear this week and this month. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QuestLogScreen(
@@ -115,8 +80,6 @@ internal fun QuestLogScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        // Outside the tab scaffold, like the other progression drill-downs, so the bar spends the
-        // system bars' space and the body below does not spend it again.
         contentWindowInsets = WindowInsets(left = 0, top = 0, right = 0, bottom = 0),
         topBar = {
             TopAppBar(
@@ -179,29 +142,7 @@ internal fun QuestLogScreen(
     }
 }
 
-/**
- * The board, one **tab** per cadence, swipeable.
- *
- * ### Why the two cadences stopped being stacked
- *
- * They were two headed groups down one column, and the month's quests were below the fold on
- * every phone — reachable only by scrolling past a week the user had usually already read. Two
- * deadlines are two contexts, not two paragraphs: a tab makes each one a whole screen's worth of
- * attention, and swiping between them costs nothing.
- *
- * The score card moved *inside* the tab, because it is a fact about the cadence rather than about
- * the board.
- *
- * ### Both pages stay composed
- *
- * [PagerDefaults] would compose only what is on screen, and the pager wraps its height to the
- * pages it has — so a swipe from a four-quest week to a three-quest month would resize the whole
- * screen mid-gesture, under the thumb doing the swiping. `beyondViewportPageCount = 1` holds both,
- * so the height is the taller of the two and constant. The cost is a little space under the
- * shorter tab, which is the cheaper half of that trade.
- *
- * A cadence with no quests produces no tab at all — see [QuestLogUiState.boards].
- */
+/** The board, one tab per cadence, swipeable. */
 @Composable
 private fun QuestSections(
     state: QuestLogUiState,
@@ -231,8 +172,6 @@ private fun QuestSections(
         TitanTabRow(
             labels = boards.map { it.period.heading() },
             selectedIndex = pager.currentPage,
-            // Animated rather than snapped, so tapping a tab and swiping to it are the same
-            // move seen twice — a tab that jumps while a swipe glides reads as two features.
             onSelect = { page -> scope.launch { pager.animateScrollToPage(page) } },
         )
 
@@ -246,13 +185,7 @@ private fun QuestSections(
     }
 }
 
-/**
- * One cadence: its score, the quests still open, and the ones already banked underneath.
- *
- * The cleared group is drawn *after* the live one and behind a label of its own, which is the
- * split #104's review asked for. It is absent rather than empty on a board with nothing cleared
- * yet — a "Cleared" heading over nothing is the screen listing what the user has not done.
- */
+/** One cadence: its score, the quests still open, and the ones already banked underneath. */
 @Composable
 private fun QuestGroup(
     board: QuestPeriodBoard,
@@ -283,14 +216,7 @@ private fun QuestGroup(
     }
 }
 
-/**
- * The way to the achievements, as one row saying how many are held.
- *
- * A count and an arrow rather than a preview of the grid: an achievement is a permanent unlock
- * with no deadline, so there is nothing about it that needs acting on today — which is exactly
- * why it is a link off this screen rather than a section on it. The figure is what a user
- * glancing at the board wants: `3 / 6`, and a way through when that is interesting.
- */
+/** The way to the achievements, as one row saying how many are held. */
 @Composable
 private fun AchievementsLink(
     unlocked: Int,
@@ -343,7 +269,7 @@ private fun AchievementsLink(
     }
 }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Quest log", showBackground = true, heightDp = 1400)
 @Composable
@@ -353,14 +279,7 @@ fun QuestLogScreenPreview() {
     }
 }
 
-/**
- * Every label at twice its size — the bar #40 holds every screen to, on the pattern Home set.
- *
- * Recorded rather than argued about: the reference image is the evidence, it is a screenshot
- * test like any other, and a change that starts clipping or overlapping something at 2x fails
- * the build. Robolectric's font metrics are not a phone's, so the device walk in
- * docs/ACCESSIBILITY.md is still the result; this is what keeps it from rotting.
- */
+/** Every label at twice its size. */
 @Preview(name = "Quest log - twice the font", showBackground = true, heightDp = 2400, fontScale = 2f)
 @Composable
 fun QuestLogScreenLargeFontPreview() {

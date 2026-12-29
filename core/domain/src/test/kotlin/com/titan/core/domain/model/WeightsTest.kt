@@ -3,13 +3,7 @@ package com.titan.core.domain.model
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * The two ratios every weight in the app passes through.
- *
- * Pinned rather than assumed, because they are the definition rather than a calculation: a
- * pound is *defined* as 453.59237 g, so a value that drifts here is not a rounding change, it is
- * the app quietly deciding a pound is something else.
- */
+/** The two ratios every weight in the app passes through. */
 class WeightsTest {
 
     @Test

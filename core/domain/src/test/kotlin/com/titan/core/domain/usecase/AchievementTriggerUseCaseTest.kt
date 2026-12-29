@@ -21,8 +21,6 @@ class AchievementTriggerUseCaseTest {
     private val repository = FakeGamificationRepository()
     private val trigger = AchievementTriggerUseCase(repository, AwardXpUseCase(repository))
 
-    // ─── Unlocking ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a first session unlocks the first-session achievement`() =
         runTest {
@@ -101,8 +99,6 @@ class AchievementTriggerUseCaseTest {
             assertEquals(held, repository.unlockedAchievements)
         }
 
-    // ─── Unlocking once ─────────────────────────────────────────────────────────────────
-
     @Test
     fun `an achievement already held is not unlocked again`() =
         runTest {
@@ -117,8 +113,6 @@ class AchievementTriggerUseCaseTest {
     @Test
     fun `re-finishing the same session does not re-award an unlock's XP`() =
         runTest {
-            // The re-entry #145 has to survive: the cascade runs twice for one session, with
-            // the same figures, and the second run must cost nothing.
             trigger(progress(sessions = 1, streak = 1, records = 1), FINISHED_AT)
             val bankedAfterFirstRun = repository.totalXp
 
@@ -143,8 +137,6 @@ class AchievementTriggerUseCaseTest {
     @Test
     fun `an unlock the store says was already written pays nothing`() =
         runTest {
-            // The race the boolean exists for: two cascades evaluate the catalogue against a
-            // store that has nothing on file, and only the one whose insert landed may pay.
             val raced = FakeGamificationRepository()
             val loser = AchievementTriggerUseCase(AlreadyWritten(raced), AwardXpUseCase(raced))
 
@@ -157,8 +149,6 @@ class AchievementTriggerUseCaseTest {
     @Test
     fun `a cancellation between the unlock and its award still pays the XP`() =
         runTest {
-            // The window the pair is wrapped against: the row is committed and unrepeatable
-            // by here, so an award abandoned now is one no later run can ever make good.
             val store = FakeGamificationRepository()
             lateinit var cascade: Job
             val cancelsOnceInserted = CancellingStore(store) { cascade.cancel() }
@@ -174,10 +164,6 @@ class AchievementTriggerUseCaseTest {
     @Test
     fun `unlocks written before a refused award are still reported`() =
         runTest {
-            // The two rows that landed are unrepeatable and their XP is banked, and every
-            // later run gets `false` back from the insert without ever reaching the award.
-            // Losing them with the throw would leave achievements the user holds, has paid
-            // for, and that nothing will ever tell them about.
             val store = FakeGamificationRepository()
             val refusesThirdAward = RefusesXpAfter(store, awards = 2)
             val trigger = AchievementTriggerUseCase(refusesThirdAward, AwardXpUseCase(refusesThirdAward))
@@ -194,8 +180,6 @@ class AchievementTriggerUseCaseTest {
             )
             assertEquals(2 * XpCalculator.XP_PER_ACHIEVEMENT.toLong(), store.totalXp)
         }
-
-    // ─── The catalogue is what is evaluated ─────────────────────────────────────────────
 
     @Test
     fun `an achievement added to the catalogue needs no other change to unlock`() =
@@ -227,10 +211,7 @@ class AchievementTriggerUseCaseTest {
             recordsBroken = records,
         )
 
-    /**
-     * A store that reports nothing unlocked and then refuses every insert — what the loser of
-     * a race against another cascade sees, and what #35's `insertIfAbsent` answers it with.
-     */
+    /** A repository that reports nothing unlocked and then refuses every insert. */
     private class AlreadyWritten(delegate: GamificationRepository) : GamificationRepository by delegate {
 
         override suspend fun unlockedAchievementIds(): Set<String> = emptySet()
@@ -242,12 +223,8 @@ class AchievementTriggerUseCaseTest {
     }
 
     /**
-     * A store that runs [onInserted] the moment an unlock lands, and that suspends before
-     * banking XP the way a real one does.
-     *
-     * The [yield] is what gives the test its teeth: cancellation only takes effect at a
-     * suspension point, and [FakeGamificationRepository.addXp] has none, so without it the
-     * award would go through whether or not the pair were wrapped.
+     * A store that runs [onInserted] the moment an unlock lands, and that suspends before banking XP the way a real one
+     * does.
      */
     private class CancellingStore(
         private val delegate: FakeGamificationRepository,
@@ -268,13 +245,7 @@ class AchievementTriggerUseCaseTest {
         }
     }
 
-    /**
-     * A store that banks [awards] awards and then refuses every one after them.
-     *
-     * A count rather than a flag, because the case under test is a store that gives out *part
-     * way* through a batch of unlocks: one that failed from the first award could not tell a
-     * use case that reports what it managed to unlock from one that reports nothing.
-     */
+    /** A store that banks [awards] awards and then refuses every one after them. */
     private class RefusesXpAfter(
         private val delegate: GamificationRepository,
         private val awards: Int,

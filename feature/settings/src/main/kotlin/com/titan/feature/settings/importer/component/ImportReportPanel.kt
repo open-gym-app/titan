@@ -24,24 +24,11 @@ import com.titan.feature.settings.R
 import com.titan.feature.settings.importer.displayName
 
 /**
- * What a finished import did, in four blocks: what landed, how its exercises were filed, what
- * was left out, and what the history earned.
+ * What a finished import did, in four blocks: what landed, how its exercises were filed, what was left out, and what
+ * the history earned.
  *
- * ### One summary, not a celebration per record
- *
- * A finished workout gets its records and unlocks announced one by one. A ten-year history
- * would announce hundreds, so the replayed history's records, XP, achievements, quests and
- * collectibles are counted here once, as lines like everything else on the card.
- *
- * ### What was left out is said plainly
- *
- * A partial import should not be a surprise found later, so a non-empty [ImportSkips] gets a
- * block of its own naming every kind and count — duplicates already on the phone apart from
- * entries that could not be used. Photos that would not store are not a failed import: the
- * history is in, and the sentence says a second run stores only what is missing.
- *
- * @param onOpenExerciseLibrary opens the exercise library, offered when the import created
- *   custom exercises the user may want to rename or merge.
+ * @param onOpenExerciseLibrary opens the exercise library, offered when the import created custom exercises the user
+ *   may want to rename or merge.
  */
 @Composable
 internal fun ImportReportPanel(
@@ -139,7 +126,7 @@ private fun SkippedLines(skipped: ImportSkips) {
     CountLine(R.plurals.import_report_invalid_photos, skipped.invalidPhotos)
 }
 
-/** Whether the replay earned nothing at all — a second run of a file already imported. */
+/** Whether the replay earned nothing at all. */
 private val HistoryImportReport.earnedNothing: Boolean
     get() = recordsSet == 0 && xpEarned == 0L && achievementsUnlocked == 0 && questsCompleted == 0 &&
         collectiblesFound == 0

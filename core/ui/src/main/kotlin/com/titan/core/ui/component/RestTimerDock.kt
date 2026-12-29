@@ -52,40 +52,13 @@ import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The next thing to do in the workout, at the bottom of the screen: where a thumb already is.
- *
- * ### Why the bottom, and why it is a call to action
- *
- * The phone is held in one hand between two sets, and the top of a 6-inch screen is the one band
- * a thumb cannot reach without the grip shifting. So the two things a lifter does over and over
- * — validate the set they just did, and look after the rest that follows — live down here, as
- * the one accent-filled control on the screen. Everything above it is the record; this is the
- * action.
- *
- * ### Three faces, one slot
- *
- * - **A set to validate** — the primary: the accent button naming the set and its exercise,
- *   with a square beside it that starts a rest without logging anything. Greyed, not hidden,
- *   while the row is still empty, so the dock does not jump around as the lifter types.
- * - **Nothing to validate** — a workout with no exercise to point at: the rest becomes the
- *   primary.
- * - **Resting** — the countdown, on a tinted strip that fills along its bottom edge as the rest
- *   goes. A tap raises the sheet to adjust, pause or skip.
- *
- * Validating a set starts the rest, so the first face slides into the third: the moment the
- * lifter is done is the moment the dock changes under their thumb.
- *
- * Drawn on the page's own background, like the header, with a hairline over it where the list
- * stops.
+ * The next thing to do in the workout, at the bottom of the screen.
  *
  * @param state the rest timer, as the screen already has it.
- * @param onRestClick raise the rest sheet — over the rest that is going, or over a new one started
- *   for the occasion. Which of those it is is the caller's to decide.
+ * @param onRestClick raise the rest sheet.
  * @param nextSet the set the primary button validates, or null where there is none to point at.
  * @param onValidateSet validate [nextSet].
- * @param announces whether the countdown is the live region that reads the rest out — true once
- *   the sheet is away and the dock is the only countdown on screen. See the note on live
- *   regions at the top of `RestTimerSheet.kt`.
+ * @param announces whether the countdown is the live region that reads the rest out.
  * @param enabled false makes the dock inert, for a workout on its way out.
  */
 @Composable
@@ -111,7 +84,6 @@ fun RestTimerDock(
             modifier = Modifier
                 .navigationBarsPadding()
                 .padding(horizontal = TitanTheme.spacing.screen, vertical = TitanTheme.spacing.md),
-            // Rising into place: the next thing to do arrives from where the thumb is.
             transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith fadeOut() },
             label = "rest dock",
         ) { shown ->
@@ -127,8 +99,6 @@ fun RestTimerDock(
                     horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Read off the live value rather than the animated one: while the faces
-                    // cross, the set can change under it.
                     val set = nextSet ?: return@Row
                     PrimaryAction(
                         onClick = onValidateSet,
@@ -154,13 +124,11 @@ fun RestTimerDock(
 }
 
 /**
- * The set the dock offers to validate, already worded — the screen owns the plural and the
- * exercise's name, this owns where they are drawn.
+ * The set the dock offers to validate, already worded.
  *
  * @param label what pressing it does: "Complete set 4".
- * @param detail which exercise, so a lifter who scrolled away knows what the button is about.
- * @param enabled whether that row can be logged as it stands — the same rule its own card's
- *   button follows.
+ * @param detail which exercise.
+ * @param enabled whether that row can be logged as it stands.
  */
 @Immutable
 data class DockSet(
@@ -171,12 +139,7 @@ data class DockSet(
 
 private enum class DockFace { RESTING, VALIDATE, START_REST }
 
-/**
- * The accent button — built the way the card's own "Complete set" is, so the two read as one
- * control in two places: a Material [Button] at its own height, on the theme's button corner.
- * The exercise rides on the same line, quieter, rather than on a second line that would make
- * this the one tall button in the app.
- */
+/** The accent button — built the way the card's own "Complete set". */
 @Composable
 private fun PrimaryAction(
     onClick: () -> Unit,
@@ -207,10 +170,7 @@ private fun PrimaryAction(
     }
 }
 
-/**
- * A rest without a set first, beside the primary: an outlined square, the app's secondary,
- * at the primary's height so the two sit as one row.
- */
+/** A rest without a set first, beside the primary: an outlined square, the app's secondary, at the primary's height. */
 @Composable
 private fun StartRestSquare(
     onClick: () -> Unit,
@@ -230,16 +190,7 @@ private fun StartRestSquare(
     }
 }
 
-/**
- * The rest going, as a strip that fills along its bottom edge.
- *
- * The primary's height and corner, so validating a set swaps one control for another of the same
- * size. One node for a screen reader, reading the time and offering the sheet, in the sheet's
- * own wording. The action is put back inside the `clearAndSetSemantics` rather than left to
- * the `Surface`: the clear throws away everything the rest of the chain contributed, the click
- * handler included, and a node that announces "double tap to activate" and then does nothing
- * is the way back into a swiped-away sheet gone for anyone driving the screen by screen reader.
- */
+/** The rest going, as a strip that fills along its bottom edge. */
 @Composable
 private fun RestCard(
     state: RestTimerState,
@@ -249,8 +200,6 @@ private fun RestCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val running = state is RestTimerState.Running
-    // The accent means time is passing, so a paused rest does not get it — the rule the sheet's
-    // figure and bar follow.
     val accent = if (running) colors.primary else colors.onSurfaceVariant
     val spoken = if (announces) state.announcement() else spokenRemaining(state.remaining())
     val reopen = stringResource(R.string.rest_timer_reopen)
@@ -300,7 +249,6 @@ private fun RestCard(
                     modifier = Modifier.size(ButtonDefaults.IconSize),
                 )
             }
-            // The sheet's own bar, so the two cannot disagree about how far through the rest is.
             RestProgressBar(
                 state = state,
                 modifier = Modifier
@@ -316,13 +264,13 @@ private fun RestCard(
 
 private val BAR_HEIGHT: Dp = 3.dp
 
-/** The exercise's name after the action: read second, so drawn quieter. */
+/** The exercise's name after the action: read second. */
 private const val SECONDARY_ALPHA = 0.8f
 
-/** The accent as a tint rather than a fill, behind a running countdown. */
+/** The accent as a tint. */
 private const val TINT_ALPHA = 0.12f
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Rest dock", widthDp = 360)
 @Composable

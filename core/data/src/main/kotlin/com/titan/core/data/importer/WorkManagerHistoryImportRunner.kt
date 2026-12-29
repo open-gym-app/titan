@@ -32,24 +32,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [HistoryImportRunner] over WorkManager: one unique piece of work, [HistoryImportWorker], and
- * what WorkManager records about it read back as a [HistoryImportRun].
- *
- * ### The document stays readable after the screen is gone
- *
- * The system picker grants this app a read of the picked document for as long as the process
- * lives. An import outlives the screen, and one the system interrupts is offered again after
- * the process is gone, so [start] takes the grant persistably — `ACTION_OPEN_DOCUMENT` grants
- * are persistable — and [dismiss] gives it back once the user has read how the import ended.
- * A provider that refuses a persistable grant still leaves the process-long one, which covers
- * every import that is not interrupted. The app keeps no other persisted grant, so [start]
- * also releases any a previous import left behind.
- *
- * ### WorkManager on demand, off the main thread
- *
- * Resolved on first use, like `WorkManagerAutoBackupScheduler`'s, so building the graph touches
- * nothing; and every call is on [ioDispatcher], because the first one in a process initialises
- * WorkManager, which opens its database.
+ * [HistoryImportRunner] over one unique [HistoryImportWorker]. [start] takes a persistable read grant on the document
+ * and [dismiss] releases it. Every call is on [ioDispatcher].
  */
 @Singleton
 class WorkManagerHistoryImportRunner @Inject constructor(
@@ -61,20 +45,13 @@ class WorkManagerHistoryImportRunner @Inject constructor(
 
     private val workManager: WorkManager by lazy { WorkManager.getInstance(context) }
 
-    /**
-     * Serialises [start] and [dismiss]. Each reads the record and then changes it, and a second
-     * call between the two — a double tap on "Run again" — would read the record the first is
-     * about to replace, and enqueue a second import over the first.
-     */
+    /** Serialises [start] and [dismiss], which each read the record and then change it. */
     private val changes = Mutex()
 
-    /** Counted by [watchers] while it is collected, which is how the worker knows the screen is open. */
     override fun observe(): Flow<HistoryImportRun> =
         flow { emitAll(workManager.getWorkInfosForUniqueWorkFlow(HistoryImportWork.WORK_NAME)) }
             .map { infos -> runOf(infos.lastOrNull()) }
             .distinctUntilChanged()
-            // The contract is a flow that never fails: a WorkManager that cannot be read has
-            // nothing to show, and the screen offers a fresh start rather than a crash.
             .catch { failure ->
                 if (failure is CancellationException) throw failure
                 emit(HistoryImportRun.None)
@@ -88,9 +65,6 @@ class WorkManagerHistoryImportRunner @Inject constructor(
                 if (current() is HistoryImportRun.Running) return@withLock
                 holdOnly(request.document)
                 notifications.clearFinished()
-                // `REPLACE`, not `KEEP`: a running or queued import was refused above, so what this
-                // replaces is a finished one or a `RUNNING` record a process that died left behind
-                // — which would only fail as interrupted when it ran.
                 workManager.enqueueUniqueWork(HistoryImportWork.WORK_NAME, ExistingWorkPolicy.REPLACE, workFor(request))
                     .await()
             }
@@ -107,12 +81,8 @@ class WorkManagerHistoryImportRunner @Inject constructor(
                 if (current() is HistoryImportRun.Running) return@withLock
                 holdOnly(null)
                 notifications.clearFinished()
-                // Not running, so anything unfinished is a `RUNNING` record a process that died
-                // left behind: pruning skips unfinished work, and WorkManager would otherwise
-                // re-run it into the same "did not finish" the user has just dismissed.
+                // Pruning skips unfinished work, such as a dead process's `RUNNING` record.
                 workManager.cancelUniqueWork(HistoryImportWork.WORK_NAME).await()
-                // Finished work is all this app has besides the weekly backup, which is periodic
-                // and never finished, so pruning removes exactly the import's record.
                 workManager.pruneWork().await()
             }
         }
@@ -124,11 +94,7 @@ class WorkManagerHistoryImportRunner @Inject constructor(
     private fun runOf(info: WorkInfo?): HistoryImportRun =
         HistoryImportWork.runOf(info, runsHere = info != null && HistoryImportWorker.startedHere(info.id))
 
-    /**
-     * Keeps a persisted read grant on [document] and on nothing else. Each step is best-effort:
-     * a grant that cannot be taken or released changes what can be retried later, never whether
-     * this import starts.
-     */
+    /** Keeps a persisted read grant on [document] and on nothing else. Best-effort. */
     private fun holdOnly(document: String?) {
         val resolver = context.contentResolver
         resolver.persistedUriPermissions

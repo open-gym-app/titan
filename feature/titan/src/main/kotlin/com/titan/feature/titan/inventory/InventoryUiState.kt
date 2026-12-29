@@ -18,7 +18,7 @@ sealed interface InventoryUiState {
 
     data object Loading : InventoryUiState
 
-    /** No titan: released while the screen was open, or never hatched. Nothing to dress. */
+    /** No titan: released while the screen was open, or never hatched. */
     data object NoTitan : InventoryUiState
 
     /**
@@ -63,10 +63,8 @@ sealed interface InventoryUiState {
 /**
  * One piece opened from the bag.
  *
- * @property previewWorn the gear the titan would wear with it on: what the sheet draws before the
- *   user equips it.
- * @property previewHabitat the backdrop the sheet draws behind the titan: the piece itself, for a
- *   backdrop.
+ * @property previewWorn the gear the titan would wear with it on: what the sheet draws before the user equips it.
+ * @property previewHabitat the backdrop the sheet draws behind the titan: the piece itself, for a backdrop.
  */
 data class PieceSheet(
     val item: InventoryItem,

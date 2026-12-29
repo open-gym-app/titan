@@ -160,7 +160,6 @@ class TitanTabScreenTest {
 
         val reveal = hasContentDescription("New drop: Cape, Rare drop · Back") and hasClickLabel("Continue")
         composeTestRule.onNode(reveal and hasClickAction()).assertExists()
-        // Its own node: not merged into the reveal, whose text it does not carry.
         val seeInInventory = composeTestRule.onNode(hasText("See in inventory") and hasClickAction())
         seeInInventory.assert(hasContentDescription("New drop", substring = true).not())
         seeInInventory.performClick()
@@ -206,7 +205,6 @@ class TitanTabScreenTest {
         }
         composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS * 6)
         val reveal = composeTestRule.onNodeWithContentDescription("New drop", substring = true)
-        // Not shown yet, so not offered to a screen reader either.
         composeTestRule.onNode(hasText("See in inventory") and hasClickAction()).assertDoesNotExist()
 
         reveal.performClick()
@@ -288,9 +286,7 @@ class TitanTabScreenTest {
     fun `the tab leaves its name to the app bar and renames from the stage`() {
         show(previewTitan())
 
-        // The app bar above already reads "Titan"; a second heading here drew the name twice.
         composeTestRule.onNodeWithText("Titan", ignoreCase = true).assertDoesNotExist()
-        // The card's eyebrow is the first heading, spoken as a sentence rather than "LVL".
         composeTestRule.onNode(isHeading() and hasContentDescription("Brick, level 14")).assertExists()
         composeTestRule.onNodeWithContentDescription("Rename Brick").performClick()
 

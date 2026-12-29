@@ -8,10 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
-/**
- * The body-fat formatter, in a pinned locale — see `WeightFormatTest` for why every assertion
- * on a literal string pins one.
- */
+/** The body-fat formatter, in a pinned locale. */
 @RunWith(RobolectricTestRunner::class)
 class PercentFormatTest {
 
@@ -39,8 +36,6 @@ class PercentFormatTest {
     @Test
     fun `both bounds render as the figure a user would have typed`() =
         withLocale(Locale.UK) {
-            // Integer division alone would render the floor as `0%` and tell somebody who
-            // entered 0.1% that the bound they broke includes their value.
             assertEquals("0.1%", formatPercentTenths(BodyMeasurementValidator.BODY_FAT_MIN))
             assertEquals("100%", formatPercentTenths(BodyMeasurementValidator.BODY_FAT_MAX))
         }
@@ -50,8 +45,6 @@ class PercentFormatTest {
         withLocale(Locale.UK) {
             assertEquals(155, parsePercentTenths("15.5"))
             assertEquals(140, parsePercentTenths("14"))
-            // Rounded to the unit it is stored in rather than truncated: a figure entered to
-            // two decimals is a scale claiming a precision the column does not hold.
             assertEquals(143, parsePercentTenths("14.25"))
         }
 
@@ -60,14 +53,12 @@ class PercentFormatTest {
         withLocale(Locale.UK) {
             assertNull(parsePercentTenths(""))
             assertNull(parsePercentTenths("lean"))
-            // Out of range is `BodyMeasurementValidator`'s judgement, not the parser's.
             assertEquals(2_000, parsePercentTenths("200"))
         }
 
     @Test
     fun `everything the value form renders parses back to the same tenths`() =
         withLocale(Locale.UK) {
-            // The round trip the form leans on, over every body-fat figure the schema can hold.
             (BodyMeasurementValidator.BODY_FAT_MIN..BodyMeasurementValidator.BODY_FAT_MAX).forEach { tenths ->
                 assertEquals(tenths, parsePercentTenths(formatPercentTenthsValue(tenths)))
             }
@@ -76,8 +67,6 @@ class PercentFormatTest {
     @Test
     fun `the symbol follows the locale rather than being written as a glyph`() {
         withLocale(Locale.FRANCE) {
-            // French puts a no-break space before the sign; Turkish puts the sign in front of
-            // the number. Neither is something a format string gets right.
             assertEquals("15,5", formatPercentTenthsValue(155))
             assertEquals(155, parsePercentTenths("15,5"))
         }

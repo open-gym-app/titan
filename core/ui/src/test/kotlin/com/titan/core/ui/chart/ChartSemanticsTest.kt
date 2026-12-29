@@ -12,19 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * What a chart tells a screen reader.
- *
- * The acceptance criterion three separate M5 issues carry — *"values reachable via TalkBack,
- * not image-only"* — is one description and one `clearAndSetSemantics`, so this is the file
- * that holds it. A drawn canvas has nothing else a unit test can assert on; the pixels are the
- * screenshot references' job.
- *
- * The "not announced separately" half is asserted as **the chart having no semantic children**,
- * which is the thing that actually goes wrong: a canvas that merges rather than clears reads
- * out twelve marks before the reader reaches the figure the card is about, exactly as
- * `TrainingCalendar` avoids for its day cells.
- */
+/** What a chart tells a screen reader. */
 @RunWith(RobolectricTestRunner::class)
 class ChartSemanticsTest {
 
@@ -82,8 +70,6 @@ class ChartSemanticsTest {
             }
         }
 
-        // One node, and it is the placeholder's own sentence — the drawn "Not enough to chart
-        // yet" is cleared along with everything else, so a reader is told once rather than twice.
         composeTestRule
             .onNodeWithContentDescription("Volume per session. Not enough to chart yet.")
             .assertIsDisplayed()
@@ -111,7 +97,6 @@ class ChartSemanticsTest {
             }
         }
 
-        // Flat, not absent: the weeks happened and nothing was lifted in them.
         composeTestRule
             .onNodeWithContentDescription("Volume per session, Mar to Apr. 0 kg throughout, unchanged.")
             .assertIsDisplayed()
@@ -125,8 +110,6 @@ class ChartSemanticsTest {
             }
         }
 
-        // Drawn, but silent: `FEB`, `MAR`, `APR` three swipes apart, with no chart between
-        // them, is three fragments a reader cannot attach to anything.
         composeTestRule.onNodeWithContentDescription("Feb").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Mar").assertDoesNotExist()
     }

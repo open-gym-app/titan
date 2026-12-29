@@ -94,7 +94,6 @@ class InventoryScreenTest {
 
         cell("Beanie, Head, Common, Worn").assertIsSelected()
         cell("Horned helmet, Head, Rare, New").assertIsNotSelected().performClick()
-        // The cape is found: the backpack, the yoga mat, the wings and the jetpack are not, all alike.
         composeTestRule.onNode(
             hasScrollToIndexAction(),
         ).performScrollToNode(hasContentDescription("Back, Not found yet"))

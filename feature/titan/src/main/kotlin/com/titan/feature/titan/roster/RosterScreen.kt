@@ -60,11 +60,8 @@ fun RosterRoute(
 }
 
 /**
- * The roster: every titan the user keeps, each in its own form and gear, with its level, its
- * stage and branch, and its fuel. The active one is marked; tapping another makes it active.
- * Letting one go is the quiet button at the end of its row, and asks first.
- *
- * Pushed from the Titan tab, outside the tabs, so it draws its own bar.
+ * The roster: every titan the user keeps, each in its own form and gear, with its level, its stage and branch, and its
+ * fuel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,10 +134,7 @@ private fun Roster(
     }
 }
 
-/**
- * One titan: a row that is read whole, as one sentence, and pressed whole to make it active. The
- * release button beside it is its own node, named by the titan it lets go.
- */
+/** One titan: a row that is read whole, as one sentence, and pressed whole to make it active. */
 @Composable
 private fun RosterRow(
     titan: RosterTitan,
@@ -243,10 +237,7 @@ private fun RosterRow(
 private fun RosterTitan.stageLabel(): String =
     branch?.let { stringResource(UiR.string.badge_with_qualifier, stage.label(), it.label()) } ?: stage.label()
 
-/**
- * Asks before [titan] goes for good. Its level and stage stand under its name, because two unnamed
- * titans of one species share that name.
- */
+/** Asks before [titan] goes for good. */
 @Composable
 private fun RosterReleaseDialog(
     titan: RosterTitan,

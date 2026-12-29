@@ -140,8 +140,6 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
             assertEquals(0, countRows("pet_state"))
         }
 
-    // ─── Several titans, one alive ──────────────────────────────────────────────────────
-
     @Test
     fun `only one titan is active at a time, however often the user switches`() =
         runBlocking {
@@ -184,7 +182,6 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
 
             assertEquals(TitanPause.paused(TitanCheckpoint(TitanFuel.START, HATCHED_AT)), read)
             assertEquals(TitanFuel.START, read.fuel)
-            // A paused titan takes no update, so nothing fed to it is spent.
             assertNull(repository.update(waiting) { _, _ -> error("not called") })
             assertEquals(HATCHED_AT, db.petStateDao().get(waiting)!!.updatedAt)
         }
@@ -199,13 +196,11 @@ class TitanLifeRepositoryImplTest : RoomTestBase() {
 
             repository.activate(second)
 
-            // The one let go stops where it stood, and stays there a week later.
             val pausedAt = now
             assertEquals(TitanCheckpoint(firstAtSwitch, pausedAt), checkpointOf(first))
             now += 7 * DAY
             assertEquals(TitanPause.paused(TitanCheckpoint(firstAtSwitch, pausedAt)), repository.observe(first).first())
 
-            // Made active again, it starts from that fuel at that moment: none of the week is run.
             repository.activate(first)
             assertEquals(TitanCheckpoint(firstAtSwitch, now), checkpointOf(first))
             val resumedAt = now

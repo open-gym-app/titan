@@ -8,14 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The unlock table, whose whole job is to happen once.
- *
- * The idempotency cases are the point: the boolean `insertIfAbsent` returns is what the
- * trigger use case pays XP on, so a write that reported success twice would pay for one
- * milestone twice, and one that silently replaced the row would re-date an unlock the user
- * earned months ago.
- */
+/** The unlock table, whose whole job is to happen once. */
 class AchievementDaoTest : RoomTestBase() {
 
     private companion object {

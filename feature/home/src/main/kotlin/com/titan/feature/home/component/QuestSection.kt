@@ -34,27 +34,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.home.QuestSummary
 import com.titan.feature.home.R
 
-/**
- * What is left to clear this week, on the screen the app opens on.
- *
- * ### Why the dashboard has this at all
- *
- * A quest is the one kind of goal that expires. It lived two taps away on the quest log, which
- * meant a lifter learned what was left this week only by going to look — and a deadline nobody
- * is reminded of is a deadline that passes. This is the reminder: the score, the two or three
- * quests closest to done, and a way to the whole board.
- *
- * ### A prompt, not the board
- *
- * Three rows at most, no cadence headings, no cleared group and no rewards. Everything left out
- * is left out because it belongs to a screen somebody has *chosen* to open. What survives is the
- * only question a dashboard should answer: is there something here I could finish today.
- *
- * ### Absent for a user with nothing on the board
- *
- * The caller draws nothing when the summary is null, which is a brand-new user — see
- * [QuestSummary]. The card is never a list of zeroes.
- */
+/** What is left to clear this week, on the screen the app opens on. */
 @Composable
 internal fun QuestSection(
     quests: QuestSummary,
@@ -129,13 +109,7 @@ internal fun QuestSection(
     }
 }
 
-/**
- * One quest, compact: its mark, what it asks, how far along, and a slim bar.
- *
- * The reward is deliberately absent. On the board the XP is what tells a lifter which quest is
- * worth going after; here there is nothing to choose between — these three are already the
- * nearest, and a column of prices would turn a prompt into a menu.
- */
+/** One quest, compact: its mark, what it asks, how far along, and a slim bar. */
 @Composable
 private fun QuestPreviewRow(
     row: QuestProgress,
@@ -183,7 +157,6 @@ private fun QuestPreviewRow(
 
             LevelProgressBar(
                 progress = { row.fraction },
-                // The row speaks as one node; this is never read on its own.
                 contentDescription = spoken,
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -192,7 +165,7 @@ private fun QuestPreviewRow(
     }
 }
 
-/** Everything cleared: the one state where the card congratulates instead of prompting. */
+/** Everything cleared: the one state where the card congratulates. */
 @Composable
 private fun ClearedRow(
     period: QuestPeriod,
@@ -211,13 +184,7 @@ private fun ClearedRow(
     )
 }
 
-/**
- * The quest's words, by id.
- *
- * Duplicated from `:feature:progression` and `:feature:session`, which draw the same seven. A
- * string resource belongs to one module, and the alternative — moving them to `:core:ui` — would
- * give the design-system module knowledge of the gamification catalogue, which is the worse edge.
- */
+/** The quest's words, by id. */
 @Composable
 private fun Quest.label(): String =
     when (id) {
@@ -231,19 +198,7 @@ private fun Quest.label(): String =
         else -> stringResource(R.string.quest_unknown)
     }
 
-/**
- * One of a quest's two figures, in the unit its metric is read in rather than stored in.
- *
- * Sessions and records are counts, grouped in the *formatting* locale rather than with a literal
- * separator — an ungrouped `20000` is a number the eye has to count digits on. A volume figure is
- * milligrams on the way in, since that is what [QuestMetric.VOLUME_MILLIGRAMS] stores, and
- * printing it raw would put `20,000,000,000` under a quest called "Move 20 tonnes";
- * [formatVolumeValue] puts it back in the user's own unit.
- *
- * The board draws its figures through the same two rules — see `QuestLogLabels.formatQuestFigure`.
- * Duplicated rather than shared: the two modules each own their strings, and a helper in
- * `:core:ui` would be a design system that knows what a quest is.
- */
+/** One of a quest's two figures, in the unit its metric is read in. */
 @Composable
 private fun formatQuestFigure(
     metric: QuestMetric,

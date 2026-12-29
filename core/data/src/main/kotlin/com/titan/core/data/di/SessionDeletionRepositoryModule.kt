@@ -14,12 +14,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/**
- * Deleting a finished session: what it needs of the store, and the use case over it.
- *
- * Its own module rather than a line in [SessionUseCaseModule], which holds the session's
- * lifecycle in progress; this is what happens to one that is over.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class SessionDeletionRepositoryModule {
@@ -30,10 +24,7 @@ abstract class SessionDeletionRepositoryModule {
 
     companion object {
 
-        /**
-         * The finished session's delete, under the lifecycle lock: it derives records again,
-         * which a finish landing in the middle would be deriving too.
-         */
+        /** Runs under the lifecycle lock. */
         @Provides
         fun provideDeleteSessionUseCase(
             sessionRepository: SessionRepository,

@@ -10,12 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Whether an entry fills in the dimension its exercise is logged in (#M7-17), asked of every
- * mode and every combination of fields — and held against `SetValidator` itself, so the tick and
- * the write path cannot drift apart.
- *
- * The fields are filled with values that parse and fall inside every bound, so what is under test
- * is only *which* fields are present: the one thing [records] decides.
+ * Whether an entry fills in the dimension its exercise is logged in, asked of every mode and every combination of
+ * fields — and held against `SetValidator` itself.
  */
 class SetEntryRecordsTest {
 
@@ -25,8 +21,6 @@ class SetEntryRecordsTest {
             FIELD_COMBINATIONS.forEach { present ->
                 val entry = entryWith(present)
                 val accepted = SetValidator.validate(completedSetWith(present), type) == ValidationResult.Valid
-                // `canLog` is the half about the values: an empty row is never loggable, whatever
-                // the validator would say of a set with nothing in it.
                 val live = entry.canLog && entry.records(type)
 
                 assertEquals("$type with $present", accepted && present.isNotEmpty(), live)

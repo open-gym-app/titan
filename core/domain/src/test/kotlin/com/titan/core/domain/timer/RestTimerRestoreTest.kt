@@ -10,20 +10,7 @@ import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Taking over a rest that was already in flight — the seam a layer that can outlive the
- * process uses to hand one back after a restart.
- *
- * These tests stand in for the caller described on [RestTimerController.restore]: it
- * persisted a deadline, read it back against a sleep-counting clock, worked out what was
- * left, and arrives here with a state. What is asserted is that the controller then
- * behaves as though it had been counting all along — the remainder is honoured to the
- * millisecond, the total survives, and a restored rest that is already over does not
- * start counting.
- *
- * The rest of the state machine is in [RestTimerControllerTest]; timing in
- * [RestTimerAccuracyTest].
- */
+/** Taking over a rest that was already in flight. */
 class RestTimerRestoreTest {
 
     @Test

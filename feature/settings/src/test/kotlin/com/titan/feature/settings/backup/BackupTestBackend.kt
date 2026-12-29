@@ -40,24 +40,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.time.Duration
 
-/**
- * Everything `BackupViewModel` is constructed from, in memory.
- *
- * ### Why the storage is faked and the use cases are not
- *
- * `:feature:settings` may depend on `:core:domain` and `:core:ui` and nothing else — see
- * docs/ARCHITECTURE.md — so a real `BackupRepositoryImpl` over a real Room database is not
- * reachable from here, and should not be: whether the *rows* survive a round trip is
- * `BackupRoundTripTest`'s question, over a real SQLite, in the module that owns it.
- *
- * What is left for this module is the bridge — a scratch file renamed into place, a content
- * URI read back, an `ImportError` turned into a sentence — so the *use cases* are the real
- * ones and the *files* are real, and only the store underneath them is a fake. An export
- * driven by this backend produces a genuine document that a genuine importer reads back.
- *
- * Deliberate duplicates of `:core:domain`'s own test doubles, which are equally unreachable: a
- * test source set is not a published artifact.
- */
+/** Everything `BackupViewModel` is constructed from, in memory. */
 class BackupTestBackend {
 
     private val stored = MutableStateFlow(EMPTY_DOCUMENT)
@@ -99,12 +82,7 @@ class BackupTestBackend {
         }
     }
 
-    /**
-     * The footprint, derived from what is stored rather than held beside it.
-     *
-     * Derived so a restore *moves* it: a test that wiped the store and then asserted on a
-     * footprint frozen at construction would be asserting on a constant.
-     */
+    /** The footprint, derived from what is stored. */
     val localDataRepository: LocalDataRepository = object : LocalDataRepository {
 
         override fun observeFootprint(): Flow<DataFootprint> =
@@ -122,7 +100,7 @@ class BackupTestBackend {
         }
     }
 
-    /** Puts one finished session in the store, so an export has something to carry. */
+    /** Puts one finished session in the store. */
     fun seedOneSession() {
         stored.update { document ->
             document.copy(
@@ -150,12 +128,12 @@ class BackupTestBackend {
 
     companion object {
 
-        /** 2024-04-01, so "training since April 2024" has a month to name. */
+        /** 2024-04-01. */
         const val SESSION_CREATED_AT = 1_711_929_600_000L
 
         private const val HOUR_MILLIS = 3_600_000L
 
-        /** An invented figure, so the footprint's size is non-zero and moves with the rows. */
+        /** An invented figure. */
         private const val BYTES_PER_ROW = 256L
 
         private val EMPTY_DOCUMENT = ExportDocument(
@@ -236,11 +214,7 @@ class InMemoryUserPreferences : UserPreferencesRepository {
     private fun write(transform: (UserPreferences) -> UserPreferences) = preferences.update(transform)
 }
 
-/**
- * The auto-backup store, in memory, with a switch for the write failure the screen has to
- * explain — an unwritable settings file is not something a temporary folder can be made to
- * produce, and it is the one path where the toggle has to say something rather than move.
- */
+/** The auto-backup store, in memory, with a switch for the write failure the screen has to explain. */
 class InMemoryAutoBackupSchedule : AutoBackupRepository {
 
     private val schedule = MutableStateFlow(AutoBackupSchedule())
@@ -269,15 +243,7 @@ class InMemoryAutoBackupSchedule : AutoBackupRepository {
     }
 }
 
-/**
- * The platform half of the toggle, counted rather than performed.
- *
- * The count is a [MutableStateFlow] rather than a plain `var`: [schedule] and [cancel] run on
- * [kotlinx.coroutines.Dispatchers.IO], off any dispatcher a test controls, so a call landing
- * after the assertion that expects it is a real race, not a hypothetical one. [awaitSchedule]
- * and [awaitCancel] give a test something to suspend on instead of reading the count the
- * instant the switch's own state settles.
- */
+/** The platform half of the toggle, counted. */
 class RecordingAutoBackupScheduler : AutoBackupScheduler {
 
     private val schedules = MutableStateFlow(0)

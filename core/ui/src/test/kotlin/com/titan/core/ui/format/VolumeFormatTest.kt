@@ -8,14 +8,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
-/** The volume formatter, in a pinned locale. See `withLocale`. */
+/** The volume formatter, in a pinned locale. */
 @RunWith(RobolectricTestRunner::class)
 class VolumeFormatTest {
 
     @Test
     fun `a session total is grouped and whole`() =
         withLocale(Locale.UK) {
-            // The wireframes' summary tile: `4,820 kg`.
             assertEquals("4,820 kg", formatVolume(4_820_000_000, UnitSystem.METRIC))
             assertEquals("10,626 lb", formatVolume(4_820_000_000, UnitSystem.IMPERIAL))
         }
@@ -23,8 +22,6 @@ class VolumeFormatTest {
     @Test
     fun `the tenths of a kilogram are dropped`() =
         withLocale(Locale.UK) {
-            // 4,820.4 kg is twelve sets of squats and a rounding artefact. The tenth that matters
-            // on one set stops meaning anything once a hundred of them are added up.
             assertEquals("4,820", formatVolumeValue(4_820_400_000, UnitSystem.METRIC))
             assertEquals("4,821", formatVolumeValue(4_820_600_000, UnitSystem.METRIC))
         }
@@ -38,10 +35,6 @@ class VolumeFormatTest {
 
     @Test
     fun `the thousands separator follows the device locale`() {
-        // A hand-rolled comma every three digits would read as 1.234 in half of Europe. This
-        // asserts the separator is the locale's without asserting *which* character it is —
-        // France uses a narrow no-break space, and which one the JDK picks has moved between
-        // versions.
         withLocale(Locale.GERMANY) {
             assertEquals("4.820", formatVolumeValue(4_820_000_000, UnitSystem.METRIC))
         }
@@ -56,15 +49,12 @@ class VolumeFormatTest {
     @Test
     fun `an all-time total stays readable`() =
         withLocale(Locale.UK) {
-            // The progression screen's `CUMULATIVE VOLUME`, which runs into the millions.
             assertEquals("1,240,000 kg", formatVolume(1_240_000_000_000, UnitSystem.METRIC))
         }
 
     @Test
     fun `the figure a session summary shows is the one the domain computed`() =
         withLocale(Locale.UK) {
-            // The formatter's input is `VolumeCalculator`'s output and nothing else — milligram
-            // reps, summed in the domain, converted once here at the end.
             val sets = List(4) { strengthSet(weight = 100_000_000) }
 
             assertEquals(3_200_000_000L, VolumeCalculator.totalVolume(sets))

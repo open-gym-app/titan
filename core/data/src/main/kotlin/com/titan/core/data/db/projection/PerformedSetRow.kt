@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import com.titan.core.data.db.entity.WorkoutSetEntity
 
-/** A set with the three things about its exercise the Health Connect segment is told from. */
+/** A set with the facts about its exercise that a Health Connect segment needs. */
 data class PerformedSetRow(
     @Embedded
     val set: WorkoutSetEntity,

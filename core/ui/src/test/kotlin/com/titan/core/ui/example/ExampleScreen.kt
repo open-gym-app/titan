@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
 
-/** The state [ExampleScreen] renders. Hand-built by the tests; no ViewModel produces it. */
+/** The state [ExampleScreen] renders. */
 data class ExampleUiState(
     val title: String,
     val items: List<String>,
@@ -29,19 +29,7 @@ sealed interface ExampleEvent {
 
 const val EXAMPLE_EMPTY_MESSAGE = "Nothing logged yet"
 
-/**
- * The template every screen test in this repository is copied from. It lives in `src/test`
- * on purpose: it is a worked example of the testing patterns, not a component anything is
- * meant to use, so it must not ship in the library.
- *
- * It follows the two-composable screen convention from CONTRIBUTING.md, minus the stateful
- * `XRoute` half — a route wires a ViewModel and is not what a Compose test drives.
- *
- * See [ExampleScreenTest] for the behaviour pattern and [ExampleScreenScreenshotTest] for
- * the hand-written screenshot pattern. The `@Preview`s below are captured automatically:
- * the Roborazzi plugin generates a Robolectric test per preview, so a real screen gets its
- * screenshot coverage from the previews it already carries for the IDE.
- */
+/** The template every screen test in this repository is copied from. */
 @Composable
 fun ExampleScreen(
     state: ExampleUiState,
@@ -65,8 +53,6 @@ fun ExampleScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier
                             .fillMaxWidth()
-                            // A tappable row is at least 48dp — the floor the accessibility
-                            // check every preview runs through holds the app to.
                             .heightIn(min = MIN_TOUCH_TARGET)
                             .clickable { onEvent(ExampleEvent.ItemClicked(item)) }
                             .padding(vertical = 8.dp),
@@ -84,10 +70,7 @@ fun ExampleScreen(
     }
 }
 
-/**
- * One preview per interesting state, each wrapped in [TitanTheme] so the captured image
- * is the one the app renders rather than a bare `MaterialTheme` default.
- */
+/** One preview per interesting state, each wrapped in [TitanTheme]. */
 @Preview(name = "Example screen", showBackground = true)
 @Composable
 fun ExampleScreenPreview() {

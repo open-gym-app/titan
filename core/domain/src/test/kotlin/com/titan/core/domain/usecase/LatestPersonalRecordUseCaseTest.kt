@@ -8,14 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * What the newest record reads as, and what an empty table answers.
- *
- * The use case is two reads joined — a count to watch, and a page of one — so what is worth
- * pinning is that it takes the *newest* row rather than the first written, that it carries the
- * figure that row beat, and that it says null rather than querying when there is nothing on
- * file.
- */
+/** What the newest record reads as, and what an empty table answers. */
 class LatestPersonalRecordUseCaseTest {
 
     private val records = FakePersonalRecordRepository()
@@ -41,8 +34,6 @@ class LatestPersonalRecordUseCaseTest {
     @Test
     fun `the record it beat travels with it`() =
         runTest {
-            // The whole reason the card can say "+7 kg": the improvement is a fact about two
-            // rows, and asking for the second one separately would be a query per card.
             records.seed(record(weight = 135_000_000, achievedAt = EARLIER))
             records.seed(record(weight = 142_000_000, achievedAt = LATER))
 
@@ -55,8 +46,6 @@ class LatestPersonalRecordUseCaseTest {
     @Test
     fun `a first record of its kind beat nothing`() =
         runTest {
-            // Null rather than zero: drawing "+0 kg" would credit the user with beating a
-            // record they never held — see PersonalRecordEntry.improvement.
             records.seed(record(weight = 135_000_000, achievedAt = EARLIER))
 
             val entry = requireNotNull(latest().first())
@@ -68,8 +57,6 @@ class LatestPersonalRecordUseCaseTest {
     @Test
     fun `the newest record is the newest across every kind, not within one`() =
         runTest {
-            // The card is "the last thing you beat", and the last thing beaten is whatever the
-            // most recent session wrote — a rep record counts as much as a heaviest lift.
             records.seed(record(weight = 142_000_000, achievedAt = EARLIER))
             records.seed(
                 PersonalRecord(
@@ -98,7 +85,7 @@ class LatestPersonalRecordUseCaseTest {
     )
 
     private companion object {
-        /** Two moments, a day apart. Only their order matters. */
+        /** Two moments, a day apart. */
         const val EARLIER = 1_777_291_200_000L
         const val LATER = 1_777_377_600_000L
     }

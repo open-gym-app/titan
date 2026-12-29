@@ -15,18 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
-/**
- * The date sheet's contents, driven directly.
- *
- * The panel rather than `DateFilterSheet`, for the reason [com.titan.feature.history.library.LibraryFilterPanelTest] drives the
- * library's: what is under test is which windows are offered and what choosing one reports,
- * and a `ModalBottomSheet`'s animation and window are neither.
- *
- * Every chip is asserted to be *displayed*, not merely to exist, because the panel wraps
- * rather than scrolling sideways — a version that put these back in a scrolling row would
- * compose two chips and pass an existence check, leaving a user who cannot see "all time" with
- * no way back to it.
- */
+/** The date sheet's contents, driven directly. */
 @RunWith(RobolectricTestRunner::class)
 class DateFilterPanelTest {
 
@@ -53,8 +42,6 @@ class DateFilterPanelTest {
 
         composeTestRule.onNodeWithText("LAST 30 DAYS").performClick()
 
-        // The *window*, not the two dates it resolves to today. A resolved pair would stop
-        // meaning "the last thirty days" the moment the day rolled over.
         assertEquals(listOf(DateFilter.LastDays(30)), chosen)
     }
 
@@ -76,8 +63,6 @@ class DateFilterPanelTest {
 
     @Test
     fun `a chosen range labels its own chip rather than saying pick dates`() {
-        // The chip that opens the picker is also the one that says what came out of it. A
-        // separate "custom" chip beside a range nobody can read is two controls for one fact.
         setContent(DateFilter.Between(APRIL_10, APRIL_28))
 
         val label = "${formatSessionDate(APRIL_10)} – ${formatSessionDate(APRIL_28)}"
@@ -87,7 +72,6 @@ class DateFilterPanelTest {
 
     @Test
     fun `a single day reads as that day rather than as a range of one`() {
-        // What tapping a calendar day leaves behind. `28 Apr – 28 Apr` is the same fact twice.
         setContent(DateFilter.Between(APRIL_28, APRIL_28))
 
         composeTestRule.onNodeWithText(formatSessionDate(APRIL_28).uppercase()).assertIsSelected()
@@ -100,7 +84,6 @@ class DateFilterPanelTest {
         composeTestRule.onNodeWithText("Done").performClick()
 
         assertEquals(1, doneCount)
-        // The filters applied as they were tapped; there is nothing left for this to confirm.
         assertEquals(emptyList<DateFilter>(), chosen)
     }
 

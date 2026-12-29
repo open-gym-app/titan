@@ -10,10 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * FitNotes' mapping table, held to the catalogue that ships rather than to a copy of it: every
- * entry has to land, through the same matcher an import uses, on exactly the row it names.
- */
+/** FitNotes' mapping table, held to the catalogue that ships. */
 class FitNotesCatalogueNamesTest {
 
     private val names = SuffixedExerciseNames(FITNOTES_CATALOGUE_NAMES)
@@ -61,7 +58,6 @@ class FitNotesCatalogueNamesTest {
 
     @Test
     fun `the near misses stay custom`() {
-        // A plate-loaded machine, a name that could be two lifts, and a timed plank.
         assertNull(matcher.match(names.exercise("Hammer Strength Shoulder Press"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Lying Triceps Extension"), ExerciseType.STRENGTH))
         assertNull(matcher.match(names.exercise("Plank"), ExerciseType.ISOMETRIC))

@@ -11,23 +11,7 @@ import com.titan.core.domain.importer.HistoryImportSource
 import com.titan.core.ui.format.formatCount
 import com.titan.feature.settings.R
 
-/*
- * What the import screen calls each source and each refusal.
- *
- * Here rather than in `:core:ui`'s label files because one screen draws them: the import is the
- * only place a user meets the list of apps, and a second screen that needed it would move it.
- * Every `when` is exhaustive, so a source added to `HistoryImportSource` or a refusal added to
- * `HistoryImportError` fails to compile here rather than reaching the user unnamed.
- */
-
-/**
- * Where the plain CSV format is specified, with its two example files beside it.
- *
- * GitHub rather than a copy in the app: the document is long, versioned with the parser that
- * reads it, and the tests import its example files as published — so the copy a user reads is
- * the one the code is held to. Opening it leaves the app for the browser; the app itself has no
- * network access.
- */
+/** Where the plain CSV format is specified, with its two example files beside it. */
 internal const val PLAIN_CSV_FORMAT_URL = "https://github.com/open-gym-app/titan/blob/main/docs/import-csv.md"
 
 /** The app's own name, or "Plain CSV". */
@@ -61,13 +45,7 @@ internal fun HistoryImportSource.detail(): String =
         },
     )
 
-/**
- * How to get the file out of this source, step by step.
- *
- * Three steps for every source, which is what each needs: where the export is, what to save,
- * and picking it here. The menu names are left in the source app's own English where that is
- * what its screens say, so the words in the guide are the words on the button.
- */
+/** How to get the file out of this source, step by step. */
 @Composable
 internal fun HistoryImportSource.guideSteps(): List<String> =
     when (this) {
@@ -114,7 +92,7 @@ internal fun HistoryImportSource.guideSteps(): List<String> =
         )
     }.map { stringResource(it) }
 
-/** What comes across from this source, and what does not — said before the file is picked. */
+/** What comes across from this source, and what does not. */
 @Composable
 internal fun HistoryImportSource.guideNote(): String =
     stringResource(
@@ -129,12 +107,7 @@ internal fun HistoryImportSource.guideNote(): String =
         },
     )
 
-/**
- * The sentence a refusal is shown as, naming [source] where the refusal is about it.
- *
- * Never the error's `reason`: that is English for a log, and says what the parser saw rather
- * than what the user can do. Each sentence ends on the thing to do next.
- */
+/** The sentence a refusal is shown as, naming [source] where the refusal is about it. */
 @Composable
 internal fun HistoryImportError.message(source: HistoryImportSource): String {
     val name = source.displayName()
@@ -143,7 +116,6 @@ internal fun HistoryImportError.message(source: HistoryImportSource): String {
 
         is HistoryImportError.Malformed -> stringResource(R.string.import_failed_malformed, name)
 
-        // The platform's formatter, so `32 MB` follows the locale and the storage screen's units.
         is HistoryImportError.TooLarge -> stringResource(
             R.string.import_failed_too_large,
             Formatter.formatShortFileSize(LocalContext.current, limitBytes),

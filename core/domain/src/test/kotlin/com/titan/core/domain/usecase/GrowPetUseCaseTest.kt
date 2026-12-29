@@ -70,7 +70,6 @@ class GrowPetUseCaseTest {
             assertNull(grow(session))
             assertFalse("the claim was not taken", gamification.claimSessionPet(session))
 
-            // A first pet hatched afterwards is not billed for the sessions before it.
             hatch()
             assertNull(grow(session))
             assertEquals(0L, pets.held.single().xp)

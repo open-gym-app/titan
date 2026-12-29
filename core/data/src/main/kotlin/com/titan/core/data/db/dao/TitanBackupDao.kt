@@ -11,11 +11,8 @@ import com.titan.core.data.db.entity.PetStateEntity
 import com.titan.core.data.db.entity.PetUnlockEntity
 import com.titan.core.data.db.entity.UnlockDropEntity
 
-/**
- * The backup half of the Titans milestone's tables: a page read, a bulk insert and a wipe per
- * table, as [GamificationBackupDao] has for the gamification tables. Mixed into [BackupDao].
- */
-@Suppress("TooManyFunctions") // Three per table, and the milestone has eight.
+/** Whole-table reads, inserts and deletes over the titan's tables, for backup only. */
+@Suppress("TooManyFunctions")
 interface TitanBackupDao {
 
     @Query("SELECT * FROM pet ORDER BY id LIMIT :limit OFFSET :offset")

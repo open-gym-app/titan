@@ -38,7 +38,7 @@ class AnimatedTitanDockTest {
         composeTestRule.mainClock.advanceTimeByFrame()
     }
 
-    /** The view model's next state; sent on at once, since the paused clock never applies it. */
+    /** The view model's next state; sent on at once. */
     private fun emit(next: TitanDockUiState) {
         state = next
         Snapshot.sendApplyNotifications()

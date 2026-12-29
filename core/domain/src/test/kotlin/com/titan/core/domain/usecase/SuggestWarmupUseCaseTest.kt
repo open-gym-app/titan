@@ -15,12 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The reading half of the warm-up suggestion: which stores it consults, and the one decision it
- * makes itself — the setting.
- *
- * What the suggestion *contains* is `WarmupPlannerTest`'s subject; nothing here re-asserts it.
- */
+/** The reading half of the warm-up suggestion: which stores it consults, and the one decision it makes itself. */
 class SuggestWarmupUseCaseTest {
 
     private val catalogue = FakeExerciseRepository(mobility = CATALOGUE)

@@ -9,32 +9,8 @@ import com.titan.core.data.db.entity.MuscleGroupEntity
 import com.titan.core.data.db.entity.TagEntity
 
 /**
- * Whole-table reads, inserts and deletes over the exercise library, for backup only.
- *
- * ### Why backup has DAOs of its own
- *
- * Every other DAO in this package answers a screen's question — the sessions of a week, the
- * sets of an exercise, a template with its body. They filter, join and order for a reader, and
- * several of them return projections rather than rows. An export needs the opposite: every row
- * of one table, columns untouched, in a stable order, a page at a time. Squeezing that into
- * `ExerciseDao` would put a query nothing on a screen wants beside the ones every screen does,
- * and would leave the export depending on a shape that exists to serve a list.
- *
- * ### Ordered by primary key, always
- *
- * Not for the reader's sake — nothing renders this — but so an export and the import that reads
- * it back produce the *same* order, which is what lets the round-trip test assert row-for-row
- * equality per table rather than set equality. The two join tables have no surrogate id, so
- * they order by their composite key.
- *
- * ### Deletes are `@Query`, not `clearAllTables`
- *
- * `RoomDatabase.clearAllTables` cannot be used here: it runs a `VACUUM` outside its own
- * transaction, and the import's wipe has to be *inside* the transaction that inserts, or a
- * failed restore leaves a device wiped with nothing left to restore from. A `@Query("DELETE
- * FROM …")` also keeps Room's invalidation tracker informed, which a raw `execSQL` would not —
- * a table emptied by an import and left empty would otherwise leave any live query over it
- * showing rows that are gone.
+ * Whole-table reads, inserts and deletes over the exercise library, for backup only. Reads are ordered by primary key.
+ * Deletes are queries.
  */
 interface CatalogueBackupDao {
 

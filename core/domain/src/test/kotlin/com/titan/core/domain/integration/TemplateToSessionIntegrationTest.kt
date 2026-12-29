@@ -31,21 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The path from a saved template to a running session, through both use cases.
- *
- * [ApplyTemplateUseCase] deliberately starts nothing — it is a read, and the session
- * write is the caller's separate decision — which means the wiring between the two is
- * code no single-use-case test owns. That wiring is what breaks first if either side
- * changes its mind about ordering, and it is what this pins: the plan comes out in
- * template order, the session records which template it came from and takes its name,
- * the exercises land in the plan's order, and every set the template planned is in the
- * workout before the lifter has typed anything — as a row [SetValidator] accepts.
- *
- * That last one is the part that used to be missing. A template held one set count per
- * exercise, the plan dropped it on the way to the session because `session_exercise` had
- * nowhere to put it, and a four-set template opened a workout with one empty row in it.
- */
+/** The path from a saved template to a running session, through both use cases. */
 class TemplateToSessionIntegrationTest {
 
     private val clock = MutableClock(now = 1_700_000_000_000L)
@@ -73,13 +59,8 @@ class TemplateToSessionIntegrationTest {
         ).getOrThrow().id
 
     /**
-     * Starts a session from [templateId] the way the new-session flow does: apply the
-     * template, turn the plan into a session plan, and hand that to
-     * [StartPlannedSessionUseCase], which writes the row, its exercises and its sets.
-     *
-     * The composition under test *is* those three calls, so the test makes them rather than
-     * writing the rows itself — a helper that laid the session out by hand would pass however
-     * the real path behaved.
+     * Starts a session from [templateId] the way the new-session flow does: apply the template, turn the plan into a
+     * session plan, and hand that to [StartPlannedSessionUseCase], which writes the row, its exercises and its sets.
      */
     private suspend fun startFrom(templateId: Long): Pair<SessionState.Active, List<TemplateExercise>> {
         val plan = applyTemplate(templateId).getOrThrow()
@@ -113,10 +94,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `renaming the template afterwards leaves the session's name alone`() =
         runTest {
-            // The name is copied at apply time, not resolved through template_id on read.
-            // A user tidying up their templates in March must not retitle the workouts they
-            // logged in January — and the same copy is what lets them rename this session
-            // without touching the template it came from.
             val templateId = pushDay()
             val (started, _) = startFrom(templateId)
 
@@ -132,10 +109,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `a session started without a template is left unnamed`() =
         runTest {
-            // Quick start: no template, so nothing to take a name from. Null rather than a
-            // fabricated title — the UI has a date-derived fallback for exactly this, and a
-            // placeholder written into the row would be indistinguishable from one the user
-            // chose.
             val started = startSession().getOrThrow()
 
             assertNull(requireNotNull(sessions.stored(started.sessionId)).name)
@@ -157,8 +130,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `the sets the template planned are in the workout before anything is typed`() =
         runTest {
-            // The bug this file exists to keep fixed: a template with two exercises and eight
-            // sets between them used to open a workout with two exercises and no sets at all.
             val templateId = pushDay()
 
             val (started, _) = startFrom(templateId)
@@ -181,9 +152,6 @@ class TemplateToSessionIntegrationTest {
             assertEquals(listOf(1, 2, 3, 4, 5), sets.map { it.setNumber })
             assertEquals(List(5) { 5 }, sets.map { it.reps })
             assertEquals(List(5) { kg(80) }, sets.map { it.weight })
-            // Planned, not performed. `completed_at` is the placeholder PERSISTENCE.md names,
-            // never a time: a set filed at epoch 1970 would land in every aggregate that reads
-            // the column.
             assertTrue(sets.none(WorkoutSet::isCompleted))
             assertEquals(List(5) { 0L }, sets.map { it.completedAt })
         }
@@ -239,12 +207,6 @@ class TemplateToSessionIntegrationTest {
                 )
             }
 
-            // What actually carries the three planks past the validator is `isCompleted`,
-            // not the template's numbers: a plank template names no duration, and a
-            // duration is precisely what an ISOMETRIC set has to record once performed.
-            // Asserting the same rows are refused the moment they are marked done is what
-            // stops the check above from being satisfied by a validator that had simply
-            // stopped looking at the exercise type at all.
             val performedPlanks = prefilled
                 .filter { (_, type) -> type == ExerciseType.ISOMETRIC }
                 .map { (set, type) -> set.copy(isCompleted = true, completedAt = clock.now) to type }
@@ -261,11 +223,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `the session's exercises keep template order even when the store loses it`() =
         runTest {
-            // The composition's weakest link: the session's exercise order comes from the
-            // order the plan arrives in, so a store that stopped ordering by position would
-            // reorder the user's workout — silently, since every id is still present.
-            // ApplyTemplateUseCase's sort is what stops that, and this is where it earns its
-            // keep on the way into a session.
             val templateId = pushDay()
             templates.honoursPositionOrder = false
 
@@ -284,10 +241,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `a template's supersets become the session's supersets`() =
         runTest {
-            // The grouping is an ordinal within one list, so it only survives the trip
-            // because the whole list travels together and in order. This is the wiring
-            // neither use case owns: the plan carries the group, and the caller copies it
-            // onto the rows it writes.
             val templateId = createTemplate(
                 name = "Superset day",
                 exercises = listOf(
@@ -301,7 +254,6 @@ class TemplateToSessionIntegrationTest {
             assertEquals(listOf(0, 0), plan.map(TemplateExercise::supersetGroup))
             val exercises = sessions.getExercises(started.sessionId).first()
             assertEquals(listOf(0, 0), exercises.map { it.supersetGroup })
-            // And the pair is one superset in the session too: no rest between them.
             assertTrue(Supersets.validate(exercises.map { it.supersetGroup }).isValid)
             assertFalse(Supersets.isRestDueAfter(exercises.map { it.supersetGroup }, 0))
         }
@@ -320,8 +272,6 @@ class TemplateToSessionIntegrationTest {
     @Test
     fun `applying a template that is gone starts no session`() =
         runTest {
-            // The two use cases being separate is what makes this recoverable: a template
-            // deleted on another screen refuses the read, and nothing has been written yet.
             val result = applyTemplate(templateId = 404L)
 
             assertEquals(TemplateError.NotFound(404L), result.exceptionOrNull())
@@ -351,8 +301,6 @@ class TemplateToSessionIntegrationTest {
             val plan = applyTemplate(templateId)
             val second = startSession(templateId = templateId)
 
-            // Applying still succeeds — it is a read, and reading a template is always legal.
-            // It is the start that is refused, which is where the one-session invariant lives.
             assertTrue(plan.isSuccess)
             assertTrue(second.isFailure)
             assertEquals(1, sessions.getAll().first().size)

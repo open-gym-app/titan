@@ -29,31 +29,9 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The import from another app (#252): which app, how to get its export out, and the import
- * itself — run by [HistoryImportRunner] and only *observed* here.
- *
- * ### Why this class never collects the import
- *
- * The engine writes the whole history in one transaction that a cancelled collector rolls back,
- * and `viewModelScope` is cancelled the moment the user leaves the screen. A large history takes
- * minutes, so collecting it here would make leaving the screen undo the import. The runner runs
- * it in a foreground worker instead, and everything from [ImportStage.Running] on is read back
- * from it — which is also what lets the screen, opened from the notification in a process
- * started after the import's, show where the import is.
- *
- * ### A workout in progress is asked about first
- *
- * The engine leaves the workout alone, but while the import runs every database write waits
- * behind it, a set being ticked off included. For a large history that is minutes. So a file
- * picked while a workout is open is held in [ImportUiState.pendingRequest] until the user says
- * to go ahead; without one, the import starts at once.
- *
- * ### Counts only move forward
- *
- * The engine already drops progress it cannot deliver rather than queueing it, so its counts
- * skip but never go back, and WorkManager delivers the worker's records in order. The screen
- * holds itself to the same promise anyway ([notBehind]): a bar that slid back would read as
- * work being undone, and costs nothing to rule out here.
+ * The import from another app: which app, how to get its export out, and the import itself. The engine writes the whole
+ * history in one transaction that a cancelled collector rolls back, and `viewModelScope` is cancelled the moment the
+ * user leaves the screen.
  */
 @HiltViewModel
 class ImportViewModel @Inject constructor(
@@ -62,11 +40,7 @@ class ImportViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
-    /**
-     * What the screen owns. The chosen app and a picked file awaiting the workout question
-     * survive a process death (#183) — the second is a document the picker handed over, and
-     * losing it means going back through the picker. The rest is about this composition only.
-     */
+    /** What the screen owns. */
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
 
     val uiState: StateFlow<ImportUiState> = combine(runner.observe().forwardOnly(), screenState) { run, screen ->
@@ -78,8 +52,6 @@ class ImportViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
-        // Nothing yet: the runner is a WorkManager read, and drawing the list of apps for the
-        // frames before it answers would flash a choice over an import that is running.
         initialValue = ImportUiState(stage = ImportStage.Loading),
     )
 
@@ -96,8 +68,6 @@ class ImportViewModel @Inject constructor(
 
             is ImportEvent.FileChosen -> {
                 val source = screenState.value.chosenSource ?: return
-                // The picker only ever hands back a `content://` document. Anything else — a
-                // path read with this app's own permissions — is not something a user picked.
                 if (!event.uri.startsWith(CONTENT_SCHEME)) return
                 askThenStart(HistoryImportRequest(source, event.uri))
             }
@@ -129,13 +99,11 @@ class ImportViewModel @Inject constructor(
         }
     }
 
-    /** Starts [request], unless a workout is in progress — then it waits on the question. */
+    /** Starts [request], unless a workout is in progress. */
     private fun askThenStart(request: HistoryImportRequest) {
         viewModelScope.launch {
             val workoutInProgress = runCatching { sessionRepository.getActive().first() != null }.getOrElse { failure ->
                 if (failure is CancellationException) throw failure
-                // A store that cannot say is asked about rather than assumed empty: the
-                // question costs one tap, a surprise wait mid-workout costs more.
                 true
             }
             if (workoutInProgress) {
@@ -147,8 +115,6 @@ class ImportViewModel @Inject constructor(
     }
 
     private fun start(request: HistoryImportRequest) {
-        // `confirmingCancel` too: a question left up when the last import ended under it must not
-        // pop up again over this one.
         screenState.update {
             it.copy(
                 chosenSource = request.source,
@@ -158,9 +124,6 @@ class ImportViewModel @Inject constructor(
             )
         }
         viewModelScope.launch {
-            // Broad: enqueueing is a platform call whose failures this build cannot enumerate,
-            // and every one of them means the same to the user — the import did not start, and
-            // nothing was written.
             runCatching { runner.start(request) }.onFailure { failure ->
                 if (failure is CancellationException) throw failure
                 screenState.update { it.copy(startFailed = true) }
@@ -169,8 +132,8 @@ class ImportViewModel @Inject constructor(
     }
 
     /**
-     * Stops the import, remembering which phase it was in: stopped while the photos are being
-     * stored, the history is already in and only photos were skipped, which the screen says.
+     * Stops the import, remembering which phase it was in: stopped while the photos are being stored, the history is
+     * already in and only photos were skipped, which the screen says.
      */
     private fun cancel() {
         val progress = (uiState.value.stage as? ImportStage.Running)?.progress
@@ -196,8 +159,6 @@ class ImportViewModel @Inject constructor(
      * @property chosenSource the app whose guide is open, or the last import's.
      * @property pendingRequest a picked file waiting on the "a workout is in progress" question.
      * @property cancelledDuring the phase the user stopped the import in, for the sentence after.
-     *   Transient: after a process death the screen no longer knows, and says the sentence that is
-     *   true either way.
      * @property startFailed the last start could not be handed to the runner at all.
      */
     @Serializable
@@ -270,10 +231,7 @@ internal fun Flow<HistoryImportRun>.forwardOnly(): Flow<HistoryImportRun> =
         null,
     ) { previous, next -> next.notBehind(previous) }.filterNotNull()
 
-/**
- * [this], with its counts raised to [previous]'s where both are the same phase of the same
- * import — so a bar never slides back. Anything else passes through.
- */
+/** [this], with its counts raised to [previous]'s where both are the same phase of the same import. */
 internal fun HistoryImportRun.notBehind(previous: HistoryImportRun?): HistoryImportRun {
     if (this !is HistoryImportRun.Running || previous !is HistoryImportRun.Running ||
         request != previous.request

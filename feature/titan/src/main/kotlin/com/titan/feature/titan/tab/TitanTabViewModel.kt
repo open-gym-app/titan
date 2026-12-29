@@ -52,22 +52,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The Titan tab: the active titan living its life — what it is doing, what it did, its fuel — and
- * its supplies; or, with no titan yet, the eggs waiting to hatch.
- *
- * The titan picks its own activities: its life is simulated up to now by its store on every read,
- * and the tab re-reads it every [refresh] so the screen moves while it is open, as well as
- * whenever anything is written. The user feeds it and dresses it, and nothing else.
- *
- * The selected supplies tab, an open rename and the offer to make a newly hatched titan the active
- * one survive process death through [SavedStateHandle]. Hatching never asks the user to give a
- * titan up: every titan hatched joins the roster, and only the first is made active unasked.
- * Choosing among them, and letting one go, is the roster's.
- *
- * The titan is drawn in the form it has taken ([PetEvolution.formOf]), read from what is stored.
- * From level 20 until it branches the tab shows which way its training leans, read once each time
- * the pet changes; a form the user has not been shown yet is announced, and marked seen once
- * dismissed.
+ * The Titan tab: the active titan living its life — what it is doing, what it did, its fuel — and its supplies; or,
+ * with no titan yet, the eggs waiting to hatch.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -89,7 +75,7 @@ class TitanTabViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    /** How often the open tab re-reads the titan, so it moves without anything being written. */
+    /** How often the open tab re-reads the titan. */
     internal var refresh: Duration = 30.seconds
 
     private val lastEffect = MutableStateFlow<FeedEffect?>(null)
@@ -130,8 +116,6 @@ class TitanTabViewModel @Inject constructor(
             is TitanTabEvent.Hatch -> viewModelScope.launch {
                 hatching.value = true
                 try {
-                    // A titan hatched beside the active one joins the roster inactive; the user
-                    // is asked once whether it takes over, and nothing is given up either way.
                     val hatched = (hatchEgg(event.collectedItemId) as? HatchResult.Hatched)?.pet
                     if (hatched != null && !hatched.isActive) savedStateHandle[OFFER_KEY] = hatched.id
                 } finally {
@@ -139,8 +123,6 @@ class TitanTabViewModel @Inject constructor(
                 }
             }
 
-            // Synchronous, from what is on screen: an edit typed straight after must not be
-            // overwritten by a read that lands late.
             TitanTabEvent.StartRename -> {
                 renameRefusal.value = null
                 savedStateHandle[RENAME_KEY] = (uiState.value as? TitanTabUiState.Titan)?.name.orEmpty()
@@ -174,7 +156,6 @@ class TitanTabViewModel @Inject constructor(
                 closeRename()
             }
 
-            // An empty name is not a refusal: it goes back to the species' own.
             PetNicknameResult.Blank -> {
                 petRepository.rename(petId, null)
                 closeRename()
@@ -219,8 +200,6 @@ class TitanTabViewModel @Inject constructor(
             hatching,
             offered,
         ) { all, eggs, busy, offer ->
-            // Read from the store, so an offer for a titan since released, or made active from
-            // the roster, is gone without being answered.
             val newcomer = all.firstOrNull { it.id == offer && !it.isActive }
             Kin(eggs, busy, newcomer?.card(), titans = all.size)
         }
@@ -274,7 +253,6 @@ class TitanTabViewModel @Inject constructor(
             pantry = supplies.pantry,
             gear = Gear.entriesFor(supplies.unlocked, supplies.loadout),
             habitats = Habitat.entriesFor(supplies.unlocked, supplies.backdrop),
-            // The chip lasts as long as the meal: once the titan is back to its own life, it goes.
             lastEffect = chrome.effect?.takeIf { life.activity == TitanActivity.EAT },
             rename = chrome.rename,
             form = PetEvolution.formOf(pet),

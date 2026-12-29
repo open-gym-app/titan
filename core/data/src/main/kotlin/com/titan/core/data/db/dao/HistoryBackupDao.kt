@@ -9,17 +9,7 @@ import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 
-/**
- * Whole-table reads, inserts and deletes over the workout history — and the claim tables that
- * fence it. See [CatalogueBackupDao] for why backup has DAOs of its own. The Health Connect
- * sessions deleted from the history are [ProgressionBackupDao]'s, beside the body import's
- * memory.
- *
- * The claims are here rather than with the gamification tables because that is what they are
- * about: one row per session whose XP has been paid and whose drop table has been rolled, both
- * cascading with the session. An export that carried the sessions and not these would restore a
- * history every one of whose workouts could be paid for a second time.
- */
+/** Whole-table reads, inserts and deletes over the workout history and its claim tables, for backup only. */
 interface HistoryBackupDao {
 
     @Query("SELECT * FROM workout_session ORDER BY id LIMIT :limit OFFSET :offset")

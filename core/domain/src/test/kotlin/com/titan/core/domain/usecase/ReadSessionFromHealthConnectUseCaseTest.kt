@@ -143,7 +143,6 @@ class ReadSessionFromHealthConnectUseCaseTest {
                 origin = "com.watch",
                 writtenByThisApp = false,
             )
-            // The watch's figure runs a minute into the session; another app's covers it exactly.
             healthConnect.caloriesRecords += HealthConnectCaloriesRecord(
                 startedAt = start - 60_000L,
                 endedAt = end - 60_000L,
@@ -155,10 +154,8 @@ class ReadSessionFromHealthConnectUseCaseTest {
 
             read(7L)
 
-            // 600 kcal over 60 minutes, 59 of them the session's.
             assertEquals(590, stored()?.calories)
 
-            // Without the exercise read, the record's app cannot be looked up, and the fit decides.
             sessions.sessions.clear()
             finished(calories = null, healthConnectId = "watch-1")
             healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_EXERCISE
@@ -243,7 +240,6 @@ class ReadSessionFromHealthConnectUseCaseTest {
     @Test
     fun `a later read updates an earlier figure from Health Connect`() =
         runTest {
-            // The watch synced half the workout the first time the recap opened.
             finished(calories = 260, caloriesSource = CalorieSource.HEALTH_CONNECT)
             watch(kilocalories = 512.0)
 
@@ -365,8 +361,6 @@ class ReadSessionFromHealthConnectUseCaseTest {
             assertTrue("expected the cancellation to propagate, got $thrown", thrown is CancellationException)
         }
 
-    // ─── Heart rate ─────────────────────────────────────────────────────────────────────
-
     private fun watchHeartRate(
         average: Long = 142L,
         max: Long = 171L,
@@ -401,7 +395,6 @@ class ReadSessionFromHealthConnectUseCaseTest {
     @Test
     fun `a later read replaces an earlier heart rate`() =
         runTest {
-            // The watch had synced half the workout the first time the recap opened.
             finished(heartRateAvg = 120, heartRateMax = 150)
             watchHeartRate(average = 142L, max = 171L)
 
@@ -433,7 +426,6 @@ class ReadSessionFromHealthConnectUseCaseTest {
     @Test
     fun `nothing recorded leaves an earlier heart rate where it is`() =
         runTest {
-            // Past Health Connect's thirty days, a read finds nothing however much was recorded.
             finished(heartRateAvg = 142, heartRateMax = 171)
 
             assertEquals(HeartRateRead.NOT_FOUND, read(7L).getOrThrow().heartRate)

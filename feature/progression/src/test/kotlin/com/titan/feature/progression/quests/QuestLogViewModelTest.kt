@@ -35,17 +35,7 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-/**
- * The quest log's state assembly: five reads combined, and the catalogues walked.
- *
- * The board's *figures* are not exercised here — `QuestProgressUseCaseTest` owns which aggregate a
- * metric reads and over what range. What this covers is the part the ViewModel owns: that the
- * milestone count is held over the catalogue, that the rank comes from the table, and that a
- * change in the store reaches the state without the screen being re-created.
- *
- * Collected in a launched job rather than read off `.value`, because `WhileSubscribed` produces
- * nothing at all without a subscriber — the same shape `PersonalRecordsViewModelTest` uses.
- */
+/** The quest log's state assembly: five reads combined, and the catalogues walked. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuestLogViewModelTest {
 
@@ -64,12 +54,10 @@ class QuestLogViewModelTest {
     private val completions = FakeQuestCompletions()
     private val collected = FakeCollectedItemReads()
 
-    /** Pinned to [NOW] so the month the allowance is replenished for never moves under a run. */
+    /** Pinned to [NOW]. */
     private val clock = Clock { NOW.toEpochMilli() }
 
     private val settings = FakeSettings()
-
-    // ─── The milestone count ────────────────────────────────────────────────────────────
 
     @Test
     fun `the milestone count is held over the whole catalogue`() =
@@ -85,10 +73,6 @@ class QuestLogViewModelTest {
     @Test
     fun `an id on file that matches no catalogue entry does not inflate the count`() =
         runTest {
-            // A milestone renamed without a migration. Counted against the catalogue rather than
-            // taken as the row count, so it cannot push the numerator past the denominator —
-            // see the note on [QuestLogViewModel]. The grid it would have drawn a cell in is
-            // `AchievementsViewModel`'s, and `AchievementsViewModelTest` covers that half.
             gamification.unlocked.value = listOf(unlock("a_milestone_from_an_older_build"))
 
             val state = collect()
@@ -96,8 +80,6 @@ class QuestLogViewModelTest {
             assertEquals(0, state().achievementsUnlocked)
             assertEquals(Achievements.ALL.size, state().achievementsTotal)
         }
-
-    // ─── The rank ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the rank comes from the table rather than from the level number`() =
@@ -114,8 +96,6 @@ class QuestLogViewModelTest {
 
             assertEquals(LevelTitles.LEGEND, collect()().levelTitle)
         }
-
-    // ─── The zero state ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `a brand-new user is level one, newcomer, with nothing held`() =
@@ -138,8 +118,6 @@ class QuestLogViewModelTest {
             assertFalse(state().showsEmptyQuests)
         }
 
-    // ─── The streak ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a run that ties the best is reported as the best`() =
         runTest {
@@ -156,12 +134,9 @@ class QuestLogViewModelTest {
             assertFalse(collect()().isOnBestStreak)
         }
 
-    // ─── Reactivity ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `xp banked while the screen is open moves the level and the rank`() =
         runTest {
-            // #104's "update reactively", concretely: a workout finishing behind this screen.
             val state = collect()
             assertEquals(1, state().progress.level)
 
@@ -208,8 +183,6 @@ class QuestLogViewModelTest {
             assertEquals(3, state().questFor(Quests.MONTHLY_RECORDS).progress)
         }
 
-    // ─── Streak protection ──────────────────────────────────────────────────────────────
-
     @Test
     fun `the stored allowance is carried through when it is already this month's`() =
         runTest {
@@ -225,9 +198,6 @@ class QuestLogViewModelTest {
     @Test
     fun `an allowance stamped with an earlier month is replenished for the month being drawn`() =
         runTest {
-            // The store applies the rollover when a session is *written*, so a user who has not
-            // trained this month still has last month's remainder on file. Replenishing it is the
-            // consumer's job, which `observeStreak` says in as many words — and this is it.
             gamification.streak.value = StreakState(
                 protection = StreakProtection(remaining = 0, period = THIS_MONTH.minusMonths(1)),
             )
@@ -253,8 +223,6 @@ class QuestLogViewModelTest {
 
             assertEquals(0, state().protection.remaining)
         }
-
-    // ─── The week against the goal ──────────────────────────────────────────────────────
 
     @Test
     fun `this week's sessions are drawn against the user's own goal`() =
@@ -298,8 +266,6 @@ class QuestLogViewModelTest {
             assertFalse(collect()().isStreakLive)
         }
 
-    // ─── Recent loot ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a drop is paired with the catalogue entry that describes it`() =
         runTest {
@@ -314,8 +280,6 @@ class QuestLogViewModelTest {
     @Test
     fun `a drop this build cannot name is kept, without a catalogue entry`() =
         runTest {
-            // A newer build's collectible, or one renamed without a migration. It is loot the
-            // user holds, so the row survives and draws generically rather than being dropped.
             collected.recent.value = listOf(drop("a_collectible_from_the_future"))
 
             val state = collect()
@@ -336,8 +300,6 @@ class QuestLogViewModelTest {
     @Test
     fun `the loot read is asked for a bounded number of rows`() =
         runTest {
-            // Under 1 would be read by the store as no limit at all, handing back an inventory
-            // that grows for the life of the install — see `CollectedItemRepository.observeRecent`.
             collect()
 
             assertTrue((collected.requestedLimit ?: 0) >= 1)
@@ -355,12 +317,7 @@ class QuestLogViewModelTest {
             assertEquals(Collectibles.IRON_CROWN, state().recentLoot.single().collectible)
         }
 
-    /**
-     * Starts collecting and hands back a reader for the latest state.
-     *
-     * A function rather than a captured value: `WhileSubscribed` only emits while something is
-     * collecting, and every assertion here reads *after* the store has been written to.
-     */
+    /** Starts collecting and hands back a reader for the latest state. */
     private fun TestScope.collect(): () -> QuestLogUiState {
         val viewModel = QuestLogViewModel(
             gamificationRepository = gamification,
@@ -373,9 +330,6 @@ class QuestLogViewModelTest {
             userPreferences = settings,
             clock = clock,
         )
-        // Unconfined, so the collection starts eagerly rather than being queued: without a
-        // subscriber `WhileSubscribed` emits nothing at all, and every assertion below reads
-        // the state after writing to a store.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return { viewModel.uiState.value }
     }
@@ -396,7 +350,7 @@ class QuestLogViewModelTest {
 
     private companion object {
 
-        /** Mid-March 2026, so [THIS_MONTH] is a month the fixtures can be stamped against. */
+        /** Mid-March 2026. */
         val NOW: Instant = YearMonth.of(2026, 3).atDay(14).atStartOfDay(ZoneOffset.UTC).toInstant()
 
         /** The Friday before [NOW], a Saturday: the same week. */

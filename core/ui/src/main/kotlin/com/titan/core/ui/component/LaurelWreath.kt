@@ -37,39 +37,10 @@ import kotlin.math.sin
 /**
  * A laurel wreath that fills leaf by leaf, with whatever the rank is written inside it.
  *
- * ### Why not the ring
- *
- * This replaced [com.titan.core.ui.chart.ProgressRing] on the quest log, and the reason is not
- * decoration. A ring is a *measurement* — it is the shape this app draws a proportion in, on the
- * stats hub and in half a dozen charts — and a rank is not a proportion. Drawing the two the same
- * way made the level read as one more figure on a screen full of figures. A wreath is an award:
- * it is the oldest visual grammar there is for "you earned this", it is unmistakably not a chart,
- * and it still carries the progress honestly because the leaves fill as the XP does.
- *
- * ### The leaves fill from the bottom, both sides at once
- *
- * Each branch grows from the base of the wreath upward, and the two advance together — so the
- * shape stays symmetrical at every value, and "nearly a full level" reads as a wreath that has
- * nearly closed at the top. Filling one branch and then the other would be a progress bar bent
- * into a circle, which is the thing this is not.
- *
- * The boundary leaf carries the remainder as opacity, so the wreath moves on every point of XP
- * rather than in [LEAVES_PER_BRANCH] steps. Without it a user earning twenty points would look at
- * an unchanged wreath and conclude nothing had happened.
- *
- * ### It grows in once, and lands immediately under reduced motion
- *
- * The fill animates from zero on first composition — the wreath assembling itself is the moment
- * worth having — and is held across configuration changes so a rotation does not replay it. Under
- * reduced motion it is drawn at its value with no animation at all, the contract every animation
- * in this codebase is under. See [LocalReducedMotion].
- *
- * @param progress how far into the level, `0f..1f`. Coerced, so a caller that computes 1.02 from
- *   a curve draws a closed wreath rather than an over-drawn one.
- * @param label what the wreath is about — "Level 14". Spoken, never drawn: the caller draws the
- *   figure itself through [content].
- * @param valueLabel the figures behind it — "30 / 100 XP". Spoken.
- * @param content what sits at the centre. Usually the level, as a numeral.
+ * @param progress how far into the level, `0f..1f`.
+ * @param label what the wreath is about — "Level 14".
+ * @param valueLabel the figures behind it — "30 / 100 XP".
+ * @param content what sits at the centre.
  */
 @Composable
 fun LaurelWreath(
@@ -90,9 +61,6 @@ fun LaurelWreath(
 
     val reducedMotion = LocalReducedMotion.current
 
-    // Zero until the first frame, then the real value — the shape `ConfettiBurst` and
-    // `CountUpNumber` both use, and for the same reason: an animation seeded at its own
-    // destination never runs. Saveable, so a rotation does not replay the growth.
     var target by rememberSaveable { mutableFloatStateOf(if (reducedMotion) fraction else 0f) }
     LaunchedEffect(fraction) { target = fraction }
 
@@ -119,17 +87,7 @@ fun LaurelWreath(
     }
 }
 
-/**
- * One side of the wreath: [LEAVES_PER_BRANCH] leaves set along an arc.
- *
- * There is no stem. A first version drew one under the leaves and it read as a progress ring with
- * decoration on it — which is precisely what this component exists not to be. The leaves alone
- * describe the arc, the way a real wreath's do.
- *
- * [mirrored] flips the branch across the vertical axis. Mirroring rather than a second set of
- * angles because the two halves must be exact reflections — a wreath whose sides disagree by two
- * degrees reads as a mistake long before a reader can say why.
- */
+/** One side of the wreath: [LEAVES_PER_BRANCH] leaves set along an arc. */
 private fun DrawScope.drawBranch(
     mirrored: Boolean,
     fraction: Float,
@@ -143,28 +101,21 @@ private fun DrawScope.drawBranch(
     val direction = if (mirrored) -1f else 1f
 
     repeat(LEAVES_PER_BRANCH) { index ->
-        // Along the branch from its base at the bottom to its tip near the top.
         val t = index.toFloat() / (LEAVES_PER_BRANCH - 1)
         val degrees = BASE_DEGREES + (TIP_DEGREES - BASE_DEGREES) * t
         val radians = Math.toRadians(degrees.toDouble())
 
-        // Angles run clockwise from twelve o'clock, so the base sits at the bottom of the
-        // wreath and the tip near its top — the direction a laurel is worn.
         val position = Offset(
             x = centre.x + direction * radius * sin(radians).toFloat(),
             y = centre.y - radius * cos(radians).toFloat(),
         )
 
-        // The leaf is earned once the fill has passed its share of the branch. The one on the
-        // boundary carries the remainder as opacity; see the class KDoc.
         val share = (index + 1).toFloat() / LEAVES_PER_BRANCH
         val previousShare = index.toFloat() / LEAVES_PER_BRANCH
         val filled = ((fraction - previousShare) / (share - previousShare)).coerceIn(0f, 1f)
         val colour = if (filled > 0f) earned else pending
         val alpha = if (filled > 0f) FAINT_ALPHA + (1f - FAINT_ALPHA) * filled else 1f
 
-        // Leaves sweep away from the stem rather than lying along it, which is what stops the
-        // branch reading as a dashed arc.
         val tilt = direction * (degrees + LEAF_SWEEP_DEGREES)
         rotate(degrees = tilt, pivot = position) {
             drawOval(
@@ -177,16 +128,16 @@ private fun DrawScope.drawBranch(
     }
 }
 
-/** The wreath at the top of the quest log. Large: it is the one thing the eye lands on. */
+/** The wreath at the top of the quest log. */
 val LAUREL_SIZE: Dp = 168.dp
 
-/** Leaves per side. Nine is enough that the fill reads as continuous and few enough to draw. */
+/** Leaves per side. */
 private const val LEAVES_PER_BRANCH = 9
 
-/** Where a branch starts, in degrees clockwise from twelve o'clock. Just off the bottom. */
+/** Where a branch starts, in degrees clockwise from twelve o'clock. */
 private const val BASE_DEGREES = 160f
 
-/** Where it ends. Short of the top, so the two branches leave a gap a wreath has. */
+/** Where it ends. */
 private const val TIP_DEGREES = 28f
 
 /** How far a leaf sweeps off the stem. */
@@ -205,10 +156,10 @@ private const val GROWTH_MILLIS = 900
 
 private const val PERCENT = 100
 
-/** Empty, part-way and closed — the three shapes a reviewer needs to see side by side. */
+/** Empty, part-way and closed. */
 private val CATALOGUE_VALUES = listOf(0f, 0.45f, 1f)
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Laurel wreath")
 @Composable

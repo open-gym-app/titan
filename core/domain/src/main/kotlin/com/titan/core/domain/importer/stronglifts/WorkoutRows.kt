@@ -10,15 +10,7 @@ import com.titan.core.domain.importer.WeightFigure
 import com.titan.core.domain.importer.csv.CsvHeader
 import java.time.ZoneId
 
-/**
- * The layout StrongLifts' earlier versions exported: one row per workout, each exercise a group of
- * columns — its name, its weight in kilograms and in pounds, and its sets' reps. See
- * [StrongLiftsParser] for the columns and what each becomes.
- *
- * The header repeats `Weight (KG)` and `Set 1` in every group, so these columns are read by their
- * position in the group rather than by name, and the groups are found by the header: a group starts
- * at each column that is neither a weight nor a set.
- */
+/** The layout StrongLifts' earlier versions exported: one row per workout, each exercise a group of columns. */
 internal class WorkoutRows private constructor(
     private val header: CsvHeader,
     private val zone: ZoneId,
@@ -40,7 +32,6 @@ internal class WorkoutRows private constructor(
     ): Boolean {
         val startedAt = SourceValues.localDateAtNoon(header[record, DATE], zone, order) ?: return false
         val bodyWeight = bodyWeightColumn?.let { header[record, it] }
-        // The unit the body weight is written in is the one the user logged their lifts in.
         val unit = WeightFigure.parse(bodyWeight)?.unit ?: bodyWeightUnit
         val exercises = groupsOf(record).mapNotNull { it.read(record, unit) }
         if (exercises.isEmpty()) return false
@@ -53,8 +44,8 @@ internal class WorkoutRows private constructor(
     }
 
     /**
-     * The groups [record] has: the header's, then as many more of the last one's shape as the
-     * fields past the header hold, for the assistance work StrongLifts writes beyond the header.
+     * The groups [record] has: the header's, then as many more of the last one's shape as the fields past the header
+     * hold, for the assistance work StrongLifts writes beyond the header.
      */
     private fun groupsOf(record: List<String>): List<Group> {
         val last = groups.last()
@@ -65,8 +56,8 @@ internal class WorkoutRows private constructor(
     }
 
     /**
-     * One exercise's columns, at [start]: its name there, then [weights] and [sets] at offsets from
-     * it, [width] columns in all.
+     * One exercise's columns, at [start]: its name there, then [weights] and [sets] at offsets from it, [width] columns
+     * in all.
      */
     private data class Group(
         val start: Int,
@@ -75,9 +66,8 @@ internal class WorkoutRows private constructor(
         val sets: List<Int>,
     ) {
         /**
-         * The exercise [record] names in this group and the sets performed of it, the weight read in
-         * [unit] when the group has a column in it and in whichever unit has a figure otherwise; null
-         * when the group names no exercise.
+         * The exercise [record] names in this group and the sets performed of it, the weight read in [unit] when the
+         * group has a column in it and in whichever unit has a figure otherwise; null when the group names no exercise.
          */
         fun read(
             record: List<String>,

@@ -23,17 +23,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [ProgressPhotoRepository] over the `progress_photo` table and the private photo directory.
- *
- * ### The file first, then the row
- *
- * An image is written under a scratch name and renamed into place before its row is inserted, and
- * a row that fails to insert takes its file with it. The order means a crash can leave an image no
- * row names — invisible, and gone with the next "Delete all data" — but never a row naming an
- * image that is not there, which every screen would draw as a broken photo.
- *
- * Deleting goes the other way, row first: the photo leaves the screen the moment it is deleted, and
- * a file that outlives its row is the same harmless leftover.
+ * [ProgressPhotoRepository] over the `progress_photo` table and the private photo directory. Adding writes the file
+ * first and deleting removes the row first.
  */
 @Singleton
 class ProgressPhotoRepositoryImpl @Inject constructor(
@@ -47,8 +38,6 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
 
     override fun getAll(): Flow<List<ProgressPhoto>> =
         dao.getAll().map { rows ->
-            // Once per emission rather than per row: `filesDir` checks the directory on disk
-            // every time it is asked, and this runs on the collector's thread.
             val directory = directory
             rows.map { row ->
                 ProgressPhoto(

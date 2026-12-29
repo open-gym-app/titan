@@ -14,8 +14,6 @@ import org.junit.Test
 
 class PetBranchRulesTest {
 
-    // ─── Buckets ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `lifting is power, mobility work is flow, cardio and intervals are engine, and other is split`() {
         val power = setOf(
@@ -34,8 +32,6 @@ class PetBranchRulesTest {
             assertEquals("$activity", expected, PetBranchRules.branchOf(activity))
         }
     }
-
-    // ─── Scores ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a session's minutes go to what it was, held to the cap`() {
@@ -91,8 +87,6 @@ class PetBranchRulesTest {
         )
         assertEquals(0.0, PetBranchRules.scores(listOf(session(WorkoutActivity.RUNNING, minutes = -5))).engine, 0.0)
     }
-
-    // ─── The pick ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the highest score is the branch`() {
@@ -161,8 +155,6 @@ class PetBranchRulesTest {
         )
     }
 
-    // ─── Steadfast ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `steadfast is training in three weeks out of four since the hatch`() {
         val week = 7 * DAY
@@ -170,7 +162,6 @@ class PetBranchRulesTest {
 
         assertTrue(PetBranchRules.isSteadfast(0, until, (0 until 6).map { it * week + DAY }))
         assertFalse(PetBranchRules.isSteadfast(0, until, (0 until 5).map { it * week + DAY }))
-        // Two sessions in one week are one week trained, and a session outside the span is none.
         assertFalse(PetBranchRules.isSteadfast(0, until, List(6) { DAY } + (until + DAY)))
     }
 

@@ -6,8 +6,8 @@ package com.titan.core.domain.model
  * @property sessionId the session's row id.
  * @property completedAt when it finished, epoch millis.
  * @property minutes how long it ran, start to finish.
- * @property activity what it was — Health Connect's word for an imported one, its exercises'
- *   otherwise ([WorkoutActivity.of]).
+ * @property activity what it was — Health Connect's word for an imported one, its exercises' otherwise
+ *   ([WorkoutActivity.of]).
  * @property gain what it pays a pet: its paid sets, per stat, are what splits a mixed session.
  */
 data class TrainedSession(
@@ -22,10 +22,7 @@ data class TrainedSession(
     val paidSets: PetStats get() = gain.stats
 }
 
-/**
- * How strongly a pet's training leans each way, in weighted minutes — see
- * [com.titan.core.domain.gamification.PetBranchRules].
- */
+/** How strongly a pet's training leans each way, in weighted minutes. */
 data class BranchScores(
     val power: Double,
     val engine: Double,
@@ -63,11 +60,11 @@ data class BranchScores(
 }
 
 /**
- * Which way a pet that has not branched yet is leaning: the branch it would take if it reached
- * the branch stage now, and the scores that pick it.
+ * Which way a pet that has not branched yet is leaning: the branch it would take if it reached the branch stage now,
+ * and the scores that pick it.
  *
- * @property scores the minutes trained by kind in the window, mobility weighted — or, with none,
- *   the lifetime stats read in their place.
+ * @property scores the minutes trained by kind in the window, mobility weighted — or, with none, the lifetime stats
+ *   read in their place.
  * @property toward the branch those scores pick, a near tie settled by the latest session.
  */
 data class PetLean(

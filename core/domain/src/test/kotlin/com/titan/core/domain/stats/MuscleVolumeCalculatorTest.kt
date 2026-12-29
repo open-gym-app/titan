@@ -12,8 +12,8 @@ import org.junit.Test
 private const val KG = 1_000_000L
 
 /**
- * The real [MuscleGroup] data class, with ids standing in for `muscle_group` rows and
- * names taken from the seeded 17-value vocabulary. Nothing here keys on the name.
+ * The real [MuscleGroup] data class, with ids standing in for `muscle_group` rows and names taken from the seeded
+ * 17-value vocabulary.
  */
 private val CHEST = MuscleGroup(id = 6, name = "CHEST")
 private val TRICEPS = MuscleGroup(id = 17, name = "TRICEPS")
@@ -46,11 +46,7 @@ private fun sessionExercise(
     exerciseId: Long,
 ) = SessionExercise(id = id, sessionId = 1, exerciseId = exerciseId, position = 0, createdAt = 0, updatedAt = 0)
 
-/**
- * Volume is integer milligram-reps, so every expectation below is an exact equality.
- * The figures are chosen to be readable in kilograms: a 100 kg x 10 set is 1000 kg,
- * and half of it is 500 kg.
- */
+/** Volume is integer milligram-reps. */
 class MuscleVolumeCalculatorTest {
 
     @Test
@@ -90,16 +86,11 @@ class MuscleVolumeCalculatorTest {
         listOf(GLUTES, CHEST, SHOULDERS, TRICEPS).forEach {
             assertEquals("wrong share for ${it.name}", 500 * KG, volume[it])
         }
-        // Pinned deliberately: attributed volume is not conserved. A secondary link
-        // takes a flat half however many there are, so a five-link exercise credits
-        // 3x the 1000 kg actually lifted. These figures track a muscle against itself
-        // over time; they are not a share-of-effort split of the session.
         assertEquals(3_000 * KG, volume.values.sum())
     }
 
     @Test
     fun `sets across several exercises accumulate per muscle group`() {
-        // Bench (chest primary, triceps secondary) then a triceps pushdown.
         val links = mapOf(
             1L to listOf(primary(CHEST), secondary(TRICEPS)),
             2L to listOf(primary(TRICEPS)),
@@ -113,14 +104,11 @@ class MuscleVolumeCalculatorTest {
         val volume = MuscleVolumeCalculator.volumeByMuscle(sets, links)
 
         assertEquals(2_000 * KG, volume[CHEST])
-        // 500 + 500 as bench's secondary, then 300 of its own.
         assertEquals(1_300 * KG, volume[TRICEPS])
     }
 
     @Test
     fun `the same exercise performed twice in a session resolves through both rows`() {
-        // Two session_exercise rows pointing at one exercise - the case that makes
-        // the link map key a session exercise id rather than an exercise id.
         val links = mapOf(
             1L to listOf(primary(CHEST), secondary(TRICEPS)),
             2L to listOf(primary(CHEST), secondary(TRICEPS)),
@@ -159,8 +147,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `a set with no load still registers its muscle groups at zero`() {
-        // A bodyweight or timed set: it happened, so the muscle appears - mirroring
-        // the DAO aggregate, whose COALESCE keeps the row rather than dropping it.
         val links = mapOf(1L to listOf(primary(CHEST), secondary(TRICEPS)))
 
         val volume = MuscleVolumeCalculator.volumeByMuscle(listOf(set(weight = null)), links)
@@ -170,7 +156,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `halving truncates towards zero, exactly as the SQL aggregate does`() {
-        // 3 reps x 1 mg is 3 mg; the secondary gets 1, not 1.5.
         val links = mapOf(1L to listOf(primary(CHEST), secondary(TRICEPS)))
 
         val volume = MuscleVolumeCalculator.volumeByMuscle(listOf(set(reps = 3, weight = 1L)), links)
@@ -181,9 +166,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `each set is halved before summing, not after`() {
-        // Two 3 mg sets: 1 + 1 = 2, whereas halving the 6 mg total would give 3.
-        // This is what keeps the calculator bit-identical to weighted_volume, which
-        // divides inside its SUM.
         val links = mapOf(1L to listOf(secondary(TRICEPS)))
         val sets = listOf(set(reps = 3, weight = 1L), set(reps = 3, weight = 1L))
 
@@ -198,14 +180,11 @@ class MuscleVolumeCalculatorTest {
 
         val volume = MuscleVolumeCalculator.volumeByMuscle(listOf(set()), links)
 
-        // QUADRICEPS leads on volume; CHEST and GLUTES tie at 500 and sort by name.
         assertEquals(listOf(QUADRICEPS, CHEST, GLUTES), volume.keys.toList())
     }
 
     @Test
     fun `a muscle group is credited once even if a link list repeats it`() {
-        // The composite primary key makes this impossible from the database; a
-        // hand-assembled map should not be able to double-count either.
         val links = mapOf(1L to listOf(primary(CHEST), secondary(CHEST)))
 
         val volume = MuscleVolumeCalculator.volumeByMuscle(listOf(set()), links)
@@ -215,8 +194,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `a repeated link that disagrees on the flag keeps the primary, whichever came first`() {
-        // Collapsing the repeat must not be order-dependent: a caller that listed the
-        // secondary first would otherwise halve a muscle the exercise trains outright.
         val primaryFirst = mapOf(1L to listOf(primary(CHEST), secondary(CHEST)))
         val secondaryFirst = mapOf(1L to listOf(secondary(CHEST), primary(CHEST)))
 
@@ -281,10 +258,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `performing the same exercises as a superset attributes the same volume`() {
-        // Attribution is per set, and a superset changes only how the exercises are
-        // paced — the same sets were lifted either way. This is what makes supersets a
-        // change to the session layer alone; if it ever stops holding, the progression
-        // figures have started depending on how a workout was arranged.
         val linksByExercise = mapOf(
             70L to listOf(primary(CHEST), secondary(TRICEPS)),
             71L to listOf(primary(QUADRICEPS)),
@@ -313,8 +286,6 @@ class MuscleVolumeCalculatorTest {
 
     @Test
     fun `primary attribution agrees with the total volume of the same sets`() {
-        // A single-primary exercise attributes exactly what VolumeCalculator totals,
-        // which is the invariant tying this calculator to the rest of the stats layer.
         val links = mapOf(1L to listOf(primary(CHEST)))
         val sets = List(5) { set(reps = 8, weight = 60 * KG) }
 

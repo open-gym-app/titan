@@ -15,15 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The display names of the three stored preferences, on the same terms as `DomainLabelsTest`:
- * every value is walked rather than spot-checked, because the risk with a table of labels is
- * the value somebody added and did not label.
- *
- * They matter more than the other labels for one reason — two screens render them. Onboarding
- * asks for the goal, the level and the units on first launch and settings offers them all
- * afterwards, so a missing label is a blank row on the *first* screen a user ever sees.
- */
+/** The display names of the three stored preferences, on the same terms as `DomainLabelsTest`: every value is walked. */
 @RunWith(RobolectricTestRunner::class)
 class PreferenceLabelsTest {
 
@@ -64,19 +56,12 @@ class PreferenceLabelsTest {
             }
         }
 
-        // `Auto` is a promise that has to be spelled out; `Light` and `Dark` are what they say,
-        // and a line under them would be filler in a picker of three.
         assertEquals("Follows your device", details[ThemePreference.SYSTEM])
         assertNull(details[ThemePreference.LIGHT])
         assertNull(details[ThemePreference.DARK])
     }
 
-    /**
-     * Renders every value's strings and asserts each one is non-blank and distinct.
-     *
-     * One `setContent` per test, taking every string a value carries in one pass — the rule
-     * refuses a second call, and the label and its detail are the same question anyway.
-     */
+    /** Renders every value's strings and asserts each one is non-blank and distinct. */
     private fun <T> assertAllLabelled(
         values: List<T>,
         strings: @Composable (T) -> List<String>,

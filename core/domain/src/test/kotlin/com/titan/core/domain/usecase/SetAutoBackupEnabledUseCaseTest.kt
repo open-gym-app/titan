@@ -15,13 +15,8 @@ import org.junit.Test
 import java.io.IOException
 
 /**
- * That the toggle's two halves — the stored flag and the scheduled work — move together, and
- * that a store which cannot be written moves neither.
- *
- * The whole reason this is a use case rather than two calls from a ViewModel is the pair of
- * states it makes unreachable: work enqueued against a flag that says off writes files nobody
- * asked for, and a flag that says on with nothing enqueued promises a backup that will never
- * happen. Both are one forgotten line away in a caller that does it itself.
+ * That the toggle's two halves — the stored flag and the scheduled work — move together, and that a store which cannot
+ * be written moves neither.
  */
 class SetAutoBackupEnabledUseCaseTest {
 
@@ -49,12 +44,6 @@ class SetAutoBackupEnabledUseCaseTest {
             assertEquals(1, scheduler.cancelCount)
         }
 
-    /**
-     * The idempotence the scheduler's contract promises, from this side: setting it on twice
-     * asks twice, and `ExistingPeriodicWorkPolicy.KEEP` is what makes the second ask a no-op
-     * rather than a restarted week. Nothing here may decide to skip the call instead — the
-     * store's value is not proof that the *work* is still enqueued.
-     */
     @Test
     fun `setting the value it already holds still asks the scheduler`() =
         runTest {
@@ -65,7 +54,6 @@ class SetAutoBackupEnabledUseCaseTest {
             assertEquals(2, scheduler.scheduleCount)
         }
 
-    /** A device that cannot persist the toggle must not quietly start writing backups anyway. */
     @Test
     fun `a store that cannot be written leaves the schedule alone`() =
         runTest {
@@ -80,13 +68,6 @@ class SetAutoBackupEnabledUseCaseTest {
             assertEquals(0, scheduler.cancelCount)
         }
 
-    /**
-     * The other half failing, which is the same forbidden state from the other side.
-     *
-     * A `schedule()` that throws with the flag already stored leaves a switch the screen draws
-     * *on* — it is drawn from the store — under a sentence saying the switch could not be
-     * saved, over work nobody enqueued. The flag goes back, so the screen tells the truth.
-     */
     @Test
     fun `a scheduler that refuses the work puts the flag back`() =
         runTest {
@@ -129,7 +110,7 @@ private class FakeAutoBackupRepository : AutoBackupRepository {
     }
 }
 
-/** The platform half, counted rather than performed. */
+/** The platform half, counted. */
 private class RecordingScheduler : AutoBackupScheduler {
 
     var scheduleCount = 0

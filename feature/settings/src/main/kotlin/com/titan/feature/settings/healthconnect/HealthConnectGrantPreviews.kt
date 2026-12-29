@@ -7,15 +7,6 @@ import com.titan.core.domain.healthconnect.HealthConnectSetMetric
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
-/*
- * The Health Connect screen's previews of a grant made before Titan asked for everything it asks
- * for now: a user connected before the calories (#357, #362), a cardio set's distance, elevation
- * and steps (#365) or the heart rate (#363), one who refused them when asked, and the cardio
- * figures granted without the workouts they go with. Each is a
- * screenshot reference and an accessibility check (see docs/ACCESSIBILITY.md). Their own file so
- * the screen's stays under detekt's function count as each permission adds its pair.
- */
-
 /** The two calories permissions, which a user who connected before Titan asked for them lacks. */
 private val CALORIES_ACCESS = setOf(
     HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED,

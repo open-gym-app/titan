@@ -31,16 +31,7 @@ import com.titan.feature.session.R
 import com.titan.feature.session.summary.SummaryExerciseRow
 import com.titan.core.ui.R as CoreR
 
-/**
- * What was actually performed, one exercise to a row, in the order it was done.
- *
- * The list the stat tile above it is counting, which is why it holds exactly the exercises
- * that contributed a completed set — see `SummaryExerciseRow`. An exercise that was planned
- * and skipped is not in either.
- *
- * Rows rather than cards: the sequence is the point, and eight bordered boxes down a screen
- * reads as eight unrelated things instead of as one workout.
- */
+/** What was actually performed, one exercise to a row, in the order it was done. */
 @Composable
 internal fun ExerciseBreakdownCard(
     exercises: List<SummaryExerciseRow>,
@@ -54,17 +45,7 @@ internal fun ExerciseBreakdownCard(
     }
 }
 
-/**
- * `1  Bench Press [PR]` over `4 × 8-10 · 80 kg max`.
- *
- * The index is drawn rather than left to the reader's counting because the order *is* the
- * information — a session is a sequence, and "which one did I open with" is a question the
- * numbers answer without being read.
- *
- * Announced as one node. An index, a name, a badge and a line of abbreviations are four nodes
- * that a screen reader walks as four unrelated fragments; the description says the same row as
- * a sentence, with the words the figures abbreviate.
- */
+/** `1 Bench Press [PR]` over `4 × 8-10 · 80 kg max`. */
 @Composable
 private fun ExerciseRow(
     position: Int,
@@ -90,8 +71,6 @@ private fun ExerciseRow(
             style = TitanTheme.typography.numericSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            // Fixed rather than wrapped, so the names line up down the column whether the
-            // index is one digit or two.
             modifier = Modifier.width(INDEX_COLUMN_WIDTH),
         )
         Column(
@@ -114,9 +93,6 @@ private fun ExerciseRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                // The record's second appearance, after its own card. The card answers "what
-                // did I beat"; this answers "which of these was it", which is the question a
-                // reader has while looking at the list.
                 if (row.record != null) PrBadge(kind = row.record.label())
             }
             if (meta != null) {
@@ -131,16 +107,7 @@ private fun ExerciseRow(
     }
 }
 
-/**
- * `4 × 8-10 · 80 kg max`, `1 set · 5 km · 27:14`, or the part of it the exercise has.
- *
- * Every part is optional and for different reasons. A timed hold or a distance logs no reps,
- * so there is no range to show — it is quoted by its set count, the ground it covered and how
- * long it lasted instead (#M7-17); a bodyweight or cardio exercise carries no weight, and
- * `0 kg` is a load nobody lifted. An exercise with none of it — a set of pull-ups logged as done
- * and nothing else — draws no line at all rather than a bare set count with two separators
- * around it.
- */
+/** `4 × 8-10 · 80 kg max`, `1 set · 5 km · 27:14`, or the part of it the exercise has. */
 @Composable
 @ReadOnlyComposable
 private fun SummaryExerciseRow.metaLine(): String? {
@@ -183,14 +150,7 @@ private fun SummaryExerciseRow.repRange(): String? {
     }
 }
 
-/**
- * The row as a sentence, for the screen reader that gets no columns.
- *
- * The words the row abbreviates, spelled out: `4 × 8-10` is read as four sets of eight to ten
- * reps, and the `PR` badge names the kind of record after its letters — "PR 1RM, personal
- * record" — rather than leaving the reader with `P R` alone. That is the whole reason a row may
- * abbreviate at all.
- */
+/** The row as a sentence, for the screen reader that gets no columns. */
 @Composable
 @ReadOnlyComposable
 private fun SummaryExerciseRow.spokenDescription(

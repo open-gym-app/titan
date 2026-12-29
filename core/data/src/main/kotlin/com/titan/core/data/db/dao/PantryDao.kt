@@ -21,7 +21,7 @@ data class InStockFood(
 @Dao
 interface PantryDao {
 
-    /** Every drop of [foodIds] no feed names. An anti-join, like the unhatched eggs. */
+    /** Every drop of [foodIds] no feed names. */
     @Query(
         """
         SELECT ci.id, ci.collectible_id, ci.acquired_at, ci.session_id,
@@ -37,13 +37,7 @@ interface PantryDao {
     )
     fun observeInStock(foodIds: List<String>): Flow<List<InStockFood>>
 
-    /**
-     * The first drop of [foodId] stored and not yet eaten, by `id` rather than `acquired_at`.
-     *
-     * Newness compares ids against `food_seen.seen_up_to`, so eating by the same key always eats
-     * a drop the user has seen before one they have not. A back-dated drop has an old
-     * `acquired_at` but a new id, and ordering by date would eat it first and clear its mark.
-     */
+    /** The oldest drop of [foodId] by `id` that is not yet eaten. */
     @Query(
         """
         SELECT ci.id FROM collected_item ci

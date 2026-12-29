@@ -26,14 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The plate calculator, driven from hand-built states.
- *
- * The stateless half only — no ViewModel, no Hilt, no store. The three cases the issue asks for
- * are a target the rack makes, one it does not, and one under the bar, and they are the three
- * things this screen can get wrong: showing the wrong plates, showing plates for a weight it
- * cannot reach, and pretending an impossible target is fine.
- */
+/** The plate calculator, driven from hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class PlateCalculatorScreenTest {
 
@@ -59,27 +52,20 @@ class PlateCalculatorScreenTest {
         }
     }
 
-    /** The screen is one scroll, so anything below the fold has to be brought into view. */
+    /** The screen is one scroll. */
     private fun scrollTo(matcher: SemanticsMatcher) {
         composeTestRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(matcher)
     }
 
     private fun scrollTo(text: String) = scrollTo(hasText(text))
 
-    // ─── A target the rack makes ────────────────────────────────────────────────────────
-
     @Test
     fun `a standard target draws the loading and no caveat`() {
         setContent()
 
-        // The figure, its eyebrow and its unit are one node to a screen reader, so the target
-        // is asserted through the description that replaces them.
         composeTestRule.onNodeWithContentDescription(TARGET_100).assertIsDisplayed()
         composeTestRule.onNodeWithText("PER SIDE · BAR 20 KG").assertIsDisplayed()
 
-        // 40 kg a side, which the default rack makes as two 20s — the fewest plates that does
-        // it. The barbell and the legend are asserted separately because either one can go
-        // missing while the other still draws.
         composeTestRule
             .onNodeWithContentDescription("Barbell loaded with 2 plates of 20 kg per side")
             .assertIsDisplayed()
@@ -87,24 +73,17 @@ class PlateCalculatorScreenTest {
         composeTestRule.onNodeWithText("PER SIDE").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("2 plates of 20 kg").assertIsDisplayed()
 
-        // No line under the target: the caveat's presence is the signal, so its absence has to
-        // be asserted rather than assumed.
         composeTestRule.onNodeWithText("Loads to 100 kg · 0 kg short of your target").assertDoesNotExist()
     }
 
-    // ─── A target it does not ───────────────────────────────────────────────────────────
-
     @Test
     fun `an unreachable target keeps the number and says what will be on the bar`() {
-        // 101 kg is half a kilo a side off the 1.25 kg grid the rack steps in.
         setContent(target = KILO * 101)
 
-        // The target is *not* snapped to something loadable. That is the whole point.
         composeTestRule.onNodeWithContentDescription("Target weight, 101 kg").assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Loads to 100 kg · 1 kg short of your target")
             .assertIsDisplayed()
-        // And the barbell shows the loading, not the target.
         composeTestRule
             .onNodeWithContentDescription("Barbell loaded with 2 plates of 20 kg per side")
             .assertIsDisplayed()
@@ -125,8 +104,6 @@ class PlateCalculatorScreenTest {
             .assertIsDisplayed()
     }
 
-    // ─── A target under the bar ─────────────────────────────────────────────────────────
-
     @Test
     fun `a target under the bar says so instead of drawing plates`() {
         setContent(target = KILO * 15)
@@ -134,7 +111,6 @@ class PlateCalculatorScreenTest {
         composeTestRule.onNodeWithContentDescription("Target weight, 15 kg").assertIsDisplayed()
         composeTestRule.onNodeWithText("Lighter than the empty 20 kg bar").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Barbell with no plates on it").assertIsDisplayed()
-        // The legend draws nothing rather than a heading over an empty list.
         composeTestRule.onNodeWithText("PER SIDE").assertDoesNotExist()
     }
 
@@ -145,8 +121,6 @@ class PlateCalculatorScreenTest {
         composeTestRule.onNodeWithContentDescription("Barbell with no plates on it").assertIsDisplayed()
         composeTestRule.onNodeWithText("Lighter than the empty 20 kg bar").assertDoesNotExist()
     }
-
-    // ─── The controls ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `the steppers move the target by a pair of plates`() {
@@ -166,7 +140,6 @@ class PlateCalculatorScreenTest {
 
     @Test
     fun `the steppers are sized in the unit the plates are stamped in`() {
-        // Not conversions of each other: 5 lb is 2.27 kg, which is not a plate that exists.
         setContent(
             target = 102_058_283,
             preferences = UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = 20_411_657),
@@ -217,7 +190,7 @@ class PlateCalculatorScreenTest {
     }
 
     private companion object {
-        /** One kilogram in milligrams, so the targets below read as weights. */
+        /** One kilogram in milligrams. */
         const val KILO = 1_000_000L
 
         const val TARGET_100 = "Target weight, 100 kg"

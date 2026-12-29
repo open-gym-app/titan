@@ -26,21 +26,7 @@ import com.titan.core.ui.component.displayName
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 
-/**
- * The figures with the worked muscles lit up, and the same answer in words beside them.
- *
- * Both, not either. The diagram is what makes "middle back" mean something to somebody who
- * has not learned the names, and the list is what makes it exact — the illustration has no
- * shape for a handful of the seeded groups (see `BodyRegion`), and for those the written line
- * is the only place they appear at all. Neither half is decoration for the other.
- *
- * Primary and secondary are distinguished twice for the same reason: in the drawing by the
- * accent against its container tone, in the list by a badge in the matching tones. A reader
- * who cannot tell two oranges apart on a 130dp figure can still read `PRIMARY`.
- *
- * The caller draws nothing at all when there are no links — see [ExerciseDetailScreen]. An
- * empty body with an empty legend is a section that looks like it failed to load.
- */
+/** The figures with the worked muscles lit up, and the same answer in words beside them. */
 @Composable
 internal fun MusclesWorkedCard(
     primary: List<MuscleGroup>,
@@ -53,10 +39,6 @@ internal fun MusclesWorkedCard(
             horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.xl),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Both views, because a movement's assistors routinely sit on the other side of
-            // the body: a bench press is chest and triceps, and the triceps is a back-view
-            // shape. Shorter than the component's own default so the two figures and the
-            // legend fit across 360dp without the legend wrapping every muscle name.
             BodyDiagram(
                 primary = primary,
                 secondary = secondary,
@@ -82,18 +64,7 @@ internal fun MusclesWorkedCard(
     }
 }
 
-/**
- * `PRIMARY` over `Chest`, or nothing.
- *
- * The badge sits *above* its list rather than beside it, which is the one place this card
- * departs from the wireframe. The wireframe draws a single front-view figure; two figures take
- * half the card, and a badge inline with them leaves about 80dp for the names — enough to
- * break `Shoulders, Triceps` across three lines. Stacked, the same names fit on one.
- *
- * Absent rather than "None" when the half is empty: an exercise with no secondary movers is
- * the ordinary case for an isolation, and a line saying so is a line the reader has to read
- * to find out it says nothing.
- */
+/** `PRIMARY` over `Chest`, or nothing. */
 @Composable
 private fun MuscleLine(
     badge: String,
@@ -103,8 +74,6 @@ private fun MuscleLine(
     if (muscles.isEmpty()) return
 
     val separator = stringResource(R.string.detail_muscle_separator)
-    // `map` first: `joinToString`'s transform is a nullable parameter, which makes it
-    // non-inlinable and so closes it to a composable call.
     val names = muscles.map { it.displayName() }.joinToString(separator)
     val spoken = stringResource(R.string.detail_muscles_description, badge, names)
 
@@ -126,13 +95,10 @@ private fun MuscleLine(
     }
 }
 
-/**
- * Shorter than `BodyDiagramDefaults.HEIGHT`, which is sized for a figure standing alone.
- * Two of them plus a legend have to share 360dp here.
- */
+/** Shorter than `BodyDiagramDefaults.HEIGHT`, which is sized for a figure standing alone. */
 private val DIAGRAM_HEIGHT = 130.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private fun previewMuscle(name: String) = MuscleGroup(id = name.hashCode().toLong(), name = name)
 
@@ -164,7 +130,6 @@ private fun MusclesWorkedCatalogue() {
             primary = listOf(previewMuscle("CHEST")),
             secondary = listOf(previewMuscle("TRICEPS"), previewMuscle("SHOULDERS")),
         )
-        // An isolation: no secondary line at all, rather than a line saying there is none.
         MusclesWorkedCard(
             primary = listOf(previewMuscle("BICEPS")),
             secondary = emptyList(),

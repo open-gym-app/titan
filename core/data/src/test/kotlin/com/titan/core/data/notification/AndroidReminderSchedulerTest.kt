@@ -27,15 +27,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.TimeZone
 
-/**
- * The reminder as the operating system keeps it: up to seven standing alarms.
- *
- * Asserted against Robolectric's own `AlarmManager` rather than against a mock, because the
- * claims worth testing are all about what is *pending*: seven alarms for seven days, one fewer
- * when a day is cleared, and none at all when the switch is off. Only the scheduler can be
- * asked whether anything is scheduled, and "turning the reminder off cancels every pending
- * alarm" is one of #39's acceptance criteria stated exactly that way.
- */
+/** The reminder as the operating system keeps it: up to seven standing alarms. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AndroidReminderSchedulerTest {
@@ -48,11 +40,7 @@ class AndroidReminderSchedulerTest {
 
     private var systemZone: TimeZone = TimeZone.getDefault()
 
-    /**
-     * The scheduler resolves the schedule against `ZoneId.systemDefault()`, so the zone has to
-     * be pinned or every expected instant here is a fact about the machine running the build.
-     * Robolectric pins the locale and not this.
-     */
+    /** The scheduler resolves the schedule against `ZoneId.systemDefault()`. */
     @Before
     fun pinTimeZone() {
         systemZone = TimeZone.getDefault()
@@ -77,9 +65,6 @@ class AndroidReminderSchedulerTest {
         runTest {
             scheduler.sync()
 
-            // Monday tonight, Wednesday and Friday later in the week — the whole reason this is
-            // seven wall-clock alarms rather than one repeating one, which could only express a
-            // fixed interval.
             assertEquals(
                 listOf(
                     at(MONDAY, 18, 0),
@@ -112,7 +97,6 @@ class AndroidReminderSchedulerTest {
             preferences.setNotificationEnabled(NotificationKind.REMINDERS, enabled = false)
             scheduler.sync()
 
-            // The acceptance criterion, as `dumpsys alarm | grep titan` would report it.
             assertEquals(emptyList<Long>(), scheduledAlarms().map { it.triggerAtMs })
         }
 
@@ -129,9 +113,6 @@ class AndroidReminderSchedulerTest {
     @Test
     fun `syncing twice does not double the alarms`() =
         runTest {
-            // Every write in the settings screen calls `sync`, and the alarm itself calls it as
-            // it re-arms. Fourteen alarms for a three-day schedule would be a phone woken four
-            // times too often, and nothing would report it.
             scheduler.sync()
             scheduler.sync()
 
@@ -146,9 +127,6 @@ class AndroidReminderSchedulerTest {
             preferences.setReminderTime(LocalTime.of(7, 0))
             scheduler.sync()
 
-            // Monday 07:00 has already gone by the time this is scheduled, so Monday's alarm is
-            // next week's — which is exactly the case a naive "keep the earlier one" would get
-            // wrong.
             assertEquals(
                 listOf(
                     at(MONDAY.plusDays(2), 7, 0),
@@ -161,9 +139,6 @@ class AndroidReminderSchedulerTest {
 
     @Test
     fun `exactness is read from the system rather than assumed`() {
-        // What the settings screen renders "may arrive late" from. The failure to rule out is
-        // claiming a punctuality the device is not offering: a reminder that lands at 18:11
-        // with no explanation reads as a broken app.
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         assertFalse(scheduler.isExact())
 
@@ -178,9 +153,6 @@ class AndroidReminderSchedulerTest {
 
             scheduler.sync()
 
-            // Late rather than absent — the acceptance criterion for a revoked exact-alarm
-            // permission. `setAndAllowWhileIdle` still pierces Doze; what it gives up is the
-            // minute.
             assertEquals(3, scheduledAlarms().size)
         }
 

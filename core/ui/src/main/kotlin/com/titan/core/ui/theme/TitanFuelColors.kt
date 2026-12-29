@@ -4,13 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-/**
- * Fuel's two colours: the container its icon, chip and food tiles sit on, and the content drawn
- * on it.
- *
- * Fuel **reuses a quest family** rather than adding a hue of its own: the records' amber. The
- * accent stays reserved for the titan's feet, its sparks and a hungry titan.
- */
+/** Fuel's two colours: the container its icon, chip and food tiles sit on, and the content drawn on it. */
 data class TitanFuelColors(
     val container: Color,
     val content: Color,

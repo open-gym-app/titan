@@ -16,12 +16,8 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * The property the issue asks for: whatever the history, a plate-loaded suggestion is a weight
- * [PlateCalculator] makes exactly on the user's rack. Plus the two the rule implies — an
- * increase goes up and a deload comes down — since a loadable weight that moved the wrong way
- * is loadable and wrong.
- *
- * Seeded, so a failure is a fixture rather than a rumour: the seed is in the assertion message.
+ * The property the issue asks for: whatever the history, a plate-loaded suggestion is a weight [PlateCalculator] makes
+ * exactly on the user's rack.
  */
 class NextLoadLoadabilityTest {
 
@@ -55,8 +51,6 @@ class NextLoadLoadabilityTest {
             val weight = checkNotNull(suggestion.weight)
 
             when (suggestion.reason) {
-                // Never "what the rack has": a rack out of plates for the next step answers
-                // with one more rep at the same weight, which the ADD_REP branch checks.
                 SuggestionReason.INCREASE -> assertTrue(
                     "seed $seed: an increase from $last mg suggested $weight mg",
                     weight > last,
@@ -84,15 +78,13 @@ class NextLoadLoadabilityTest {
             trainingGoal = goal,
             fitnessLevel = FitnessLevel.entries.random(random),
             customRepRange = RepRange(min = min, max = random.nextInt(min, 30)),
-            // Anything from half a plate to five kilos, in odd milligrams: the engine has to
-            // make a loadable weight out of a step that is not.
             customIncrement = random.nextLong(500_000L, 5_000_000L),
         )
     }
 
     /**
-     * One to five straight sets at a weight the rack makes — a real history is one the
-     * user actually loaded — for a spread of rep counts around every range.
+     * One to five straight sets at a weight the rack makes — a real history is one the user actually loaded — for a
+     * spread of rep counts around every range.
      */
     private fun randomPerformance(
         random: Random,

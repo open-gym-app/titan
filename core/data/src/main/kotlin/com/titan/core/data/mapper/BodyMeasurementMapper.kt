@@ -4,14 +4,6 @@ import com.titan.core.data.db.entity.BodyMeasurementEntity
 import com.titan.core.domain.model.BodyMeasurement
 import javax.inject.Inject
 
-/**
- * [BodyMeasurementEntity] to and from [BodyMeasurement].
- *
- * A straight field-for-field copy in both directions, with no enum column to decode and no
- * unit conversion: the entity and the model are both in canonical units, and turning
- * milligrams into kilograms is the UI's job. Lean mass crosses in neither direction — it is
- * derived from the two fields that do, so there is nothing to map.
- */
 class BodyMeasurementMapper @Inject constructor() {
 
     fun toDomain(entity: BodyMeasurementEntity): BodyMeasurement =

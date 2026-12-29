@@ -4,12 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * Locks in the invariants the database schema declares as CHECK constraints but
- * that Room cannot express, so they must be enforced in the domain layer:
- *   CHECK (rpe IS NULL OR rpe BETWEEN 10 AND 100)
- *   CHECK (set_type IN (NORMAL, WARMUP, DROP_SET, FAILURE, INTERVAL))
- */
+/** Locks in the invariants the database schema declares as CHECK constraints but that Room cannot express. */
 class WorkoutSetTest {
 
     private fun set(
@@ -69,8 +64,6 @@ class WorkoutSetTest {
 
     @Test
     fun `set type enum matches the schema CHECK constraint set`() {
-        // If this fails, the schema's CHECK (set_type IN ...) and the enum have
-        // drifted apart; update both together.
         val expected = setOf("NORMAL", "WARMUP", "DROP_SET", "FAILURE", "INTERVAL")
         assertEquals(expected, SetType.entries.map { it.name }.toSet())
     }

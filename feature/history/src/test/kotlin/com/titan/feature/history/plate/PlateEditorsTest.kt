@@ -20,17 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The two things on the calculator that are opened rather than pressed: the typed target, and
- * the bar-and-plates editor.
- *
- * The dialog is driven through the whole screen, so the assertions cover the wiring as well as
- * the control — a field that draws perfectly and reports its answer to nobody is the failure
- * worth catching. The editor is driven as `EquipmentPanel` rather than through its sheet, for
- * the reason `LibraryFilterPanelTest` gives: a `ModalBottomSheet` puts its content in a window
- * of its own, where a test's touch injection lands nowhere. That the *screen* opens it is
- * covered in `PlateCalculatorScreenTest`.
- */
+/** The two things on the calculator that are opened. */
 @RunWith(RobolectricTestRunner::class)
 class PlateEditorsTest {
 
@@ -59,7 +49,7 @@ class PlateEditorsTest {
         }
     }
 
-    /** The editor's contents, with the sheet around them left out. See the note on this class. */
+    /** The editor's contents, with the sheet around them left out. */
     private fun setEquipmentContent(
         preferences: UserPreferences,
         message: String? = null,
@@ -80,13 +70,10 @@ class PlateEditorsTest {
         }
     }
 
-    // ─── Typing a target ────────────────────────────────────────────────────────────────
-
     @Test
     fun `the target field opens on the current weight and commits on Set`() {
         setContent(PlateCalculatorSheet.TARGET)
 
-        // Seeded, not blank: the common edit is a digit, not a whole new number.
         composeTestRule.onNodeWithText("100").assertIsDisplayed()
 
         composeTestRule.onNodeWithText("100").performTextReplacement("142.5")
@@ -119,8 +106,6 @@ class PlateEditorsTest {
         composeTestRule.onNodeWithText("225").assertIsDisplayed()
     }
 
-    // ─── The bar and the rack ───────────────────────────────────────────────────────────
-
     @Test
     fun `the editor lists every size the rack knows, switched on or not`() {
         setEquipmentContent(threeSizeRack())
@@ -128,7 +113,6 @@ class PlateEditorsTest {
         composeTestRule.onNodeWithText("BAR").assertIsDisplayed()
         composeTestRule.onNodeWithText("PLATES · PAIRS ON THE RACK").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("One more pair of 25 kg").assertIsDisplayed()
-        // Held in no pairs at all and still listed, which is what makes it switchable back on.
         composeTestRule.onNodeWithContentDescription("One more pair of 2.5 kg").assertIsDisplayed()
     }
 
@@ -166,8 +150,6 @@ class PlateEditorsTest {
         assertEquals(
             listOf(
                 PlateCalculatorEvent.BarWeightSelected(15_000_000),
-                // From the *stored* weight, which is still 20 kg: the sheet draws what is
-                // saved, so a second press before the write lands is not compounded.
                 PlateCalculatorEvent.BarWeightSelected(22_500_000),
             ),
             events,
@@ -180,15 +162,11 @@ class PlateEditorsTest {
 
         composeTestRule.onNodeWithContentDescription("Lighter bar").performClick()
 
-        // Clamped rather than disabled, and never to zero — `setBarWeight` refuses that, so a
-        // button that could reach it would be a button that throws.
         assertEquals(listOf(PlateCalculatorEvent.BarWeightSelected(2_500_000)), events)
     }
 
     @Test
     fun `a bar lighter than one increment is not made heavier by the lighter button`() {
-        // Settings accepts any positive bar, so a 2 kg kids' bar is storable while the metric
-        // step is 2.5 kg. Clamping to the step would answer "lighter" with a *heavier* bar.
         setEquipmentContent(threeSizeRack(barWeight = 2_000_000))
 
         composeTestRule.onNodeWithContentDescription("Lighter bar").performClick()
@@ -198,8 +176,6 @@ class PlateEditorsTest {
 
     @Test
     fun `a failed write is said inside the editor`() {
-        // Inside, because the editor is a sheet in a window of its own: the screen's snackbar is
-        // drawn behind it and timed out before it can be read. See `EquipmentSheet`.
         setEquipmentContent(threeSizeRack(), message = "Could not save your equipment")
 
         composeTestRule.onNodeWithText("Could not save your equipment").assertIsDisplayed()
@@ -214,14 +190,7 @@ class PlateEditorsTest {
         assertEquals(listOf(PlateCalculatorEvent.InventoryReset), events)
     }
 
-    /**
-     * A rack of three sizes, one of them switched off.
-     *
-     * Short enough that the whole sheet fits on screen without scrolling — a control the test
-     * has to scroll to is a control it can silently fail to press. The sizes are chosen not to
-     * collide with the bar presets (20 / 15 / 10 kg), so `onNodeWithText("15 kg")` can only be
-     * the chip.
-     */
+    /** A rack of three sizes, one of them switched off. */
     private fun threeSizeRack(barWeight: Long = 20_000_000) =
         UserPreferences(
             barWeight = barWeight,

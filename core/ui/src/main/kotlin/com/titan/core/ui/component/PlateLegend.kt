@@ -32,17 +32,8 @@ import com.titan.core.ui.theme.TitanTheme
 /**
  * What to pick up, as a list: one row per size, with the swatch that ties it to the diagram.
  *
- * The diagram answers *what shape is this bar*; this answers *what do I carry over from the
- * rack*, which is the question somebody standing in front of the rack actually has. The two are
- * shown together and neither replaces the other — which is also why the swatch is here. Without
- * it the list is a second, unconnected set of numbers.
- *
- * A bar with nothing on it draws nothing at all rather than an empty card with a heading: the
- * caller says "just the bar" in words, where it can also say what the bar weighs.
- *
  * @param perSide one end of the bar, heaviest first.
- * @param denominations every size the rack knows, heaviest first — the same list the diagram is
- *   given, so a size is the same colour in both.
+ * @param denominations every size the rack knows, heaviest first.
  */
 @Composable
 fun PlateLegend(
@@ -61,8 +52,6 @@ fun PlateLegend(
 
             perSide.forEachIndexed { index, plate ->
                 if (index > 0) HairlineDivider()
-                // `denominations.size` for a size the rack does not list — the lightest tone,
-                // rather than the accent `indexOf`'s -1 would clamp to. See `BarbellDiagram`.
                 PlateLegendRow(
                     plate = plate,
                     rank = denominations.indexOf(plate.weight).takeIf { it >= 0 } ?: denominations.size,
@@ -72,12 +61,7 @@ fun PlateLegend(
     }
 }
 
-/**
- * One size: its colour, its weight, and how many of them.
- *
- * Announced as a single phrase — "two 20 kg" — because a swatch, a weight and a count read as
- * three unrelated nodes otherwise, and the multiplication sign is not a word.
- */
+/** One size: its colour, its weight, and how many of them. */
 @Composable
 private fun PlateLegendRow(
     plate: PlateCount,
@@ -103,8 +87,6 @@ private fun PlateLegendRow(
             modifier = Modifier
                 .size(SWATCH_SIZE)
                 .background(tone.fill, RoundedCornerShape(SWATCH_RADIUS))
-                // Outlined for the same reason the plates are: the pale end of the ramp is a
-                // shade off the card it sits on.
                 .border(
                     width = HAIRLINE_WIDTH,
                     color = MaterialTheme.colorScheme.outlineVariant,
@@ -129,7 +111,7 @@ private fun PlateLegendRow(
 private val SWATCH_SIZE = 16.dp
 private val SWATCH_RADIUS = 3.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Composable
 private fun PlateLegendCatalogue() {

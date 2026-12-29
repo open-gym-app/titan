@@ -75,15 +75,11 @@ class SessionPlanTest {
             ),
         ).toSessionPlan()
 
-        // The template's own note describes how to program the exercise, not what happened
-        // in this session; `session_exercise.notes` is the user's, written while training.
         assertNull(plan.exercises.single().notes)
     }
 
     @Test
     fun `a plan from a template carries every set it plans, in order`() {
-        // What the session is about to be laid out with. Dropping these was the whole of the
-        // bug: a four-set template started a workout with one empty row in it.
         val sets = listOf(
             PlannedSet(setType = SetType.WARMUP, reps = 12, weight = 40_000_000),
             PlannedSet(reps = 8, weight = 80_000_000),

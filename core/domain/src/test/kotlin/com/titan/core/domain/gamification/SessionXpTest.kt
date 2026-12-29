@@ -12,8 +12,6 @@ import org.junit.Test
 
 class SessionXpTest {
 
-    // ─── Which sets pay ─────────────────────────────────────────────────────────────────
-
     @Test
     fun `a completed working set with reps pays`() {
         assertTrue(SessionXp.isPaidSet(set(reps = 5)))
@@ -47,8 +45,6 @@ class SessionXpTest {
 
         assertEquals(paying, paying.filter { SessionXp.isPaidSet(set(reps = 8, setType = it)) })
     }
-
-    // ─── What a session earns ───────────────────────────────────────────────────────────
 
     @Test
     fun `a session with the minimum of working sets pays the session and each set`() {
@@ -90,8 +86,6 @@ class SessionXpTest {
 
         assertEquals(XpCalculator.XP_PER_SESSION + SessionXp.MAX_PAID_SETS * XpCalculator.XP_PER_SET, earned)
     }
-
-    // ─── Which records pay ──────────────────────────────────────────────────────────────
 
     @Test
     fun `each beaten record pays its own type`() {

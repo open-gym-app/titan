@@ -48,18 +48,7 @@ import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration.Companion.days
 
-/**
- * A backup somebody else wrote, restored, and then read by every screen it used to crash (#256).
- *
- * One test per row of the issue's table, and for each one both halves of the fix: the restore
- * boundary (the value is refused, or repaired on its way into the table) and the reader (a row
- * holding the value, written straight through the DAOs, still reads). Every test then checks
- * that the app can carry on — log a session, award XP, take a streak step — because a database
- * that reads but refuses every write is the same dead end.
- *
- * Over the real pipeline and a real (Robolectric) SQLite, because two of the failures were
- * SQLite's own: `SUM` raising `integer overflow`, and `AUTOINCREMENT` running out of ids.
- */
+/** A hostile backup, restored and then read by every screen. */
 class HostileBackupTest : RoomTestBase() {
 
     private val backup by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
@@ -69,7 +58,7 @@ class HostileBackupTest : RoomTestBase() {
         ExportUseCase(backupRepository = backup, userPreferencesRepository = preferences, clock = { EXPORTED_AT })
     }
 
-    /** The draft store, kept so a refusal can be shown to have come before anything was cleared. */
+    /** The draft store, kept. */
     private val drafts = CountingInProgressSessionRepository()
 
     private val import by lazy {
@@ -126,8 +115,6 @@ class HostileBackupTest : RoomTestBase() {
         )
     }
 
-    // ─── Weights and durations past SetValidator's limits: SUM raised `integer overflow` ────────
-
     @Test
     fun `restored sets too heavy to sum leave history, stats and the dashboard readable`() =
         runBlocking {
@@ -150,7 +137,6 @@ class HostileBackupTest : RoomTestBase() {
                 workoutSet(sessionExerciseId = 1, setNumber = 2, completedAt = FINISHED_AT, reps = 1, weight = HUGE)
                     .copy(duration = HUGE, distance = HUGE),
             )
-            // Two sessions an aeon long each: the total training time overflows as well.
             db.workoutSessionDao().insert(session(isInProgress = false, completedAt = HUGE))
             db.workoutSessionDao().insert(session(isInProgress = false, completedAt = HUGE))
 
@@ -158,8 +144,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(Long.MAX_VALUE, db.workoutSessionDao().getTrainingMillis(0, Long.MAX_VALUE / DAY_MS).first())
             assertANewSessionCanBeLogged()
         }
-
-    // ─── Reps or weight past SetValidator's limits: the next-load suggestion threw ──────────────
 
     @Test
     fun `a restored set of more reps than an Int can add one to gets no suggestion rather than a crash`() =
@@ -202,8 +186,6 @@ class HostileBackupTest : RoomTestBase() {
             assertNull(nextLoad(exerciseId = 1, sessionId = null).first())
         }
 
-    // ─── completed_at far before 1970: the ALL timeframe built a week per bucket until OOM ──────
-
     @Test
     fun `a restored session finished before 1970 is refused and changes nothing`() =
         runBlocking {
@@ -218,8 +200,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
             assertANewSessionCanBeLogged()
         }
-
-    // ─── a session heart rate no heart reaches, or an average above the highest ──────────────
 
     @Test
     fun `a restored session heart rate that cannot be one is refused and changes nothing`() =
@@ -241,8 +221,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
-    // ─── a session that says it came from a file and from Health Connect at once ─────────────
-
     @Test
     fun `a restored session from a file and from Health Connect at once is refused and changes nothing`() =
         runBlocking {
@@ -263,7 +241,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
-    /** The stats screen clamps the period itself; what the database owes it is honest buckets. */
     @Test
     fun `a stored session finished before 1970 falls in no weekly bucket`() =
         runBlocking {
@@ -274,15 +251,10 @@ class HostileBackupTest : RoomTestBase() {
             val weeks = db.workoutSessionDao().getTrainingByWeek(ANCIENT / DAY_MS - 7, end).first()
             val volume = db.workoutSetDao().getVolumeByWeek(ANCIENT / DAY_MS - 7, end).first()
 
-            // Epoch day −3 was a Monday, so a week opens on a day `d` with `(d + 3) mod 7 = 0`.
             assertTrue(weeks.all { Math.floorMod(it.weekStartEpochDay + 3, 7L) == 0L })
             assertTrue(volume.all { Math.floorMod(it.weekStartEpochDay + 3, 7L) == 0L })
-            // Only the fixture's own finished sessions are counted: the one logged and the one
-            // imported from Health Connect, which is a day trained like any other.
             assertEquals(2, weeks.sumOf { it.sessionCount })
         }
-
-    // ─── exercise.default_rest = Long.MAX_VALUE: TemplateDuration subtracted ∞ from ∞ ──────────
 
     @Test
     fun `a restored exercise rest of Long MAX_VALUE prices a template at the user's default`() =
@@ -305,8 +277,6 @@ class HostileBackupTest : RoomTestBase() {
             assertTemplateEstimateUsesTheDefaultRest()
         }
 
-    // ─── A huge default rest: the rest timer held ∞/∞ and its progress bar threw ───────────────
-
     @Test
     fun `a restored default rest past a day reads back as the default, and so does every rest it seeds`() =
         runBlocking {
@@ -324,8 +294,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(UserPreferences.DEFAULT_REST_DURATION, rest)
             assertTrue(rest <= 1.days)
         }
-
-    // ─── user_progress out of range: the XP header, quest log, streak step and awards threw ────
 
     @Test
     fun `a restored progress row nothing writes is repaired on its way in`() =
@@ -363,8 +331,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(XpCalculator.MAX_TOTAL_XP, db.userProgressDao().getOnce()!!.totalXp)
             assertProgressReadsAndMoves()
         }
-
-    // ─── pet out of range: a Pet its own constructor would refuse ───────────────────────────────
 
     @Test
     fun `a restored pet with values nothing writes is repaired on its way in`() =
@@ -465,8 +431,6 @@ class HostileBackupTest : RoomTestBase() {
             assertProgressReadsAndMoves()
         }
 
-    // ─── Ids AUTOINCREMENT would not assign: SQLITE_FULL, and a draft that would not build ─────
-
     @Test
     fun `a restored id AUTOINCREMENT cannot continue from is refused, and logging goes on`() =
         runBlocking {
@@ -496,7 +460,6 @@ class HostileBackupTest : RoomTestBase() {
             assertEquals(before, db.dumpEverything())
         }
 
-    /** The draft refuses a session id below one, so offering this row for resume threw at launch. */
     @Test
     fun `a stored in-progress session numbered below one is never offered for resume`() =
         runBlocking {
@@ -512,16 +475,6 @@ class HostileBackupTest : RoomTestBase() {
             assertANewSessionCanBeLogged()
         }
 
-    // ─── What every test above reads, and what it then tries to write ─────────────────────────
-
-    // ─── #257: names SQLite stores as one, and a second session in progress ─────────────────────
-
-    /**
-     * The audit's claim, checked against SQLite itself: two tag names that are different strings
-     * in Kotlin, each with an unpaired surrogate, are one name to the unique index once SQLite
-     * has converted them to the UTF-8 it stores. This is what `BackupValidator` comparing them
-     * as Kotlin strings would have let through.
-     */
     @Test
     fun `two names with a lone surrogate can be one name to SQLite`() =
         runBlocking {
@@ -533,11 +486,6 @@ class HostileBackupTest : RoomTestBase() {
             assertTrue("expected the index to see one name, got $second", second is SQLiteConstraintException)
         }
 
-    /**
-     * So a file holding them is refused by the validator, before the wipe — not by the insert
-     * after it, which used to roll the rows back but leave the live session and its draft
-     * cleared.
-     */
     @Test
     fun `a restore holding names SQLite would store as one is refused before anything is cleared`() =
         runBlocking {
@@ -587,8 +535,8 @@ class HostileBackupTest : RoomTestBase() {
         }
 
     /**
-     * Every sum the History list, the Stats screen and the dashboard read, over a history whose
-     * sets add up past a `Long`. Each is held at `Long.MAX_VALUE` rather than throwing.
+     * Every sum the History list, the Stats screen and the dashboard read, over a history whose sets add up past a
+     * `Long`.
      */
     private suspend fun assertEverySumReads() {
         val sets = db.workoutSetDao()
@@ -644,13 +592,7 @@ class HostileBackupTest : RoomTestBase() {
         return restoreOver(edit = edit)
     }
 
-    /**
-     * Exports what the database holds now, edits it with [edit] and restores it over the top.
-     *
-     * @param escapeLoneSurrogates write every unpaired surrogate as a `\uD800`-style escape.
-     *   That is the only way one reaches the decoder: the encoder writes text as it is, and
-     *   UTF-8 has no bytes for half a pair — the file would hold `?` in its place.
-     */
+    /** Exports what the database holds now, edits it with [edit] and restores it over the top. */
     private suspend fun restoreOver(
         escapeLoneSurrogates: Boolean = false,
         edit: (ExportDocument) -> ExportDocument,
@@ -717,15 +659,11 @@ class HostileBackupTest : RoomTestBase() {
         /** More than half of `Long.MAX_VALUE`: any two of these overflow an integer sum. */
         const val HUGE = 5_000_000_000_000_000_000L
 
-        /**
-         * An unpaired high surrogate before `A` (U+0041) and before `с` (U+0441). SQLite's UTF-16
-         * reader pairs the surrogate with whatever follows it and keeps that character's low ten
-         * bits, and the two share them: both come out as U+10041.
-         */
+        /** An unpaired high surrogate before `A` (U+0041) and before `с` (U+0441). */
         const val LONE_SURROGATE_A = "\uD800A"
         const val LONE_SURROGATE_B = "\uD800\u0441"
 
-        /** −10¹⁷ ms, three million years before the epoch: the issue's own example. */
+        /** −10¹⁷ ms, three million years before the epoch. */
         const val ANCIENT = -100_000_000_000_000_000L
 
         val json = Json {

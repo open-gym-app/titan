@@ -23,7 +23,6 @@ class GetTemplateSummariesUseCaseTest {
     private val catalogue = FakeExerciseRepository(
         listOf(
             Exercise(id = 1L, name = "Bench press", type = ExerciseType.STRENGTH),
-            // A rest of its own, which the workout's timer runs instead of the user's default.
             Exercise(id = 2L, name = "Plank", type = ExerciseType.ISOMETRIC, defaultRest = 45),
         ),
     )
@@ -52,8 +51,6 @@ class GetTemplateSummariesUseCaseTest {
     @Test
     fun `summarising counts a superset's members individually`() =
         runTest {
-            // What the row says is what the user is about to perform, and a superset is two
-            // exercises done back to back — not one exercise.
             templates.seed(
                 "Push day",
                 listOf(
@@ -89,9 +86,6 @@ class GetTemplateSummariesUseCaseTest {
     @Test
     fun `summarising prices the estimate off the user's own default rest`() =
         runTest {
-            // The reason the preferences are read here rather than left to a screen: an
-            // estimate against the shipped default is right on most phones and quietly wrong
-            // on the ones belonging to users who changed it.
             templates.seed("Push day", listOf(draft(exerciseId = 1L, sets = plannedSets(3))))
             val shipped = summaries().first().single().estimatedDuration
 
@@ -122,7 +116,6 @@ class GetTemplateSummariesUseCaseTest {
                 cancelAndIgnoreRemainingEvents()
             }
 
-            // The one update above and nothing else: no estimate was persisted alongside it.
             assertEquals(writesBefore + 1, templates.writeCount)
         }
 
@@ -146,9 +139,6 @@ class GetTemplateSummariesUseCaseTest {
     @Test
     fun `summarising re-sorts a store that hands its exercises back out of order`() =
         runTest {
-            // Position order is what both the estimate and the superset grouping are read in,
-            // so the sort is the same defence `ApplyTemplateUseCase` keeps — and, as there,
-            // only a store that breaks the promise can show it doing anything.
             templates.seed(
                 "Push day",
                 listOf(
@@ -167,8 +157,6 @@ class GetTemplateSummariesUseCaseTest {
     @Test
     fun `summarising reads the catalogue's types for which planned times count`() =
         runTest {
-            // The same 30 seconds on both: the plank draws it as its time field, while the bench
-            // press — a swapped-in slot — carries it hidden, so only the plank's is priced.
             val timed = List(2) { PlannedSet(duration = 30) }
             templates.seed("Bench", listOf(draft(exerciseId = 1L, sets = timed)))
             templates.seed("Plank", listOf(draft(exerciseId = 2L, sets = timed)))
@@ -182,8 +170,6 @@ class GetTemplateSummariesUseCaseTest {
     @Test
     fun `summarising prices an exercise's own rest over the user's default`() =
         runTest {
-            // The rest the workout's timer will run: the plank's own 45 seconds, and the user's
-            // setting for the bench press, which has none.
             templates.seed("Bench", listOf(draft(exerciseId = 1L, sets = plannedSets(3))))
             templates.seed("Plank", listOf(draft(exerciseId = 2L, sets = plannedSets(3))))
             preferences.setDefaultRestDuration(240.seconds)

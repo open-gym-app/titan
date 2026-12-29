@@ -17,13 +17,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import kotlin.math.abs
 
-/*
- * The fixture vocabulary for the next-load engine, in the style `OneRepMaxCalculatorTest`
- * set: weights written as a lifter says them (`kg(102.5)`, `lb(225)`), a performance written
- * as its sets, and one assertion that reads like the acceptance criterion it pins.
- */
-
-/** A barbell lift on the default catalogue's terms: plate-loaded, so the rack has the last word. */
+/** A barbell lift on the default catalogue's terms: plate-loaded. */
 val BENCH_PRESS = Exercise(id = 1, name = "Bench press", equipmentType = EquipmentType.BARBELL)
 
 /** A dumbbell lift: the step is added as it is and nothing goes through the calculator. */
@@ -50,10 +44,7 @@ val METRIC: UserPreferences = UserPreferences()
 /** A fresh imperial install: 45 lb bar, the standard imperial rack, strength, beginner. */
 val IMPERIAL: UserPreferences = UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = lb(45.0))
 
-/**
- * One performance from its sets, written `weight to reps` in set order. A null weight is a
- * bodyweight set; a null rep count is a set logged by time.
- */
+/** One performance from its sets, written `weight to reps` in set order. */
 fun performance(vararg sets: Pair<Long?, Int?>): PastPerformance =
     PastPerformance(
         sets.mapIndexed { index, (weight, reps) ->
@@ -80,11 +71,7 @@ fun workingSet(
         updatedAt = 0,
     )
 
-/**
- * The suggestion is [reason], for [reps] at [weight] — compared within
- * [PlateSolution.WEIGHT_TOLERANCE], because an imperial rack and an imperial target are two
- * roundings of the same pounds and the engine promises the *loadable* one.
- */
+/** The suggestion is [reason], for [reps] at [weight]. */
 fun assertSuggestion(
     actual: LoadSuggestion?,
     weight: Long?,

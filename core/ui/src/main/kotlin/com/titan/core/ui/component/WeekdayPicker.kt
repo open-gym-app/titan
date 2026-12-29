@@ -38,46 +38,9 @@ import java.util.Locale
 /**
  * The seven days of the week, as a row of cells that are each on or off.
  *
- * ### A segmented row, not seven chips
- *
- * [TitanFilterChip] is the app's other multi-select, and it is the wrong shape here. A chip
- * row is a *list* — it wraps, it scrolls, the chips are as wide as their labels — and the week
- * is none of those things: it is seven fixed positions in a known order, and the whole value of
- * seeing it is reading the pattern. `M W F` lit out of seven evenly spaced cells is a training
- * split at a glance; the same three as chips is three words.
- *
- * The cells therefore share the width equally and stay put when they are deselected, which is
- * also what makes the row a stable tap target: the day under your thumb does not move because
- * the day beside it changed.
- *
- * ### Two lines where seven squares do not fit
- *
- * A cell is a tap target, so it is 48dp both ways — not tall and narrow. Seven of those with
- * their gaps need 372dp, and a phone's card gives the row about 300: on every phone the week
- * would come out as seven 40dp cells, which Accessibility Scanner reports as an error on each.
- * So the row measures itself first and, where seven do not fit, wraps at four — `M T W T` over
- * `F S S`, every cell the same width, the second line left-aligned so the fourth column stays
- * where it was. The week is still read in order and the pattern is still a pattern; what it is
- * not is seven cells too small to hit. A tablet, or a phone in landscape, gets the single line.
- *
- * ### It starts on the locale's own first day
- *
- * `M T W T F S S` is right in Britain and wrong in the United States. [firstDayOfWeek] answers
- * it, the same way `TrainingCalendar`'s header does — the two are the same week and should not
- * disagree about where it begins.
- *
- * ### Every cell announces its day in full
- *
- * The drawn label is one letter, and TalkBack reading "M, checkbox, checked" tells nobody
- * anything. The [contentDescription] is the day's full name in the composition's locale, which
- * is also what makes the row testable by day rather than by initial — two of the seven letters
- * are ambiguous in English and all seven are in some locales.
- *
- * @param selected the days that are on. Order is not read; the row draws the week's order.
+ * @param selected the days that are on.
  * @param onToggle a day was tapped, with what it should become.
- * @param enabled false leaves the row readable and inert — the same treatment
- *   [TitanFilterChip] gives, and for the same reason: a greyed-out schedule is harder to read
- *   than a live one, and the row is still saying which days are chosen.
+ * @param enabled false leaves the row readable and inert.
  */
 @Composable
 fun WeekdayPicker(
@@ -109,8 +72,6 @@ fun WeekdayPicker(
                             onToggle = { onToggle(day, it) },
                         )
                     }
-                    // The short line keeps the long line's columns: the cells share the width
-                    // with as many empties as there are days missing, so `F` sits under `M`.
                     repeat(perLine - line.size) { Spacer(modifier = Modifier.weight(1f)) }
                 }
             }
@@ -118,13 +79,7 @@ fun WeekdayPicker(
     }
 }
 
-/**
- * One day.
- *
- * `weight(1f)` rather than a fixed size, so the line fills whatever it is given and its cells
- * stay identical at every screen width and font scale. The height floor is the tap target's
- * other dimension; the width is what [WeekdayPicker] wraps to guarantee.
- */
+/** One day. */
 @Composable
 private fun RowScope.WeekdayCell(
     day: DayOfWeek,
@@ -147,9 +102,6 @@ private fun RowScope.WeekdayCell(
             )
             .semantics { contentDescription = spoken },
         shape = MaterialTheme.shapes.small,
-        // The same two states [TitanFilterChip] draws, and deliberately the same colours: a
-        // selected day and a selected filter are one idea, and a second treatment for it would
-        // be the design system disagreeing with itself.
         color = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -172,9 +124,6 @@ private fun RowScope.WeekdayCell(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = weekdayInitial(day, locale),
-                // The eyebrow role rather than a body one: this is a letter standing for a
-                // word, drawn in the mono face the rest of the app's codes and figures use,
-                // and it lines up with the initials across the calendar header for that reason.
                 style = TitanTheme.typography.eyebrow,
                 modifier = Modifier.padding(TitanTheme.spacing.md),
             )
@@ -188,14 +137,10 @@ private fun weekFrom(start: DayOfWeek): List<DayOfWeek> =
 
 private const val DAYS_PER_WEEK = 7
 
-/**
- * How the week breaks when it has to: four and three. Four is the most that fit at 48dp in the
- * ~300dp a phone's card gives the row, and it puts the break after Thursday in a Monday-first
- * week, which is where a working week already pauses.
- */
+/** How many days a wrapped line holds. */
 private const val WRAPPED_DAYS_PER_LINE = 4
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Weekday picker", widthDp = 360)
 @Composable
@@ -213,7 +158,7 @@ fun WeekdayPickerDarkPreview() {
     }
 }
 
-/** The one line the row keeps where it has the room — a tablet, or a phone on its side. */
+/** The one line the row keeps where it has the room. */
 @Preview(name = "Weekday picker, wide", widthDp = 480)
 @Composable
 fun WeekdayPickerWidePreview() {

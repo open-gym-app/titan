@@ -23,8 +23,8 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * The Hevy parser over sample exports from the app and the website, in kilograms and pounds, in
- * English and in German, and over the files it has to turn away or survive.
+ * The Hevy parser over sample exports from the app and the website, in kilograms and pounds, in English and in German,
+ * and over the files it has to turn away or survive.
  */
 class HevyParserTest {
 
@@ -48,19 +48,15 @@ class HevyParserTest {
 
     private val plannedNow = millis("2026-11-16T00:00:00Z")
 
-    // ------------------------------------------------------------------ recognising the file
-
     @Test
     fun `anything that is not a Hevy export is not recognised`() {
         listOf(
             ImporterFixtures.bytes(ByteArray(0)),
             ImporterFixtures.text("hello world\nthis is a shopping list\n"),
             ImporterFixtures.bytes(Random(seed = 248).nextBytes(4_096)),
-            // Almost a workout export, without the set index.
             ImporterFixtures.text(
                 "title,start_time,end_time,exercise_title,reps\nPush,\"1 Jan 2024, 10:00\",,Bench,5\n",
             ),
-            // Almost a measurement export, without a weight column it can read.
             ImporterFixtures.text("date,fat_percent,weight\n\"1 Jan 2024, 10:00\",15,80\n"),
             ImporterFixtures.text("\"title,start_time,exercise_title,set_index\n"),
         ).forEachIndexed { index, source ->
@@ -161,8 +157,6 @@ class HevyParserTest {
         assertEquals(ImportedHistory(), parsedText("title,start_time,end_time,exercise_title,set_index,set_type\n"))
         assertEquals(ImportedHistory(), parsedText("date,weight_kg,fat_percent,waist_cm\n"))
     }
-
-    // ------------------------------------------------------------------ the app's workout export
 
     @Test
     fun `an app export becomes its workouts, in file order, each starting at its time and lasting until its end`() {
@@ -294,8 +288,6 @@ class HevyParserTest {
         assertEquals(80_000_000L, bench.sets[1].weight)
     }
 
-    // ------------------------------------------------------------------ the website's export
-
     @Test
     fun `a website export reads its US dates, its pounds and miles, and its quoted line breaks`() {
         val workouts = parsed("hevy-workouts-web.csv").workouts
@@ -318,7 +310,6 @@ class HevyParserTest {
         )
         assertEquals("Rope, high pulley\nPull to the forehead", upper.line(2).notes)
 
-        // 12:15 AM, after a narrow no-break space, is a quarter past midnight.
         val cardio = workouts[1]
         assertEquals(millis("2026-10-30T00:15:00Z"), cardio.startedAt)
         assertEquals(ImportedSet(duration = 1_800, distance = 201_168), cardio.line(0).sets.single())
@@ -384,8 +375,6 @@ class HevyParserTest {
         assertEquals(40_000L, workout.line(1).sets.single().distance)
     }
 
-    // ------------------------------------------------------------------ another language
-
     @Test
     fun `a German app export reads its German dates, and its translated names are matched by name alone`() {
         val workout = parsed("hevy-workouts-de.csv").workouts.single()
@@ -396,8 +385,6 @@ class HevyParserTest {
         assertEquals(ImportedExercise(name = "Bankdrücken (Langhantel)"), workout.line(0).exercise)
         assertEquals(listOf(80_000_000L, 82_500_000L), workout.line(0).sets.map(ImportedSet::weight))
     }
-
-    // ------------------------------------------------------------------ the measurement export
 
     @Test
     fun `a measurement export becomes body measurements in Titan's units, both sides read as the larger`() {
@@ -425,7 +412,6 @@ class HevyParserTest {
                     createdAt = millis("2026-07-01T08:30:00Z"),
                     updatedAt = millis("2026-07-01T08:30:00Z"),
                 ),
-                // The row with nothing in it is not an entry.
                 BodyMeasurement(
                     waist = 787,
                     createdAt = millis("2026-07-15T00:00:00Z"),
@@ -476,26 +462,18 @@ class HevyParserTest {
         assertTrue(result.toString(), result is ParseResult.Malformed)
     }
 
-    // ------------------------------------------------------------------ damaged files
-
     @Test
     fun `a bad row costs that row, and a bad number costs its set, which the planner then counts`() {
         val good = parsed("hevy-damaged.csv").workouts.single()
 
-        // "yesterday evening" and the row with no start are lost; so is the row with no exercise.
         assertEquals("Good", good.name)
         assertEquals(
             listOf(
                 ImportedSet(reps = 5, weight = 100_000_000),
-                // "heavy" is not a weight: nothing recorded, rather than a bodyweight set.
                 ImportedSet(),
-                // "hard" is not an RPE: the set stands without one.
                 ImportedSet(reps = 5, weight = 100_000_000),
-                // A row cut short after its set index.
                 ImportedSet(),
-                // A set type this parser does not know reads as a working set.
                 ImportedSet(reps = 5, weight = 100_000_000),
-                // "a while" is not a duration.
                 ImportedSet(),
             ),
             good.line(0).sets,
@@ -532,7 +510,6 @@ class HevyParserTest {
 
         val history = parsedText(csv)
         assertEquals(3, history.workouts.size)
-        // Starting in the same minute, the planner keeps the first.
         assertEquals(
             1,
             ImportPlanner.plan(history, ImporterFixtures.freshInstall(plannedNow)).skipped.duplicateWorkouts,
@@ -569,8 +546,6 @@ class HevyParserTest {
         assertEquals("\"quoted\" 💪", workout.line(0).notes)
         assertEquals("Bench Press (Barbell)‮", workout.line(0).exercise.name)
     }
-
-    // ------------------------------------------------------------------ through the planner
 
     @Test
     fun `a parsed app export plans cleanly against a fresh install, onto the catalogue's own exercises`() {
@@ -610,8 +585,6 @@ class HevyParserTest {
         assertEquals(groups[1], groups[2])
         assertEquals(listOf(null, null, null), listOf(groups[0], groups[3], groups[4]))
 
-        // The assisted pull-up, the timed plank (the catalogue's is rep-counted) and the run (no
-        // plain run in the catalogue) are the user's own, created once each.
         val created = plan.newExercises.associate { it.exercise.name to it.exercise.type }
         assertEquals(
             mapOf(

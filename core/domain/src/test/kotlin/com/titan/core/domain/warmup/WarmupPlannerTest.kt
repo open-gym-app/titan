@@ -16,13 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The warm-up and cool-down planner (#214).
- *
- * Every case is a fixture of a few rows and an assertion about *which muscles* were chosen
- * rather than which names: the names are the catalogue's, and a test that pinned them would
- * fail the day the seed is regenerated for an unrelated reason.
- */
+/** The warm-up and cool-down planner. */
 class WarmupPlannerTest {
 
     private val preferences = UserPreferences(
@@ -50,15 +44,11 @@ class WarmupPlannerTest {
         preferences = preferences,
     )
 
-    // ─── What gets suggested ────────────────────────────────────────────────────────────
-
     @Test
     fun `a chest and triceps session warms up the muscles it touches`() {
         val suggestion = plan(pushDay())
 
         assertTrue(suggestion.warmup.isNotEmpty())
-        // Chest, shoulders or triceps — the shoulders arrive through the bench press's
-        // *secondary* link, which is the whole point of reading both.
         assertTrue(
             suggestion.warmup.map { it.muscleId() }
                 .all { it in setOf(CHEST.id, SHOULDERS.id, TRICEPS.id) },
@@ -76,7 +66,6 @@ class WarmupPlannerTest {
                 .all { it in setOf(CHEST.id, SHOULDERS.id, TRICEPS.id) },
         )
         assertTrue(suggestion.cooldown.none(MobilityExercise::isDynamic))
-        // A plyometric movement the seed left untagged is not a stretch, whatever its tag says.
         assertTrue(suggestion.cooldown.none { it.exercise.discipline == Discipline.PLYOMETRICS })
     }
 
@@ -97,8 +86,6 @@ class WarmupPlannerTest {
             ),
         )
 
-        // Two prime movers, two movements, and they are not both for the same one — the
-        // catalogue holds two dynamic candidates per muscle, so a naive pick could take both.
         assertEquals(2, suggestion.warmup.size)
         assertEquals(setOf(QUADRICEPS.id, HAMSTRINGS.id), suggestion.warmup.map { it.muscleId() }.toSet())
     }
@@ -115,26 +102,18 @@ class WarmupPlannerTest {
         assertTrue(!plan(pushDay()).includeGeneralNote)
     }
 
-    // ─── The ramp-up ────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the first compound lift gets two loadable warm-up sets`() {
         val suggestion = plan(pushDay())
 
         assertEquals(1L, suggestion.rampUpExerciseId)
         assertEquals(listOf(SetType.WARMUP, SetType.WARMUP), suggestion.rampUp.map(PlannedSet::setType))
-        // Half and three quarters of 80 kg, on a 20 kg bar and the standard metric rack: both
-        // land exactly, and both are under the working weight.
         assertEquals(listOf(40_000_000L, 60_000_000L), suggestion.rampUp.map { it.weight })
         assertEquals(listOf(5, 3), suggestion.rampUp.map(PlannedSet::reps))
     }
 
     @Test
     fun `the ramp-up is tagged with the session row it was computed for, not just the catalogue exercise`() {
-        // The same lift twice in one session — a bench slot either side of an accessory — with
-        // only the second occurrence carrying a working weight. The ramp-up is computed from
-        // that second row, and the id that travels with it must say so: the catalogue id alone
-        // cannot tell the two slots apart.
         val suggestion = plan(
             listOf(
                 lift(1, "Bench press", CHEST, workingWeight = null, sessionExerciseId = 10L),
@@ -165,8 +144,6 @@ class WarmupPlannerTest {
             listOf(lift(1, "Bench press", CHEST, workingWeight = 77_500_000L)),
         )
 
-        // 38.75 kg and 58.125 kg are not loadable on a 20 kg bar with 1.25 kg as the smallest
-        // pair; 37.5 and 57.5 are, and both round down rather than up.
         assertEquals(listOf(37_500_000L, 57_500_000L), suggestion.rampUp.map { it.weight })
     }
 
@@ -208,8 +185,6 @@ class WarmupPlannerTest {
     @Test
     fun `a light lift ramps up with the empty bar once rather than twice`() {
         val suggestion = plan(
-            // 22.5 kg on a 20 kg bar: half of it and three quarters of it are both under the
-            // bar, so both round to the bar — and two sets at the same weight is one set.
             listOf(lift(1, "Bench press", CHEST, workingWeight = 22_500_000L)),
         )
 
@@ -219,16 +194,12 @@ class WarmupPlannerTest {
     @Test
     fun `a lift at the bar itself gets no ramp-up at all`() {
         val suggestion = plan(
-            // Nothing lighter than the empty bar exists, so every fraction of it rounds back to
-            // the working weight — and a "warm-up" at the working weight is a working set.
             listOf(lift(1, "Bench press", CHEST, workingWeight = 20_000_000L)),
         )
 
         assertTrue(suggestion.rampUp.isEmpty())
         assertNull(suggestion.rampUpExerciseId)
     }
-
-    // ─── Nothing to say ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `an empty session suggests nothing`() {
@@ -267,11 +238,8 @@ class WarmupPlannerTest {
 
         assertTrue(suggestion.warmup.isEmpty())
         assertTrue(suggestion.cooldown.isEmpty())
-        // The ramp-up is about the lift and not about the catalogue, so it survives.
         assertEquals(1L, suggestion.rampUpExerciseId)
     }
-
-    // ─── Stability ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the same session is planned the same way every time`() {
@@ -290,17 +258,12 @@ class WarmupPlannerTest {
         val first = plan(pushDay(), sessionId = 1L)
         val second = plan(pushDay(), sessionId = 2L)
 
-        // Not a promise the planner makes for *every* pair of ids — it is a hash, and two of
-        // them may collide — but the whole point of seeding on the session is that they
-        // usually differ, and these two do.
         assertTrue(first.warmup != second.warmup || first.cooldown != second.cooldown)
     }
 
     @Test
     fun `adding the suggestion back into the session does not change it`() {
         val suggestion = plan(pushDay())
-        // What accepting the card does: the movements become exercises of the session. They are
-        // mobility work, so the planner leaves them out of the profile and answers identically.
         val accepted = pushDay() + suggestion.warmup.map { movement ->
             SessionMovement(
                 exercise = movement.exercise,

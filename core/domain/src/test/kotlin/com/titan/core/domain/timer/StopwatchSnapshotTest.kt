@@ -6,8 +6,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The hold stopwatch's persisted form (#M7-17): a start instant, read back as an elapsed time
- * against whatever the clock says when the draft is loaded.
+ * The hold stopwatch's persisted form: a start instant, read back as an elapsed time against whatever the clock says
+ * when the draft is loaded.
  */
 class StopwatchSnapshotTest {
 
@@ -17,8 +17,6 @@ class StopwatchSnapshotTest {
 
         assertEquals(Duration.ZERO, snapshot.elapsedAt(10_000))
         assertEquals(47.seconds, snapshot.elapsedAt(57_000))
-        // A process dead for ten minutes mid-plank comes back to a plank ten minutes long — the
-        // figure the lifter types over, rather than one that quietly restarted at zero.
         assertEquals(647.seconds, snapshot.elapsedAt(657_000))
     }
 

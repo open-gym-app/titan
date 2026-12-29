@@ -14,13 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-/**
- * The body measurement history, over [BodyMeasurementDao].
- *
- * Ordering is the DAO's, not this class's — both queries are `ORDER BY created_at DESC, id DESC`
- * over the index that serves them, so there is no sort in Kotlin over rows SQLite has already
- * ordered.
- */
 class BodyMeasurementRepositoryImpl @Inject constructor(
     private val bodyMeasurementDao: BodyMeasurementDao,
     private val bodyMeasurementMapper: BodyMeasurementMapper,
@@ -60,8 +53,6 @@ class BodyMeasurementRepositoryImpl @Inject constructor(
     override suspend fun insert(measurement: BodyMeasurement): Long =
         bodyMeasurementDao.insert(bodyMeasurementMapper.toEntity(measurement))
 
-    // A row naming a figure this build does not know is left out: it can only hold a reading of a
-    // record type this build never imports.
     override suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectImportedBodyRecord> =
         bodyMeasurementDao.getImportedRecords(measuredFrom).mapNotNull { row ->
             decodeEnum<HealthConnectBodyMetric>(row.metric)?.let {

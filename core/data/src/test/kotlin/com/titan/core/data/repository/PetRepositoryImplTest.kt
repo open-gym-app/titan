@@ -31,17 +31,13 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * The pet store against a real Room database: the two rules the table holds on its own, the one
- * the repository holds for it, and the degraded read.
- *
- * Every pet here goes in through the DAO, so each test writes exactly the rows it reads.
+ * The pet store against a real Room database: the two rules the table holds on its own, the one the repository holds
+ * for it, and the degraded read.
  */
 class PetRepositoryImplTest : RoomTestBase() {
 
     private val dao by lazy { db.petDao() }
     private val repository by lazy { PetRepositoryImpl(dao) }
-
-    // ─── What the table refuses on its own ──────────────────────────────────────────────
 
     @Test
     fun `a second pet from the same egg is refused by the database`() =
@@ -68,8 +64,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             }
             assertEquals(1, repository.count())
         }
-
-    // ─── Reading ────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a pet comes back as it went in`() =
@@ -116,8 +110,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertTrue(repository.observeAll().first().isEmpty())
         }
 
-    // ─── One active pet ─────────────────────────────────────────────────────────────────
-
     @Test
     fun `makeActive leaves exactly one active pet`() =
         runBlocking {
@@ -145,7 +137,6 @@ class PetRepositoryImplTest : RoomTestBase() {
     @Test
     fun `two flagged rows read back as one active pet, the lowest id`() =
         runBlocking {
-            // A state only a restore or a bug can produce; the read degrades rather than trusts.
             val lower = dao.insert(pet(egg(), isActive = true))
             val higher = dao.insert(pet(egg(), isActive = true))
 
@@ -168,8 +159,6 @@ class PetRepositoryImplTest : RoomTestBase() {
                 cancelAndIgnoreRemainingEvents()
             }
         }
-
-    // ─── Renaming ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `a pet is renamed, and unnamed again`() =
@@ -200,8 +189,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertNull(repository.observeAll().first().single().nickname)
         }
 
-    // ─── A row nothing in the app writes still reads ────────────────────────────────────
-
     @Test
     fun `stored values outside their ranges read back clamped, without a throw`() =
         runBlocking {
@@ -219,8 +206,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(XpCalculator.MAX_TOTAL_XP, huge.xp)
             assertEquals(negative.id, repository.observeActive().first()?.id)
         }
-
-    // ─── Growing ────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `growing writes to the active pet and reports what it added`() =
@@ -281,8 +266,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(20, pet.stats.strength)
         }
 
-    // ─── Evolution ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `the growth into the adult stage stores the branch with it, and none before`() =
         runBlocking {
@@ -296,7 +279,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             repository.grow(PetGain(xp = 15, stats = PetStats.ZERO), choice)
             val adult = repository.observeActive().first()!!
             assertEquals(PetBranch.ENGINE, adult.branch)
-            // Steadfast is the titan stage's to decide, not the adult's.
             assertFalse(adult.steadfast)
 
             repository.grow(PetGain(xp = 5, stats = PetStats.ZERO), choice.copy(branch = PetBranch.FLOW))
@@ -375,8 +357,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(row, row.toRow().toEntity())
         }
 
-    // ─── Release ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `releasing the active pet hands the flag to the oldest one kept, and its egg stays spent`() =
         runBlocking {
@@ -389,7 +369,6 @@ class PetRepositoryImplTest : RoomTestBase() {
             assertEquals(listOf(second), repository.observeAll().first().map { it.id })
             assertEquals(second, repository.observeActive().first()?.id)
             assertEquals(1, repository.count())
-            // Still the egg's pet, so the egg is not offered again.
             assertEquals(first, repository.findByEgg(firstEgg)?.id)
             assertEquals(5_000L, dao.findByEgg(firstEgg)?.releasedAt)
             assertTrue(db.collectedItemDao().observeUnhatched("pet_egg").first().isEmpty())

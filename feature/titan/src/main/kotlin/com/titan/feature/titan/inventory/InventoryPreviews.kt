@@ -16,7 +16,7 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 internal fun previewInventory(
     tab: InventoryTab = InventoryTab.GEAR,

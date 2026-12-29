@@ -6,28 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
 
-/**
- * WCAG AA, asserted rather than recorded.
- *
- * A contrast figure pasted into a pull request describes the palette on the day somebody
- * checked it. This fails the build the day somebody nudges a token — which is the only
- * moment the check is worth anything, and the moment a screenshot diff will not catch it,
- * because a screenshot compares the new rendering against a reference re-recorded in the
- * same commit.
- *
- * Two thresholds, per WCAG 2.1:
- *
- * - **4.5:1 for text.** Every `onX`/`X` pair, plus the combinations the screens actually
- *   produce that Material does not name — accent text on a card, supporting text on a
- *   raised fill.
- * - **3:1 for a control boundary** (1.4.11 Non-text Contrast). `outline` draws the edge of
- *   outlined buttons and unselected chips, and that edge is the only thing saying where the
- *   control is.
- *
- * Hairlines are deliberately absent. `outlineVariant` separates content that is already
- * distinguishable without it, which 1.4.11 exempts as decorative — holding a row divider to
- * 3:1 would draw the ruled layout as a grid of black lines.
- */
+/** WCAG AA, asserted. */
 class ColorSchemeContrastTest {
 
     private data class ContrastPair(
@@ -50,25 +29,18 @@ class ColorSchemeContrastTest {
         ContrastPair("onSurfaceVariant", "surface", TEXT),
         ContrastPair("onSurfaceVariant", "surfaceVariant", TEXT),
         ContrastPair("inverseOnSurface", "inverseSurface", TEXT),
-        // Body and supporting text sit on every surface level, not only on `surface`.
         ContrastPair("onSurface", "surfaceContainerLow", TEXT),
         ContrastPair("onSurface", "surfaceContainer", TEXT),
         ContrastPair("onSurface", "surfaceContainerHigh", TEXT),
         ContrastPair("onSurface", "surfaceContainerHighest", TEXT),
         ContrastPair("onSurfaceVariant", "surfaceContainerLow", TEXT),
         ContrastPair("onSurfaceVariant", "surfaceContainer", TEXT),
-        // The two raised fills carry supporting text as well, and one of them carries a single
-        // character: `SetTypeMarker` draws the warm-up's `W` in this pair, where there is no
-        // surrounding word to help a reader who is missing half the contrast.
         ContrastPair("onSurfaceVariant", "surfaceContainerHigh", TEXT),
         ContrastPair("onSurfaceVariant", "surfaceContainerHighest", TEXT),
-        // The accent used as text — an eyebrow, a PR badge, the "+ NEW" action.
         ContrastPair("primary", "surface", TEXT),
         ContrastPair("primary", "background", TEXT),
         ContrastPair("primary", "surfaceContainerLow", TEXT),
         ContrastPair("error", "surface", TEXT),
-        // The workout's header is drawn on the page: the eyebrow over its clock, and the glyph
-        // of a control on the raised fill behind it.
         ContrastPair("onSurfaceVariant", "background", TEXT),
         ContrastPair("onBackground", "surfaceContainerHigh", TEXT),
     )
@@ -77,10 +49,7 @@ class ColorSchemeContrastTest {
         ContrastPair("outline", "surface", CONTROL),
         ContrastPair("outline", "surfaceContainerLow", CONTROL),
         ContrastPair("outline", "surfaceContainer", CONTROL),
-        // A filled accent control against the fill it sits on.
         ContrastPair("primary", "surfaceContainer", CONTROL),
-        // The progress rail encodes how much of the workout is behind you entirely in the
-        // difference between a filled sliver and an empty one.
         ContrastPair("primary", "surfaceContainerHighest", CONTROL),
     )
 
@@ -106,9 +75,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `a plate's stamped weight reads on the plate, in both schemes`() {
-        // The ramp runs from the accent through to a pale grey, so no single text colour works
-        // across it — each tone names its own, and this is what stops a mid-tone being added
-        // later that swallows the number written on it.
         listOf("light" to TitanLightPlateColors, "dark" to TitanDarkPlateColors)
             .forEach { (name, plates) ->
                 val failures = plates.tones.mapIndexedNotNull { rank, tone ->
@@ -122,9 +88,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `a plate is distinguishable from the plate above it in the ramp`() {
-        // Rank is the only thing the ramp encodes, so two adjacent tones that look alike encode
-        // nothing. 1.3:1 is well under a text threshold and is the right question here: these
-        // are big filled shapes side by side, not glyphs.
         listOf(TitanLightPlateColors, TitanDarkPlateColors).forEach { plates ->
             plates.tones.zipWithNext().forEachIndexed { rank, (heavier, lighter) ->
                 val ratio = contrast(heavier.fill, lighter.fill)
@@ -135,14 +98,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `the celebration's tones carry their own labels, in both schemes`() {
-        // `TitanCelebrationColors` claims this check by name: the payoff's palette is not part
-        // of either colour scheme, so `assertMeetsMinimum` cannot reach it, and every ground
-        // there names the text colour that reads on it exactly as a plate tone does.
-        //
-        // The banner is a *gradient*, and both of its stops are measured rather than the tone
-        // the centred text happens to sit over. A far stop that fails on its own is the failure
-        // this misses if it is not looked for: the words are centred over the middle of the
-        // ramp, so nothing about the screen looks wrong while the end of the band is under AA.
         listOf(
             Triple("light", TitanLightCelebrationColors, TitanLightColorScheme),
             Triple("dark", TitanDarkCelebrationColors, TitanDarkColorScheme),
@@ -156,13 +111,7 @@ class ColorSchemeContrastTest {
                     contrast(celebration.onAchievement, celebration.achievement),
                     TEXT,
                 ),
-                // The XP figure is the one celebration tone drawn as *text on a card* rather
-                // than as a fill with its own label — the same treatment, and the same
-                // threshold, as the accent's own `primary on surfaceContainerLow` above.
                 Triple("xp on the card", contrast(celebration.xp, scheme.surfaceContainerLow), TEXT),
-                // The level bar encodes how far into the level the user is entirely in the
-                // difference between these two, which is the progress rail's argument for 3:1
-                // rather than a text threshold.
                 Triple("xp against xpTrack", contrast(celebration.xp, celebration.xpTrack), CONTROL),
             )
             val failures = pairs.mapNotNull { (label, ratio, minimum) ->
@@ -177,14 +126,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `a quest mark's glyph reads on its own ground, in both schemes`() {
-        // `TitanQuestColors` claims this check by name. Three tinted grounds, each carrying an
-        // icon and nothing else — so the threshold is the **control** one: an icon is a
-        // non-text graphical object, and holding a 40dp glyph to a body-text ratio would push
-        // every ground to a tint so pale it stopped distinguishing the three metrics at all.
-        //
-        // The ground itself is measured against the card it sits on too. A mark that meets AA
-        // against its glyph and disappears into the surface behind it is a mark nobody can find,
-        // which is the whole job it was added to do.
         listOf(
             Triple("light", TitanLightQuestColors, TitanLightColorScheme),
             Triple("dark", TitanDarkQuestColors, TitanDarkColorScheme),
@@ -209,14 +150,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `a medal's glyph reads on its own metal, in both schemes`() {
-        // `TitanMedalColors` claims this check by name. The threshold is the **control** one for
-        // the same reason the quest marks take it: the glyph struck into a disc is a graphical
-        // object, not a line of text, and holding it to a body-text ratio would force every metal
-        // towards a tone that stopped looking like metal.
-        //
-        // Each metal is measured against the card behind it as well. A gold that meets AA against
-        // its own glyph and dissolves into the surface is a medal nobody can see — and the locked
-        // disc is the one most at risk of it, since it is a neutral on a neutral by design.
         listOf(
             Triple("light", TitanLightMedalColors, TitanLightColorScheme),
             Triple("dark", TitanDarkMedalColors, TitanDarkColorScheme),
@@ -226,8 +159,6 @@ class ColorSchemeContrastTest {
                 Triple("silverGlyph on silverFace", contrast(medal.silverGlyph, medal.silverFace), CONTROL),
                 Triple("bronzeGlyph on bronzeFace", contrast(medal.bronzeGlyph, medal.bronzeFace), CONTROL),
                 Triple("lockedGlyph on lockedFace", contrast(medal.lockedGlyph, medal.lockedFace), CONTROL),
-                // The rim is what gives a disc an edge; a rim that matched its own face would
-                // leave the medal a flat circle with no boundary at all.
                 Triple("goldRim against goldFace", contrast(medal.goldRim, medal.goldFace), MARK),
                 Triple("silverRim against silverFace", contrast(medal.silverRim, medal.silverFace), MARK),
                 Triple("bronzeRim against bronzeFace", contrast(medal.bronzeRim, medal.bronzeFace), MARK),
@@ -249,8 +180,6 @@ class ColorSchemeContrastTest {
 
     @Test
     fun `negative - the checker rejects a pair that does not meet AA`() {
-        // Mid-grey on white is 3.45:1. If this ever passes, the assertions above prove
-        // nothing, so the guard is worth more than the case it covers.
         assertTrue(contrast(Color(0xFF8A8A8A), Color(0xFFFFFFFF)) < TEXT)
     }
 
@@ -267,10 +196,7 @@ class ColorSchemeContrastTest {
         assertTrue("$name scheme fails WCAG AA:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
-    /**
-     * Named rather than passed as a `Color` so a failure message says which *slot* is wrong.
-     * A hex value in the output would send the reader hunting for which token it was.
-     */
+    /** A colour slot and its name, for the failure message. */
     @Suppress("CyclomaticComplexMethod")
     private fun ColorScheme.slot(name: String): Color =
         when (name) {
@@ -316,15 +242,7 @@ class ColorSchemeContrastTest {
         /** Not a WCAG figure: two big filled shapes next to each other, told apart. */
         const val ADJACENT_PLATES = 1.3
 
-        /**
-         * Not a WCAG figure either: a tinted mark, told apart from the card behind it.
-         *
-         * Lower than [CONTROL] on purpose. A quest mark is not a control and carries no meaning
-         * a reader can lose — the glyph inside it and the row's own words both say what the
-         * quest counts — so what this holds is that the tile reads as a *shape* on the surface
-         * rather than dissolving into it. Pushing it to 3:1 would force three grounds dark
-         * enough to compete with the accent, which is the thing the palette exists not to do.
-         */
+        /** Not a WCAG figure either: a tinted mark, told apart from the card behind it. */
         const val MARK = 1.15
 
         fun contrast(
@@ -335,8 +253,7 @@ class ColorSchemeContrastTest {
             return (lighter + 0.05) / (darker + 0.05)
         }
 
-        /** WCAG 2.1 relative luminance. Spelled out rather than taken from `Color.luminance()`
-         *  so the test measures the standard, not Compose's implementation of it. */
+        /** WCAG 2.1 relative luminance. */
         fun luminance(color: Color): Double =
             0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
 

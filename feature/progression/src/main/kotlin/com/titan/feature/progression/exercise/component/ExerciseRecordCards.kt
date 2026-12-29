@@ -21,40 +21,8 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.progression.R
 
 /**
- * The four figures a lift is judged by: `1RM (EST)`, `MAX SET`, `BEST VOL`, `TOTAL SETS` — or the
- * ones a run or a hold is, for an exercise logged that way (#225).
- *
- * ### The exercise's type chooses the cards
- *
- * The same kinds the PR engine lets it earn — see `PrType.eligibleFor` — so a plank is never
- * shown an empty `1RM (EST)` it could not have, and a run's distance, pace and time are not
- * hidden behind a lift's cards.
- *
- * ### All-time, whatever the selector says
- *
- * Every one of these is read over the whole history, unlike the charts below them. A card
- * headed `1RM (EST)` that fell to a smaller number because the user narrowed the timeframe
- * would be reporting a record they have not lost — see [ExerciseProgression], which is where
- * the two scopes are separated.
- *
- * ### Three of them are the PR engine's, and they render its own figures
- *
- * The first three come straight from `PrDetectionUseCase`'s rows, through the same
- * `formattedFigure` a record renders as anywhere else in the app, so a lift's best here and its
- * `PrValue` on a library row cannot disagree. The figure and its unit are taken *apart* here
- * where a row joins them: a tile sets them in two type roles, and `2,240 kg` at the large
- * numeric size ellipsises to `2,240 …` in a 160dp tile — the unit clipped off the figure it
- * belongs to.
- *
- * A kind the exercise has no record of draws a dash rather than a zero: `0 kg` is a lift
- * somebody made, and nothing here has been.
- *
- * ### The badge is the accent, and it is the only one on the grid
- *
- * `NEW` marks a record broken in the most recent attempt on screen — see
- * [ExerciseProgression.newRecords]. `accented` is deliberately left alone: the wireframes put
- * the tag in the corner rather than painting the figure, and a grid where the record *and* its
- * figure both shouted would spend the accent twice on one fact.
+ * The four figures a lift is judged by: `1RM (EST)`, `MAX SET`, `BEST VOL`, `TOTAL SETS` — or the ones a run or a hold
+ * is, for an exercise logged that way.
  */
 @Composable
 fun ExerciseRecordCards(
@@ -96,8 +64,6 @@ private fun StrengthRecords(progression: ExerciseProgression) {
             progression = progression,
             type = PrType.MAX_VOLUME,
             label = stringResource(R.string.exercise_card_volume),
-            // The one card whose unit is not the record's own: a session's volume is in
-            // the weight unit *per session*, and the caption is where that is said.
             unit = stringResource(
                 R.string.exercise_card_volume_unit,
                 LocalUnitSystem.current.weightSuffix,
@@ -108,12 +74,7 @@ private fun StrengthRecords(progression: ExerciseProgression) {
     }
 }
 
-/**
- * A run, a ride or a swim (#225): how far, how fast, how long, and how many sets.
- *
- * The pace card is named by its record where there is one — `Best pace` for a run, `Top speed`
- * for a ride, as the figure under it is drawn — and by the kind while there is not.
- */
+/** A run, a ride or a swim: how far, how fast, how long, and how many sets. */
 @Composable
 private fun EnduranceRecords(progression: ExerciseProgression) {
     Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
@@ -126,10 +87,7 @@ private fun EnduranceRecords(progression: ExerciseProgression) {
     }
 }
 
-/**
- * A hold (#225): the longest, the most load held, and how many sets. Three figures, so the set
- * count takes the second row whole rather than leaving a hole beside it.
- */
+/** A hold: the longest, the most load held, and how many sets. */
 @Composable
 private fun HoldRecords(progression: ExerciseProgression) {
     Row(horizontalArrangement = Arrangement.spacedBy(TitanTheme.spacing.md)) {
@@ -139,7 +97,7 @@ private fun HoldRecords(progression: ExerciseProgression) {
     TotalSetsTile(progression = progression, modifier = Modifier.fillMaxWidth())
 }
 
-/** Every completed working set of the exercise, all-time — the one card that is not a record. */
+/** Every completed working set of the exercise, all-time. */
 @Composable
 private fun TotalSetsTile(
     progression: ExerciseProgression,
@@ -156,13 +114,9 @@ private fun TotalSetsTile(
 /**
  * One record as a tile, or a dash where there is no record of that kind.
  *
- * The dash is the tile's *value*, so the grid keeps its shape: a card that collapsed for a
- * lift with no volume record would leave a hole in a two-by-two. Its caption goes with it —
- * a unit under an absent figure is a unit for nothing.
- *
- * @param label what the tile is headed, or **null** to take the record's own name — see
- *   `PersonalRecord.label` — or the kind's, while there is no record of it.
- * @param unit what the figure is measured in, or **null** to take the record's own.
+ * @param label what the tile is headed, or null to take the record's own name or the kind's, while there is no record
+ *   of it.
+ * @param unit what the figure is measured in, or null to take the record's own.
  */
 @Composable
 private fun RecordTile(

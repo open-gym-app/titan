@@ -4,7 +4,6 @@ import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.domain.model.Tag
 import javax.inject.Inject
 
-/** [TagEntity] to [Tag] and back. Unscoped and stateless, as [ExerciseMapper]. */
 class TagMapper @Inject constructor() {
 
     fun toDomain(entity: TagEntity): Tag =

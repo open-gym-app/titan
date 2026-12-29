@@ -12,14 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/**
- * Naming and retention: the two rules that decide what a user is left holding three weeks in.
- *
- * Robolectric rather than a temporary folder, because the directory is the real
- * [AppBackupDirectory]'s and *which* directory it is — app-specific storage, deleted on
- * uninstall — is half of what the class is for. Which root it picks on which Android version is
- * `AppBackupDirectoryTest`'s question.
- */
+/** Naming and retention: the two rules that decide what a user is left holding three weeks in. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class AutoBackupFilesTest {
@@ -32,19 +25,11 @@ class AutoBackupFilesTest {
         files.directory.deleteRecursively()
     }
 
-    /** Tests run pinned to UTC — see the root build script — so the stamp is the clock's own reading. */
     @Test
     fun `a run is named for the day it was taken`() {
         assertEquals("titan-auto-2026-04-26.json", files.fileFor(SUNDAY).name)
     }
 
-    /**
-     * Two runs on one day are one file, on purpose.
-     *
-     * A retry after a failure, or a schedule that fires twice because the constraints finally
-     * cleared, must overwrite the day rather than leave two copies of the same data behind and
-     * push a genuinely older backup out of the retention window.
-     */
     @Test
     fun `two runs on the same day name the same file`() {
         assertEquals(files.fileFor(SUNDAY).name, files.fileFor(SUNDAY + HOUR_MILLIS).name)
@@ -59,7 +44,6 @@ class AutoBackupFilesTest {
         assertEquals("${destination.name}.tmp", scratch.name)
     }
 
-    /** The directory is created by the thing about to write into it, not by asking where it is. */
     @Test
     fun `asking for the scratch file creates the directory`() {
         assertFalse(files.directory.exists())
@@ -81,12 +65,6 @@ class AutoBackupFilesTest {
         )
     }
 
-    /**
-     * A manual export is not one of these, and a half-written run is not either.
-     *
-     * The prefixes differ for exactly this reason: retention must never delete a backup the
-     * user took deliberately to make room for a scheduled one.
-     */
     @Test
     fun `only finished automatic backups are listed`() {
         write("titan-auto-2026-04-26.json")
@@ -124,12 +102,6 @@ class AutoBackupFilesTest {
         assertEquals(emptyList<String>(), files.existing().map { it.name })
     }
 
-    /**
-     * A run killed between writing its scratch file and renaming it leaves a partial backup the
-     * size of the history, and the next run only reuses the name if it falls on the same day.
-     * Pruning takes those with it (#257) — this feature's own, and nothing else's: the manual
-     * export's scratch file may be one the backup screen is writing right now.
-     */
     @Test
     fun `pruning deletes the scratch files a killed run left, and no one else's`() {
         write("titan-auto-2026-04-19.json.tmp")
@@ -145,7 +117,6 @@ class AutoBackupFilesTest {
         )
     }
 
-    /** Fewer than the limit is not a reason to delete anything, and neither is an empty directory. */
     @Test
     fun `pruning under the limit deletes nothing`() {
         write("titan-auto-2026-04-26.json")

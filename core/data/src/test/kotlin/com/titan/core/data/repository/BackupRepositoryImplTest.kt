@@ -48,15 +48,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/**
- * The repository on its own: paging, counting, and the transaction.
- *
- * `BackupRoundTripTest` drives this through the two use cases, which is where the acceptance
- * criteria live. What is left here is the half a use case cannot reach — the *backstop*. The
- * importer validates a document before the wipe, so in the app nothing invalid ever gets this
- * far; these tests hand it one directly, which is the only way to exercise the path that has to
- * hold when the validator has missed something.
- */
+/** The repository on its own: paging, counting, and the transaction. */
 class BackupRepositoryImplTest : RoomTestBase() {
 
     private val repository by lazy { BackupRepositoryImpl(db, Dispatchers.Unconfined) }
@@ -82,7 +74,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertTrue(counts.values.all { it == 0L })
         }
 
-    /** Ordered by primary key, so an export and the import that reads it back agree row for row. */
     @Test
     fun `pages come back in primary-key order and do not overlap`() =
         runBlocking {
@@ -97,7 +88,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertTrue("a page past the end should be empty", past.isEmpty())
         }
 
-    /** A composite-key table has no id to order by, so it orders by the key — and must be stable. */
     @Test
     fun `a table with no surrogate id still pages stably`() =
         runBlocking {
@@ -120,11 +110,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             }
         }
 
-    /**
-     * The backstop. A document the validator would have refused, handed straight to the
-     * repository: SQLite refuses the row, the transaction rolls back, and what comes out is a
-     * typed exception rather than an `SQLiteConstraintException` the domain cannot name.
-     */
     @Test
     fun `a row the database refuses rolls the whole transaction back`() =
         runBlocking {
@@ -141,12 +126,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertEquals("the transaction did not roll back", before, db.dumpEverything())
         }
 
-    /**
-     * A full disk is the device's fault and not the file's, so it comes out as an
-     * `IOException` rather than as a refused row — and is rolled back all the same. The disk is
-     * filled by capping the database at the pages it already holds, then handing it a document
-     * with a large note that cannot fit in them.
-     */
     @Test
     fun `a device that cannot take the writes rolls back and is reported as an IO failure`() =
         runBlocking {
@@ -162,7 +141,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
                     ),
                 )
             }
-            // Stepped, not just opened: a cursor nobody reads never runs its statement.
             db.openHelper.writableDatabase.query("PRAGMA max_page_count = 1").use { it.moveToFirst() }
 
             val failure = runCatching { repository.replaceAll(document) { _, _ -> } }.exceptionOrNull()
@@ -171,7 +149,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertEquals("the transaction did not roll back", before, db.dumpEverything())
         }
 
-    /** Rolled back means rolled back: the wipe that opened the transaction is undone too. */
     @Test
     fun `a failed import leaves the rows that were there before it`() =
         runBlocking {
@@ -183,11 +160,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertEquals(2, db.dumpTable(BackupTable.WORKOUT_SET).size)
         }
 
-    /**
-     * The delete order is the insert order reversed, so emptying `exercise` happens after the
-     * `session_exercise` rows that `RESTRICT` it. Getting it wrong is a constraint failure, not
-     * a silent one — which is what makes this worth asserting over a real database.
-     */
     @Test
     fun `the wipe empties a fully populated database without tripping a restrict`() =
         runBlocking {
@@ -198,10 +170,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             BackupTable.entries.forEach { assertEquals("${it.tableName} is not empty", 0, db.dumpTable(it).size) }
         }
 
-    /**
-     * The Health Connect body import's record ids are no backup table, and no document carries
-     * them, but they describe the history being replaced: a restore leaves none behind.
-     */
     @Test
     fun `the wipe forgets the Health Connect records the replaced history imported`() =
         runBlocking {
@@ -217,7 +185,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             )
         }
 
-    /** Progress is reported per table, as a running total, with every table named. */
     @Test
     fun `progress names every table and counts up`() =
         runBlocking {
@@ -233,14 +200,6 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertEquals("the running total went backwards", totals.sorted(), totals)
         }
 
-    /**
-     * Replace, at the repository level: rows the document does not carry are gone.
-     *
-     * The tag dropped is the *unlinked* one — `exercise_tag` points at the other — because
-     * dropping a referenced row is not a smaller document, it is an invalid one, and SQLite
-     * refuses it. That refusal is the subject of the two rollback tests above rather than of
-     * this one.
-     */
     @Test
     fun `replacing removes rows the document does not carry`() =
         runBlocking {
@@ -253,7 +212,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
             assertEquals(listOf("PUSH"), db.dumpTable(BackupTable.TAG).map { it["name"] })
         }
 
-    /** Reads every table out of the database as a document, which is what an export would write. */
+    /** Reads every table out of the database as a document. */
     private suspend fun documentOfEverythingInTheDatabase(): ExportDocument {
         var document = emptyDocument()
         BackupTable.entries.forEach { table ->
@@ -263,12 +222,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
         return document
     }
 
-    /**
-     * The whole document, with a `workout_set` naming a `session_exercise` that is not in it.
-     *
-     * Built by hand rather than through `BackupValidator`, because the validator is precisely
-     * what would refuse it: the point is to reach the insert.
-     */
+    /** The whole document, with a `workout_set` naming a `session_exercise` that is not in it. */
     private suspend fun documentWithADanglingSet(): ExportDocument {
         val document = documentOfEverythingInTheDatabase()
         return document.copy(
@@ -297,13 +251,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
     }
 }
 
-/**
- * [ExportDocument] with [table]'s rows replaced by [rows].
- *
- * A test-only inverse of `ExportDocument.rows`, so a document can be assembled from paged reads
- * without twenty-seven `copy` calls at the call site. Its `when` is exhaustive over [BackupTable]
- * for the same reason that one is: a table added and not handled here does not compile.
- */
+/** [ExportDocument] with [table]'s rows replaced by [rows]. */
 private fun ExportDocument.withRows(
     table: BackupTable,
     rows: List<BackupRow>,

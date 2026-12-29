@@ -16,14 +16,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Editing a running workout's layout: adding exercises to it and cutting them out.
- *
- * The two use cases are tested together because they are two halves of one question — what
- * happens to `session_exercise` while a session is live — and because the interesting cases are
- * the ones where they meet: adding after a removal has left a gap in the positions, and removing
- * a member of a superset that another add went on the end of.
- */
+/** Editing a running workout's layout: adding exercises to it and cutting them out. */
 class SessionExerciseEditingTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -53,8 +46,6 @@ class SessionExerciseEditingTest {
 
     private suspend fun layout(sessionId: Long): List<SessionExercise> =
         sessions.getExercises(sessionId).first().sortedBy(SessionExercise::position)
-
-    // ─── Adding ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `an exercise added mid-session goes on the end`() =
@@ -96,8 +87,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `an added exercise joins no superset`() =
         runTest {
-            // There is no way to say which exercise a new one pairs with from "add to this
-            // workout", and `Supersets` requires a group's members to be adjacent anyway.
             val sessionId = startPushDay()
 
             addExercises(drafts(PUSHDOWN)).getOrThrow()
@@ -108,10 +97,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `a draft carrying a leftover superset group still joins no superset`() =
         runTest {
-            // A caller handing over a draft copied from an existing row (a template, another
-            // session) could carry a stale `supersetGroup` along with it; nothing added through
-            // this door should honor one, since there is no way to say which exercise it would
-            // pair with.
             val sessionId = startPushDay()
 
             addExercises(listOf(SessionExerciseDraft(exerciseId = PUSHDOWN, supersetGroup = 0))).getOrThrow()
@@ -217,8 +202,6 @@ class SessionExerciseEditingTest {
 
             addExercises(drafts(PUSHDOWN), ExercisePlacement.START).getOrThrow()
 
-            // Incline and fly were group 0 at positions 1 and 2; they are still one group and
-            // still next to each other, one place further down.
             assertEquals(
                 listOf(null, null, 0, 0),
                 layout(sessionId).map(SessionExercise::supersetGroup),
@@ -261,8 +244,6 @@ class SessionExerciseEditingTest {
             assertEquals(listOf(0L, 0L), sets.map(WorkoutSet::completedAt))
         }
 
-    // ─── Removing ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `an exercise with nothing logged against it can be cut`() =
         runTest {
@@ -276,8 +257,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `cutting the exercise a superset was paired with dissolves the group`() =
         runTest {
-            // A group of one is not a superset — see `Supersets` — so the survivor is repaired
-            // rather than left drawn as `SS A1` with no `A2` under it.
             val sessionId = startPushDay()
             val fly = layout(sessionId).last()
 
@@ -289,9 +268,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `the repair stamps the rows it moved`() =
         runTest {
-            // `updatedAt` is a change marker, and the analogous write in `SupersetTarget` stamps
-            // it. A consumer that caught a superset broken by hand and missed one broken by a
-            // removal would be reading the same column for two edits to it.
             val sessionId = startPushDay()
             val fly = layout(sessionId).last()
             val repairedAt = clock.advance(60_000L)
@@ -307,20 +283,13 @@ class SessionExerciseEditingTest {
     @Test
     fun `a removal and a superset link do not settle on each other's stale layout`() =
         runTest {
-            // Both read every exercise of the session, compute a grouping from what they read and
-            // write back the rows that moved. Interleaved, the later one writes a grouping computed
-            // before the earlier one landed — which used to dissolve the superset the user had just
-            // made, with nothing said about it. The lock is what serializes them.
             val sessionId = startPushDay()
             val (bench, incline, fly) = layout(sessionId)
             assertEquals(listOf(null, 0, 0), listOf(bench, incline, fly).map(SessionExercise::supersetGroup))
 
-            // Bench joins the pair above it, and then fly leaves the workout.
             linkSuperset(bench.id).getOrThrow()
             removeExercise(fly.id).getOrThrow()
 
-            // Bench and incline are still a superset: the repair renormalised the layout the link
-            // left, not the one it read.
             assertEquals(listOf(0, 0), layout(sessionId).map(SessionExercise::supersetGroup))
         }
 
@@ -332,9 +301,6 @@ class SessionExerciseEditingTest {
 
             removeExercise(bench.id).getOrThrow()
 
-            // Incline and fly are still a pair, so nothing about them changed and neither was
-            // written — a loop that rewrote the whole layout would re-emit every observer of the
-            // session on each removal.
             assertTrue(sessions.exerciseUpdates.isEmpty())
             assertEquals(listOf(0, 0), layout(sessionId).map(SessionExercise::supersetGroup))
         }
@@ -342,8 +308,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `the survivors keep their positions, so a removal leaves a gap`() =
         runTest {
-            // Deliberate: nothing reads position as a dense index, and renumbering every surviving
-            // row on each removal is a write nobody benefits from.
             val sessionId = startPushDay()
             val incline = layout(sessionId)[1]
 
@@ -355,9 +319,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `an exercise added after a removal does not collide with a surviving position`() =
         runTest {
-            // The case the `MAX(position) + 1` rule exists for: after a cut the count and the
-            // highest position disagree, and numbering from the count would land on a row that
-            // is still there.
             val sessionId = startPushDay()
             removeExercise(layout(sessionId)[1].id).getOrThrow()
 
@@ -385,8 +346,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `once its sets are gone the exercise goes freely`() =
         runTest {
-            // The refusal is a rule with a way past it, which is what makes it reasonable rather
-            // than an obstruction: #99 deletes the set, and the exercise is then empty.
             val sessionId = startPushDay()
             val bench = layout(sessionId).first()
             sessions.addSet(bench.id)
@@ -434,10 +393,6 @@ class SessionExerciseEditingTest {
     @Test
     fun `a repair that fails does not fail the removal it followed`() =
         runTest {
-            // The exercise is gone by the time the repair runs, so a failure there is not a removal
-            // that did not happen — and reporting one would tell the user their exercise is still in
-            // the workout while the list it re-emits no longer holds it. What a failure costs is a
-            // group left with one member in it, which the screens renormalise away.
             val sessionId = startPushDay()
             val fly = layout(sessionId).last()
             sessions.exerciseUpdateFailure = IllegalStateException("disk full")
@@ -476,12 +431,7 @@ class SessionExerciseEditingTest {
             )
         }
 
-    /**
-     * Catalogue ids as the bare drafts the picker produces — no plan, no superset.
-     *
-     * The shape almost every test here wants; the two that care about the plan build their own
-     * drafts, because carrying a set is the whole of what they are about.
-     */
+    /** Catalogue ids as the bare drafts the picker produces. */
     private fun drafts(vararg exerciseIds: Long): List<SessionExerciseDraft> =
         exerciseIds.map { SessionExerciseDraft(exerciseId = it) }
 

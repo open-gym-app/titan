@@ -4,12 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 
-/**
- * One piece of gear worn by one pet. The key `(pet_id, slot)` is the whole model: a pet wears one
- * piece per slot, and wearing another replaces it. Gear is cosmetic and is not a drop, so the row
- * names the gear's key rather than a `collected_item`. Neither key is validated, for
- * `species_id`'s reason. Cascades with its pet.
- */
+/** One piece of gear worn by one pet, one per slot. Neither key is validated. */
 @Entity(
     tableName = "pet_loadout",
     primaryKeys = ["pet_id", "slot"],

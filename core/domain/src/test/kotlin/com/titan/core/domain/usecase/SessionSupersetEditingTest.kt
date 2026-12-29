@@ -12,16 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Pairing a running workout's exercises up, and breaking the pairs again.
- *
- * The two use cases are tested together because a superset is only ever reached through both:
- * the interesting cases are a group grown to three by two links and then split back down the
- * middle, and neither use case can produce those on its own.
- *
- * The rules over the grouping itself are `SupersetsTest`'s. What is asserted here is what the
- * *store* ends up holding, and which rows were written to get there.
- */
+/** Pairing a running workout's exercises up, and breaking the pairs again. */
 class SessionSupersetEditingTest {
 
     private val clock = MutableClock(now = 5_000L)
@@ -53,8 +44,6 @@ class SessionSupersetEditingTest {
 
     private suspend fun grouping(sessionId: Long): List<Int?> = layout(sessionId).map(SessionExercise::supersetGroup)
 
-    // ─── Linking ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `linking an exercise pairs it with the one performed next`() =
         runTest {
@@ -68,8 +57,6 @@ class SessionSupersetEditingTest {
     @Test
     fun `linking again from the group's last member makes it a three`() =
         runTest {
-            // Two taps on two different joins, which is the only way to a three-member superset
-            // on a screen whose control is the gap between two exercises.
             val sessionId = startPushDay()
 
             link(layout(sessionId)[1].id).getOrThrow()
@@ -98,8 +85,6 @@ class SessionSupersetEditingTest {
             link(layout(sessionId)[2].id).getOrThrow()
             link(layout(sessionId)[0].id).getOrThrow()
 
-            // Formed bottom-up, numbered top-down: the labels a screen reads off this are
-            // `SS A` over `SS B` whichever order the user made them in.
             assertEquals(listOf(0, 0, 1, 1), grouping(sessionId))
         }
 
@@ -131,7 +116,6 @@ class SessionSupersetEditingTest {
 
             link(layout(sessionId)[1].id).getOrThrow()
 
-            // Two rows moved into a group; bench and the pushdown were never touched.
             assertEquals(listOf(INCLINE, FLY), sessions.exerciseUpdates.map(SessionExercise::exerciseId))
         }
 
@@ -150,7 +134,6 @@ class SessionSupersetEditingTest {
     @Test
     fun `an exercise with sets logged against it can still be paired up`() =
         runTest {
-            // Unlike a removal: a grouping says how the session is paced and destroys nothing.
             val sessionId = startPushDay()
             LogSetUseCase(sessions, state, clock)(
                 sessionExerciseId = layout(sessionId)[1].id,
@@ -161,8 +144,6 @@ class SessionSupersetEditingTest {
 
             assertEquals(listOf(null, 0, 0, null), grouping(sessionId))
         }
-
-    // ─── Unlinking ──────────────────────────────────────────────────────────────────────
 
     @Test
     fun `unlinking a pair leaves both exercises standing alone`() =
@@ -197,8 +178,6 @@ class SessionSupersetEditingTest {
             assertEquals(listOf(null, null, null, null), grouping(sessionId))
             assertTrue(sessions.exerciseUpdates.isEmpty())
         }
-
-    // ─── Refusals ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `neither works on a session that is not running`() =

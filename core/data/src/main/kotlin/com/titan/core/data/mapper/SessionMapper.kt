@@ -6,14 +6,7 @@ import com.titan.core.domain.model.WorkoutActivity
 import com.titan.core.domain.model.WorkoutSession
 import javax.inject.Inject
 
-/**
- * [WorkoutSessionEntity] to [WorkoutSession] and back.
- *
- * An activity name this build does not know reads back as null, as every enum column does (see
- * [decodeEnum]). For an imported session that only loses the label the duplicate check compares:
- * the row is still imported, because [WorkoutSession.healthConnectId] is what says so. A calorie
- * source it does not know reads back as unknown, which is what a row from before the marker holds.
- */
+/** [WorkoutSessionEntity] to [WorkoutSession] and back. An unknown activity or calorie source reads as null. */
 class SessionMapper @Inject constructor() {
 
     fun toDomain(entity: WorkoutSessionEntity): WorkoutSession =

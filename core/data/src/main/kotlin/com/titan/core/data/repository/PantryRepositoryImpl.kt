@@ -18,17 +18,12 @@ class PantryRepositoryImpl @Inject constructor(private val database: TitanDataba
 
     private val dao get() = database.pantryDao()
 
-    /**
-     * The query joins `workout_session` and `food_seen` for the source line and the new mark, so
-     * Room re-runs it on every write to either. Most leave the pantry as it was, and an unchanged
-     * pantry is not emitted again.
-     */
+    /** What is in stock. Distinct. */
     override fun observePantry(): Flow<List<PantryEntry>> =
         dao.observeInStock(Collectibles.FOOD.map { it.id }).map { rows ->
             val byFood = rows.groupBy(InStockFood::collectibleId)
             Collectibles.FOOD.map { food ->
                 val held = byFood[food.id].orEmpty()
-                // Rows come oldest first, so the newest in stock is the last.
                 val newest = held.lastOrNull()
                 PantryEntry(
                     food = food,

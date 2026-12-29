@@ -59,8 +59,6 @@ class BodyMeasurementValidatorTest {
 
     @Test
     fun `each measurement is valid on its own`() {
-        // The optionality guarantee as a rule rather than as a nullable column: none of these
-        // may be refused for the five figures it does not carry.
         assertTrue(validate(measurement(weight = 80_000_000)).isValid)
         assertTrue(validate(measurement(chest = 1_040)).isValid)
         assertTrue(validate(measurement(waist = 820)).isValid)
@@ -121,8 +119,6 @@ class BodyMeasurementValidatorTest {
     fun `a body fat outside nothing-to-everything is refused`() {
         val zero = validate(measurement(bodyFat = 0))
         assertFalse(zero.isValid)
-        // The refusal has to name a bound the refused value is outside of: rendering the floor
-        // by integer division would say "0%..100%" to a user who just entered 0.0%.
         assertTrue(zero.reasonOrNull().orEmpty(), zero.reasonOrNull().orEmpty().contains("0.1%..100.0%"))
         assertFalse(validate(measurement(bodyFat = BodyMeasurementValidator.BODY_FAT_MAX + 1)).isValid)
 
@@ -132,8 +128,6 @@ class BodyMeasurementValidatorTest {
 
     @Test
     fun `every violation is reported at once`() {
-        // A user who mis-typed two figures should see both, rather than fix one and be
-        // refused again — the same contract SetValidator keeps.
         val result = validate(measurement(weight = -1, waist = 0))
 
         val reason = result.reasonOrNull().orEmpty()

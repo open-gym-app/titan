@@ -42,8 +42,7 @@ sealed interface TitanDockUiState {
      * @property steadfast whether its titan form wears the steadfast trim.
      * @property evolution a form it has taken that the user has not been shown yet.
      * @property evolvedFrom the form the user last saw it as, which [evolution] grew from.
-     * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, or null for
-     *   the plain strip.
+     * @property habitat the key of the habitat chosen as its backdrop, drawn behind it, or null for the plain strip.
      * @property gear the keys of the gear it wears, one per body slot.
      * @property hungry whether its fuel is low enough to say so.
      */
@@ -67,14 +66,7 @@ sealed interface TitanDockUiState {
     }
 }
 
-/**
- * The scaffold's view of the active titan, for the dock above the bottom bar.
- *
- * Reads, and writes one thing: that the user has seen a form the titan evolved into, which the
- * dock announces on whichever tab the user is on — the next time the app opens, for a titan that
- * evolved at launch. The titan lives on its own, and the dock re-reads it on a timer so it
- * changes activity while the user is on another tab.
- */
+/** The scaffold's view of the active titan, for the dock above the bottom bar. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TitanDockViewModel @Inject constructor(
@@ -91,7 +83,7 @@ class TitanDockViewModel @Inject constructor(
             .flatMapLatest { pet -> if (pet == null) flowOf(TitanDockUiState.Hidden) else shown(pet) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TitanDockUiState.Hidden)
 
-    /** Marks [form] seen on the active titan, so it is announced once. */
+    /** Marks [form] seen on the active titan. */
     fun onEvolutionSeen(form: PetForm) {
         viewModelScope.launch {
             val pet = (uiState.value as? TitanDockUiState.Shown)?.petId ?: return@launch

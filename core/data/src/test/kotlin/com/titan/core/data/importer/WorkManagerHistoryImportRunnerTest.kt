@@ -34,12 +34,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The runner over a test WorkManager: one unique import at a time, what its record says read back
- * as the screen's state, and the record forgotten once the user has read it.
- *
- * The worker itself is `HistoryImportWorkerTest`'s subject. Here a stand-in takes its place — one
- * that runs until cancelled, or one that finishes at once with a report — so what is under test is
- * only the scheduling around it.
+ * The runner over a test WorkManager: one unique import at a time, what its record says read back as the screen's
+ * state, and the record forgotten once the user has read it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -69,10 +65,7 @@ class WorkManagerHistoryImportRunnerTest {
         )
     }
 
-    /**
-     * Stops the stand-in a test left waiting, then closes the database `initialiseWorkManager`
-     * opened: otherwise every test leaves both behind for the rest of the JVM.
-     */
+    /** Stops the stand-in a test left waiting, then closes WorkManager's database. */
     @After
     fun closeWorkManager() {
         workManager.cancelAllWork().result.get()
@@ -85,7 +78,6 @@ class WorkManagerHistoryImportRunnerTest {
             assertEquals(HistoryImportRun.None, runner.observe().first())
         }
 
-    /** How the worker knows the import screen is open, and leaves the screen to say how it ended. */
     @Test
     fun `whoever is observing counts as watching, for as long as they observe`() =
         runBlocking {
@@ -140,11 +132,6 @@ class WorkManagerHistoryImportRunnerTest {
             assertEquals(HistoryImportRun.None, current())
         }
 
-    /**
-     * A `RUNNING` record that has published a phase, with no import worker started in this
-     * process behind it, is what a process that died leaves. The stand-in publishing and then
-     * waiting is that record; dismissing it has to remove it, though pruning skips unfinished work.
-     */
     @Test
     fun `an import a dead process left running is interrupted, and dismissing it forgets it`() =
         runBlocking {
@@ -176,21 +163,13 @@ class WorkManagerHistoryImportRunnerTest {
             )
         }
 
-    /**
-     * What the runner reports right now. Read rather than waited for: every executor here is
-     * synchronous, so each call above has landed in WorkManager's records — and the stand-in has
-     * run as far as it goes — by the time it returns. A wait with a deadline would only measure
-     * how busy the machine is, and fail a run on a loaded one.
-     */
+    /** What the runner reports right now. */
     private suspend fun current(): HistoryImportRun = runner.observe().first()
 
     private fun imports(): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWork(HistoryImportWork.WORK_NAME).get().filterNot { it.state.isFinished }
 
-    /**
-     * Stands in for `HistoryImportWorker`: runs until cancelled, or finishes with [REPORT]. Not
-     * the real worker, so its record never counts as started in this process.
-     */
+    /** Stands in for `HistoryImportWorker`: runs until cancelled, or finishes with [REPORT]. */
     class StandInWorker(
         context: Context,
         parameters: WorkerParameters,
@@ -212,7 +191,7 @@ class WorkManagerHistoryImportRunnerTest {
 
     companion object {
 
-        /** Whether the stand-in finishes at once. Read when WorkManager runs it. */
+        /** Whether the stand-in finishes at once. */
         @Volatile
         private var finishes = false
 

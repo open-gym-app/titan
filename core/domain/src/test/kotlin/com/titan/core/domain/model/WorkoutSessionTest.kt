@@ -17,7 +17,6 @@ class WorkoutSessionTest {
 
     @Test
     fun `a figure of unknown origin is not called an estimate`() {
-        // A row from before the marker: the user may have typed it.
         assertFalse(session.copy(calories = 480, caloriesSource = null).isCaloriesEstimate)
     }
 
@@ -42,7 +41,6 @@ class WorkoutSessionTest {
         assertTrue(session.copy(calories = 480, caloriesSource = CalorieSource.ESTIMATE).acceptsMeasuredCalories)
         assertTrue(session.copy(calories = 512, caloriesSource = CalorieSource.HEALTH_CONNECT).acceptsMeasuredCalories)
         assertTrue(session.copy(calories = null, caloriesSource = null).acceptsMeasuredCalories)
-        // A source with no figure beside it is no figure, the user's cleared one apart.
         assertTrue(session.copy(calories = null, caloriesSource = CalorieSource.IMPORT).acceptsMeasuredCalories)
     }
 

@@ -41,15 +41,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A restore and the workout the operating system is still holding for the device it replaces.
- *
- * The rest's note and exact alarm, and the idle nudge's, live outside every store a restore
- * replaces, and they name a session id. After a restore that id is either gone or — since a
- * restore writes back ids this device has used before — a different workout's. Both are asked
- * of Robolectric's own `AlarmManager` and `NotificationManager`, through the real classes that
- * post them and the real `ImportUseCase` over a real SQLite.
- */
+/** A restore and the workout the operating system is still holding for the device it replaces. */
 class RestoreLeftoversTest : RoomTestBase() {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -111,11 +103,6 @@ class RestoreLeftoversTest : RoomTestBase() {
             assertEquals(emptyList<String>(), showing())
         }
 
-    /**
-     * The restore writes session 7 back as another workout, in progress. A rest-expiry alarm
-     * built for the session 7 this device had before is about a workout that is gone, however
-     * the number reads now.
-     */
     @Test
     fun `an expiry for a session id the restore gave to another workout posts nothing`() =
         runBlocking {
@@ -152,18 +139,14 @@ class RestoreLeftoversTest : RoomTestBase() {
         sessionCreatedAt = createdAt,
     )
 
-    /**
-     * The broadcast the rest's pending alarm would deliver, read off the scheduler.
-     *
-     * Robolectric 4.14 deprecates the field in favour of an accessor it does not ship yet.
-     */
+    /** The broadcast the rest's pending alarm would deliver, read off the scheduler. */
     @Suppress("DEPRECATION")
     private fun pendingExpiry(): Intent {
         val alarm = checkNotNull(shadowOf(alarms).peekNextScheduledAlarm()) { "no rest alarm is pending" }
         return shadowOf(checkNotNull(alarm.operation)).savedIntent
     }
 
-    /** The titles in the shade, which say *which* note was left when one was. */
+    /** The titles in the shade, which say which note was left when one was. */
     private fun showing(): List<String> =
         notifications.activeNotifications.map {
             it.notification.extras.getCharSequence(

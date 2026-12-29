@@ -28,19 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The two gates, asserted rather than assumed.
- *
- * This is the whole reason `Notifier` is an abstraction and not a helper: four features are
- * going to post through it, and the guarantee they are all relying on is that neither a
- * preference the user turned off nor a permission the system never granted can reach the
- * status bar. A gate that is only checked at the call site is a gate the fourth caller
- * forgets, so the tests below check the *notifier* — the thing all four go through.
- *
- * Robolectric's `NotificationManager` is the real one over a shadow, so "nothing was posted"
- * is a fact about the system's own notification list rather than about a mock never being
- * called.
- */
+/** The two gates, asserted. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AndroidNotifierTest {
@@ -85,9 +73,6 @@ class AndroidNotifierTest {
     @Test
     fun `the preference is reported first when both gates are shut`() =
         runTest {
-            // The user's own decision is the more useful of the two answers, and the one a
-            // caller can do nothing about — there is no point offering to fix a permission
-            // for a notification they have said they do not want.
             val notifier = notifier(enabled = emptySet(), allowed = false)
 
             assertEquals(NotificationOutcome.SUPPRESSED_BY_PREFERENCE, notifier.post(REST_OVER))
@@ -101,8 +86,6 @@ class AndroidNotifierTest {
             notifier.post(REST_OVER)
             notifier.post(REST_OVER.copy(title = "Rest over", body = "Set 3 of 5"))
 
-            // One id per kind, so the second rest of a session does not leave the first one's
-            // notification sitting underneath it.
             assertEquals(1, manager.activeNotifications.size)
             assertEquals(
                 "Set 3 of 5",
@@ -145,15 +128,11 @@ class AndroidNotifierTest {
             val notifier = AndroidNotifier(context, preferences, permission)
             notifier.post(AppNotification(NotificationKind.SESSION, "Session running", "Started 40 minutes ago"))
 
-            // The user silences unfinished-session notes while one is on screen. Cancelling is
-            // ungated precisely so this does not strand it there for the rest of the session.
             every { preferences.observe() } returns flowOf(preferencesWith(emptySet()))
             notifier.cancel(NotificationKind.SESSION)
 
             assertEquals(0, manager.activeNotifications.size)
         }
-
-    // --- what a notification can carry --------------------------------------
 
     @Test
     fun `a deep link becomes somewhere for a tap to land`() =
@@ -162,8 +141,6 @@ class AndroidNotifierTest {
 
             notifier.post(REST_OVER.copy(deepLink = "titan://session/active/7"))
 
-            // Without one the tap brings the app forward and lands wherever the user last was,
-            // which for a notification about a specific workout is the wrong screen.
             assertNotNull(manager.activeNotifications.single().notification.contentIntent)
         }
 
@@ -198,8 +175,6 @@ class AndroidNotifierTest {
             val actions = manager.activeNotifications.single().notification.actions
             assertEquals(1, actions.size)
             assertEquals("Skip rest", actions.single().title)
-            // A broadcast rather than an activity: pressing it must not drag the user into a
-            // screen they did not ask for.
             assertNotNull(actions.single().actionIntent)
         }
 
@@ -210,8 +185,6 @@ class AndroidNotifierTest {
 
             notifier.post(REST_OVER.copy(countdownTo = DEADLINE))
 
-            // The reason a rest is posted once and not re-posted every second: the shade ticks
-            // it, and nothing wakes up to help.
             val posted = manager.activeNotifications.single().notification
             assertEquals(DEADLINE, posted.`when`)
             assertTrue(posted.extras.getBoolean(NotificationCompat.EXTRA_SHOW_CHRONOMETER))
@@ -227,8 +200,6 @@ class AndroidNotifierTest {
 
             val posted = manager.activeNotifications.single().notification
             assertTrue(posted.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
-            // And a tap does not clear it either: the app takes it down when the thing it
-            // describes is over.
             assertEquals(0, posted.flags and android.app.Notification.FLAG_AUTO_CANCEL)
         }
 
@@ -245,7 +216,6 @@ class AndroidNotifierTest {
             assertEquals("Rest over", lockScreen.extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString())
             assertEquals(DEADLINE, lockScreen.`when`)
             assertTrue(lockScreen.extras.getBoolean(NotificationCompat.EXTRA_CHRONOMETER_COUNT_DOWN))
-            // The body names the lift, so no line of the public version may carry it.
             listOf(
                 NotificationCompat.EXTRA_TEXT,
                 NotificationCompat.EXTRA_BIG_TEXT,

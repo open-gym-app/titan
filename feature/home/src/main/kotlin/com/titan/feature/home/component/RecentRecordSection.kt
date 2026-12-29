@@ -26,30 +26,7 @@ import com.titan.core.ui.R as CoreR
 /**
  * The last thing the user beat: `Deadlift · heaviest · 142 kg`, and what it beat.
  *
- * ```text
- * RECENT PR ────────────────────────────────
- * ┌──────────────────────────────────────────┐
- * │ HEAVIEST  NEW                    142 kg  │
- * │ Deadlift                          +7 kg  │
- * │ 21 Apr                                   │
- * └──────────────────────────────────────────┘
- * ```
- *
- * ### The same row the records list draws
- *
- * `:core:ui`'s [PersonalRecordRow], with the same three pieces in the same three type roles as
- * #103's list and the exercise screen's bests. A card that laid a record out its own way would
- * be the third design for one thing, and a user tapping through from here to the list would
- * watch the row they tapped turn into something else.
- *
- * ### One record, because a dashboard answers at a glance
- *
- * The newest one, and the way to the rest is the card itself. A list of five here would be the
- * records screen with four rows missing.
- *
- * @param onClick the card was tapped: the user wants the records behind it. Not optional, for
- *   the reason the week card's is not — a dashboard card carrying a figure is a thing users tap,
- *   and one that dead-ends is a control they will try twice.
+ * @param onClick the card was tapped: the user wants the records behind it.
  */
 @Composable
 fun RecentRecordSection(
@@ -82,9 +59,6 @@ fun RecentRecordSection(
                 value = value,
                 name = name,
                 badge = {
-                    // The one thing on this card that is *news* rather than history: a record
-                    // set in the workout the user has just finished, as opposed to one from
-                    // three weeks ago that is still their best.
                     if (record.isRecent) {
                         Eyebrow(
                             text = stringResource(R.string.home_record_new_badge),
@@ -102,9 +76,6 @@ fun RecentRecordSection(
                         )
                     }
                 },
-                // Inside the card, as the week card's click is: on the modifier handed to
-                // [TitanCard] the ripple would be drawn square over a rounded card. Before
-                // the padding, so the whole card is the target.
                 modifier = Modifier
                     .clickable(
                         onClickLabel = stringResource(R.string.home_record_open),
@@ -116,11 +87,7 @@ fun RecentRecordSection(
     }
 }
 
-/**
- * The card as one sentence. [PersonalRecordRow] clears its subtree's semantics, so anything a
- * slot draws — the badge, the improvement — exists only for people who can see it unless it is
- * said here.
- */
+/** The card as one sentence. */
 @Composable
 private fun spokenRecord(
     name: String,

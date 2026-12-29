@@ -10,8 +10,8 @@ import com.titan.core.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.first
 
 /**
- * The finished sessions a pet's evolution reads: what [DecidePetEvolutionUseCase] needs of a
- * training log, and all it needs, so a screen that only shows the lean can be handed a fake.
+ * The finished sessions a pet's evolution reads: what [DecidePetEvolutionUseCase] needs of a training log, and all it
+ * needs.
  */
 interface TrainingHistory {
 
@@ -28,24 +28,14 @@ interface TrainingHistory {
     ): List<Long>
 }
 
-/**
- * The [TrainingHistory] in the store, each session with what it was and what it paid.
- *
- * The one place a session's pay to a pet is read off its sets ([gainFor]): the growth pays it,
- * and the branch signal splits a mixed session by it, so the two cannot count a set differently.
- */
+/** The [TrainingHistory] in the store, each session with what it was and what it paid. */
 class ReadTrainingHistoryUseCase(
     private val sessionRepository: SessionRepository,
     private val exerciseRepository: ExerciseRepository,
     private val healthConnectSessionRepository: HealthConnectSessionRepository,
 ) : TrainingHistory {
 
-    /**
-     * Every session that finished in `[from, until]`, oldest first.
-     *
-     * Read by start over a range one [MAX_SESSION_MILLIS] wider, then held to its finish: the
-     * store finds sessions by when they began.
-     */
+    /** Every session that finished in `[from, until]`, oldest first. */
     override suspend fun invoke(
         from: Long,
         until: Long,
@@ -67,7 +57,7 @@ class ReadTrainingHistoryUseCase(
                 )
             }
 
-    /** When each session that finished in `[from, until]` did, without reading its sets. */
+    /** When each session that finished in `[from, until]` did. */
     override suspend fun finishedAt(
         from: Long,
         until: Long,
@@ -87,8 +77,6 @@ class ReadTrainingHistoryUseCase(
         val exerciseIdBySlot = sessionRepository.getExercises(sessionId).first().associate { it.id to it.exerciseId }
         val typeByExercise = exerciseRepository.getByIds(exerciseIdBySlot.values.toSet()).associate { it.id to it.type }
 
-        // An exercise the catalogue does not hold is a lift, the call `PrDetectionUseCase` makes.
-        // The schema's RESTRICT means production never meets one.
         val sets = sessionRepository.getSetsForSession(sessionId).first().map { set ->
             set to (typeByExercise[exerciseIdBySlot[set.sessionExerciseId]] ?: ExerciseType.STRENGTH)
         }

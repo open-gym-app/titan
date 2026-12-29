@@ -56,23 +56,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * What the recap makes of a session on disk.
- *
- * The screen's own question — does it *draw* this state — is `SessionSummaryScreenTest`'s.
- * What is asserted here is that the figures are the ones the domain would compute, that a
- * record set in this session is told apart from one set in another, and that the two writes
- * land or fail the way the state says they did.
- *
- * The stats and muscle assertions are made against the calculators themselves rather than
- * against literals. That is the acceptance criterion stated as a test: "matches
- * `SessionStatsCalculator`'s output exactly" is a claim about two things agreeing, and a
- * hand-copied number would pass while they disagreed.
- *
- * Under Robolectric because the session id is read off the destination, and
- * `SavedStateHandle.toRoute` decodes through a real `Bundle` — the plain JVM stubs refuse to
- * write a `Long` into one. Reading the id the way the app does is worth an Android runtime.
- */
+/** What the recap makes of a session on disk. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SessionSummaryViewModelTest {
@@ -83,7 +67,7 @@ class SessionSummaryViewModelTest {
     )
     private val templates = FakeTemplateWriteStore()
 
-    /** What a finish left for the recap. Empty unless a test offers something. */
+    /** What a finish left for the recap. */
     private val progressionHandoff = SessionProgressionHandoff()
 
     /** The Health Connect queue, as the sessions it was asked to write. */
@@ -108,15 +92,11 @@ class SessionSummaryViewModelTest {
 
     @Before
     fun setUpMainDispatcher() {
-        // `viewModelScope` dispatches on Main; unconfined so a launched write has run by the
-        // time the call that started it returns.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
     @After
     fun tearDownMainDispatcher() = Dispatchers.resetMain()
-
-    // ─── The figures ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the stats are the ones SessionStatsCalculator computes for the session`() =
@@ -142,8 +122,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `a session never closed out is measured to when it was last running, not to now`() =
         runTest {
-            // A recap whose duration ticked upwards while it was being read would be a static
-            // screen with a live number on it.
             val state = viewModel(
                 session = finishedSession(completedAt = null),
                 sets = pushDaySets(),
@@ -184,7 +162,6 @@ class SessionSummaryViewModelTest {
             )
             assertEquals(expected.keys.toList(), state.muscles.map { it.muscle })
             assertEquals(expected.values.toList(), state.muscles.map { it.volume })
-            // The top muscle is the one the rest are read against, so its bar is full.
             assertEquals(1f, state.muscles.first().share)
         }
 
@@ -193,8 +170,6 @@ class SessionSummaryViewModelTest {
         runTest {
             val state = viewModel(sets = pushDaySets()).uiState.value
 
-            // The bench presses the chest and assists the triceps; the pushdown makes the triceps
-            // a prime mover too, so it appears in the primary half rather than in both.
             assertEquals(listOf(CHEST, TRICEPS), state.primaryMuscles)
             assertTrue(state.secondaryMuscles.isEmpty())
         }
@@ -202,8 +177,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `a muscle nothing was completed for is on neither the diagram nor the bars`() =
         runTest {
-            // A squat laid out and never performed. The attribution ignores it, so the diagram
-            // must not light the quads up with no bar beside them.
             val state = viewModel(
                 exercises = pushDayExercises() + sessionExercise(id = 3, exerciseId = 12, position = 2),
                 sets = pushDaySets(),
@@ -213,8 +186,6 @@ class SessionSummaryViewModelTest {
             assertFalse(state.primaryMuscles.contains(QUADS))
             assertFalse(state.secondaryMuscles.contains(QUADS))
         }
-
-    // ─── The breakdown ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `the breakdown is in the order the exercises were performed, with their figures`() =
@@ -232,8 +203,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `an exercise with no completed set is left out, as it is out of the stats`() =
         runTest {
-            // The tile counts `exerciseBreakdown`, so a longer list than the tile would be the
-            // screen contradicting itself.
             val state = viewModel(
                 exercises = pushDayExercises() + sessionExercise(id = 3, exerciseId = 12, position = 2),
                 sets = pushDaySets(),
@@ -254,8 +223,6 @@ class SessionSummaryViewModelTest {
             assertNull(state.exercises.first().name)
         }
 
-    // ─── Records ────────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a record set on one of this session's sets is reported`() =
         runTest {
@@ -266,16 +233,12 @@ class SessionSummaryViewModelTest {
 
             assertEquals(1, state.records.size)
             assertEquals("Barbell bench press", state.records.first().exerciseName)
-            // And the row that set it is marked, so the card and the list agree.
             assertEquals(PrType.MAX_WEIGHT, state.exercises.first().record?.type)
         }
 
     @Test
     fun `every kind of record the session set is reported, and the row names the first`() =
         runTest {
-            // A second 5 km that tied the first on distance and beat it on pace has set a
-            // record, although the exercise's headline is still the first one's distance. And a
-            // bench session that beat its weight and its volume has set two.
             val state = viewModel(
                 sets = pushDaySets(),
                 records = listOf(
@@ -291,9 +254,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `a record marks the row whose set beat it, not every row of that exercise`() =
         runTest {
-            // `session_exercise` is unique on (session_id, position) and not on the exercise, so a
-            // session that opened and closed on the bench is two rows of one movement — and only
-            // one of them holds the set the record was read off.
             val state = viewModel(
                 exercises = pushDayExercises() +
                     sessionExercise(id = 3, exerciseId = BENCH.id, position = 2),
@@ -304,7 +264,6 @@ class SessionSummaryViewModelTest {
 
             assertEquals(PrType.MAX_WEIGHT, state.exercises.first().record?.type)
             assertNull(state.exercises.last().record)
-            // Still one record on the screen: it is one record, shown once in its own card.
             assertEquals(1, state.records.size)
         }
 
@@ -315,8 +274,6 @@ class SessionSummaryViewModelTest {
 
             assertTrue(state.records.isEmpty())
         }
-
-    // ─── The note ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the note opens seeded with what is stored and saves what was typed`() =
@@ -335,7 +292,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.NoteSaved)
 
             assertEquals("Felt strong, bumped to 80", store.stored(SESSION_ID)?.notes)
-            // Closed on success, and drawn from the re-read rather than from a local copy.
             assertNull(viewModel.uiState.value.notesDraft)
         }
 
@@ -379,7 +335,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `a saved note queues the session's Health Connect record to be written again`() =
         runTest {
-            // The note is the record's notes, and the recap is reached for finished sessions.
             val viewModel = viewModel()
 
             viewModel.onEvent(SessionSummaryEvent.NoteEditRequested)
@@ -417,8 +372,6 @@ class SessionSummaryViewModelTest {
 
             assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
-
-    // ─── The effort ─────────────────────────────────────────────────────────────────────
 
     private fun effortStore(session: WorkoutSession = finishedSession()) =
         FakeSummarySessionStore(session = session, exercises = pushDayExercises(), sets = pushDaySets())
@@ -477,14 +430,12 @@ class SessionSummaryViewModelTest {
             assertEquals(CalorieSource.USER, store.stored(SESSION_ID)?.caloriesSource)
             assertEquals(520, viewModel.uiState.value.calories)
             assertNull(viewModel.uiState.value.caloriesLabel)
-            // The new figure goes to Health Connect in place of the estimate.
             assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
 
     @Test
     fun `a figure of unknown origin is not labelled as an estimate`() =
         runTest {
-            // Stored before the app kept track: it may be one the user typed.
             val viewModel = viewModel(store = effortStore(finishedSession().copy(calories = 400)))
 
             assertEquals(400, viewModel.uiState.value.calories)
@@ -538,7 +489,6 @@ class SessionSummaryViewModelTest {
             assertEquals(512, viewModel.uiState.value.calories)
             assertEquals(CaloriesLabel.HEALTH_CONNECT, viewModel.uiState.value.caloriesLabel)
             assertEquals(CalorieSource.HEALTH_CONNECT, store.stored(SESSION_ID)?.caloriesSource)
-            // Rewritten, so the estimate's record leaves Health Connect.
             assertEquals(listOf(SESSION_ID), healthConnectSyncs)
         }
 
@@ -583,13 +533,11 @@ class SessionSummaryViewModelTest {
             val healthConnect = FakeSummaryHealthConnect()
             val viewModel = viewModel(store = store, healthConnect = healthConnect)
 
-            // Nothing is read until the screen starts.
             assertEquals(0, healthConnect.caloriesReads)
             viewModel.onEvent(SessionSummaryEvent.ScreenShown)
             assertEquals(1, healthConnect.caloriesReads)
             assertEquals(400, viewModel.uiState.value.calories)
 
-            // The user switches to the watch's app, which syncs, and comes back.
             healthConnect.caloriesRecords += watchCalories(512.0)
             viewModel.onEvent(SessionSummaryEvent.ScreenShown)
 
@@ -607,7 +555,6 @@ class SessionSummaryViewModelTest {
 
             viewModel.onEvent(SessionSummaryEvent.CaloriesEditRequested)
             assertEquals("400", viewModel.uiState.value.caloriesDraft)
-            // The watch syncs while the field is open, and the recap reads it.
             healthConnect.caloriesRecords += watchCalories(512.0)
             viewModel.onEvent(SessionSummaryEvent.ScreenShown)
             viewModel.onEvent(SessionSummaryEvent.CaloriesSaved)
@@ -635,8 +582,6 @@ class SessionSummaryViewModelTest {
 
             gate.complete(Unit)
 
-            // The figure was stored and its rewrite asked for before the row went, so the removal
-            // the delete asks for is the last word on the session's records.
             assertNull(store.stored(SESSION_ID))
             assertTrue(viewModel.uiState.value.isDeleted)
             assertEquals(listOf(SESSION_ID), healthConnectSyncs)
@@ -652,14 +597,12 @@ class SessionSummaryViewModelTest {
             }
             val viewModel = viewModel(store = store, healthConnect = healthConnect)
 
-            // Nothing until the screen starts: no row for a heart rate nobody has read.
             assertNull(viewModel.uiState.value.heartRateAvg)
             viewModel.onEvent(SessionSummaryEvent.ScreenShown)
 
             assertEquals(142, viewModel.uiState.value.heartRateAvg)
             assertEquals(171, viewModel.uiState.value.heartRateMax)
             assertEquals(142, store.stored(SESSION_ID)?.heartRateAvg)
-            // Titan writes no heart rate, so nothing goes back to Health Connect for it.
             assertTrue(healthConnectSyncs.isEmpty())
         }
 
@@ -786,8 +729,6 @@ class SessionSummaryViewModelTest {
             assertEquals(SessionSummaryMessage.EFFORT_SAVE_FAILED, state.message)
         }
 
-    // ─── Save as template ───────────────────────────────────────────────────────────────
-
     @Test
     fun `the template is the session's exercises in order, set for set as they were done`() =
         runTest {
@@ -800,8 +741,6 @@ class SessionSummaryViewModelTest {
             assertEquals("Push Day · Upper", saved.name)
             assertEquals(
                 listOf(
-                    // The ramp is kept as a ramp. This used to come back as "3 × 10 × 80", which
-                    // is a workout nobody did: the modal rep count against the heaviest load.
                     TemplateExerciseDraft(
                         exerciseId = BENCH.id,
                         sets = listOf(
@@ -853,15 +792,6 @@ class SessionSummaryViewModelTest {
             assertEquals("Push Day · Upper", viewModel.uiState.value.templateName)
         }
 
-    /**
-     * Opening the dialog settles: it does not leave `uiState` re-emitting on its own.
-     *
-     * Written for #187, whose first hypothesis was a `combine` arm producing a new instance on
-     * every pass so the recap's state never stopped moving once the dialog opened. It turned out
-     * not to be that — the state settling here is exactly why the hunt moved to the dialog's own
-     * layout, and `TitanDialog`'s doc has the rest of that story — but the hypothesis was
-     * plausible enough to guard against on purpose rather than leave unverified.
-     */
     @Test
     fun `opening the dialog does not leave the state re-emitting on its own`() =
         runTest {
@@ -874,9 +804,6 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateRequested)
             val afterOpening = emissions.size
 
-            // Nothing else touches the screen from here. A `combine` arm re-emitting on every
-            // pass would keep this list growing long after the event that opened the dialog;
-            // a settled state stops the moment nothing changed it.
             testScheduler.advanceUntilIdle()
 
             assertEquals(afterOpening, emissions.size)
@@ -893,11 +820,8 @@ class SessionSummaryViewModelTest {
             viewModel.onEvent(SessionSummaryEvent.SaveAsTemplateConfirmed)
 
             val state = viewModel.uiState.value
-            // Reported under the field rather than in the snackbar, which is where the name the user
-            // has to change actually is.
             assertTrue(state.templateNameTaken)
             assertNull(state.message)
-            // Still open, with the name still in it: the fix is a word, not the whole thing again.
             assertEquals("Push Day · Upper", state.templateName)
             assertEquals(1, templates.stored().size)
         }
@@ -936,16 +860,12 @@ class SessionSummaryViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals(SessionSummaryMessage.TEMPLATE_SAVE_FAILED, state.message)
-            // Nothing a second press would resolve, so the dialog goes rather than sitting there.
             assertNull(state.templateName)
         }
 
     @Test
     fun `dismissing the dialog mid-write cannot start a second, racing save`() =
         runTest {
-            // The buttons go inert while the write is in flight, but a back press or a tap outside
-            // reaches the dismiss whatever they look like. Clearing the in-flight flag on the way
-            // out would re-arm the action: two templates, or a name the first write has just taken.
             val gate = CompletableDeferred<Unit>()
             templates.writeGate = gate
             val viewModel = viewModel(sets = pushDaySets())
@@ -975,8 +895,6 @@ class SessionSummaryViewModelTest {
             assertTrue(templates.stored().isEmpty())
         }
 
-    // ─── The modes, and the edges ───────────────────────────────────────────────────────
-
     @Test
     fun `the route argument decides which recap this is`() =
         runTest {
@@ -993,9 +911,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `the recap waits for the catalogue instead of drawing a session of deleted exercises`() =
         runTest {
-            // The session's own read is the lighter of the two and routinely lands first. Treated
-            // as loaded-but-empty, the catalogue would draw a whole recap of "Removed from your
-            // library" with no muscles and no records, replaced a frame later.
             val state = viewModel(
                 catalogue = FakeSummaryCatalogue(unread = true),
                 sets = pushDaySets(),
@@ -1013,8 +928,6 @@ class SessionSummaryViewModelTest {
             assertFalse(state.isLoading)
             assertTrue(state.isMissing)
         }
-
-    // ─── Naming ─────────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the rename dialog opens on the name the session already has`() =
@@ -1054,8 +967,6 @@ class SessionSummaryViewModelTest {
     @Test
     fun `a session logged months ago is renamed the same way as the one just finished`() =
         runTest {
-            // No state check anywhere in this path: the recap is one screen with two modes, and what
-            // the user can still do to a workout does not expire.
             val viewModel = viewModel(historical = true)
 
             viewModel.onEvent(SessionSummaryEvent.NameEditRequested)
@@ -1078,15 +989,6 @@ class SessionSummaryViewModelTest {
             assertEquals("Push Day · Upper", viewModel.uiState.value.header?.name)
         }
 
-    /**
-     * The ViewModel for one session, with its state already flowing.
-     *
-     * The id arrives the way it does in the app — decoded off the destination's arguments in
-     * the `SavedStateHandle` — rather than as a constructor parameter, so a rename of the
-     * route's field is a failure here rather than a blank screen at runtime.
-     */
-    // ─── What the finish earned (#111) ──────────────────────────────────────────────────
-
     @Test
     fun `collects the progression the finish left, and empties the slot`() =
         runTest {
@@ -1095,8 +997,6 @@ class SessionSummaryViewModelTest {
             val state = viewModel(sets = pushDaySets()).uiState.value
 
             assertEquals(PROGRESSION_XP, state.celebration?.xpAwarded)
-            // Taken, not read: a second collector — the same recap reopened from history —
-            // must find nothing. See `SessionProgressionHandoff`.
             assertNull(progressionHandoff.take(SESSION_ID))
         }
 
@@ -1108,8 +1008,6 @@ class SessionSummaryViewModelTest {
             val state = viewModel(sets = pushDaySets(), historical = true).uiState.value
 
             assertNull(state.celebration)
-            // Still there. Opening an old session on the way must not consume the value a
-            // just-finished recap is on its way to read.
             assertEquals(SESSION_ID, progressionHandoff.take(SESSION_ID)?.sessionId)
         }
 
@@ -1130,9 +1028,6 @@ class SessionSummaryViewModelTest {
             val viewModel = viewModel(sets = pushDaySets())
             assertEquals(PROGRESSION_XP, viewModel.uiState.value.celebration?.xpAwarded)
 
-            // A note write re-runs the state builder. The hand-off is empty by then, so a
-            // celebration collected inside that builder would vanish here — which is the whole
-            // reason it is collected once, in the ViewModel's own initialiser.
             viewModel.onEvent(SessionSummaryEvent.NoteEditRequested)
             viewModel.onEvent(SessionSummaryEvent.NoteChanged("felt good"))
             viewModel.onEvent(SessionSummaryEvent.NoteSaved)
@@ -1147,12 +1042,8 @@ class SessionSummaryViewModelTest {
 
             val state = viewModel(sets = pushDaySets()).uiState.value
 
-            // Absent, so the screen draws no section. `0 XP` under a heading that says "earned"
-            // is the app telling a user who just trained that it did not count.
             assertNull(state.celebration)
         }
-
-    // ─── Streak protection (#106) ───────────────────────────────────────────────────────
 
     @Test
     fun `a session that spent a protection reports what it saved and what is left`() =
@@ -1200,16 +1091,12 @@ class SessionSummaryViewModelTest {
 
             val state = viewModel(sets = pushDaySets()).uiState.value
 
-            // The streak is genuinely gone, and a card about the protection mechanic is not how
-            // the user should find that out.
             assertNull(state.streakSave)
         }
 
     @Test
     fun `a save is reported even when the session earned no points`() =
         runTest {
-            // A re-entered cascade: the XP claim is spent, so nothing is paid — but the streak
-            // step is not behind that claim and can still report a protected week.
             progressionHandoff.offer(
                 SessionProgression(sessionId = SESSION_ID, streak = protectedStreak()),
             )
@@ -1227,8 +1114,6 @@ class SessionSummaryViewModelTest {
 
             val state = viewModel(sets = pushDaySets()).uiState.value
 
-            // The hand-off is emptied by its first taker, so two independent reads would leave
-            // whichever ran second with nothing.
             assertEquals(PROGRESSION_XP, state.celebration?.xpAwarded)
             assertEquals(13, state.streakSave?.streakWeeks)
         }
@@ -1244,12 +1129,7 @@ class SessionSummaryViewModelTest {
             ),
         )
 
-    /**
-     * A finish worth [PROGRESSION_XP] points: twelve sets, the session itself, and one record.
-     *
-     * The awards carry a running total because that is how the store hands them back — each was
-     * produced inside its own write — and the level the recap reports is the last one's.
-     */
+    /** A finish worth [PROGRESSION_XP] points: twelve sets, the session itself, and one record. */
     private fun progression(sessionId: Long = SESSION_ID): SessionProgression {
         var total = 300L
 
@@ -1271,8 +1151,6 @@ class SessionSummaryViewModelTest {
                 XpGrant(XpEvent.PrBroken(PrType.MAX_WEIGHT), award(XpCalculator.XP_PER_PR)),
         )
     }
-
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `a note being typed comes back after process death`() =
@@ -1309,8 +1187,6 @@ class SessionSummaryViewModelTest {
 
             assertEquals("Push da", state.templateName)
         }
-
-    // ─── Deleting the session ───────────────────────────────────────────────────────────
 
     @Test
     fun `the delete asks first and writes nothing`() =
@@ -1481,12 +1357,7 @@ private fun pushDayExercises() =
         sessionExercise(id = 2, exerciseId = PUSHDOWN.id, position = 1),
     )
 
-/**
- * Three sets of bench and two of pushdowns.
- *
- * The bench's reps are `10, 10, 5` on purpose: the modal count is what a template takes as its
- * default, and a fixture where every set agrees could not tell the mode from the maximum.
- */
+/** Three sets of bench and two of pushdowns. */
 private fun pushDaySets() =
     listOf(
         workoutSet(id = 1, sessionExerciseId = 1, setNumber = 1, reps = 10, weight = 60_000_000),

@@ -10,25 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The worked hand-written screenshot example.
- *
- * Most screenshot coverage should come from `@Preview`s instead — the Roborazzi plugin
- * generates a test per preview, so a preview is free coverage and this file is not. Write a
- * capture by hand only for what a preview cannot express:
- *
- * - a state reached by *driving* the UI (expanded, scrolled, mid-selection), since a preview
- *   only ever renders its initial composition;
- * - a single node rather than the whole screen, when the screen around it is noisy and its
- *   churn would keep re-recording an unrelated reference.
- *
- * `@GraphicsMode(NATIVE)` is required: Robolectric's legacy renderer returns a blank bitmap,
- * so without it the reference image records successfully and is empty.
- *
- * The file name passed to `captureRoboImage` is resolved against `src/test/screenshots` —
- * see `roborazzi.record.filePathStrategy` in gradle.properties. Reference images are
- * committed; re-record with `make screenshots`.
- */
+/** The worked hand-written screenshot example. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ExampleScreenScreenshotTest {

@@ -19,14 +19,6 @@ import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
 import java.time.LocalDate
 
-/*
- * Doubles for the quest log's ViewModel.
- *
- * Only the **reads** the screen makes are implemented. Every write throws: nothing the quest log
- * does should reach one, and a stub that quietly returned a plausible value would let a screen
- * that started writing pass this suite unnoticed.
- */
-
 /** The gamification progress, over flows a test writes to. */
 class FakeGamificationReads : GamificationRepository {
 
@@ -61,14 +53,7 @@ class FakeGamificationReads : GamificationRepository {
     override suspend fun updateStreak(advance: (state: StreakState) -> StreakUpdate): StreakUpdate = readOnly()
 }
 
-/**
- * The drop inventory, over a list a test writes to.
- *
- * [requestedLimit] is recorded rather than enforced, which is the point of keeping it: what the
- * screen has to get right is that it *asks* for a bounded read (the store treats a limit under 1
- * as no limit at all — see `CollectedItemRepository.observeRecent`), and a fake that silently
- * truncated would hide a ViewModel that asked for everything.
- */
+/** The drop inventory, over a list a test writes to. */
 class FakeCollectedItemReads : CollectedItemRepository {
 
     val recent = MutableStateFlow(emptyList<CollectedItem>())

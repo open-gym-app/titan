@@ -25,28 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * The records list's ViewModel — the seam the other two tests leave uncovered.
- *
- * `PersonalRecordsPageDaoTest` proves the query returns rows and
- * `PersonalRecordsPagingSourceTest` proves the source pages through them. Neither runs the
- * *wiring*, which is what this covers: that the pager the screen collects actually serves what the
- * store holds, that the filter reaches the query, and that an empty store reads as "no records"
- * rather than as still loading.
- *
- * ### What it does not cover, and why that is worth writing down
- *
- * A bug shipped past all three of these tests: the count is observed to invalidate the pager, and
- * invalidating on its *first* emission cancelled the load the pager had just started, so the
- * device showed a header reading "4 records" beside an empty list. `drop(1)` is the fix.
- *
- * These tests do **not** reproduce it. Reintroducing the defect leaves them green, because the
- * unconfined test dispatcher settles the invalidation and the load in an order the device does not
- * guarantee — the failure is a race, and a scheduler that removes the race removes the failure
- * with it. The `uiState` collection below is kept because it is what the screen does and what
- * starts the invalidating flow, but it should not be read as a guard against that bug returning.
- * Catching it needs a test that can order the two, or the device.
- */
+/** The records list's ViewModel. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PersonalRecordsViewModelTest {
 
@@ -93,7 +72,6 @@ class PersonalRecordsViewModelTest {
             viewModel.records.asSnapshot()
 
             assertEquals(PrType.MAX_REPS, viewModel.uiState.value.filter)
-            // The filter reaches the query rather than being applied to a page already fetched.
             assertEquals(true, store.requestedTypes.contains(PrType.MAX_REPS))
         }
 
@@ -106,20 +84,12 @@ class PersonalRecordsViewModelTest {
             assertEquals(true, viewModel.uiState.value.hasNoRecords)
         }
 
-    /**
-     * Collects `uiState` the way the screen does.
-     *
-     * `stateIn(WhileSubscribed)` starts nothing until something subscribes, and the invalidating
-     * collector rides on that — so without this the tests would exercise a ViewModel in a state
-     * the screen never puts it in.
-     */
+    /** Collects `uiState` the way the screen does. */
     private fun TestScope.collectStateInBackground(viewModel: PersonalRecordsViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
         }
     }
-
-    // ─── Process death (#183) ───────────────────────────────────────────────────────────
 
     @Test
     fun `the kind the list is filtered to comes back after process death`() =

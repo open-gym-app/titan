@@ -14,15 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
-/**
- * The one line a set is written on, in every shape a set can take.
- *
- * A composable rather than a plain function, and therefore a composable test: the unit comes
- * from `LocalUnitSystem` and the "×" from the resources, which is the whole reason this is not
- * assembled in a ViewModel.
- *
- * The locale is pinned for the reason every formatter test pins it — see [withLocale].
- */
+/** The one line a set is written on, in every shape a set can take. */
 @RunWith(RobolectricTestRunner::class)
 class SetFormatTest {
 
@@ -40,8 +32,6 @@ class SetFormatTest {
     @Test
     fun `a bodyweight set is its reps alone`() =
         withLocale(Locale.UK) {
-            // Pull-ups, dips, push-ups: the movement has no weight to name, and `0 kg × 12` would
-            // be the line claiming one.
             setLine(weightMilligrams = null, reps = 12)
 
             composeTestRule.onNodeWithText("12 reps").assertIsDisplayed()
@@ -58,8 +48,6 @@ class SetFormatTest {
     @Test
     fun `a set with neither has no line at all`() =
         withLocale(Locale.UK) {
-            // Null rather than a dash, so the caller decides: a table draws a placeholder to keep
-            // its columns lined up, and a sentence quoting the set leaves the clause out.
             setLine(weightMilligrams = null, reps = null)
 
             assertFalse(composeTestRule.onRoot().printToString().contains("Text"))
@@ -68,8 +56,6 @@ class SetFormatTest {
     @Test
     fun `the compact form drops the unit and the spaces`() =
         withLocale(Locale.UK) {
-            // What the `PREV` column draws. `80 kg × 5` is nine characters in a 52dp cell between
-            // two fields somebody is typing into; the row's own header says which unit it is in.
             compactLine(weightMilligrams = 80_000_000L, reps = 5)
 
             composeTestRule.onNodeWithText("80×5").assertIsDisplayed()
@@ -78,8 +64,6 @@ class SetFormatTest {
     @Test
     fun `the compact form keeps the sign in front of a bodyweight set`() =
         withLocale(Locale.UK) {
-            // `12` alone in that column would read as a weight with the reps clipped off, which is
-            // the one mistake a cell this narrow can actually cause.
             compactLine(weightMilligrams = null, reps = 12)
 
             composeTestRule.onNodeWithText("×12").assertIsDisplayed()
@@ -92,8 +76,6 @@ class SetFormatTest {
 
             assertFalse(composeTestRule.onRoot().printToString().contains("Text"))
         }
-
-    // ─── Timed sets (#M7-17) ─────────────────────────────────────────────────────────────
 
     @Test
     fun `a run reads as its distance and its time, never as a dash by a dash`() =

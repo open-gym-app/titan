@@ -27,89 +27,8 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Reads the two spreadsheets the FitNotes app exports from Settings › Spreadsheet Export: the
- * workout log (`FitNotes_Export.csv`) and the body tracker (`FitNotes_BodyTracker_Export.csv`).
- * Each is a file of its own, and this parser reads whichever it is given.
- *
- * ### The workout export
- *
- * FitNotes publishes no specification beyond where the button is, so what follows is what its
- * exporter writes and real exports contain. One row per set, in the order the sets were logged,
- * oldest day first:
- *
- * `Date, Exercise, Category, Weight, Weight Unit, Reps, Distance, Distance Unit, Time, Comment`
- *
- * - **Older versions** wrote the unit in the weight's header instead of a column of its own:
- *   `Weight (kgs)` or `Weight (lbs)`, with no `Weight Unit`.
- * - **FitNotes for iOS**, a separate app, writes `Weight (kg)` and `Weight (lbs)` side by side
- *   and fills the one the set was logged in, calls the comment `Notes`, and adds `Kind`, the
- *   letters of what the exercise records (`w`eight, `r`eps, `d`istance, `t`ime).
- * - `Comment` is only there when the user chose to export comments.
- *
- * Columns are read by name, never by position. `Date` is the day, `yyyy-MM-dd`, and nothing
- * says the time; see [SourceValues.localDateAtNoon] for the start a workout is given instead.
- * `Weight Unit` is `kgs` or `lbs`, set per exercise; `Distance Unit` is `m`, `km`, `ft` or `mi`;
- * `Time` is a duration, `0:05:30`. FitNotes fills only the columns the exercise's type records,
- * so a strength set has no distance, a run has no reps, and a run timed but not measured has a
- * distance of `0.0`, which the planner reads as not recorded. A weight or distance with no unit
- * anywhere in the file is in whatever the user had chosen, which [ImportContext.unitSystem]
- * stands in for.
- *
- * The exporter quotes the comment, always, and nothing else: an exercise called "Curl, EZ Bar"
- * arrives as two fields and pushes the rest of the row one column right. Such a row is read with
- * its surplus fields put back into `Exercise` (see [CsvHeader.rejoined]); a category with a comma
- * in it is rarer than such a name, and is read as part of the name. FitNotes for iOS does not
- * quote its notes either, so there a comma in the note is put back first, and in the name only
- * when that leaves a figure on the row unreadable.
- *
- * ### What becomes what
- *
- * FitNotes keeps one workout a day, so the rows that share a `Date` are one workout, wherever in
- * the file they are. Inside it, the rows naming one exercise are one exercise of the workout, in
- * the order the exercises were first logged that day, because FitNotes shows a day's sets of an
- * exercise together however they were interleaved. `Comment` is the set's note.
- *
- * Exercise names go through [SuffixedExerciseNames] with [FITNOTES_CATALOGUE_NAMES], so
- * "Flat Barbell Bench Press" lands on the catalogue's bench press. `Category` is a muscle group
- * the user files the exercise under; where it is one Titan has ("Chest", "Abs", "Calves"), it
- * becomes the exercise's primary muscle, and "Back", "Legs" and "Cardio", which name no single
- * muscle, are left out. The type is left to the planner to infer from the sets, except for an
- * exercise that counts no reps and records a distance or is filed under "Cardio": that is
- * endurance, even when FitNotes recorded a time and no distance, which the planner alone would
- * read as a hold.
- *
- * ### The body tracker export
- *
- * `Date, Time, Measurement, Value, Unit, Comment` — one row per figure, `Time` the wall-clock time
- * it was recorded, read in [ImportContext.zone]. The rows recorded at the same moment are one
- * [BodyMeasurement]. FitNotes' own measurements are read by their names (`Bodyweight`,
- * `Body Fat`, `Neck`, `Shoulders`, `Chest`, `Waist`, `Hips`, and `Upper Arm`, `Forearm`, `Thigh`
- * and `Calf`, each `(Left)` and `(Right)`), in the unit on the row: `kgs` or `lbs`, `cm` or `in`,
- * `%`. Titan records one arm, forearm, thigh and calf, so a left and a right become the larger of
- * the two, as [BodyMeasurement.forearm] says. `Comment` is the measurement's note.
- *
- * ### What is deliberately not imported
- *
- * - **The time of day of a workout, and its duration.** The export does not hold them; the
- *   planner estimates a duration from the sets.
- * - **The weight of an assisted exercise.** A name such as "Pull Up (Assisted)" records the
- *   assistance, not a load; see [SuffixedExerciseNames.isAssisted].
- * - **A measurement the user created.** Titan has no field for it.
- * - **Routines, supersets, workout comments, personal records, goals.** Only the full backup, a
- *   database file, holds them, and this parser reads the spreadsheets; it does not recognise the
- *   backup. Records are derived from the sets anyway.
- *
- * ### What a damaged file costs
- *
- * A header without `Date`, `Exercise`, `Category`, `Reps` and a weight column, or without `Date`,
- * `Time`, `Measurement`, `Value` and `Unit`, is not a FitNotes export at all, and is
- * [ParseResult.NotRecognised]. Past that, one bad row is skipped rather than costing the history:
- * a row with no date that reads or no exercise name is left out, and a set whose weight, reps,
- * distance or time is not a number, or whose unit is not one, is passed on with nothing recorded,
- * so the planner refuses it and counts it in the report. A measurement row with a figure or a
- * unit that does not read is passed on as an empty entry, to be counted the same way. Only a file
- * whose every row is unreadable, or whose CSV breaks in a way no row can be recovered from, is
- * [ParseResult.Malformed].
+ * Reads the two spreadsheets the FitNotes app exports from Settings › Spreadsheet Export: the workout log
+ * (`FitNotes_Export.csv`) and the body tracker (`FitNotes_BodyTracker_Export.csv`).
  */
 class FitNotesParser : HistoryParser {
 
@@ -119,7 +38,6 @@ class FitNotesParser : HistoryParser {
     ): ParseResult =
         source.open().use { stream ->
             val reader = CsvReader.open(stream)
-            // A file that is not CSV at all, such as the backup's database, has no header.
             val reading = reader.readHeader()?.let { header ->
                 WorkoutLayout.of(header, reader.delimiter, context)?.let(::WorkoutReading)
                     ?: MeasurementLayout.of(header, reader.delimiter, context)?.let(::MeasurementReading)
@@ -128,7 +46,7 @@ class FitNotesParser : HistoryParser {
         }
 }
 
-// ---------------------------------------------------------------------------------- workouts
+// workouts
 
 /** The columns one workout export has, and how its figures' units are known. */
 private class WorkoutLayout(
@@ -145,14 +63,8 @@ private class WorkoutLayout(
     ): String? = column?.let { header[record, it] }
 
     /**
-     * [record] with free text the exporter split at a comma put back together: the first of
-     * [unquotedColumns] that, given the surplus fields, leaves every figure on the row readable,
-     * else `Exercise`. A row no longer than the header is [record] itself.
-     *
-     * FitNotes on Android quotes its comment, so only a name can be split. FitNotes for iOS
-     * leaves its notes unquoted as well, and a comma is far more common in a note than in a
-     * name, so the note is tried first there; a name with a comma in it does not survive that
-     * reading, because its later half lands in `Category` and the category in a weight column.
+     * [record] with free text the exporter split at a comma put back together: the first of [unquotedColumns] that,
+     * given the surplus fields, leaves every figure on the row readable, else `Exercise`.
      */
     fun rejoined(record: List<String>): List<String> {
         if (record.size <= header.columns.size) return record
@@ -174,8 +86,8 @@ private class WorkoutLayout(
         weights.firstNotNullOfOrNull { column -> header[record, column.name]?.let { it to column } }
 
     /**
-     * The unit a weight in [column] on [record] is in: the header's, else the row's own, else the
-     * user's when neither says. Null when what says it is not a unit.
+     * The unit a weight in [column] on [record] is in: the header's, else the row's own, else the user's when neither
+     * says. Null when what says it is not a unit.
      */
     fun weightUnit(
         record: List<String>,
@@ -211,7 +123,6 @@ private class WorkoutLayout(
                 context,
                 weights,
                 notesColumn,
-                // FitNotes for iOS, the one layout with `Kind`, does not quote its notes.
                 unquotedColumns = listOfNotNull(notesColumn.takeIf { KIND in header }, EXERCISE),
             )
         }
@@ -253,10 +164,8 @@ private class WorkoutReading(private val layout: WorkoutLayout) : RecordReading 
     }
 
     /**
-     * The set [row] describes, its [reps] read from [repsText] already, or one with nothing
-     * recorded when a figure in it is not a number or a unit is not one: the planner refuses that
-     * and counts it, where dropping the row here would lose it without a word. An [assisted]
-     * exercise's weight is never read, so it cannot cost the set either.
+     * The set [row] describes, its [reps] read from [repsText] already, or one with nothing recorded when a figure is
+     * not a number or a unit is not one.
      */
     private fun set(
         row: List<String>,
@@ -289,12 +198,12 @@ private class WorkoutReading(private val layout: WorkoutLayout) : RecordReading 
 }
 
 /**
- * What the rows naming the exercise called [name] say about it, across the whole file: the
- * category it is filed under, and which of the columns its type fills.
+ * What the rows naming the exercise called [name] say about it, across the whole file: the category it is filed under,
+ * and which of the columns its type fills.
  */
 private class ExerciseEvidence(name: String) {
 
-    /** Whether the name says the weight is assistance, worked out once rather than per set. */
+    /** Whether the name says the weight is assistance, worked out once. */
     val isAssisted: Boolean = SuffixedExerciseNames.isAssisted(name)
 
     private var category: String? = null
@@ -308,8 +217,6 @@ private class ExerciseEvidence(name: String) {
         reps: Double?,
     ) {
         category = category ?: layout[row, CATEGORY]
-        // A zero counts no reps, as the planner reads it: a timed row with `0` in Reps is not a set
-        // of reps.
         countsReps = countsReps || (reps != null && reps > 0)
         tracksDistance = tracksDistance || layout[row, DISTANCE] != null || layout[row, DISTANCE_UNIT] != null ||
             layout[row, KIND]?.lowercase(Locale.ROOT)?.contains(KIND_DISTANCE) == true
@@ -340,7 +247,7 @@ private class WorkoutDraft(val startedAt: Long) {
         )
 }
 
-// ------------------------------------------------------------------------------ measurements
+// measurements
 
 /** The columns one body tracker export has. */
 private class MeasurementLayout(
@@ -400,11 +307,9 @@ private class MeasurementReading(private val layout: MeasurementLayout) : Record
         val row = layout.rejoined(record)
         val takenAt = takenAt(row) ?: return
         datedRows++
-        // A measurement the user created: Titan has nowhere to put it.
         val site = layout[row, MEASUREMENT]?.let { SITES[ExerciseMatcher.normalised(it)] } ?: return
         val figure = figure(site, layout[row, VALUE], layout[row, UNIT])
         if (figure == null) {
-            // The planner refuses an entry that records nothing, and counts it.
             unreadableEntries += BodyMeasurement(createdAt = takenAt, updatedAt = takenAt)
         } else {
             entries.getOrPut(takenAt) { MeasurementDraft(takenAt) }.apply {
@@ -432,9 +337,9 @@ private class MeasurementReading(private val layout: MeasurementLayout) : Record
         }
 
     /**
-     * [value] in [site]'s unit in Titan — milligrams, tenths of a percent, millimetres — read in
-     * the unit [label] names, or in the user's when it names none. Null when the value is not a
-     * number or the label not a unit [site] is measured in.
+     * [value] in [site]'s unit in Titan — milligrams, tenths of a percent, millimetres — read in the unit [label]
+     * names, or in the user's when it names none. Null when the value is not a number or the label not a unit [site] is
+     * measured in.
      */
     private fun figure(
         site: Site,
@@ -461,10 +366,7 @@ private class MeasurementDraft(private val takenAt: Long) {
     private val figures = HashMap<Site, Long>()
     private val notes = LinkedHashSet<String>()
 
-    /**
-     * Keeps [figure] for [site]: the first weight or body fat recorded at this moment, and the
-     * larger circumference, which is how a left and a right side become Titan's one.
-     */
+    /** Keeps [figure] for [site]: the first weight or body fat recorded at this moment, and the larger circumference. */
     fun record(
         site: Site,
         figure: Long,
@@ -529,15 +431,8 @@ private const val PERCENT = "%"
 private const val BODY_FAT_SCALE = 10
 
 /**
- * FitNotes categories that are one of Titan's muscle groups, by [ExerciseMatcher.normalised] name,
- * to the group's `muscle_group.name`.
- *
- * FitNotes starts every user with eight categories — Shoulders, Triceps, Biceps, Chest, Back,
- * Legs, Abs and Cardio — and lets them add their own, which are as often a single muscle
- * ("Calves", "Forearm", "Trapezius") as anything. Five of the eight are a muscle group here.
- * Back and Legs are several (lats or middle back, quadriceps or hamstrings), and Cardio is none,
- * so an exercise filed under them gets no primary muscle rather than a guess. The rest are the
- * names of Titan's groups and the spellings of them users file exercises under.
+ * FitNotes categories that are one of Titan's muscle groups, by [ExerciseMatcher.normalised] name, to the group's
+ * `muscle_group.name`.
  */
 private val CATEGORY_MUSCLES: Map<String, String> = mapOf(
     "abs" to "ABDOMINALS",
@@ -567,8 +462,8 @@ private val CATEGORY_MUSCLES: Map<String, String> = mapOf(
 )
 
 /**
- * FitNotes' own measurements, by [ExerciseMatcher.normalised] name — which drops the `%` some
- * versions put after "Body Fat" and the parentheses around a side — to what each records.
+ * FitNotes' own measurements, by [ExerciseMatcher.normalised] name — which drops the `%` some versions put after "Body
+ * Fat" and the parentheses around a side — to what each records.
  */
 private val SITES: Map<String, Site> = mapOf(
     "bodyweight" to Site.WEIGHT,

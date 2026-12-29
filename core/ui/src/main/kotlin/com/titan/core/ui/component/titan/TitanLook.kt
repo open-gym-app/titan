@@ -7,12 +7,7 @@ import com.titan.core.domain.model.PetForm
 /**
  * How one titan looks: what [TitanSprite] draws, and the only way to tell it.
  *
- * Every titan shown (the tab, the dock, the inventory, a drop's reveal, the evolution dialog, the
- * keep-or-release choice) is drawn from its own titan's look, so none falls back to the generic
- * dumbbell or leaves its gear off by forgetting to pass it. Nothing here has a default.
- *
- * @property form the species form, at its stage and branch. Null only for a species this build
- *   cannot draw, or the mascot itself, which draw the dumbbell.
+ * @property form the species form, at its stage and branch.
  * @property gear the keys of the gear worn, one per body slot.
  * @property steadfast whether the form's branch mark wears the steadfast trim.
  */
@@ -24,7 +19,7 @@ data class TitanLook(
 )
 
 /**
- * The look a [TitanSprite] was drawn with, on its node: a test reads it to check that a screen
- * draws its titan, species and gear, rather than the generic sprite.
+ * The look a [TitanSprite] was drawn with, on its node: a test reads it to check that a screen draws its titan, species
+ * and gear.
  */
 val TitanLookKey = SemanticsPropertyKey<TitanLook>("TitanLook")

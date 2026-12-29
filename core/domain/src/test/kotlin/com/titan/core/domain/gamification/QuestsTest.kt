@@ -9,15 +9,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The catalogue as data: what it contains, and that every entry in it is coherent.
- *
- * Walks [Quests.ALL] rather than naming seven quests, the same call [AchievementsTest] makes,
- * so a quest added later is covered by these tests on the line that adds it.
- */
+/** The catalogue as data: what it contains, and that every entry in it is coherent. */
 class QuestsTest {
-
-    // ─── The set itself ─────────────────────────────────────────────────────────────────
 
     @Test
     fun `the initial set ships seven quests`() {
@@ -31,10 +24,6 @@ class QuestsTest {
 
     @Test
     fun `the ids are the ones the quest_completion table holds`() {
-        // Pinned for the reason the achievement ids are, with one extra consequence: a quest
-        // renamed does not just orphan its rows, it becomes completable again in a period it
-        // was already paid for. A failure here is the reminder that the change needs a
-        // migration.
         assertEquals(
             setOf(
                 "weekly_sessions",
@@ -61,9 +50,6 @@ class QuestsTest {
 
     @Test
     fun `every metric appears at every cadence`() {
-        // The board's shape, asserted rather than left to the reading eye: a lifter who trains
-        // often and never breaks a record, and one who trains twice a week and goes heavy,
-        // must both have a board that fills in. See the note on [Quests].
         QuestPeriod.entries.forEach { period ->
             val measured = Quests.ALL.filter { it.period == period }.map(Quest::metric).toSet()
             assertEquals("$period does not cover every metric", QuestMetric.entries.toSet(), measured)
@@ -72,7 +58,6 @@ class QuestsTest {
 
     @Test
     fun `weekly quests are listed before monthly ones`() {
-        // The order is what a board draws in and what completions are reported in.
         val periods = Quests.ALL.map(Quest::period)
         assertEquals(periods.sortedBy(QuestPeriod::ordinal), periods)
     }
@@ -89,8 +74,6 @@ class QuestsTest {
 
     @Test
     fun `a harder rung of a ladder pays more than an easier one`() {
-        // Otherwise the board would ask for five sessions and pay less than it paid for three,
-        // which reads as a bug however it is drawn.
         Quests.ALL
             .groupBy { it.period to it.metric }
             .values
@@ -106,8 +89,6 @@ class QuestsTest {
 
     @Test
     fun `a month asks for more than a week and pays for it`() {
-        // Not a rule the type system can state, and the one that keeps the two cadences from
-        // collapsing into each other: a monthly quest a good week clears is not an arc.
         QuestMetric.entries.forEach { metric ->
             val weekly = Quests.ALL.filter { it.period == QuestPeriod.WEEKLY && it.metric == metric }
             val monthly = Quests.ALL.filter { it.period == QuestPeriod.MONTHLY && it.metric == metric }
@@ -128,10 +109,6 @@ class QuestsTest {
 
     @Test
     fun `a weekly quest is worth more than showing up and less than an achievement`() {
-        // The prices read against [XpCalculator], which is where the economy they sit in is
-        // written down. Below an achievement, because a milestone reached once in an install's
-        // life should outweigh a week's board; above a single session, or the training would be
-        // the small half of its own reward.
         Quests.ALL.filter { it.period == QuestPeriod.WEEKLY }.forEach { quest ->
             assertTrue("${quest.id} is worth less than one session", quest.xpReward > XpCalculator.XP_PER_SESSION)
             assertTrue(
@@ -150,8 +127,6 @@ class QuestsTest {
             )
         }
     }
-
-    // ─── Entries are coherent ───────────────────────────────────────────────────────────
 
     @Test
     fun `a quest nobody has to finish is not a quest`() {
@@ -195,9 +170,6 @@ class QuestsTest {
 
     @Test
     fun `overshooting a target finishes the quest rather than missing it`() {
-        // Greater-or-equal, not equal: a lifter who trained six times has done the five the
-        // quest asked for, and a board that read 6/5 as unmet would be unwinnable by anyone
-        // having a good week.
         Quests.ALL.forEach { quest ->
             assertTrue("${quest.id} is only met exactly on its target", quest.isMetBy(quest.target + 50))
         }
@@ -205,7 +177,7 @@ class QuestsTest {
 
     private companion object {
 
-        /** What a month's quest has to be worth, in sessions — see the note on [Quests]. */
+        /** What a month's quest has to be worth, in sessions. */
         const val MONTHLY_SESSIONS_WORTH = 5
     }
 }

@@ -23,12 +23,9 @@ interface BodyMeasurementDao {
     @Update
     suspend fun updateAll(measurements: List<BodyMeasurementEntity>)
 
-    // Not a range over an index: the import drops every row older than its window before it
-    // reads again, so the table holds a month of records at most. See the entity.
     @Query("SELECT * FROM health_connect_body_import WHERE measured_at >= :measuredFrom")
     suspend fun getImportedRecords(measuredFrom: Long): List<HealthConnectBodyImportEntity>
 
-    // IGNORE because a record already here was dealt with by an earlier import, and still is.
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertImportedRecords(records: List<HealthConnectBodyImportEntity>)
 
@@ -36,10 +33,8 @@ interface BodyMeasurementDao {
     suspend fun forgetImportedRecordsBefore(measuredBefore: Long)
 
     /**
-     * What one Health Connect import writes, as one transaction: the new entries, the earlier
-     * imported entries it gave a figure, and the records it dealt with. All of it or none — a
-     * record kept without its entry would never be imported, and an entry kept without its
-     * record would come back once the user deleted it.
+     * Writes one Health Connect import in one transaction: new entries, earlier entries it gave a figure, and the
+     * records it dealt with.
      */
     @Transaction
     suspend fun saveHealthConnectImport(
@@ -57,7 +52,6 @@ interface BodyMeasurementDao {
     @Query("SELECT * FROM body_measurement WHERE id = :id")
     suspend fun get(id: Long): BodyMeasurementEntity?
 
-    // A range over `index_body_measurement_created_at`, read in the index's own order.
     @Query(
         "SELECT * FROM body_measurement WHERE created_at >= :measuredFrom AND created_at < :measuredUntil " +
             "ORDER BY created_at, id",
@@ -68,11 +62,8 @@ interface BodyMeasurementDao {
     ): List<BodyMeasurementEntity>
 
     /**
-     * How many entries measured from [measuredFrom] on hold a weight or a body fat and were not
-     * imported from Health Connect — what sharing past data with it can send — in all and per
-     * figure, since each figure's write is granted on its own. A range over
-     * `index_body_measurement_created_at`. `TOTAL` rather than `SUM`, so an empty range counts zero
-     * instead of NULL.
+     * How many entries from [measuredFrom] on hold a weight or a body fat and were not imported from Health Connect, in
+     * all and per figure.
      */
     @Query(
         """
@@ -86,11 +77,7 @@ interface BodyMeasurementDao {
     )
     suspend fun countToShare(measuredFrom: Long): MeasurementsToShareRow
 
-    /**
-     * The next [limit] of the entries [countToShare] counts that hold a weight where [withWeight]
-     * or a body fat where [withBodyFat], after `(beforeMeasuredAt, beforeId)`, newest first —
-     * `WorkoutSessionDao.getToShare`'s paging, over the same kind of index.
-     */
+    /** The next [limit] of the entries [countToShare] counts, after `(beforeMeasuredAt, beforeId)`, newest first. */
     @Query(
         """
         SELECT * FROM body_measurement
@@ -117,11 +104,6 @@ interface BodyMeasurementDao {
     @Query("DELETE FROM body_measurement WHERE id = :id")
     suspend fun delete(id: Long)
 
-    // `id` breaks the tie on `created_at`, which two entries share as soon as a user logs a
-    // weigh-in and a set of circumferences for the same moment: without it "the latest entry"
-    // is whichever row the plan happens to reach first, so the form could pre-fill from the
-    // one the user did not just write. `id` is the rowid, so `created_at DESC, id DESC` is
-    // exactly the reverse of `index_body_measurement_created_at` and costs no sort.
     @Query("SELECT * FROM body_measurement ORDER BY created_at DESC, id DESC")
     fun getAll(): Flow<List<BodyMeasurementEntity>>
 

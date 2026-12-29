@@ -22,13 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
-/**
- * The per-exercise drill-down, driven from hand-built state.
- *
- * The stateless half, with no ViewModel and no Hilt graph behind it — the split
- * CONTRIBUTING.md § Screens exists for. What the cards *look* like is the screenshot
- * references' job; this is about what the screen says, what it announces, and what it emits.
- */
+/** The per-exercise drill-down, driven from hand-built state. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseProgressionScreenTest {
 
@@ -38,15 +32,11 @@ class ExerciseProgressionScreenTest {
     private val events = mutableListOf<ExerciseProgressionEvent>()
     private var backPresses = 0
 
-    // ─── The populated screen ───────────────────────────────────────────────────────────
-
     @Test
     fun `a lift with a trend draws its name, its records and its two charts`() {
         show(populated())
 
         composeTestRule.onNodeWithText("Bench Press").assertIsDisplayed()
-        // The records are all-time and come off the PR engine's own rows, rendered the way a
-        // record renders anywhere else in the app.
         composeTestRule
             .onNodeWithContentDescription("1RM (est), New, 102 kg")
             .performScrollTo()
@@ -65,7 +55,6 @@ class ExerciseProgressionScreenTest {
     fun `a kind of record the lift has none of draws a dash rather than a zero`() {
         show(populated(records = mapOf(PrType.MAX_WEIGHT to MAX_WEIGHT_RECORD)))
 
-        // `0 kg` is a lift somebody made, and nothing here has been — so the caption goes too.
         composeTestRule.onNodeWithContentDescription("1RM (est), —").performScrollTo()
     }
 
@@ -73,8 +62,6 @@ class ExerciseProgressionScreenTest {
     fun `both charts are announced as one readable series rather than as their marks`() {
         show(populated())
 
-        // #144's criterion reaching the screen: each chart carries its own sentence built from
-        // its own series, and the individual marks are not announced.
         composeTestRule
             .onNodeWithContentDescription("1RM estimate, Apr to Apr. Latest 102 kg.", substring = true)
             .performScrollTo()
@@ -87,16 +74,11 @@ class ExerciseProgressionScreenTest {
     fun `touching a chart says which session the mark was, by its date`() {
         show(populated())
 
-        // The two charts are per *session*, so their axis labels are both `Apr` and the month they
-        // share cannot say which mark a thumb landed on. `ChartEntry.caption` is the day, and
-        // this is the wiring of it — the tooltip's own behaviour is `ChartTooltipTest`.
         composeTestRule
             .onNodeWithContentDescription("Volume per session, Apr to Apr.", substring = true)
             .performScrollTo()
             .performTouchInput { click() }
 
-        // Uppercase because the tooltip reads its date in the eyebrow role, which is drawn
-        // shouted and announced as written.
         composeTestRule.onNodeWithText("APR 28").assertIsDisplayed()
     }
 
@@ -104,8 +86,6 @@ class ExerciseProgressionScreenTest {
     fun `the table reads newest first and names the session that broke a record`() {
         show(populated())
 
-        // The charts run oldest first and the table the other way up, which is the one thing
-        // the two orders have to agree about.
         composeTestRule
             .onNodeWithContentDescription(
                 "4 sets, top set 85 kg × 5, personal record, volume 1,400 kg",
@@ -116,8 +96,6 @@ class ExerciseProgressionScreenTest {
             .onNodeWithContentDescription("4 sets, top set 80 kg × 5, volume 1,200 kg", substring = true)
             .performScrollTo()
     }
-
-    // ─── The timeframe selector ─────────────────────────────────────────────────────────
 
     @Test
     fun `the window it is reading over is the taken segment, and tapping asks for another`() {
@@ -132,16 +110,12 @@ class ExerciseProgressionScreenTest {
         )
     }
 
-    // ─── The empty states ───────────────────────────────────────────────────────────────
-
     @Test
     fun `one session draws the records and the attempt, and no chart at all`() {
         show(populated(attempts = 1))
 
         composeTestRule.onNodeWithText("One session so far").performScrollTo()
-        // The records survive: a single session is not a reason to stop reporting a best.
         composeTestRule.onNodeWithContentDescription("Total sets, 142 all-time").performScrollTo()
-        // And the one attempt is still worth a row.
         composeTestRule
             .onNodeWithContentDescription("4 sets, top set 85 kg × 5", substring = true)
             .performScrollTo()
@@ -154,8 +128,6 @@ class ExerciseProgressionScreenTest {
         composeTestRule.onNodeWithText("Nothing in this window").performScrollTo()
         composeTestRule.onNodeWithContentDescription("Total sets, 142 all-time").performScrollTo()
 
-        // By description rather than by text: `Eyebrow` uppercases what it draws and hands a
-        // screen reader the sentence-case original, which is the string worth asserting on.
         composeTestRule.onNodeWithContentDescription("Show all time").performScrollTo().performClick()
 
         assertEquals(
@@ -171,8 +143,6 @@ class ExerciseProgressionScreenTest {
         composeTestRule.onNodeWithText("Not logged yet").assertIsDisplayed()
         composeTestRule.onNodeWithText("Recent attempts").assertDoesNotExist()
     }
-
-    // ─── The chooser ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `with no lift chosen it lists what has been trained, and picking one reports it`() {
@@ -207,8 +177,6 @@ class ExerciseProgressionScreenTest {
     fun `nothing is drawn under the bar while the reads are in flight`() {
         show(ExerciseProgressionUiState())
 
-        // Not a skeleton: it would be grey boxes turning into an empty state for exactly the
-        // user most likely to be waiting on a cold database.
         composeTestRule.onNodeWithText("Your lifts").assertDoesNotExist()
         composeTestRule.onNodeWithText("Recent attempts").assertDoesNotExist()
     }
@@ -222,8 +190,6 @@ class ExerciseProgressionScreenTest {
         assertEquals(1, backPresses)
     }
 
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
-
     private fun show(state: ExerciseProgressionUiState) {
         composeTestRule.setContent {
             TitanTheme {
@@ -236,12 +202,7 @@ class ExerciseProgressionScreenTest {
         }
     }
 
-    /**
-     * A bench press with [attempts] sessions behind it in the window, and its all-time bests.
-     *
-     * The figures are round on purpose — 80 and 85 kilograms, 1,200 and 1,400 kilogram-reps —
-     * so the assertions above read as the strings a user sees rather than as arithmetic.
-     */
+    /** A bench press with [attempts] sessions behind it in the window, and its all-time bests. */
     private fun populated(
         attempts: Int = 2,
         timeframe: StatsTimeframe = StatsTimeframe.DEFAULT,
@@ -259,13 +220,10 @@ class ExerciseProgressionScreenTest {
                 estimates = performed.map { attempt ->
                     ExerciseEstimate(
                         finishedAt = attempt.finishedAt,
-                        // Round figures rather than the formula's own output: what is under
-                        // test is what the chart says, not what the domain computed.
                         estimate = if (attempt.sessionId == 1L) kg(96) else kg(102),
                     )
                 },
                 records = records,
-                // Only a kind the lift actually has a record of can be a new one.
                 newRecords = records.keys intersect setOf(PrType.ESTIMATED_1RM),
                 totalSets = totalSets,
             ),
@@ -273,7 +231,7 @@ class ExerciseProgressionScreenTest {
     }
 
     private companion object {
-        /** A Tuesday in April, so both attempts label as `Apr` on the axis. */
+        /** A Tuesday in April. */
         val LAST_SESSION: LocalDate = LocalDate.of(2026, 4, 28)
 
         val ATTEMPTS = listOf(

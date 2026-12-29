@@ -38,26 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
-/**
- * The nudge going off, and both of its buttons, over the database they actually change.
- *
- * ### Why a real database rather than doubles
- *
- * Because the claim worth testing is not "the receiver called the finish use case" — it is that
- * a button pressed at a process with **no screen of the app alive** closes a workout out, and
- * that pressing it again does nothing. Both of those are properties of the session lifecycle
- * reading its own state back: the state machine is in memory and therefore `Idle` here, the row
- * is the authority, and a second press finds no row in progress to adopt. A mocked repository
- * would let all of that pass while agreeing with itself.
- *
- * `SessionCompletionPipeline` is wired as null throughout, which is how the app wires it for a
- * session finished any other way too. That the cascade itself pays once per session is
- * `SessionCompletionCascadeTest`'s subject, over this same database; what is asserted here is
- * that this path reaches the close-out exactly once, which is the only thing it can get wrong.
- *
- * `@Config` without `manifest = Config.NONE`, unlike [RoomTestBase]'s own: the nudge's text
- * comes out of this module's `strings.xml`, and a test with no resources cannot read it.
- */
+/** The nudge going off, and both of its buttons, over the database they actually change. */
 @Config(sdk = [34])
 class IdleSessionBroadcastsTest : RoomTestBase() {
 
@@ -78,9 +59,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
 
     private val states = SessionStateRepositoryImpl()
 
-    // A lock of this suite's own rather than the process-wide default, matching the domain's
-    // own integration tests: a shared mutex is not something a test should hold against every
-    // other suite in the JVM.
     private val lock = SessionLifecycleLock()
 
     private val broadcasts by lazy {
@@ -95,8 +73,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
             discardSession = DiscardSessionUseCase(sessions, states, drafts, lock),
         )
     }
-
-    // --- the nudge ----------------------------------------------------------
 
     @Test
     fun `an idle session is announced, with a way back and a way out`() =
@@ -136,16 +112,12 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
 
             broadcasts.handle(idleSessionBroadcast(context, ref(sessionId)))
 
-            // No separator with nothing on one side of it.
             assertEquals("1 set logged, nothing since", notifier.showing?.body)
         }
 
     @Test
     fun `a session with nothing in it is offered a discard rather than a finish`() =
         runBlocking {
-            // A zero-set session is not worth writing to history — and `FinishSessionUseCase`
-            // refuses it anyway, so offering "Finish now" would be offering a button that
-            // cannot work.
             val sessionId = openSession(completedSets = 0)
 
             broadcasts.handle(idleSessionBroadcast(context, ref(sessionId)))
@@ -160,8 +132,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
     @Test
     fun `a session finished in the meantime is not announced`() =
         runBlocking {
-            // Thirty minutes is long enough for the workout to have been closed out in the app.
-            // A nudge about a session that is over is worse than none.
             val sessionId = openSession(completedSets = 3)
             sessions.update(sessions.getById(sessionId).first()!!.copy(isInProgress = false))
 
@@ -186,8 +156,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
     @Test
     fun `the session preference is what decides whether anything is posted`() =
         runBlocking {
-            // `Notifier` owns that gate — see #176. What matters here is that this path goes
-            // through it rather than around it.
             notifier.outcome = NotificationOutcome.SUPPRESSED_BY_PREFERENCE
             val sessionId = openSession(completedSets = 3)
 
@@ -196,14 +164,10 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
             assertTrue(notifier.posted.isEmpty())
         }
 
-    // --- finish now ---------------------------------------------------------
-
     @Test
     fun `finish now closes the session out with no screen of the app alive`() =
         runBlocking {
             val sessionId = openSession(completedSets = 3)
-            // What a cold process looks like: the row is in progress and the state machine has
-            // never heard of it.
             assertEquals(SessionState.Idle, states.observe().first())
 
             broadcasts.handle(finish(sessionId))
@@ -221,8 +185,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
             broadcasts.handle(finish(sessionId))
             val closedAt = sessions.getById(sessionId).first()!!.completedAt
 
-            // A double tap, or a tap racing the user finishing in the app. The clock has moved,
-            // so a second close-out would be visible.
             now += 1_000
             broadcasts.handle(finish(sessionId))
 
@@ -243,9 +205,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
     @Test
     fun `a press about one session does not close out a different one that is running`() =
         runBlocking {
-            // The notification outlived the workout it was posted for. Closing out somebody's
-            // current workout because they pressed a button about the last one is the worst
-            // thing this class could do.
             val stale = openSession(completedSets = 3)
             sessions.update(sessions.getById(stale).first()!!.copy(isInProgress = false))
             val running = openSession(completedSets = 1)
@@ -263,12 +222,8 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
 
             broadcasts.handle(finish(sessionId))
 
-            // The acknowledgement, and it happens whether or not the transition then applies:
-            // what the note was offering is gone either way.
             assertEquals(listOf(RecordingIdleSessionMonitor.Call.DISARMED), monitor.calls)
         }
-
-    // --- discard ------------------------------------------------------------
 
     @Test
     fun `discard leaves no row in history`() =
@@ -296,8 +251,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
     @Test
     fun `a discard offered for an empty session keeps one that has a set logged since`() =
         runBlocking {
-            // The button was chosen when the alarm went off, over a session with nothing in it.
-            // A set logged in the app before the press makes it an offer to delete that set.
             val sessionId = openSession(completedSets = 0)
             broadcasts.handle(idleSessionBroadcast(context, ref(sessionId)))
             logSet(sessionId)
@@ -308,20 +261,15 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
             assertEquals(1, countRows("workout_set"))
         }
 
-    // --- the session a press names ------------------------------------------
-
     @Test
     fun `a press naming a reused id with another creation time touches nothing`() =
         runBlocking {
-            // A notification built for an earlier workout that a restore has since replaced with
-            // a different one under the same id.
             val sessionId = openSession(completedSets = 3)
 
             broadcasts.handle(finish(sessionId, createdAt = STARTED_AT - 1))
             broadcasts.handle(discard(sessionId, createdAt = STARTED_AT - 1))
 
             assertTrue(sessions.getById(sessionId).first()!!.isInProgress)
-            // Not even adopted: the resume is handed the session the press named, and refuses.
             assertEquals(SessionState.Idle, states.observe().first())
         }
 
@@ -347,14 +295,11 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
             assertTrue(notifier.posted.isEmpty())
         }
 
-    // --- anything else ------------------------------------------------------
-
     @Test
     fun `a broadcast this receiver does not own does nothing`() =
         runBlocking {
             val sessionId = openSession(completedSets = 3)
 
-            // The rest timer's command, delivered here by mistake or by a newer build.
             broadcasts.handle(NotificationCommands.intent(context, NotificationCommand.SkipRest(SessionRef(sessionId))))
 
             assertTrue(sessions.getById(sessionId).first()!!.isInProgress)
@@ -366,8 +311,6 @@ class IdleSessionBroadcastsTest : RoomTestBase() {
         runBlocking {
             openSession(completedSets = 3)
 
-            // The cancellation intent is built without extras — `AlarmManager` matches on action
-            // and component — so an empty one must not be mistaken for a session.
             broadcasts.handle(idleSessionBroadcast(context, session = null))
 
             assertTrue(notifier.log.isEmpty())

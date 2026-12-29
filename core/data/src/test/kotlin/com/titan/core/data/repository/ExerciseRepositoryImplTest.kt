@@ -24,12 +24,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [ExerciseRepositoryImpl] against a real (Robolectric) SQLite, built by
- * [RoomTestBase] — the repository is a thin layer over queries whose ordering and
- * filtering are the behaviour under test, so a mocked DAO would only assert that
- * the class calls the method it obviously calls.
- */
+/** [ExerciseRepositoryImpl] against a real (Robolectric) SQLite, built by [RoomTestBase]. */
 class ExerciseRepositoryImplTest : RoomTestBase() {
 
     private val repository by lazy {
@@ -78,8 +73,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             listOf(swing to chest, stretch to chest, jump to quads, bench to chest).forEach { (id, muscle) ->
                 db.exerciseDao().addMuscleGroup(exerciseMuscleGroup(exerciseId = id, muscleGroupId = muscle))
             }
-            // A secondary link on the swing, which must not come back: a stretch is *for* the
-            // muscle it lengthens, and matching on assistance would suggest the wrong movement.
             db.exerciseDao().addMuscleGroup(
                 exerciseMuscleGroup(exerciseId = swing, muscleGroupId = quads, isPrimary = false),
             )
@@ -89,7 +82,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
 
             val mobility = repository.getMobilityExercises().first()
 
-            // The bench press is neither discipline and is absent; the rest arrive by name.
             assertEquals(listOf("Arm swing", "Box jump", "Chest stretch"), mobility.map { it.exercise.name })
             assertEquals(listOf(true, true, false), mobility.map { it.isDynamic })
             assertEquals(setOf(chest), mobility.first { it.exercise.id == swing }.primaryMuscleGroupIds)
@@ -234,7 +226,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             assertEquals(WorkoutActivity.RUNNING, repository.getById(id).first()?.workoutActivity)
         }
 
-    /** A restore keeps a newer version's values; a note saved on the exercise must not undo that. */
     @Test
     fun `saving a note keeps the values this build cannot name`() =
         runBlocking {
@@ -288,8 +279,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             val triceps = db.muscleGroupDao().insertAll(listOf(muscleGroup(name = "TRICEPS"))).single()
             val bench = repository.insert(Exercise(name = "Bench Press"))
             val fly = repository.insert(Exercise(name = "Cable Fly", equipmentType = EquipmentType.CABLE))
-            // Inserted secondary-first, so an ordering that merely echoed insertion order would
-            // put the triceps at the head of the bench press.
             db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(bench, triceps, isPrimary = false))
             db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(bench, chest, isPrimary = true))
             db.exerciseDao().addMuscleGroup(ExerciseMuscleGroupEntity(fly, chest, isPrimary = true))
@@ -343,8 +332,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             }
 
             assertTrue(failed.isFailure)
-            // The point of the transaction: an exercise that trains nothing would be invisible to
-            // every muscle filter, and the user would have no way to tell from looking at it.
             assertTrue(repository.getAll().first().isEmpty())
         }
 
@@ -371,8 +358,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             )
 
             assertEquals("Hammer Press", repository.getById(id).first()?.name)
-            // The triceps link is *gone*, not demoted: the caller handed over the whole answer to
-            // "what does this work", and a merge would keep a muscle they took off the form.
             val links = repository.getMuscleGroupLinks(id).first()
             assertEquals(listOf("LATS"), links.map { it.muscleGroup.name })
             assertEquals(listOf(true), links.map { it.isPrimary })
@@ -392,7 +377,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             repository.update(requireNotNull(repository.getById(id).first()), muscleGroups = emptyList())
 
             assertTrue(repository.getMuscleGroupLinks(id).first().isEmpty())
-            // No entry at all rather than an empty one, which is what the bulk read promises.
             assertTrue(repository.getAllMuscleGroupLinks().first().isEmpty())
         }
 
@@ -417,8 +401,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             }
 
             assertTrue(failed.isFailure)
-            // The transaction's whole point on the update path: the clear is rolled back with the
-            // insert that failed, so the exercise still trains what it did before.
             assertEquals("Hammer Incline Press", repository.getById(id).first()?.name)
             assertEquals(listOf("CHEST"), repository.getMuscleGroupLinks(id).first().map { it.muscleGroup.name })
         }

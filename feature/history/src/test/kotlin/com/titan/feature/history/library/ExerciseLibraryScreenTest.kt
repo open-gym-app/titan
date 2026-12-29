@@ -27,14 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The library screen, driven from hand-built states.
- *
- * The stateless half only — no ViewModel, no Hilt, no Room. Every case below is "given this
- * state, is *this* drawn and does tapping it report *that*", which is the whole of what a
- * screen is responsible for once the filtering is somebody else's job (see
- * [ExerciseLibraryGroupingTest] and [ExerciseLibraryViewModelTest] for the somebody else).
- */
+/** The library screen, driven from hand-built states. */
 @RunWith(RobolectricTestRunner::class)
 class ExerciseLibraryScreenTest {
 
@@ -43,10 +36,7 @@ class ExerciseLibraryScreenTest {
 
     private val events = mutableListOf<ExerciseLibraryEvent>()
 
-    /**
-     * The library as the Library tab draws it: no back arrow, and the shell's bars around it
-     * rather than its own. [setPicker] is the other half.
-     */
+    /** The library as the Library tab draws it: no back arrow, and the shell's bars around it. */
     private fun setContent(
         state: ExerciseLibraryUiState = browsing(),
         onExerciseClick: ((Long) -> Unit)? = null,
@@ -62,12 +52,7 @@ class ExerciseLibraryScreenTest {
         }
     }
 
-    /**
-     * The same screen as the picker: its own top bar, a way back, and a confirm bar.
-     *
-     * [singleSelection] is the swap on a session card, which fills one slot rather than adding
-     * to the workout — the other question the same screen asks.
-     */
+    /** The same screen as the picker: its own top bar, a way back, and a confirm bar. */
     private fun setPicker(
         state: ExerciseLibraryUiState = browsing(),
         onExerciseClick: ((Long) -> Unit)? = null,
@@ -90,20 +75,13 @@ class ExerciseLibraryScreenTest {
         }
     }
 
-    // ─── What is drawn ──────────────────────────────────────────────────────────────────
-
     @Test
     fun `sections are headed by their muscle group and their count`() {
         setContent()
 
-        // `Eyebrow` uppercases for the caller, so the drawn text is the shouted form. The
-        // count is part of the same node, which is also what distinguishes the heading from
-        // the muscle chip of the same name.
         composeTestRule.onNodeWithText("CHEST · 2").assertIsDisplayed()
         composeTestRule.onNodeWithText("Bench press").assertIsDisplayed()
 
-        // The second section is below the fold on a phone, which is the point of the list
-        // being lazy — scroll to it rather than assuming it was composed.
         library().performScrollToNode(hasText("LATS · 1"))
         composeTestRule.onNodeWithText("LATS · 1").assertIsDisplayed()
         composeTestRule.onNodeWithText("Pull-up").assertIsDisplayed()
@@ -127,8 +105,6 @@ class ExerciseLibraryScreenTest {
     fun `a record is drawn on the row it belongs to`() {
         setContent(browsing(record = BENCH_RECORD))
 
-        // `PrValue` replaces its own text with a description, so that a screen reader says
-        // what the figure is rather than reading "PR" and "92 kg" as two fragments.
         composeTestRule
             .onNodeWithContentDescription("Personal record, Heaviest, 92 kg")
             .assertIsDisplayed()
@@ -148,8 +124,6 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithText("Bench press").assertIsDisplayed()
     }
 
-    // ─── Search and filters ─────────────────────────────────────────────────────────────
-
     @Test
     fun `the controls are two buttons rather than a screenful of chrome`() {
         setContent()
@@ -157,8 +131,6 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithContentDescription(SEARCH).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(FILTERS).assertIsDisplayed()
 
-        // Neither control costs the list anything until it is asked for: what used to be the
-        // first 130dp of the `LazyColumn` is now a glyph each.
         composeTestRule.onNodeWithText("Search exercises…").assertDoesNotExist()
         composeTestRule.onNodeWithText("MUSCLE").assertDoesNotExist()
     }
@@ -182,7 +154,6 @@ class ExerciseLibraryScreenTest {
 
         composeTestRule.onNodeWithContentDescription(SEARCH).performClick()
 
-        // Otherwise the list stays narrowed with the only thing that could say why now shut.
         assertEquals(listOf(ExerciseLibraryEvent.QueryChanged("")), events)
         composeTestRule.onNodeWithText("Search exercises…").assertDoesNotExist()
     }
@@ -193,7 +164,6 @@ class ExerciseLibraryScreenTest {
 
         composeTestRule.onNodeWithContentDescription(SEARCH).performClick()
 
-        // A search control that takes two taps to type into is one the user stops reaching for.
         composeTestRule.onNodeWithText("Search exercises…").assertIsFocused()
     }
 
@@ -209,14 +179,8 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithContentDescription(SEARCH).performClick()
         composeTestRule.onNodeWithText("Search exercises…").assertIsFocused()
 
-        // Leaving the tab with the search open and coming back to it: `searchExpanded` is
-        // restored, the screen is composed afresh.
         restoration.emulateSavedInstanceStateRestore()
 
-        // The box comes back because it was open. The keyboard does not, because focus is
-        // what the *tap* asked for — restored state cannot tell "just opened" from "was
-        // already open", and guessing "just opened" covers half the list the user left
-        // showing every time they return to the tab.
         composeTestRule.onNodeWithText("Search exercises…").assertIsDisplayed()
         composeTestRule.onNodeWithText("Search exercises…").assertIsNotFocused()
     }
@@ -227,14 +191,10 @@ class ExerciseLibraryScreenTest {
 
         composeTestRule.onNodeWithContentDescription(FILTERS).performClick()
 
-        // The sheet's own headings. `LibraryFilterPanelTest` covers what the chips do; this
-        // is the wiring — the button, the sheet, and the state reaching it.
         composeTestRule.onNodeWithText("MUSCLE").assertIsDisplayed()
         composeTestRule.onNodeWithText("EQUIPMENT").assertIsDisplayed()
         composeTestRule.onNodeWithText("LATS").assertIsDisplayed()
     }
-
-    // ─── Empty states ───────────────────────────────────────────────────────────────────
 
     @Test
     fun `a filtered library with no matches offers a way out`() {
@@ -245,8 +205,6 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithText("Nothing matches").assertIsDisplayed()
         composeTestRule.onNodeWithText("CLEAR FILTERS").performClick()
 
-        // Everything, unlike the filter sheet's own clear: this state has just told the user
-        // that nothing matches their search *and* filters, so it drops both.
         assertEquals(listOf(ExerciseLibraryEvent.SearchAndFiltersCleared), events)
     }
 
@@ -264,8 +222,6 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithText("The library is empty").assertDoesNotExist()
         composeTestRule.onNodeWithText("Nothing matches").assertDoesNotExist()
     }
-
-    // ─── Browsing ───────────────────────────────────────────────────────────────────────
 
     @Test
     fun `tapping a row in browse mode opens the exercise`() {
@@ -286,8 +242,6 @@ class ExerciseLibraryScreenTest {
         assertEquals(listOf(ExerciseLibraryEvent.NewExerciseRequested), events)
     }
 
-    // ─── Selecting ──────────────────────────────────────────────────────────────────────
-
     @Test
     fun `tapping a row in selection mode toggles it rather than opening it`() {
         val opened = mutableListOf<Long>()
@@ -306,8 +260,6 @@ class ExerciseLibraryScreenTest {
 
         composeTestRule.onNodeWithContentDescription("Details of Bench press").performClick()
 
-        // Opening, not ticking: mid-workout, "what does this actually work" is a question the
-        // picker has otherwise spent its only tap on.
         assertEquals(listOf(BENCH.id), opened)
         assertEquals(emptyList<ExerciseLibraryEvent>(), events)
     }
@@ -348,16 +300,12 @@ class ExerciseLibraryScreenTest {
         composeTestRule.onNodeWithText("1 SELECTED").assertIsDisplayed()
     }
 
-    // ─── Filling one slot ───────────────────────────────────────────────────────────────
-
     @Test
     fun `a picker filling one slot asks for one exercise`() {
         setPicker(singleSelection = true)
 
         composeTestRule.onNodeWithText("Bench press").performClick()
 
-        // Exclusive: whatever was picked before gives up its place, rather than the slot
-        // collecting a second answer it would have to throw away on the way back.
         assertEquals(
             listOf(ExerciseLibraryEvent.ExerciseToggled(BENCH.id, exclusive = true)),
             events,
@@ -370,7 +318,6 @@ class ExerciseLibraryScreenTest {
 
         composeTestRule.onNodeWithText("Swap exercise").assertIsDisplayed()
         composeTestRule.onNodeWithText("Swap it in").assertIsEnabled()
-        // The other mode's words, on a screen that would not do that.
         composeTestRule.onNodeWithText("Add exercises").assertDoesNotExist()
         composeTestRule.onNodeWithText("Add 1 exercise").assertDoesNotExist()
     }
@@ -386,8 +333,6 @@ class ExerciseLibraryScreenTest {
     fun `the rows of a one-slot picker are a single choice`() {
         setPicker(state = browsing().copy(selection = listOf(BENCH.id)), singleSelection = true)
 
-        // The role is what a screen reader says before the row is tapped, and it is the
-        // difference between "one of these" and "as many as you like".
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         composeTestRule.onNode(hasText("Bench press") and radio).assertIsDisplayed()
     }
@@ -403,18 +348,11 @@ class ExerciseLibraryScreenTest {
     fun `negative - the tab draws no back button`() {
         setContent()
 
-        // The library is a tab, and the bottom bar is the way out of it. A back arrow above a
-        // tab either does nothing or drops the user out of the tab they just chose.
         composeTestRule.onNodeWithContentDescription(BACK).assertDoesNotExist()
     }
 
-    /**
-     * The list itself, which is the first scrollable in the tree — the two after it are the
-     * chip rows inside it.
-     */
+    /** The list itself. */
     private fun library() = composeTestRule.onAllNodes(hasScrollAction()).onFirst()
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun browsing(record: PersonalRecord? = null) =
         ExerciseLibraryUiState(
@@ -439,7 +377,7 @@ class ExerciseLibraryScreenTest {
         )
 
     private companion object {
-        /** By the description a screen reader reads, which is the whole of their labelling. */
+        /** By the description a screen reader reads. */
         const val BACK = "Back"
         const val SEARCH = "Search"
         const val FILTERS = "Filters"

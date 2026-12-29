@@ -10,21 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * The engine, pinned against sequences rather than against a seed.
- *
- * Every case below states the numbers the roll draws and the drop those numbers buy, which is
- * what [RandomSource] exists for: a test that seeded a `Random` and asserted a collectible would
- * be pinning the JDK's generator to an id, and would break for a reason that has nothing to do
- * with the table. Here a failure means the table changed.
- *
- * The catalogue is usually the test's own, for the same reason: "the last roll that still drops a
- * rare" is a statement about [DropRates], and it should not stop being true because somebody
- * stocked another common. The shipped catalogue gets its own section at the end.
- */
+/** The engine, pinned against sequences. */
 class DropTableEvaluatorTest {
-
-    // ─── Determinism ────────────────────────────────────────────────────────────────────
 
     @Test
     fun `the same sequence always yields the same drop`() {
@@ -44,12 +31,8 @@ class DropTableEvaluatorTest {
         val drop = DropTableEvaluator(random, THREE_COMMONS).roll(DropSource.SESSION_FINISHED)
 
         assertEquals(THREE_COMMONS[2], drop)
-        // The second draw is bounded by the pool, not by the whole catalogue: a band is picked
-        // first and only then is anything filtered, so the index cannot point outside its band.
         assertEquals(listOf(DropRates.TOTAL_WEIGHT, THREE_COMMONS.size), random.bounds)
     }
-
-    // ─── The band boundaries ────────────────────────────────────────────────────────────
 
     @Test
     fun `each band's first roll lands in that band`() {
@@ -68,16 +51,12 @@ class DropTableEvaluatorTest {
 
     @Test
     fun `a band's first roll is the one past the band below it`() {
-        // The two assertions above meeting in the middle: no roll between two bands belongs to
-        // neither, and none belongs to both.
         Rarity.entries.zipWithNext { commoner, rarer ->
             val boundary = bandStartOf(rarer)
             assertEquals(commoner, bandRolledBy(boundary - 1))
             assertEquals(rarer, bandRolledBy(boundary))
         }
     }
-
-    // ─── Nothing drops ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `the last roll of the last band still drops`() {
@@ -100,16 +79,12 @@ class DropTableEvaluatorTest {
 
     @Test
     fun `a roll that drops nothing draws one number and stops`() {
-        // The fixture throws when asked for a number it was not given, so the assertion is that
-        // this call returns at all — plus the count, which says the pool was never indexed.
         val random = FixedRandomSource(DropRates.DROP_WEIGHT)
 
         DropTableEvaluator(random, ONE_OF_EACH).roll(DropSource.SESSION_FINISHED)
 
         assertEquals(listOf(DropRates.TOTAL_WEIGHT), random.bounds)
     }
-
-    // ─── Tables the shipped catalogue is not ────────────────────────────────────────────
 
     @Test
     fun `a table with a single entry drops it whenever its band comes up`() {
@@ -121,8 +96,6 @@ class DropTableEvaluatorTest {
 
     @Test
     fun `a table with a single entry drops nothing for every other band`() {
-        // The cost of an unstocked band, stated: the weight is not handed to a neighbour, so a
-        // one-entry table pays out at its own band's rate and not at the table's.
         val only = listOf(collectible("only_one", Rarity.UNCOMMON))
 
         Rarity.entries.filter { it != Rarity.UNCOMMON }.forEach { rarity ->
@@ -140,17 +113,11 @@ class DropTableEvaluatorTest {
         val random = FixedRandomSource(bandStartOf(Rarity.COMMON))
 
         assertNull(DropTableEvaluator(random, emptyList()).roll(DropSource.SESSION_FINISHED))
-        // Drawn regardless, which is what keeps a sequence's meaning independent of what is
-        // stocked — see [DropTableEvaluator].
         assertEquals(listOf(DropRates.TOTAL_WEIGHT), random.bounds)
     }
 
-    // ─── The shipped catalogue ──────────────────────────────────────────────────────────
-
     @Test
     fun `a default evaluator rolls the shipped catalogue`() {
-        // The four ends of the shipped table, pinned by id: a change to the catalogue's order or
-        // to the rates moves these, and both are storage-visible.
         assertEquals(Collectibles.CHALK_BLOCK, shippedDropFor(0, 0))
         assertEquals(Collectibles.WORN_WRISTBAND, shippedDropFor(bandStartOf(Rarity.UNCOMMON) - 1, 2))
         assertEquals(Collectibles.PET_EGG, shippedDropFor(bandStartOf(Rarity.RARE), 0))
@@ -162,12 +129,8 @@ class DropTableEvaluatorTest {
         assertNull(shippedDropFor(DropRates.DROP_WEIGHT))
     }
 
-    // ─── The fixture itself ─────────────────────────────────────────────────────────────
-
     @Test
     fun `the fixture refuses a reading its bound cannot produce`() {
-        // Otherwise a sequence that silently indexed outside a pool would pass here and throw in
-        // production, which is the one failure this seam exists to make impossible.
         val random = FixedRandomSource(DropRates.TOTAL_WEIGHT)
 
         assertThrows(IllegalArgumentException::class.java) { random.nextInt(DropRates.TOTAL_WEIGHT) }
@@ -181,8 +144,6 @@ class DropTableEvaluatorTest {
         assertThrows(IllegalStateException::class.java) { random.nextInt(1) }
     }
 
-    // ─── Helpers ────────────────────────────────────────────────────────────────────────
-
     /** The band [roll] lands in, read back off a catalogue holding exactly one of each. */
     private fun bandRolledBy(roll: Int): Rarity? =
         DropTableEvaluator(FixedRandomSource(roll, 0), ONE_OF_EACH)
@@ -195,10 +156,10 @@ class DropTableEvaluatorTest {
 
     private companion object {
 
-        /** One entry per band, so a drop names the band the first number landed in. */
+        /** One entry per band. */
         val ONE_OF_EACH: List<Collectible> = Rarity.entries.map { collectible("band_${it.ordinal}", it) }
 
-        /** A band with room in it, so the second number has somewhere to point. */
+        /** A band with room in it. */
         val THREE_COMMONS: List<Collectible> = List(3) { collectible("common_$it", Rarity.COMMON) }
 
         fun collectible(
@@ -206,26 +167,19 @@ class DropTableEvaluatorTest {
             rarity: Rarity,
         ): Collectible = Collectible(id = id, rarity = rarity, source = DropSource.SESSION_FINISHED)
 
-        /** Where [rarity]'s band starts, computed from the table rather than restated. */
+        /** Where [rarity]'s band starts, computed from the table. */
         fun bandStartOf(rarity: Rarity): Int =
             DropRates.WEIGHTS.entries.takeWhile { it.key != rarity }.sumOf { it.value }
     }
 }
 
-/**
- * A [RandomSource] that hands out exactly the numbers it was given, in order.
- *
- * Strict on both sides on purpose. Running out means the evaluator drew more numbers than the
- * case describes, and a fixture that looped or padded with zeroes would turn that into a passing
- * test asserting the wrong thing. A reading outside its own bound means the test wrote a sequence
- * production could never produce, which would pin behaviour reachable only from the fixture.
- */
+/** A [RandomSource] that hands out exactly the numbers it was given, in order. */
 private class FixedRandomSource(vararg numbers: Int) : RandomSource {
 
     private val numbers = numbers.toList()
     private var drawn = 0
 
-    /** The bounds asked for, in order — what the sequence was actually spent on. */
+    /** The bounds asked for, in order. */
     val bounds = mutableListOf<Int>()
 
     override fun nextInt(bound: Int): Int {

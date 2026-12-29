@@ -36,20 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 
-/**
- * In-memory stores behind the four repositories the recap reads, and the one it writes.
- *
- * Hand-written rather than mocked, for the reason the new-session flow's doubles give: what is
- * under test is *what the screen ends up showing* for a given session on disk, and a mock
- * verifying calls would assert that the ViewModel asked a question rather than that it got the
- * answer right.
- *
- * They honour the parts of the contract the recap leans on — `getSetsForSession` returning
- * every set of a session across its exercises, muscle links keyed by exercise, one headline
- * record per exercise — so a test that passes here is testing the recap and not the fake.
- * Methods it never reaches are left unsupported rather than given a plausible body nobody has
- * checked.
- */
+/** In-memory stores behind the four repositories the recap reads, and the one it writes. */
 class FakeSummarySessionStore(
     session: WorkoutSession? = null,
     exercises: List<SessionExercise> = emptyList(),
@@ -63,14 +50,10 @@ class FakeSummarySessionStore(
     /** What a read already open has been told, which lags [sessions] while [holdsReads] is set. */
     private val published = MutableStateFlow(sessions.value)
 
-    /** When set, writing a session throws it — the store that cannot be written. */
+    /** When set, writing a session throws it. */
     var writeFailure: Throwable? = null
 
-    /**
-     * When set, a write lands but reads already open do not see it until [releaseReads]. Room
-     * re-emits an open query a moment after the write it follows, and this is that moment held
-     * open. A new read still starts from what is stored, as a fresh query does.
-     */
+    /** When set, a write lands but reads already open do not see it until [releaseReads]. */
     var holdsReads: Boolean = false
 
     /** Tells every open read what has been written since [holdsReads] was set. */
@@ -87,19 +70,13 @@ class FakeSummarySessionStore(
     override fun getExercises(sessionId: Long): Flow<List<SessionExercise>> =
         exercises.map { stored -> stored.filter { it.sessionId == sessionId } }
 
-    /**
-     * Every set of the session, across its exercises, in one read — the contract the real
-     * repository is held to, and what lets the recap group by exercise without a second query.
-     */
+    /** Every set of the session, across its exercises, in one read. */
     override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> {
         val owned = exercises.value.filter { it.sessionId == sessionId }.map(SessionExercise::id).toSet()
         return sets.map { stored -> stored.filter { it.sessionExerciseId in owned } }
     }
 
-    /**
-     * When set, a session write waits for it before landing — a write in flight, held there so
-     * another can be started beside it.
-     */
+    /** When set, a session write waits for it before landing. */
     var writeGate: CompletableDeferred<Unit>? = null
 
     override suspend fun update(session: WorkoutSession) {
@@ -151,8 +128,8 @@ class FakeSummarySessionStore(
     override suspend fun delete(id: Long) = unsupported()
 
     /**
-     * Runs [block] as it is: the recap's writes read and write one row inside it, and with every
-     * test single-threaded there is nothing for a transaction to keep out.
+     * Runs [block] as it is: the recap's writes read and write one row inside it, and with every test single-threaded
+     * there is nothing for a transaction to keep out.
      */
     override suspend fun <T> atomically(block: suspend () -> T): T = block()
 
@@ -161,8 +138,8 @@ class FakeSummarySessionStore(
 }
 
 /**
- * The session delete's store over a [FakeSummarySessionStore]: the row goes, and no later session
- * is held here to work records out again over. Set [failure] for a store that refuses the delete.
+ * The session delete's store over a [FakeSummarySessionStore]: the row goes, and no later session is held here to work
+ * records out again over.
  */
 class FakeSummaryDeletions(private val sessions: FakeSummarySessionStore) : SessionDeletionRepository {
 
@@ -201,11 +178,7 @@ class FakeSummaryDeletions(private val sessions: FakeSummarySessionStore) : Sess
 class FakeSummaryCatalogue(
     private val exercises: List<Exercise> = emptyList(),
     private val links: Map<Long, List<ExerciseMuscleGroupLink>> = emptyMap(),
-    /**
-     * When set, neither read ever answers — the catalogue that has not come back yet, as
-     * opposed to one that is genuinely empty. The recap must not be able to tell them apart by
-     * drawing the second.
-     */
+    /** When set, neither read ever answers. */
     private val unread: Boolean = false,
 ) : ExerciseRepository {
 
@@ -252,14 +225,7 @@ class FakeSummaryCatalogue(
         throw UnsupportedOperationException("the recap reads the catalogue in bulk and never writes it")
 }
 
-/**
- * The records the PR engine writes, as the two screens in this feature read them.
- *
- * The workout reads [headline] — the mark each exercise is worked against — and the recap reads
- * [bySession], the records each session's sets set, which a test lays out in the order the store
- * promises. Nothing in this feature writes a record, so [insertIfBetter] has no caller to satisfy
- * here.
- */
+/** The records the PR engine writes, as the two screens in this feature read them. */
 class FakeRecordStore(
     private val headline: Map<Long, PersonalRecord> = emptyMap(),
     private val bySession: Map<Long, List<PersonalRecord>> = emptyMap(),
@@ -298,23 +264,17 @@ class FakeRecordStore(
     override fun observeRecordCount(): Flow<Int> = flowOf(0)
 }
 
-/**
- * The template store the "save as template" write lands in.
- *
- * [getAll] is real, because `CreateTemplateUseCase`'s duplicate check reads it — so a name
- * already in use is refused here exactly the way it is on a device, through the domain's own
- * validation rather than through a fake that agrees with it.
- */
+/** The template store the "save as template" write lands in. */
 class FakeTemplateWriteStore : TemplateRepository {
 
     private val templates = MutableStateFlow<Map<Long, WorkoutTemplate>>(emptyMap())
     private val exercises = MutableStateFlow<Map<Long, List<TemplateExerciseDraft>>>(emptyMap())
     private var nextId = 1L
 
-    /** When set, the insert throws it — the store that cannot be written. */
+    /** When set, the insert throws it. */
     var writeFailure: Throwable? = null
 
-    /** When set, the insert waits on it — a write still in flight, for the dialog's guards. */
+    /** When set, the insert waits on it. */
     var writeGate: CompletableDeferred<Unit>? = null
 
     override fun getAll(): Flow<List<WorkoutTemplate>> =
@@ -333,7 +293,7 @@ class FakeTemplateWriteStore : TemplateRepository {
         return id
     }
 
-    /** Puts a template in the store, so a duplicate name has something to collide with. */
+    /** Puts a template in the store. */
     fun seed(name: String) {
         val id = nextId++
         templates.update { it + (id to WorkoutTemplate(id = id, name = name)) }
@@ -359,8 +319,6 @@ class FakeTemplateWriteStore : TemplateRepository {
 
     private fun unsupported(): Nothing = throw UnsupportedOperationException("the recap only creates templates")
 }
-
-// ─── The session under test ─────────────────────────────────────────────────────────────
 
 const val SESSION_ID = 1L
 

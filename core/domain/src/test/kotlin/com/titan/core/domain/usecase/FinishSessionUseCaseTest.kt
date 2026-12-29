@@ -44,40 +44,26 @@ class FinishSessionUseCaseTest {
     private val quests = FakeQuestRepository()
     private val awardXp = AwardXpUseCase(gamification)
 
-    /**
-     * The cascade, as a property rather than inline, so the two use cases below can be the
-     * same one with and without something listening for its result.
-     */
+    /** The cascade, as a property. */
     private val cascade = SessionCompletionPipeline(
         detectPersonalRecords = PrDetectionUseCase(
             sessionRepository = sessions,
-            // Empty: an exercise the catalogue does not hold is judged as a lift, which is what
-            // every set in this suite is.
             exerciseRepository = FakeExerciseRepository(),
             personalRecordRepository = personalRecords,
             userPreferencesRepository = FakeUserPreferencesRepository(),
         ),
         awardXp = awardXp,
         triggerAchievements = AchievementTriggerUseCase(gamification, awardXp),
-        // Over an empty catalogue: this suite is about finishing a session, not about what a
-        // quest is worth, and the real catalogue would complete `weekly_record` on every
-        // session here that breaks one. See `SessionCompletionPipelineTest.Rig`, which makes
-        // the same call for the same reason.
         completeQuests = QuestCompletionUseCase(
             questProgress = QuestProgressUseCase(
                 progressionRepository = FakeProgressionRepository(),
                 personalRecordRepository = personalRecords,
-                // The same store the pass writes to, so the board could see a completion it
-                // banked — two instances would let the filter read a table nothing ever writes.
                 questRepository = quests,
                 catalogue = emptyList(),
             ),
             questRepository = quests,
             awardXp = awardXp,
         ),
-        // Over a table that drops nothing, for the reason the quest catalogue is empty: this
-        // suite is about finishing a session, and a drop it does not assert would only be a row
-        // nobody reads. `SessionCompletionPipelineTest` is where the roll is tested.
         rollLoot = LootRollUseCase(
             dropTable = DropTableEvaluator(RandomSource { DropRates.TOTAL_WEIGHT - 1 }, emptyList()),
             collectedItemRepository = FakeCollectedItemRepository(),
@@ -85,22 +71,15 @@ class FinishSessionUseCaseTest {
             petRepository = FakePetRepository(),
             sessionRepository = sessions,
         ),
-        // No pet: the step runs, spends its claim and grows nothing.
         growPet = growPetUseCase(sessions, FakeExerciseRepository(), FakePetRepository(), gamification),
         rollDrops = RollDropsUseCase(gamification, FakeUnlockRepository()),
         sessionRepository = sessions,
         personalRecordRepository = personalRecords,
         gamificationRepository = gamification,
-        // A goal of one, so the finished session is a week met and the streak moves.
         userPreferencesRepository = FakeUserPreferencesRepository(UserPreferences(weeklyWorkoutGoal = 1)),
     )
 
-    /**
-     * The same use case with the gamification cascade wired in, which the app had no binding
-     * for until #35 landed. [finishSession] is deliberately the plain one: the session's own
-     * behaviour is not supposed to change with a cascade attached, and a suite that only ever
-     * ran the wired variant could not tell.
-     */
+    /** The same use case with the gamification cascade wired in. */
     private val finishWithCascade = FinishSessionUseCase(sessions, state, drafts, clock, completeSession = cascade)
 
     private val announcer = RecordingProgressionAnnouncer()
@@ -109,18 +88,13 @@ class FinishSessionUseCaseTest {
     private val finishWithAnnouncer =
         FinishSessionUseCase(sessions, state, drafts, clock, completeSession = cascade, announce = announcer)
 
-    /** The same, with nothing pricing the session — so there is no payoff to announce. */
+    /** The same, with nothing pricing the session. */
     private val finishAnnouncedWithoutCascade =
         FinishSessionUseCase(sessions, state, drafts, clock, completeSession = null, announce = announcer)
-
-    // --- announcing the payoff --------------------------------------------
 
     @Test
     fun `the payoff is handed to the announcer exactly as the cascade reported it`() =
         runTest {
-            // The one thing this use case owes #179: the value it already has, passed on
-            // unchanged. What is worth saying about it, and whether anything is at all, is the
-            // announcer's own — nothing here inspects it.
             startWithSets()
 
             val finished = finishWithAnnouncer().getOrThrow()
@@ -131,9 +105,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `the announcer is told how the finish was asked for`() =
         runTest {
-            // The whole of what the announcer needs to know: this one has no recap behind it,
-            // so it is the announcement or nothing. Passing it is the caller's job — see
-            // `FinishOrigin` — and this use case only carries it through.
             startWithSets()
 
             finishWithAnnouncer(FinishOrigin.NOTIFICATION_ACTION).getOrThrow()
@@ -144,10 +115,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a finish that says nothing about its origin is the workout screen's`() =
         runTest {
-            // The default, and the ordinary case: END was pressed and the recap that opens next
-            // is about to celebrate this. A caller with no recap has to say so, so the default
-            // is the one whose mistake is a notification not posted rather than one posted over
-            // a screen already saying the same thing.
             startWithSets()
 
             finishWithAnnouncer().getOrThrow()
@@ -158,9 +125,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a finish with no progression announces nothing`() =
         runTest {
-            // Nothing was priced, so there is nothing to say. The announcer is not called with
-            // an empty result either, which would make "nothing happened" and "nobody worked
-            // out whether anything happened" the same event to it.
             startWithSets()
 
             finishAnnouncedWithoutCascade().getOrThrow()
@@ -171,8 +135,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a refused finish announces nothing`() =
         runTest {
-            // No sets, so the finish is refused and the session stays open. Announcing a payoff
-            // for a workout that was not closed out would be announcing one that does not exist.
             startWithSets(sets = 0)
 
             val outcome = finishWithAnnouncer()
@@ -184,9 +146,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `an announcer that throws leaves the workout finished`() =
         runTest {
-            // By the time it runs the row is closed out and the payoff is banked. A
-            // notification that could not be posted must not come back as a finish that did
-            // not happen — the same trade the draft clear and the cascade both make.
             val sessionId = startWithSets()
             announcer.failure = IllegalStateException("the notification manager is gone")
 
@@ -199,11 +158,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a cancellation while announcing is rethrown rather than swallowed`() =
         runTest {
-            // Best-effort covers a store or a notification manager that refused; a caller whose
-            // scope went away is neither, and `runCatching` cannot tell the two apart. Since the
-            // announcement is the last thing the finish does, swallowing it would hand a
-            // cancelled coroutine a finish that came back normally — which is the answer
-            // `ActiveSessionViewModel` rethrows around this very call to avoid.
             startWithSets()
             announcer.failure = CancellationException("the screen went away")
 
@@ -253,8 +207,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a cancellation during the announcement still leaves the workout queued for Health Connect`() =
         runTest {
-            // The announcement rethrows a cancellation. The workout is saved by then, and a
-            // request queued behind the announcement would be lost with it.
             val sessionId = startWithSets()
             announcer.failure = CancellationException("the screen went away")
             val finish = FinishSessionUseCase(
@@ -301,8 +253,6 @@ class FinishSessionUseCaseTest {
         return started.sessionId
     }
 
-    // --- estimating the calories ------------------------------------------
-
     private fun estimator(failing: Boolean = false) =
         EstimateSessionCaloriesUseCase(
             sessionRepository = sessions,
@@ -318,12 +268,10 @@ class FinishSessionUseCaseTest {
 
             FinishSessionUseCase(sessions, state, drafts, clock, estimateCalories = estimator())().getOrThrow()
 
-            // Three sets of ten on the shipped default rest, at the reference body mass.
             val seconds = 3 * 30 + 2 * UserPreferences.DEFAULT_REST_DURATION.inWholeSeconds
             val expected = CalorieEstimate.STRENGTH_MET * CalorieEstimate.REFERENCE_BODY_MASS_MG / 1_000_000 *
                 seconds / 3_600
             assertEquals(expected.roundToInt(), sessions.getById(sessionId).first()?.calories)
-            // Marked, so the recap can say it is an estimate.
             assertEquals(CalorieSource.ESTIMATE, sessions.getById(sessionId).first()?.caloriesSource)
         }
 
@@ -419,8 +367,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `finishing clears the in-progress draft`() =
         runTest {
-            // A draft outliving its session is what makes the next launch offer to resume a
-            // workout that is already over.
             val sessionId = startWithSets()
             drafts.save(ActiveSession(sessionId = sessionId, startedAt = 5_000L))
 
@@ -432,10 +378,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a draft that will not clear does not undo a finish that happened`() =
         runTest {
-            // By the time the clear runs, the row is closed out and the state is Finished. Letting
-            // an IO failure out here would report "nothing was saved" over a saved session — and
-            // strand the caller, since every other way off the workout screen is refused for a
-            // session that is no longer open.
             val sessionId = startWithSets()
             drafts.save(ActiveSession(sessionId = sessionId, startedAt = 5_000L))
             drafts.clearFailure = IllegalStateException("the draft file is not writable")
@@ -682,10 +624,6 @@ class FinishSessionUseCaseTest {
 
             val progression = requireNotNull(finishWithCascade().getOrThrow().progression)
 
-            // `first_session` is a lifetime count of *finished* sessions, and `first_record`
-            // a count of rows detection has written. Unlocking either is only possible
-            // because the row was stamped and out of progress before the cascade read the
-            // counts; a cascade that ran first would have seen zero of both.
             assertEquals(
                 listOf(Achievements.FIRST_SESSION.id, Achievements.FIRST_RECORD.id),
                 progression.achievementsUnlocked.map { it.achievement.id },
@@ -695,9 +633,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a cascade that cannot write leaves the workout finished and saved`() =
         runTest {
-            // The workout is the user's data and the XP is a consequence the app invented.
-            // A refused progress write must not report "nothing was saved" over a saved
-            // session — the same trade the draft clear above makes, for the same reason.
             val sessionId = startWithSets()
             gamification.addXpFailure = IllegalStateException("the progress row is locked")
 
@@ -716,9 +651,6 @@ class FinishSessionUseCaseTest {
     @Test
     fun `a finish with no cascade wired reports no progression at all`() =
         runTest {
-            // Null rather than an empty progression: an empty one is what a cascade that ran
-            // and moved nothing returns, and a recap that cannot tell those apart would draw
-            // "no records, no XP, no streak" over a session nobody ever priced.
             startWithSets()
 
             val finished = finishSession().getOrThrow()

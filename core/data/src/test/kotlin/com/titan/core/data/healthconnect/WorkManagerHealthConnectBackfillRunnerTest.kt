@@ -29,11 +29,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The runner over a test WorkManager: one run at a time, carrying its request, and what the run's
- * record says read back as the screen's state — including the count of a run waiting to resume,
- * which only the journal still holds.
- *
- * The worker is `HealthConnectBackfillWorkerTest`'s subject; a stand-in takes its place here.
+ * The runner over a test WorkManager: one run at a time, carrying its request, and what the run's record says read back
+ * as the screen's state.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -110,7 +107,6 @@ class WorkManagerHealthConnectBackfillRunnerTest {
             assertEquals(HealthConnectBackfillRun.Running(done = 50, total = 140, waiting = true), current())
         }
 
-    /** An attempt the system stopped at its time limit, or a process that died, is not Health Connect's doing. */
     @Test
     fun `a run resuming after an attempt that did not fail on Health Connect is not said to wait on it`() =
         runBlocking {
@@ -185,7 +181,6 @@ class WorkManagerHealthConnectBackfillRunnerTest {
                     Result.retry()
                 }
 
-                // What a batch leaves behind before the attempt is stopped, standing in for the stop.
                 Behaviour.STOPPED_BETWEEN_BATCHES -> {
                     HealthConnectBackfillJournal(applicationContext)
                         .write(id, HealthConnectBackfillJournal.Entry(POSITION.copy(done = 75), stalled = 0))

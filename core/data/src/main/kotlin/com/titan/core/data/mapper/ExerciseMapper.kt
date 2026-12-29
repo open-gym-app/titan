@@ -10,28 +10,14 @@ import com.titan.core.domain.model.MechanicType
 import com.titan.core.domain.model.WorkoutActivity
 import javax.inject.Inject
 
-/**
- * [ExerciseEntity] to [Exercise] and back.
- *
- * A class with an injectable constructor rather than a file of extension functions
- * so the repositories declare the translation as a dependency, and unscoped per
- * `ARCHITECTURE.md` — it holds nothing, so a fresh instance per injection site
- * costs less than the scope would.
- */
 class ExerciseMapper @Inject constructor() {
 
     fun toDomain(entity: ExerciseEntity): Exercise =
         Exercise(
             id = entity.id,
             name = entity.name,
-            // Falls back to the same value the column defaults to, so a row carrying a
-            // type this build does not know reads as an ordinary strength exercise
-            // rather than dropping out of the catalogue.
             type = decodeEnum<ExerciseType>(entity.exerciseType) ?: ExerciseType.STRENGTH,
             discipline = decodeEnum<Discipline>(entity.discipline),
-            // OTHER, not null, for an unrecognised value: EquipmentType declares it as
-            // the catch-all, and null here would mean "no equipment recorded", which is
-            // a different claim from "equipment we cannot name".
             equipmentType = entity.equipmentType?.let { decodeEnum<EquipmentType>(it) ?: EquipmentType.OTHER },
             machineBrand = entity.machineBrand,
             mechanicType = decodeEnum<MechanicType>(entity.mechanicType),
@@ -64,15 +50,7 @@ class ExerciseMapper @Inject constructor() {
             workoutActivity = exercise.workoutActivity?.name,
         )
 
-    /**
-     * [exercise] as the row that replaces [stored], its own earlier version.
-     *
-     * Every enum-like column the edit left as [toDomain] read it keeps [stored]'s text rather
-     * than this build's name for the value. The two differ only for a value this build does not
-     * know — a restore from a newer version keeps it (see `CatalogueBackupMapper`), and [toDomain]
-     * reads it as null or a catch-all — and without this, saving a note on the exercise would
-     * write that reading over it and lose the value for good.
-     */
+    /** [exercise] as the row that replaces [stored]. An enum column the edit left alone keeps [stored]'s text. */
     fun toEntity(
         exercise: Exercise,
         stored: ExerciseEntity,

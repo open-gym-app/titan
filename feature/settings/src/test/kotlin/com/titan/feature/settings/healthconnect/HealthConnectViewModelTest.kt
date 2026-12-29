@@ -54,12 +54,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * The Health Connect screen's ViewModel: the conversation that grants access, and the two imports.
- *
- * The claim asserted hardest is that **the system dialog never comes before the rationale**: no
- * event but the rationale's "Continue" may raise the one-shot that launches it.
- */
+/** The Health Connect screen's ViewModel: the conversation that grants access, and the two imports. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HealthConnectViewModelTest {
 
@@ -91,8 +86,6 @@ class HealthConnectViewModelTest {
             setsConsent = setsConsent,
             clock = { clock },
         ).also { it.onEvent(HealthConnectEvent.Resumed) }
-
-    // --- what is granted ------------------------------------------------------
 
     @Test
     fun `nothing is drawn until the grant has been read`() {
@@ -149,8 +142,6 @@ class HealthConnectViewModelTest {
         assertEquals(emptySet<HealthConnectAccess>(), viewModel().uiState.value.granted)
     }
 
-    // --- the rationale, then the dialog --------------------------------------------------
-
     @Test
     fun `connect opens the rationale and does not ask the system yet`() {
         val viewModel = viewModel()
@@ -206,7 +197,6 @@ class HealthConnectViewModelTest {
         healthConnect.granted = HealthConnectAccess.entries.toSet()
         viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.READ)))
 
-        // Both, though the dialog reported one: the write was granted on an earlier visit.
         assertEquals(HealthConnectAccess.entries.toSet(), viewModel.uiState.value.granted)
         assertFalse(viewModel.uiState.value.refused)
     }
@@ -253,7 +243,6 @@ class HealthConnectViewModelTest {
         val viewModel = viewModel(savedState)
 
         viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
-        // The resume that follows the dialog starts a read of its own; the refusal still holds.
         viewModel.onEvent(HealthConnectEvent.Resumed)
 
         assertTrue(viewModel.uiState.value.bodyRefused)
@@ -293,7 +282,6 @@ class HealthConnectViewModelTest {
         assertTrue(viewModel.uiState.value.lacksCaloriesAccess)
         assertFalse(viewModel.uiState.value.canWriteCalories)
 
-        // The calories row raises what "Connect" raises: the rationale first, never the dialog.
         viewModel.onEvent(HealthConnectEvent.ConnectRequested)
         assertTrue(viewModel.uiState.value.rationaleOpen)
         assertFalse(viewModel.uiState.value.permissionRequest)
@@ -315,7 +303,6 @@ class HealthConnectViewModelTest {
         val savedState = SavedStateHandle()
         val viewModel = viewModel(savedState)
 
-        // Everything already granted is reported again; the calories are not among it.
         viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("exercise")))
         viewModel.onEvent(HealthConnectEvent.Resumed)
 
@@ -378,7 +365,6 @@ class HealthConnectViewModelTest {
         healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.READ_TOTAL_CALORIES_BURNED
         viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("calories")))
 
-        // The read row points at Health Connect's settings; the write row says the calories are shared.
         assertTrue(viewModel.uiState.value.caloriesRefused)
         assertTrue(viewModel.uiState.value.canWriteCalories)
         assertFalse(viewModel.uiState.value.canReadCalories)
@@ -391,7 +377,6 @@ class HealthConnectViewModelTest {
 
         assertFalse(viewModel.uiState.value.canReadHeartRate)
         assertTrue(viewModel.uiState.value.lacksHeartRateAccess)
-        // Everything else is as it was: the calories are not asked for again.
         assertFalse(viewModel.uiState.value.lacksCaloriesAccess)
 
         viewModel.onEvent(HealthConnectEvent.ConnectRequested)
@@ -486,7 +471,6 @@ class HealthConnectViewModelTest {
         healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_STEPS
         viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf("distance", "elevation")))
 
-        // The steps row points at Health Connect's settings; the other two say they are shared.
         assertTrue(viewModel.uiState.value.setFiguresRefused)
         assertEquals(
             setOf(HealthConnectSetMetric.DISTANCE, HealthConnectSetMetric.ELEVATION_GAINED),
@@ -524,8 +508,6 @@ class HealthConnectViewModelTest {
 
     @Test
     fun `an answer Health Connect vanished under is not judged once it is back`() {
-        // The provider went away between the dialog's answer and the read of the grant: there was
-        // nothing to judge then, and the answer must not be judged on a later resume either.
         healthConnect.granted = HealthConnectAccess.entries.toSet() - HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED
         val viewModel = viewModel()
         healthConnect.availability = HealthConnectAvailability.NOT_INSTALLED
@@ -559,8 +541,6 @@ class HealthConnectViewModelTest {
         assertFalse(viewModel.uiState.value.permissionRequest)
         assertEquals(HealthConnectMessage.RequestFailed, viewModel.uiState.value.message)
     }
-
-    // --- the import ------------------------------------------------------------------
 
     @Test
     fun `an import reports how many workouts were new`() {
@@ -639,7 +619,6 @@ class HealthConnectViewModelTest {
         viewModel.onEvent(HealthConnectEvent.WorkoutsImportRequested)
 
         assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
-        // Read again, and the provider that refused answers nothing granted: the import row goes inert.
         assertFalse(viewModel.uiState.value.canReadExercise)
     }
 
@@ -692,15 +671,12 @@ class HealthConnectViewModelTest {
 
         viewModel.onEvent(HealthConnectEvent.WorkoutsImportRequested)
         val first = viewModel.uiState.value.messageId
-        // Marked shown while its snackbar is still up, and the other import fails the same way.
         viewModel.onEvent(HealthConnectEvent.MessageShown)
         viewModel.onEvent(HealthConnectEvent.BodyImportRequested)
 
         assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
         assertNotEquals(first, viewModel.uiState.value.messageId)
     }
-
-    // --- the body import --------------------------------------------------------------
 
     @Test
     fun `a body import reports how many measurements were new`() {
@@ -712,7 +688,6 @@ class HealthConnectViewModelTest {
 
         viewModel.onEvent(HealthConnectEvent.BodyImportRequested)
 
-        // The weight and body fat taken together are one entry.
         assertEquals(HealthConnectMessage.ImportedMeasurements(2), viewModel.uiState.value.message)
         assertFalse(viewModel.uiState.value.isImportingBody)
         assertEquals(2, measurements.inserted.size)
@@ -744,7 +719,6 @@ class HealthConnectViewModelTest {
         viewModel.onEvent(HealthConnectEvent.BodyImportRequested)
 
         assertEquals(HealthConnectMessage.ImportFailed, viewModel.uiState.value.message)
-        // Read again, and the provider that refused answers nothing granted: the import row goes inert.
         assertFalse(viewModel.uiState.value.canReadBody)
     }
 
@@ -769,8 +743,6 @@ class HealthConnectViewModelTest {
         assertFalse(state.canWriteExercise)
         assertTrue(state.isConnected)
     }
-
-    // --- disconnecting ---------------------------------------------------------------
 
     @Test
     fun `disconnecting revokes everything and draws the way back in`() {
@@ -814,8 +786,6 @@ class HealthConnectViewModelTest {
         assertNull(viewModel.uiState.value.message)
         assertTrue(viewModel.uiState.value.isConnected)
     }
-
-    // --- sharing past workouts --------------------------------------------------------
 
     @Test
     fun `granting everything shares nothing from the past until the user asks`() {
@@ -905,7 +875,6 @@ class HealthConnectViewModelTest {
         assertTrue(state.canShareHistory)
         assertEquals(HealthConnectBackfillCount(0, 0, 2), state.shareable(HealthConnectBackfillCount(9, 9, 2)))
         assertEquals(2, state.backfillDialog!!.selectedTotal(state::shareable))
-        // Only the weight's write: an entry holding only a body fat is not offered.
         val split = HealthConnectBackfillCount(
             0,
             0,
@@ -1016,15 +985,12 @@ class HealthConnectViewModelTest {
         assertNull(restored.uiState.value.backfillDialog)
     }
 
-    // --- sharing sets ------------------------------------------------------------------
-
     @Test
     fun `connecting through the rationale agrees to sharing sets`() {
         val viewModel = viewModel()
 
         viewModel.onEvent(HealthConnectEvent.ConnectRequested)
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
-        // "Continue" alone is not connecting.
         assertFalse(setsConsent.given)
         healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
         viewModel.onEvent(HealthConnectEvent.PermissionResult(setOf(FakeHealthConnect.WRITE)))
@@ -1040,7 +1006,6 @@ class HealthConnectViewModelTest {
         viewModel.onEvent(HealthConnectEvent.ConnectRequested)
         viewModel.onEvent(HealthConnectEvent.RationaleAccepted)
         viewModel.onEvent(HealthConnectEvent.PermissionResult(emptySet()))
-        // Allowed in Health Connect's own settings later, without the rationale.
         healthConnect.granted = setOf(HealthConnectAccess.WRITE_EXERCISE)
         viewModel.onEvent(HealthConnectEvent.Resumed)
 
@@ -1111,8 +1076,6 @@ class HealthConnectViewModelTest {
         assertFalse(setsConsent.given)
         assertFalse(viewModel.uiState.value.setsDialogOpen)
     }
-
-    // --- helpers -----------------------------------------------------------------------
 
     private fun backfill() =
         BackfillHealthConnectUseCase(

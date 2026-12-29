@@ -43,8 +43,7 @@ import com.titan.feature.settings.importer.component.ImportStoppedPanel
 /**
  * The import from another app, wired to its ViewModel, the system file picker and the browser.
  *
- * @param onOpenExerciseLibrary opens the Library tab, for reviewing the custom exercises an
- *   import created. Hoisted to `:app`: the library is another feature's screen.
+ * @param onOpenExerciseLibrary opens the Library tab, for reviewing the custom exercises an import created.
  */
 @Composable
 fun ImportRoute(
@@ -56,16 +55,10 @@ fun ImportRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
 
-    // Filtered loosely on purpose: a CSV that has been through a drive or an email comes back
-    // declaring any of these, and a filter of `text/csv` alone hides the file the user is
-    // looking for. The parser decides what the file is, by its contents. A cancelled picker
-    // calls back with null and sends nothing.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onEvent(ImportEvent.FileChosen(uri.toString()))
     }
 
-    // Back from a guide is back to the list of apps, not out of the screen: the guide is a
-    // step inside it, as the onboarding steps are inside theirs.
     BackHandler(enabled = state.stage is ImportStage.Guide) {
         viewModel.onEvent(ImportEvent.GuideClosed)
     }
@@ -75,7 +68,6 @@ fun ImportRoute(
         onEvent = viewModel::onEvent,
         onBack = onBack,
         onChooseFile = { picker.launch(IMPORT_MIME_TYPES) },
-        // Not navigation: it leaves the app for the browser, like the GitHub row in settings.
         onOpenFormat = { uriHandler.openUri(PLAIN_CSV_FORMAT_URL) },
         onOpenExerciseLibrary = onOpenExerciseLibrary,
         modifier = modifier,
@@ -85,12 +77,7 @@ fun ImportRoute(
 /**
  * The whole screen, stateless: it renders [state] and reports [ImportEvent]s.
  *
- * One stage at a time, top to bottom in a scrolling column, under a bar whose back arrow means
- * what the system back gesture means: from a guide, the list of apps; anywhere else, out.
- *
- * @param onChooseFile opens the system document picker. Hoisted for the reason the backup
- *   screen hoists its own: launching a contract needs a launcher remembered in a composition a
- *   screen test does not have.
+ * @param onChooseFile opens the system document picker.
  */
 @Composable
 fun ImportScreen(
@@ -149,7 +136,7 @@ fun ImportScreen(
     }
 }
 
-/** Which stage is drawn. Exhaustive, so a new stage is a compile error rather than a blank page. */
+/** Which stage is drawn. */
 @Composable
 private fun StageBody(
     stage: ImportStage,
@@ -239,10 +226,7 @@ private fun ImportTopBar(onBack: () -> Unit) {
     }
 }
 
-/**
- * What the picker offers. Every type a CSV is declared as somewhere — by a drive, an email
- * client, a spreadsheet's save — and plain text, which several exporters write.
- */
+/** What the picker offers. */
 private val IMPORT_MIME_TYPES = arrayOf(
     "text/*",
     "application/csv",

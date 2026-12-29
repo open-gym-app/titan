@@ -10,19 +10,8 @@ import com.titan.core.domain.backup.model.QuestCompletionRow
 import com.titan.core.domain.backup.model.UserProgressRow
 
 /**
- * The four gamification tables to backup rows and back. See [CatalogueBackupMapper.kt].
- *
- * `user_progress.current_level` travels as it is stored, and is *not* recomputed from
- * [com.titan.core.domain.gamification.XpCalculator] on the way back in. It is a stored figure
- * written by whichever curve was in force when it was last touched, and re-deriving it here
- * would make the first award after a restore report a level-up — or a level *drop* — the user
- * did not earn. The row is a record of what the device held; the curve applies to the next
- * award, not to the history.
- *
- * The one exception is a value no build writes, which the restore [repaired]s on the way in:
- * a total the curve cannot price, a level outside the curve, a negative count, an allowance
- * outside the monthly one, a period that is not a month. Kept, each of them throws on every
- * launch. See `docs/export-schema.md` for the list.
+ * The gamification tables to backup rows and back. `current_level` travels as stored. The restore [repaired]s values
+ * that no build writes.
  */
 fun UserProgressEntity.toRow(): UserProgressRow =
     UserProgressRow(
@@ -47,7 +36,6 @@ fun UserProgressRow.toEntity(): UserProgressEntity =
         currentStreak = currentStreak,
         longestStreak = longestStreak,
         lastCountedAt = lastCountedAt,
-        // Never null here: `ExportFormat.decode` upgrades a file that lacks the column.
         weekSessions = weekSessions ?: 0,
         weekGoalMet = weekGoalMet,
         protectionRemaining = protectionRemaining,

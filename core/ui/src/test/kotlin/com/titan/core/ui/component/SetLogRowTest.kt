@@ -42,18 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The set row, driven stateless. The fields hold no state of their own — the test supplies
- * the text and asserts on the change the row reports, which is the whole contract.
- *
- * Cells are found by their content description rather than by their contents: a weight field
- * and a rep field both show digits, and "the node whose text is 80" stops being unambiguous
- * the moment a set is 80 reps.
- *
- * A phone-sized viewport rather than Robolectric's 320 × 470 default: two cells of this row open
- * menus, and on a screen no phone has shipped with this decade the bottom of the rating scale is
- * off the display before the test has touched anything.
- */
+/** The set row, driven stateless. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class SetLogRowTest {
@@ -77,13 +66,10 @@ class SetLogRowTest {
         composeTestRule.onNodeWithText("8.5").assertIsDisplayed()
     }
 
-    // ─── The target ─────────────────────────────────────────────────────────────────────
-
     @Test
     fun `a target sits under the row as one button, and in the fields as nothing at all`() {
         setRow(weight = "", reps = "", target = TARGET)
 
-        // The line: one node, the whole sentence, and a tap that asks rather than logs.
         composeTestRule
             .onNodeWithContentDescription(
                 "Target 82.5 kg × 3 · +2.5 kg. Hit the top of the range last time — add 2.5 kg",
@@ -93,8 +79,6 @@ class SetLogRowTest {
         assertEquals(1, fills)
         assertTrue(completions.isEmpty())
 
-        // The placeholders: drawn in the two fields and absent from the tree, so the fields
-        // still read as empty and the target is heard once, from the line.
         composeTestRule.onNodeWithContentDescription("Weight, set 3").assert(hasText(""))
         composeTestRule.onNodeWithContentDescription("Reps, set 3").assert(hasText(""))
         composeTestRule.onAllNodes(hasText("82.5")).assertCountEquals(0)
@@ -126,9 +110,6 @@ class SetLogRowTest {
     fun `the previous column is announced as a sentence rather than as four characters`() {
         setRow(weight = "80", reps = "5", previous = PreviousSet(weight = 75_000_000, reps = 6))
 
-        // Spelled out, with the unit, where the cell itself draws `75×6`: the column is 52dp
-        // between two fields and a sentence is not, which is the whole reason the row takes the
-        // quantities rather than the text of them.
         composeTestRule.onNodeWithContentDescription("Previously 75 kg × 6").assertIsDisplayed()
     }
 
@@ -156,9 +137,6 @@ class SetLogRowTest {
     fun `the tick announces its state in words, and reports the state it is being moved to`() {
         setRow(weight = "80", reps = "5")
 
-        // `stateDescription` is what TalkBack says first — "Not completed, Set 3, checkbox" —
-        // and it is asserted as its own property rather than folded into the label, which is
-        // the whole point of it being one: the label does not change with the state.
         composeTestRule.onNodeWithContentDescription("Set 3")
             .assertIsOff()
             .assert(hasStateDescription("Not completed"))
@@ -265,8 +243,6 @@ class SetLogRowTest {
     fun `the refusal is announced on the fields, which are what a screen reader stops on`() {
         setRow(weight = "80", reps = "0", error = "reps must be within 1..10,000, was 0")
 
-        // The row's frame is a Column with no text and no role: TalkBack never lands on it,
-        // so an error announced there is an error nobody hears.
         composeTestRule.onNodeWithContentDescription("Reps, set 3")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "reps must be within 1..10,000, was 0"))
         composeTestRule.onNodeWithContentDescription("Weight, set 3")
@@ -285,8 +261,6 @@ class SetLogRowTest {
     fun `the RPE cell announces the value, not just the name of the column`() {
         setRow(weight = "80", reps = "5", rpe = 85)
 
-        // A content description replaces the text it is set on. Labelling the cell and
-        // leaving the number to the text means the number is never read.
         composeTestRule
             .onNodeWithContentDescription("Rate of perceived exertion, set 3, 8.5")
             .assertIsDisplayed()
@@ -305,8 +279,6 @@ class SetLogRowTest {
     fun `negative - the multiplication sign is not a stop of its own`() {
         setRow(weight = "80", reps = "5")
 
-        // Five sets would otherwise be five announcements of "multiplication sign" between
-        // the values it is punctuating.
         composeTestRule.onNodeWithText("×").assertDoesNotExist()
     }
 
@@ -321,8 +293,6 @@ class SetLogRowTest {
     fun `the leading cell announces the type it is showing, and which set it is`() {
         setRow(weight = "60", reps = "12", setType = SetType.WARMUP)
 
-        // The cell draws one letter. A screen reader gets the word, and the number the letter
-        // replaced — neither of which is recoverable from a `W`.
         composeTestRule.onNodeWithContentDescription("Set type, set 3, Warm-up").assertIsDisplayed()
     }
 
@@ -408,8 +378,6 @@ class SetLogRowTest {
             .performClick()
         composeTestRule.onNodeWithText("Not rated").assertIsDisplayed()
 
-        // The workout is paused under the open menu, and then picked back up. Withholding the
-        // popup without closing it leaves the menu up over a row nobody has touched since.
         enabled = false
         composeTestRule.onNodeWithText("Not rated").assertDoesNotExist()
         enabled = true
@@ -420,9 +388,6 @@ class SetLogRowTest {
 
     @Test
     fun `a row that does not hold a set yet keeps its fields and loses its tick`() {
-        // The narrower half of `enabled`: nothing about the row is read-only, it simply is not
-        // a set until the dimension its exercise is logged in has been filled in — and a tick
-        // that was live for it would be pressed for a set the write path refuses.
         setRow(weight = "80", reps = "", canComplete = false)
 
         composeTestRule.onNodeWithContentDescription("Set 3").assertIsNotEnabled()
@@ -470,8 +435,6 @@ class SetLogRowTest {
             }
         }
 
-        // "Warm-up, set 1" rather than the picker's "Set type, …": nothing about a written row's
-        // type can be changed from the row, so announcing it as a control would be a lie.
         composeTestRule.onNodeWithContentDescription("Warm-up, set 1").assertIsDisplayed()
     }
 
@@ -519,7 +482,6 @@ class SetLogRowTest {
             }
         }
 
-        // The values are still there — this is not a deletion — and the tick is the way back.
         composeTestRule.onNodeWithText("70 kg × 8").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Set 2")
             .assertIsOff()
@@ -539,8 +501,6 @@ class SetLogRowTest {
         composeTestRule.onNodeWithContentDescription("Set 2").assertDoesNotExist()
     }
 
-    // ─── Leaving a row, which is what writes a logged one ───────────────────────────────
-
     @Test
     fun `leaving the row reports it`() {
         var commits = 0
@@ -556,7 +516,6 @@ class SetLogRowTest {
                         onCompletedChange = {},
                         onCommit = { commits++ },
                     )
-                    // Somewhere else to put the focus, which is what leaving the row is.
                     BasicTextField(state = rememberTextFieldState(), modifier = Modifier.testTag(ELSEWHERE))
                 }
             }
@@ -588,8 +547,6 @@ class SetLogRowTest {
         composeTestRule.onNodeWithContentDescription("Weight, set 1").requestFocus()
         composeTestRule.onNodeWithContentDescription("Reps, set 1").requestFocus()
 
-        // What has been left is a field, not the row. A commit per field would write the same
-        // correction twice on the way across it.
         assertEquals(0, commits)
     }
 
@@ -610,8 +567,6 @@ class SetLogRowTest {
             }
         }
 
-        // `onFocusChanged` fires once on composition with nothing focused. Read as "not focused,
-        // therefore left", that writes every row of the table the first time it is drawn.
         assertEquals(0, commits)
     }
 
@@ -690,7 +645,7 @@ class SetLogRowTest {
         /** Layout is computed in floating point; a fraction of a pixel is not a misalignment. */
         const val HALF_A_PIXEL = 0.5f
 
-        /** A field outside the row, so focus has somewhere to go that counts as leaving. */
+        /** A field outside the row. */
         const val ELSEWHERE = "elsewhere"
     }
 }

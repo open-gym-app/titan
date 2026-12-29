@@ -26,31 +26,10 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
- * The wireframes' section tabs: mono labels in a ruled strip, the selected one underlined in
- * the accent.
+ * Section tabs: mono labels in a ruled strip, the selected one underlined in the accent.
  *
- * Not Material's `TabRow`, for the reason [TitanCard] is not Material's `Card`. `TabRow`
- * distributes its tabs across the full width and draws a rounded, animated indicator inset
- * from the label; this design puts them at the start of a ruled strip with a square 2dp rule
- * under the selected one, and reaching that through `TabRow`'s indicator and divider slots
- * means overriding both of the things it does for you and keeping the third — equal-width
- * distribution — that the design does not want. Three tabs spread across 360dp put
- * `TEMPLATES` in the middle of nowhere; packed at the start they read as a heading with
- * alternatives beside it.
- *
- * The accent here is doing its ordinary job — marking the one thing that is currently active
- * — and the unselected labels are quiet rather than merely lighter: `onSurfaceVariant`
- * against `onSurface`, which is a role difference a screen reader and a contrast checker can
- * both see.
- *
- * A `selectableGroup` of `Role.Tab` nodes, so TalkBack announces "tab 2 of 3" rather than
- * three unrelated buttons.
- *
- * @param labels sentence case; the row uppercases them, as [Eyebrow] does and for the same
- *   reason — a translator should never be asked to reproduce a typographic treatment.
- * @param selectedIndex which tab is showing. Out-of-range selects nothing rather than
- *   throwing, which is the right failure for a value restored from saved state after the
- *   tabs have changed.
+ * @param labels sentence case; the row uppercases them, as [Eyebrow] does.
+ * @param selectedIndex which tab is showing.
  */
 @Composable
 fun TitanTabRow(
@@ -63,13 +42,6 @@ fun TitanTabRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // Each tab is sized to its own label (see [TabLabel]) and the row neither
-                // wraps nor distributes, so the strip's width is the sum of three labels in
-                // `sp`. At a large accessibility font scale, or in a locale whose words for
-                // these are longer, that sum passes 360dp and the last tab is laid out past
-                // the edge — clipped, and with nothing to scroll it back. Scrolling here
-                // rather than shrinking the labels, since the alternative is truncating the
-                // one word that says what the tab is.
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = TitanTheme.spacing.md)
                 .selectableGroup(),
@@ -82,21 +54,11 @@ fun TitanTabRow(
                 )
             }
         }
-        // The wireframes rule off every strip rather than floating it on elevation. The
-        // selected tab's own rule is drawn on top of this one, at twice the weight and in
-        // the accent, which is what makes it read as a continuation of the tab rather than
-        // as a second line under it.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/**
- * One tab: its label, and the rule under it.
- *
- * The rule is always drawn and only sometimes coloured, so selecting a tab changes no
- * layout — a transparent 2dp box holds the space an accent one will need. Without that the
- * whole strip moves by 2dp on every tab change.
- */
+/** One tab: its label, and the rule under it. */
 @Composable
 private fun TabLabel(
     label: String,
@@ -107,10 +69,6 @@ private fun TabLabel(
     Column(
         modifier = modifier
             .selectable(selected = selected, role = Role.Tab, onClick = onSelect)
-            // Sized to its own label. Without this the indicator's `fillMaxWidth` below
-            // resolves against the *row's* remaining width rather than the tab's, and the
-            // first tab silently takes the whole strip — leaving the other two at zero width
-            // and untappable.
             .width(IntrinsicSize.Max),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -137,14 +95,10 @@ private fun TabLabel(
     }
 }
 
-/**
- * Twice the hairline, because it has to read as a *state* rather than as another rule on a
- * screen that is full of them. Not a shape token: it is a thickness, and the shape scale is
- * a scale of radii.
- */
+/** Twice the hairline. */
 private val INDICATOR_HEIGHT = 2.dp
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 private val PREVIEW_LABELS = listOf("History", "Templates", "Calendar")
 

@@ -20,17 +20,7 @@ import com.titan.core.domain.repository.HealthConnectSessionRepository
 import com.titan.core.domain.repository.SessionsToShare
 import javax.inject.Inject
 
-/**
- * The local side of the Health Connect sync, as two reads on `workout_session`, one join for the
- * exercises of a single session, with their disciplines and activities, one for a session's cardio
- * sets, one read of the imports the user deleted and the count and pages sharing past workouts
- * reads — and the two writes that store what a read of Health Connect found: the calories,
- * conditionally, and the heart rate.
- *
- * The exercises come in a second query rather than as a join on the first, because a session
- * is one row and its exercises are many: joined, the session would come back once per exercise
- * and have to be folded back together here, for the same answer two indexed reads give directly.
- */
+/** The local side of the Health Connect sync. */
 class HealthConnectSessionRepositoryImpl @Inject constructor(
     private val sessionDao: WorkoutSessionDao,
     private val setDao: WorkoutSetDao,
@@ -41,7 +31,6 @@ class HealthConnectSessionRepositoryImpl @Inject constructor(
 
     override suspend fun getFinished(sessionId: Long): FinishedSessionActivity? {
         val row = sessionDao.getFinished(sessionId) ?: return null
-        // An imported session has no exercises to look up, so it is not asked about.
         val exercises = if (row.healthConnectId != null) {
             emptyList()
         } else {

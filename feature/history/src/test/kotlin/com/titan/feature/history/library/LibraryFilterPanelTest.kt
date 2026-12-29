@@ -14,17 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * The filter sheet's contents, driven directly.
- *
- * The panel rather than `LibraryFilterSheet`, for the reason [com.titan.feature.history.exercise.ExerciseFormTest] drives the
- * form rather than its sheet: what is under test is which chips are drawn and what tapping one
- * reports, and a `ModalBottomSheet`'s animation and window are neither.
- *
- * Every chip is asserted to be *displayed*, not merely to exist, because the whole point of
- * this panel is that the vocabulary wraps instead of scrolling sideways — a version that put
- * these back in a `LazyRow` would compose two chips and pass an existence check.
- */
+/** The filter sheet's contents, driven directly. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryFilterPanelTest {
 
@@ -46,8 +36,6 @@ class LibraryFilterPanelTest {
         }
     }
 
-    // ─── What is drawn ──────────────────────────────────────────────────────────────────
-
     @Test
     fun `both vocabularies are headed and shown whole`() {
         setContent()
@@ -55,8 +43,6 @@ class LibraryFilterPanelTest {
         composeTestRule.onNodeWithText("MUSCLE").assertIsDisplayed()
         composeTestRule.onNodeWithText("EQUIPMENT").assertIsDisplayed()
 
-        // The last muscle chip and the last equipment chip, with no scrolling in between:
-        // this is the regression the sideways-scrolling rows could not have passed.
         composeTestRule.onNodeWithText("TRICEPS").assertIsDisplayed()
         composeTestRule.onNodeWithText("CABLE").assertIsDisplayed()
     }
@@ -77,12 +63,8 @@ class LibraryFilterPanelTest {
         composeTestRule.onNodeWithText("Show 12 exercises").performClick()
 
         assertEquals(1, doneCount)
-        // Filters apply as they are tapped, so the button confirms nothing — it is a count
-        // that happens to also be the way out.
         assertEquals(emptyList<ExerciseLibraryEvent>(), events)
     }
-
-    // ─── Tapping chips ──────────────────────────────────────────────────────────────────
 
     @Test
     fun `tapping a muscle chip reports it`() {
@@ -114,8 +96,6 @@ class LibraryFilterPanelTest {
         )
     }
 
-    // ─── Clearing ───────────────────────────────────────────────────────────────────────
-
     @Test
     fun `clearing drops both chip filters and leaves the search alone`() {
         setContent(
@@ -128,8 +108,6 @@ class LibraryFilterPanelTest {
 
         composeTestRule.onNodeWithText("CLEAR").performClick()
 
-        // Not `SearchAndFiltersCleared`: this sheet does not show the search box, and emptying
-        // it from here would lose the user's typing with nothing on screen saying why.
         assertEquals(listOf(ExerciseLibraryEvent.FiltersReset), events)
     }
 
@@ -137,12 +115,8 @@ class LibraryFilterPanelTest {
     fun `negative - there is nothing to clear when no chip is on`() {
         setContent(filters().copy(query = "bench"))
 
-        // A query is not a chip filter. A clear button offered for it would either do nothing
-        // visible or silently empty a box this sheet is not showing.
         composeTestRule.onNodeWithText("CLEAR").assertDoesNotExist()
     }
-
-    // ─── Fixtures ───────────────────────────────────────────────────────────────────────
 
     private fun filters() =
         ExerciseLibraryUiState(

@@ -12,19 +12,14 @@ import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.entity.WorkoutSetEntity
 import com.titan.core.data.db.entity.WorkoutTemplateEntity
 
-/**
- * Entity factories with valid defaults, so a test only spells out the columns it
- * actually asserts on. They are top-level in the `db` test package rather than
- * members of [RoomTestBase] so that shared helpers - [WorkoutHistoryFixture] in
- * particular - build their rows the same way instead of duplicating the defaults.
- */
+/** Entity factories with valid defaults. */
 
 fun exercise(
     name: String = "Bench Press",
     exerciseType: String = "STRENGTH",
     equipmentType: String? = "BARBELL",
     machineBrand: String? = null,
-    /** The `Discipline` name, for the reads that filter on it — the warm-up catalogue above all. */
+    /** The `Discipline` name, for the reads that filter on it. */
     discipline: String? = null,
     /** The `WorkoutActivity` name, for the reads that tell one cardio session from another. */
     workoutActivity: String? = null,
@@ -64,11 +59,7 @@ fun templateExercise(
     supersetGroup = supersetGroup,
 )
 
-/**
- * @param completedAt when the session was closed out. A finished session always carries one
- *   — `FinishSessionUseCase` writes it and `is_in_progress = 0` together — so the analytics
- *   that bucket by it would read nothing at all from a fixture that left it null.
- */
+/** @param completedAt when the session was closed out. */
 fun session(
     templateId: Long? = null,
     name: String? = null,

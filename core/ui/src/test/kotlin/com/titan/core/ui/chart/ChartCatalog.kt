@@ -18,20 +18,6 @@ import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.theme.TitanTheme
 
-/*
- * Every chart primitive, in one page, in both schemes.
- *
- * It lives in `src/test` for the reason `ThemeCatalog` does: it is documentation of the design
- * system rather than a component anything is meant to use, so it must not ship in the library.
- * It is still an ordinary pair of `@Preview`s — open this file to see what a chart looks like
- * rather than guessing, and the Roborazzi plugin captures both as references, which turns an
- * accidental change to the drawing into a reviewable image diff.
- *
- * The per-component previews beside each chart cover its *edge* cases — flat, single-point,
- * empty. This covers the ordinary one, assembled the way a screen assembles it: a card, an
- * eyebrow, a hero figure, a change chip, the plot and its axis.
- */
-
 @Preview(name = "Catalog - charts - light", widthDp = 360, heightDp = 620)
 @Composable
 fun ChartCatalogLightPreview() {

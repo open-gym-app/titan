@@ -41,40 +41,15 @@ import com.titan.feature.session.active.MobilityKind
 import com.titan.feature.session.active.MobilityMovement
 
 /**
- * The warm-up above the workout, or the cool-down under it (#214).
- *
- * One composable for both, because they are one card: a heading, a list of movements, and a
- * single action that puts them into the session. Only the words and the ramp-up differ, and a
- * second composable for those would be two layouts to keep looking the same.
- *
- * ### It proposes and does not act
- *
- * Everything drawn here is a suggestion until the button is pressed — see [MobilityCard]. That
- * is why the movements are *listed* rather than counted: the user is agreeing to these
- * exercises, so the card has to say which. Once they are in the workout it folds to its heading
- * with `Added` beside it, because the workout below is now the better copy of the same list.
- *
- * ### Why the whole heading row is the fold
- *
- * A chevron alone is a 24dp target, and the row it sits in is the thing a thumb aims at anyway.
- * Making the row the control gives it the full width and [MIN_TOUCH_TARGET] of height without
- * the chevron having to claim space it does not draw — see `TouchTarget` on why the reservation
- * has to be layout. The chevron stays as the affordance and is not itself clickable.
- *
- * ### Under TalkBack
- *
- * The heading is marked as one, so heading navigation lands on it. The fold is announced as a
- * button with an expanded/collapsed state rather than as two different labels, which is what
- * lets a reader tell the state from the action. The movements are plain text — a list of names
- * with no actions on them — and the two buttons at the foot are the only other stops.
+ * The warm-up above the workout, or the cool-down under it.
  *
  * @param card what to draw, or the caller draws nothing.
  * @param kind which of the two this is: the heading, and whether a ramp-up is possible.
  * @param onExpand fold open or shut.
  * @param onAdd put the suggestion into the workout.
  * @param onDismiss take the card off this workout's screen.
- * @param enabled false leaves the card readable and its actions inert — the workout is paused
- *   or on its way out, and `AddSessionExercisesUseCase` refuses both.
+ * @param enabled false leaves the card readable and its actions inert — the workout is paused or on its way out, and
+ *   `AddSessionExercisesUseCase` refuses both.
  */
 @Composable
 internal fun MobilitySuggestionCard(
@@ -121,8 +96,6 @@ private fun FoldHeader(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
-                // The label is the action; the state is the state. Announced separately so a
-                // reader hears "Warm-up, collapsed, button" rather than two labels that swap.
                 onClickLabel = stringResource(R.string.active_mobility_fold),
                 role = Role.Button,
                 onClick = { onExpand(!card.isExpanded) },
@@ -149,7 +122,6 @@ private fun FoldHeader(
         }
         Icon(
             imageVector = if (card.isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-            // The row speaks for itself; a description here would be announced twice.
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -177,13 +149,7 @@ private fun Movements(card: MobilityCard) {
     }
 }
 
-/**
- * The ramp-up sets, under the name of the lift they are for.
- *
- * Drawn as lines rather than as a set table: these are not rows anybody can type into yet — they
- * are what *will* be written if the card is taken — and the table under an exercise card is
- * where they become editable.
- */
+/** The ramp-up sets, under the name of the lift they are for. */
 @Composable
 private fun RampUp(card: MobilityCard) {
     Column(verticalArrangement = Arrangement.spacedBy(TitanTheme.spacing.sm)) {
@@ -193,8 +159,6 @@ private fun RampUp(card: MobilityCard) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         card.rampUp.forEach { set ->
-            // Null only for a planned set with neither figure, which the planner never builds —
-            // drawn as nothing rather than as a dash, since there is no column to keep aligned.
             val line = formatSet(weightMilligrams = set.weight, reps = set.reps) ?: return@forEach
             Text(
                 text = line,
@@ -236,28 +200,20 @@ private fun Actions(
     }
 }
 
-/**
- * A button's label, allowed to wrap.
- *
- * No `maxLines`, unlike most of this app's buttons. Two actions side by side leave each of them
- * about 150dp, and "Add to session" at twice the system font size is wider than that — in
- * French and Portuguese it is wider than that at *one*. A clipped verb is a button whose
- * meaning is the part that did not fit, so the button grows instead. Centred, because a
- * second line that started under the first would not read as one label.
- */
+/** A button's label, allowed to wrap. */
 @Composable
 private fun ActionLabel(text: String) {
     Text(text = text, textAlign = TextAlign.Center)
 }
 
-/** What the card is called. The one thing that differs between the two beyond the ramp-up. */
+/** What the card is called. */
 private fun MobilityKind.titleRes(): Int =
     when (this) {
         MobilityKind.WARMUP -> R.string.active_warmup_title
         MobilityKind.COOLDOWN -> R.string.active_cooldown_title
     }
 
-// ─── Previews ───────────────────────────────────────────────────────────────────────────
+// Previews
 
 @Preview(name = "Warm-up card", showBackground = true, widthDp = 360)
 @Composable
@@ -309,7 +265,7 @@ fun MobilitySuggestionCardAddedPreview() {
     }
 }
 
-/** Every label at twice its size — the bar #40 holds every screen to. */
+/** Every label at twice its size. */
 @Preview(name = "Warm-up card - twice the font", showBackground = true, widthDp = 360, fontScale = 2f)
 @Composable
 fun MobilitySuggestionCardLargeFontPreview() {

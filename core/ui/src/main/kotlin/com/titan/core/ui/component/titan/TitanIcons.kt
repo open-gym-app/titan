@@ -13,8 +13,8 @@ import com.titan.core.domain.model.TitanActivity
 import com.titan.core.domain.model.Unlockable
 
 /**
- * The companion's line icons, drawn from the Titan Companion canvas's own paths: a 24-unit
- * viewport, stroked, tinted by the caller. Built once and kept.
+ * The companion's line icons, drawn from the Titan Companion canvas's own paths: a 24-unit viewport, stroked, tinted by
+ * the caller.
  */
 object TitanIcons {
 

@@ -17,11 +17,6 @@ import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TitanActivity
 import com.titan.core.ui.theme.TitanTheme
 
-/*
- * The gear sheets: one per species, every form of it in every piece of gear, so each piece's fit
- * (see [FormGear]) is seen on each body.
- */
-
 @Preview(name = "Titan forms in gear, iron_cub", widthDp = GEAR_SHEET_WIDTH, heightDp = GEAR_SHEET_HEIGHT)
 @Composable
 fun TitanFormsGearIronCubPreview() {
@@ -95,8 +90,7 @@ fun TitanFormsGearAtlasPreview() {
 }
 
 /**
- * Every form of the species [speciesId], a row each, in every piece of gear: each column an outfit
- * of one piece a slot, so the outfits between them wear all of it.
+ * Every form of the species [speciesId], a row each, in every piece of gear: each column an outfit of one piece a slot.
  */
 @Composable
 private fun FormsInGear(speciesId: String) {
@@ -122,7 +116,7 @@ private fun FormsInGear(speciesId: String) {
     }
 }
 
-/** The gear sheets' outfits: the nth piece of every slot, so every piece is in one. */
+/** The gear sheets' outfits: the nth piece of every slot. */
 private val OUTFITS: List<List<String>> =
     Gear.entries.groupBy { it.slot }.values.let { slots ->
         (0 until slots.maxOf { it.size }).map { n -> slots.mapNotNull { it.getOrNull(n)?.key } }

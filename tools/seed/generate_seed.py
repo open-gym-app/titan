@@ -1,31 +1,19 @@
 #!/usr/bin/env python3
 """Regenerate the bundled exercise catalogue from the upstream dataset.
 
-Source: https://github.com/yuhonas/free-exercise-db (Unlicense / public domain).
-
-The upstream tarball is pinned in ``source.lock`` by commit and by the sha256 of
-its bytes, so a regeneration is reproducible and reads exactly the archive that
-was reviewed when it was pinned; ``--update`` re-pins to the tip of the default
-branch. Outputs:
+Source: https://github.com/yuhonas/free-exercise-db (Unlicense / public domain), pinned in
+``source.lock`` by commit and by the sha256 of its tarball. Outputs:
 
   core/data/src/main/assets/seed/exercises.sql   one SQL statement per line
   core/data/src/main/assets/seed/images/*.webp   one downscaled photo per exercise
 
-``exercises.sql`` is replayed verbatim by ``DatabaseSeed`` in ``onCreate``. Its
-format is deliberately dumb - every line is either blank, a ``--`` comment, or a
-complete statement - so the Kotlin side needs no SQL parser. Nothing in it may
-therefore contain a raw newline; instruction paragraphs are re-joined with
-``char(10)`` concatenation instead.
-
-The images are encoded by Pillow's bundled libwebp, so they are byte-reproducible
-only with the Pillow pinned in ``requirements.txt``; CI installs that file with
-``--require-hashes``.
+Every line of ``exercises.sql`` is blank, a ``--`` comment, or a complete statement. The images
+are byte-reproducible only with the Pillow pinned in ``requirements.txt``.
 
 Usage:
     ./generate_seed.py            regenerate from the pinned commit
     ./generate_seed.py --update   re-pin to upstream HEAD, then regenerate
-    ./generate_seed.py --rehash   pin the sha256 of the commit already in
-                                  source.lock (after Renovate moves it), then
+    ./generate_seed.py --rehash   pin the sha256 of the commit already in source.lock, then
                                   regenerate
     ./generate_seed.py --check    fail if the committed output is stale
 """
@@ -59,26 +47,17 @@ ASSET_DIR = ROOT / "core/data/src/main/assets/seed"
 SQL_OUT = ASSET_DIR / "exercises.sql"
 IMAGE_DIR = ASSET_DIR / "images"
 
-# Everything read from source.lock or from upstream that ends up in a path or a
-# URL is held to these shapes first. A commit is a full lowercase SHA-1, never a
-# branch name or anything containing a separator; a slug names one file inside
-# the images directory, so `..`, `/` and an absolute path can never reach the
-# join that builds it.
+# The shapes a commit, a digest and a slug from source.lock or upstream must have.
 COMMIT = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SLUG = re.compile(r"[A-Za-z0-9_-]+")
 
-# C0 controls other than the three whitespace characters `sql_text` folds. NUL
-# would end the statement early where SQLite reads it as a C string, and the
-# rest have no business in an exercise name or instruction.
+# C0 controls other than the three whitespace characters `sql_text` folds.
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 # --- Taxonomy -------------------------------------------------------------
 #
-# These lists ARE the seeded taxonomy: they land in `muscle_group` and `tag`
-# with the explicit ids used by every generated link row, so reordering one
-# reorders the ids. Ids are local rowids and never leave the device, but the
-# regenerated SQL must be committed alongside any edit here.
+# The seeded `muscle_group` and `tag` rows. An id is a position in its list.
 
 MUSCLE_GROUPS = [
     "ABDOMINALS", "ABDUCTORS", "ADDUCTORS", "BICEPS", "CALVES", "CHEST",
@@ -86,10 +65,7 @@ MUSCLE_GROUPS = [
     "NECK", "QUADRICEPS", "SHOULDERS", "TRAPS", "TRICEPS",
 ]
 
-# CARRY has no upstream equivalent; it stays seeded for user-tagged exercises.
-# DYNAMIC, SPEED and SWIM are appended rather than inserted: the ids are
-# positions in this list, so putting one anywhere else would renumber every tag
-# link below it.
+# CARRY has no upstream equivalent. New tags go at the end.
 SYSTEM_TAGS = [
     "PUSH", "PULL", "STATIC", "CARRY", "COMPOUND", "ISOLATION", "DYNAMIC",
     "SPEED", "SWIM",
@@ -97,10 +73,7 @@ SYSTEM_TAGS = [
 
 # --- Upstream -> schema mappings ------------------------------------------
 
-# Upstream `equipment` -> exercise.equipment_type (EquipmentType). Upstream's
-# own "other" bucket and a missing value both land on OTHER: leaving the column
-# NULL would defeat the unique index on (name, equipment_type, machine_brand),
-# because SQLite treats NULLs as distinct and would stop deduplicating.
+# Upstream `equipment` -> exercise.equipment_type (EquipmentType). A missing value is OTHER.
 EQUIPMENT = {
     "barbell": "BARBELL",
     "dumbbell": "DUMBBELL",
@@ -118,12 +91,6 @@ EQUIPMENT = {
 }
 
 # Upstream `category` -> (exercise.discipline, exercise.exercise_type).
-#
-# The two columns answer different questions and neither derives the other back.
-# `exercise_type` is a *logging mode* - how a set is recorded - so the five
-# barbell-shaped disciplines all fold into STRENGTH. `discipline` keeps what
-# that fold destroys: without it, a plyometric box jump and a bench press are
-# indistinguishable rows.
 CATEGORY = {
     "strength": ("STRENGTH", "STRENGTH"),
     "powerlifting": ("POWERLIFTING", "STRENGTH"),
@@ -138,47 +105,23 @@ MECHANIC = {"compound": "COMPOUND", "isolation": "ISOLATION", None: None}
 DIFFICULTY = {"beginner": "BEGINNER", "intermediate": "INTERMEDIATE", "expert": "EXPERT"}
 FORCE_TAG = {"push": "PUSH", "pull": "PULL", "static": "STATIC"}
 
-# The `force` values that mean a movement travels through a range rather than
-# holding a position. Used only for DYNAMIC below; the STATIC tag above is the
-# same column read the other way round, and the two never disagree.
+# The `force` values of a movement that travels through a range.
 MOVING_FORCES = ("push", "pull")
 
-# exercise.is_unilateral is not an upstream field. These markers appear only in
-# genuinely one-side-at-a-time movement names, so the inference is safe; an
-# exercise without a marker keeps the column's `false` default rather than
-# being guessed at.
+# Name markers of a one-side-at-a-time movement.
 UNILATERAL = re.compile(
     r"\b(one[- ]arm|one[- ]armed|single[- ]arm|one[- ]leg|one[- ]legged"
     r"|single[- ]leg|one[- ]handed|alternating)\b",
     re.IGNORECASE,
 )
 
-# How a cardio movement reads how fast it went (#225): `PaceStyle` in the app.
-# A personal best pace is stored once and shown as a speed for the movements a
-# rider or a rower thinks of in km/h, and per 100 m for a swim; anything else is
-# a pace per km or mile. No upstream field says which, so the name does, in the
-# way upstream names its variants (`Bicycling, Stationary`, `Rowing, Stationary`).
-# Matched on every cardio row rather than on a list of slugs, so a cardio row
-# added later (a hand-authored `Kayaking` or `Swimming, Freestyle`) is tagged
-# without an entry of its own.
-#
-# Rowing reads as a speed on purpose. Rowers often quote a split per 500 m, but
-# that would be a fourth `PaceStyle` and a fourth unit for one movement; km/h
-# is the reading a rower's best shares with every other machine in the gym.
+# Name patterns of the cardio movements whose pace reads as a speed or per 100 m: the app's
+# `PaceStyle`.
 SPEED_NAMES = re.compile(r"bicycl|\bbike\b|cycling|rowing|skating|kayak", re.IGNORECASE)
 SWIM_NAMES = re.compile(r"swim|aqua", re.IGNORECASE)
 
-# What a cardio movement is written to Health Connect as (#364): a `WorkoutActivity`
-# name in `exercise.workout_activity`, from which the app tells a treadmill session
-# from a rower session. Read off the name, as the pace style above is and for the
-# same reason - no upstream field says - and checked in this order, first match
-# wins, so `Trail Running/Walking` is a run. Only cardio rows: a `Rowing` lift is
-# not a row. A cardio row that matches none of them - `Prowler Sprint`, `Rope
-# Jumping`, which Health Connect has no type for - keeps the column NULL, and the
-# app writes a session of it as "other workout" rather than guess.
-#
-# Generated rather than looked up by name in the app, so the activity is a column
-# of the row: renaming an exercise keeps it.
+# Name patterns of the cardio movements Health Connect has a type for, to the `WorkoutActivity`
+# name; the first match wins.
 ACTIVITY_NAMES = [
     ("ROWING", re.compile(r"rowing", re.IGNORECASE)),
     ("BIKING", re.compile(r"bicycl|\bbike\b|cycling", re.IGNORECASE)),
@@ -194,9 +137,7 @@ ACTIVITY_NAMES = [
 IMAGE_MAX_EDGE = 400
 IMAGE_QUALITY = 72
 
-# SQLite compiles multi-row VALUES into a compound SELECT, capped at 500 terms
-# by SQLITE_MAX_COMPOUND_SELECT. Exercise rows carry instruction text, so they
-# also have to stay clear of SQLITE_MAX_SQL_LENGTH (1 MB) once batched.
+# Rows per INSERT, under the 500 terms of SQLITE_MAX_COMPOUND_SELECT and SQLITE_MAX_SQL_LENGTH.
 EXERCISE_BATCH = 50
 LINK_BATCH = 200
 
@@ -213,8 +154,6 @@ def sql_text(value: str | None) -> str:
         raise SystemExit(
             f"upstream text contains control character {control.group()!r}: {value[:60]!r}"
         )
-    # Tabs and carriage returns carry no meaning here and would survive into the
-    # UI as stray whitespace; newlines are the only break worth keeping.
     cleaned = value.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
     paragraphs = [p.replace("'", "''") for p in cleaned.split("\n")]
     return " || char(10) || ".join(f"'{p}'" for p in paragraphs)
@@ -241,8 +180,7 @@ def read_lock() -> dict:
 
 
 def write_lock(commit: str, sha256: str) -> None:
-    # The key order is load-bearing: Renovate's regex manager in renovate.json
-    # reads `repo`, `branch` and `commit` as one consecutive match.
+    # Renovate's regex manager in renovate.json matches this key order.
     LOCK_FILE.write_text(json.dumps(
         {"repo": REPO, "branch": BRANCH, "commit": commit, "tarball_sha256": sha256},
         indent=2,
@@ -250,12 +188,7 @@ def write_lock(commit: str, sha256: str) -> None:
 
 
 def checked_commit(commit: object) -> str:
-    """`commit` if it is a full lowercase SHA-1; stops the run otherwise.
-
-    The commit names the cache file and goes into the download URL, so a value
-    such as `../planted` would read a file outside the cache or fetch a ref
-    nobody pinned.
-    """
+    """`commit` if it is a full lowercase SHA-1; stops the run otherwise."""
     if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
         raise SystemExit(f"commit {commit!r} is not 40 lowercase hex characters")
     return commit
@@ -269,8 +202,7 @@ def checked_sha256(digest: object) -> str:
     return digest
 
 
-# Seconds a connection or a single read may stall before the run stops, so a
-# dead network ends in a message instead of a hang.
+# Seconds a connection or a single read may stall before the run stops.
 NETWORK_TIMEOUT = 60
 
 
@@ -292,13 +224,7 @@ def resolve_head() -> str:
 
 
 def require_on_branch(commit: str) -> None:
-    """Stop unless `commit` is reachable from upstream's `BRANCH`.
-
-    GitHub shares objects across a fork network, so the upstream URLs also
-    resolve a commit that exists only in a fork. Comparing it with the branch
-    tells the two apart: the branch is `ahead` of (or `identical` to) any commit
-    in its history, and `behind` or `diverged` from one that is not.
-    """
+    """Stop unless `commit` is reachable from upstream's `BRANCH`."""
     status = github_api(f"compare/{commit}...{BRANCH}").get("status")
     if status not in ("ahead", "identical"):
         raise SystemExit(
@@ -314,12 +240,7 @@ def download(commit: str) -> bytes:
 
 
 def cache(commit: str, data: bytes) -> None:
-    """Store `data` as the cached tarball for `commit`, all or nothing.
-
-    The bytes go to a temporary file in the cache directory first and are renamed
-    over the cache entry, so an interrupted run leaves no partial tarball under
-    the name a later run would read.
-    """
+    """Store `data` as the cached tarball for `commit`, all or nothing."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     fd, partial = tempfile.mkstemp(dir=CACHE_DIR, prefix=f"{commit}.", suffix=".part")
     try:
@@ -334,11 +255,7 @@ def cache(commit: str, data: bytes) -> None:
 def fetch_tarball(commit: str, sha256: str | None) -> bytes:
     """The upstream tarball for `commit`, checked against `sha256`.
 
-    The check runs on the bytes in memory, whether they came from the network or
-    from the cache, so the archive parsed afterwards is the one that was hashed,
-    and a download that fails the check is never cached. `sha256=None` means the
-    caller is pinning the commit: the cache is bypassed and the digest of what
-    codeload serves now becomes the pin.
+    `sha256=None` bypasses the cache and returns the digest of what was downloaded.
     """
     commit = checked_commit(commit)
     cached = CACHE_DIR / f"{commit}.tar.gz"
@@ -362,10 +279,7 @@ def fetch_tarball(commit: str, sha256: str | None) -> bytes:
 def load_source(archive: bytes) -> tuple[list[dict], dict[str, bytes]]:
     """Return the exercise records and the raw bytes of each exercise's first photo.
 
-    Every record's id becomes a file name and an asset path, so each is checked
-    against `SLUG` here, before anything is written. A malformed archive stops the
-    run with a message naming what is missing rather than a bare traceback, since
-    the person reading it is usually reviewing an upstream bump, not this script.
+    Stops the run on a malformed archive or a record id that does not match `SLUG`.
     """
     exercises: list[dict] = []
     wanted: dict[str, str] = {}
@@ -390,8 +304,6 @@ def load_source(archive: bytes) -> tuple[list[dict], dict[str, bytes]]:
             slug = record.get("id")
             if not isinstance(slug, str) or not SLUG.fullmatch(slug):
                 raise SystemExit(f"upstream exercise id {slug!r} is not a safe slug [A-Za-z0-9_-]+")
-        # Photos are numbered per exercise; the first frame is the start position
-        # and reads best as a thumbnail, so only that one is bundled.
         for record in exercises:
             photos = record.get("images")
             if not photos:
@@ -421,18 +333,10 @@ def muscle_name(upstream: str) -> str:
 
 
 def dynamic_tag(record: dict) -> str | None:
-    """`"DYNAMIC"` when this movement warms a muscle up rather than stretching it out.
+    """`"DYNAMIC"` for a movement that warms a muscle up.
 
-    The warm-up/cool-down suggestion (#214) needs to tell leg swings from a seated
-    hamstring stretch, and no upstream field says so on its own. Two rules cover it:
-
-    * **plyometrics** are dynamic by definition - a box jump is nothing else - bar the
-      single upstream record whose ``force`` is ``static``;
-    * a **stretch** is dynamic when ``force`` says it pushes or pulls, i.e. the body
-      travels, and static when it says ``static`` or says nothing.
-
-    Every other category is neither: a bench press is not mobility work, and tagging it
-    would put it in a warm-up card next to leg swings.
+    A plyometric is dynamic unless its ``force`` is ``static``; a stretch is dynamic when its
+    ``force`` is a push or a pull; every other category is neither.
     """
     category, force = record["category"], record.get("force")
     if category == "plyometrics":
@@ -443,12 +347,7 @@ def dynamic_tag(record: dict) -> str | None:
 
 
 def pace_tag(record: dict) -> str | None:
-    """`"SPEED"` or `"SWIM"` when this cardio movement reads its pace that way.
-
-    Only ``cardio`` rows: a ``Rowing`` strength exercise is a lift, and a pace
-    reading on it would be one nobody asked for. ``SPEED`` is checked first,
-    though no name matches both.
-    """
+    """`"SPEED"` or `"SWIM"` when this cardio movement reads its pace that way."""
     if record["category"] != "cardio":
         return None
     if SPEED_NAMES.search(record["name"]):
@@ -459,10 +358,7 @@ def pace_tag(record: dict) -> str | None:
 
 
 def workout_activity(record: dict) -> str | None:
-    """The `WorkoutActivity` name a session of this movement is written as, if any.
-
-    Only ``cardio`` rows, and only those `ACTIVITY_NAMES` recognises; see there.
-    """
+    """The `WorkoutActivity` name a session of this cardio movement is written as, if any."""
     if record["category"] != "cardio":
         return None
     for activity, pattern in ACTIVITY_NAMES:
@@ -475,8 +371,6 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
     muscle_ids = {name: i + 1 for i, name in enumerate(MUSCLE_GROUPS)}
     tag_ids = {name: i + 1 for i, name in enumerate(SYSTEM_TAGS)}
 
-    # Sorting by the upstream slug pins each exercise to a stable id, so a
-    # regeneration against an unchanged dataset produces a byte-identical file.
     exercises = sorted(exercises, key=lambda e: e["id"])
 
     exercise_rows: list[str] = []
@@ -520,8 +414,6 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
                 f"exactly one is_primary link per exercise"
             )
         muscle_rows.append(f"({index}, {muscle_ids[primary[0]]}, 1)")
-        # A handful of records list the same muscle as primary and secondary;
-        # the join table's composite key would reject the duplicate.
         seen = set(primary)
         for upstream in record.get("secondaryMuscles") or []:
             name = muscle_name(upstream)
@@ -575,12 +467,7 @@ def build_sql(exercises: list[dict], commit: str, has_image: set[str]) -> str:
 
 
 def encode_image(blob: bytes) -> bytes:
-    """The bundled WebP for one upstream photo.
-
-    Upstream ships JPEGs only, so no other decoder is offered the bytes. The
-    output is deterministic for a given Pillow build, which is what lets
-    `--check` compare it byte for byte with the committed file.
-    """
+    """The bundled WebP for one upstream photo. Deterministic for a given Pillow build."""
     from PIL import Image
 
     with Image.open(io.BytesIO(blob), formats=["JPEG"]) as image:
@@ -592,14 +479,7 @@ def encode_image(blob: bytes) -> bytes:
 
 
 def image_paths(slugs: list[str], target: Path) -> dict[str, Path]:
-    """The output file for each slug, each one checked to sit directly in `target`.
-
-    `load_source` already rejects any slug that could leave the directory; this
-    is the same promise checked where the paths are made, against the normalised
-    path rather than the slug's spelling. Normalised, not resolved: resolving
-    would follow a symlink already sitting at an expected name, and the check
-    is about where the name points, not where a planted link does.
-    """
+    """The output file for each slug, each one checked to sit directly in `target`."""
     root = Path(os.path.abspath(target))
     paths = {}
     for slug in slugs:
@@ -611,12 +491,7 @@ def image_paths(slugs: list[str], target: Path) -> dict[str, Path]:
 
 
 def encode_images(blobs: dict[str, bytes]) -> dict[str, bytes]:
-    """`encode_image` of every value in `blobs`, under the same keys.
-
-    Each photo is independent and the encode is CPU-bound, so the work is spread
-    over a process per core; the bytes each encode produces do not depend on the
-    process that ran it.
-    """
+    """`encode_image` of every value in `blobs`, under the same keys, over a process per core."""
     if len(blobs) < 2:
         return {key: encode_image(blob) for key, blob in blobs.items()}
     with ProcessPoolExecutor() as pool:
@@ -624,9 +499,6 @@ def encode_images(blobs: dict[str, bytes]) -> dict[str, bytes]:
 
 
 def write_images(images: dict[str, bytes], target: Path) -> None:
-    # Every path is checked and every photo encoded before the directory is
-    # touched, so a bad slug or an undecodable photo leaves the committed images
-    # as they were.
     paths = image_paths(sorted(images), target)
     encoded = encode_images({slug: images[slug] for slug in paths})
     if target.exists():
@@ -637,13 +509,7 @@ def write_images(images: dict[str, bytes], target: Path) -> None:
 
 
 def stale_images(images: dict[str, bytes], target: Path) -> dict[str, list[str]]:
-    """Every way the files in `target` differ from what `write_images` would write.
-
-    Each entry in the directory counts, whatever its extension, so a stray file
-    cannot ride along in the APK. Expected files are re-encoded in memory and
-    compared byte for byte; a symlink or directory under an expected name is a
-    mismatch, not a match.
-    """
+    """Every way the files in `target` differ from what `write_images` would write."""
     expected = {path.name: slug for slug, path in image_paths(sorted(images), target).items()}
     present = {p.name: p for p in target.iterdir()} if target.is_dir() else {}
     shared = sorted(expected.keys() & present.keys())

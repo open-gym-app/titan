@@ -14,10 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The worker running an import, as the screen sees it: a state the test sets, and a record of
- * what the screen asked for. Starting an import reports it running, as the real one does once
- * WorkManager has it; cancelling and dismissing are recorded and change nothing by themselves,
- * so a test says what the worker answered.
+ * The worker running an import, as the screen sees it: a state the test sets, and a record of what the screen asked
+ * for.
  */
 class FakeHistoryImportRunner(initial: HistoryImportRun = HistoryImportRun.None) : HistoryImportRunner {
 
@@ -28,7 +26,7 @@ class FakeHistoryImportRunner(initial: HistoryImportRun = HistoryImportRun.None)
     var dismissals = 0
         private set
 
-    /** When set, starting throws it — WorkManager refusing the work. */
+    /** When set, starting throws it. */
     var startFailure: Throwable? = null
 
     override fun observe(): Flow<HistoryImportRun> = run
@@ -84,7 +82,7 @@ class FakeActiveSessions(active: WorkoutSession? = null) : SessionRepository {
     override suspend fun delete(id: Long) = unsupported()
     override suspend fun <T> atomically(block: suspend () -> T): T = unsupported()
 
-    /** The import screen asks one question of the sessions. Anything else is a change of behaviour. */
+    /** The import screen asks one question of the sessions. */
     private fun unsupported(): Nothing =
         throw UnsupportedOperationException("the import screen only asks for the active session")
 }

@@ -14,17 +14,9 @@ import com.titan.core.ui.theme.TitanTheme
 import kotlin.math.floor
 
 /**
- * A piece of gear on its own, whole, cropped to its pixels and fitted to the box, as the inventory's
- * slot buttons, bag and sheets draw it: its layer of the sprite, or its own drawing when the layer
- * does not show it whole (see [pieceIconPixels]).
- *
- * A piece cut from the sprite is the piece as [form] wears it ([FormGear]): fitted to that body,
- * so a slot shows what the titan has on rather than the piece on another body. Null, or a form
- * this build has no art for, takes the dumbbell's fitting, as [TitanSprite] does. A piece with a
- * drawing of its own is that drawing on every form.
- *
- * With [silhouette], every pixel takes one flat grey: the shape of a piece not found yet, which
- * says what kind of thing it is and nothing of its colours. Decorative: the cell around it speaks.
+ * A piece of gear on its own, whole, cropped to its pixels and fitted to the box, as the inventory's slot buttons, bag
+ * and sheets draw it: its layer of the sprite, or its own drawing when the layer does not show it whole. Null, or a
+ * form this build has no art for, takes the dumbbell's fitting, as [TitanSprite] does.
  */
 @Composable
 fun TitanPieceArt(
@@ -42,7 +34,6 @@ fun TitanPieceArt(
         val top = pixels.minOf { it.y }
         val width = pixels.maxOf { it.x + it.width } - left
         val height = pixels.maxOf { it.y + it.height } - top
-        // Whole device pixels per sprite pixel where they fit, so the art stays crisp.
         val fit = minOf(size.width / width, size.height / height)
         val unit = if (fit >= 1f) floor(fit) else fit
         val origin = Offset(
@@ -60,8 +51,8 @@ fun TitanPieceArt(
 }
 
 /**
- * Every pixel of [gear]'s layer, wherever the sprite or the hand-drawn gear holds it, fitted to
- * [form]'s body; the dumbbell's for none, or a form this build has no art for.
+ * Every pixel of [gear]'s layer, wherever the sprite or the hand-drawn gear holds it, fitted to [form]'s body; the
+ * dumbbell's for none, or a form this build has no art for.
  */
 internal fun piecePixels(
     gear: Gear,

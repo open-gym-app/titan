@@ -16,17 +16,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The body measurement history through the repository, over a real SQLite.
- *
- * What the tests are about is the round trip: every field the body screen offers has to come
- * back as it went in, and a field the user left blank has to come back blank rather than as a
- * zero somebody could mistake for a measurement of nothing.
- */
+/** The body measurement history through the repository, over a real SQLite. */
 class BodyMeasurementRepositoryImplTest : RoomTestBase() {
 
     private companion object {
-        /** A full entry, so a dropped field shows up as an inequality rather than a null. */
+        /** A full entry. */
         val FULL = BodyMeasurement(
             weight = 79_800_000,
             chest = 1_040,
@@ -68,8 +62,6 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `an entry with no weight in it is stored just as readily`() =
         runBlocking {
-            // The other half of independent optionality: a user tracking a cut logs a waist
-            // without stepping on the scale, and must not have to invent a weight to do it.
             val tapeOnly = BodyMeasurement(waist = 820, createdAt = 100, updatedAt = 100)
 
             val id = repository.insert(tapeOnly)
@@ -94,8 +86,6 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the latest entry is the one taken most recently, not the one typed last`() =
         runBlocking {
-            // `createdAt` is when the measurement was taken, so an entry logged this evening
-            // for yesterday's weigh-in does not displace this morning's.
             repository.insert(FULL.copy(weight = 79_000_000, createdAt = 300, updatedAt = 300))
             repository.insert(FULL.copy(weight = 81_000_000, createdAt = 100, updatedAt = 400))
 
@@ -105,9 +95,6 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
     @Test
     fun `two entries taken at the same moment are ordered newest-written first`() =
         runBlocking {
-            // A weigh-in and a set of circumferences logged for the same moment tie on
-            // `created_at`, and "the latest entry" has to be the one written last rather than
-            // whichever row the query plan reaches first.
             repository.insert(FULL.copy(weight = 81_000_000, createdAt = 100, updatedAt = 100))
             val second = repository.insert(FULL.copy(weight = 79_000_000, createdAt = 100, updatedAt = 100))
 
@@ -238,7 +225,6 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             assertEquals(setOf("old", "recent"), importedIds(measuredFrom = 0))
             assertEquals(setOf("recent"), importedIds(measuredFrom = 200))
 
-            // A record dealt with again keeps its row; the one now out of the window goes.
             repository.saveHealthConnectImport(
                 added = emptyList(),
                 completed = emptyList(),
@@ -278,7 +264,6 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             )
         }
 
-    /** Each figure's write is granted on its own, so an entry is sent only for a figure it holds. */
     @Test
     fun `entries to share are only those holding a figure asked for, and an empty range counts zero`() =
         runBlocking {

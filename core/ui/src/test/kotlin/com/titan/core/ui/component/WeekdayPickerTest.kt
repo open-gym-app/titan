@@ -17,14 +17,7 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-/**
- * The week as seven cells that are each on or off.
- *
- * Every assertion here addresses the *day* rather than the letter, and that is the component's
- * contract rather than a convenience: `T` stands for Tuesday and Thursday in English and `S`
- * for Saturday and Sunday, so a picker whose only handle is its drawn label is one a screen
- * reader user cannot operate — and one a test cannot address unambiguously either.
- */
+/** The week as seven cells that are each on or off. */
 @RunWith(RobolectricTestRunner::class)
 class WeekdayPickerTest {
 
@@ -51,8 +44,6 @@ class WeekdayPickerTest {
     fun `tapping an off day asks for it to be turned on`() {
         setPicker(setOf(DayOfWeek.MONDAY))
 
-        // Thursday rather than Tuesday on purpose: both draw `T`, and only the description
-        // tells them apart.
         composeTestRule.onNodeWithContentDescription(DayOfWeek.THURSDAY.name()).performClick()
 
         assertEquals(listOf(DayOfWeek.THURSDAY to true), toggles)
@@ -60,9 +51,6 @@ class WeekdayPickerTest {
 
     @Test
     fun `the last chosen day can still be cleared`() {
-        // Deliberately reachable. The alternative is a control that silently refuses a tap; an
-        // empty schedule is a state the screen says something about rather than one it
-        // prevents — see `ReminderPreferences.days`.
         setPicker(setOf(DayOfWeek.MONDAY))
 
         composeTestRule.onNodeWithContentDescription(DayOfWeek.MONDAY.name()).performClick()
@@ -77,15 +65,11 @@ class WeekdayPickerTest {
         composeTestRule.onNodeWithContentDescription(DayOfWeek.MONDAY.name()).assertIsOn()
         composeTestRule.onNodeWithContentDescription(DayOfWeek.MONDAY.name()).performClick()
 
-        // Readable and inert, the treatment `TitanFilterChip` gives: a greyed-out schedule is
-        // harder to read than a live one, and what goes is the tap rather than the answer.
         assertEquals(emptyList<Pair<DayOfWeek, Boolean>>(), toggles)
     }
 
     @Test
     fun `the ambiguous letters really are drawn twice`() {
-        // Which is the whole reason the cells carry a description. If this ever stops being
-        // true the tests above are stricter than they need to be, and that is worth knowing.
         setPicker(emptySet())
 
         composeTestRule.onAllNodesWithText("T").assertCountEquals(2)
@@ -107,6 +91,6 @@ class WeekdayPickerTest {
         }
     }
 
-    /** The day as the cell announces it. Robolectric pins the locale to en-US. */
+    /** The day as the cell announces it. */
     private fun DayOfWeek.name(): String = getDisplayName(TextStyle.FULL, Locale.US)
 }

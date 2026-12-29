@@ -25,13 +25,8 @@ import org.robolectric.annotation.Config
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The rest as the operating system keeps it: the note, the alarm, and the rule that stops the
- * two of them announcing the same expiry twice.
- *
- * The alarm is asserted against Robolectric's own `AlarmManager`, so "an alarm is set for the
- * deadline" is a fact about the scheduler rather than about a mock having been called. That
- * matters most for the cancellations: the acceptance criterion is that a skipped or paused rest
- * leaves *nothing* pending, and only the scheduler can be asked whether anything is.
+ * The rest as the operating system keeps it: the note, the alarm, and the rule that stops the two of them announcing
+ * the same expiry twice.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -44,8 +39,6 @@ class AndroidBackgroundRestTimerTest {
 
     private val restTimer = AndroidBackgroundRestTimer(context, notifier, foreground)
 
-    // --- a rest in flight ---------------------------------------------------
-
     @Test
     fun `a running rest posts a countdown and sets an alarm for its deadline`() =
         runTest {
@@ -54,8 +47,6 @@ class AndroidBackgroundRestTimerTest {
             val note = notifier.showing
             assertNotNull(note)
             assertEquals(NotificationKind.REST_TIMER, note!!.kind)
-            // The chronometer is the whole design: posted once, ticked by the platform. A body
-            // holding "1:29" would have to be re-posted every second.
             assertEquals(DEADLINE, note.countdownTo)
             assertTrue(note.ongoing)
             assertEquals(DEADLINE, shadowOf(alarms).peekNextScheduledAlarm()?.triggerAtMs)
@@ -66,8 +57,6 @@ class AndroidBackgroundRestTimerTest {
         runTest {
             restTimer.set(running(DEADLINE))
 
-            // The point of the notification: a glance from the lock screen that says what to do
-            // next, without unlocking.
             assertEquals("Bench press · set 3", notifier.showing?.body)
         }
 
@@ -95,8 +84,6 @@ class AndroidBackgroundRestTimerTest {
 
             val note = notifier.showing!!
             assertEquals("titan://session/active/7", note.deepLink)
-            // The button names the session with its creation time, so a press that arrives after
-            // a restore wrote another workout under the same id cannot end that workout's rest.
             assertEquals(
                 listOf(NotificationTarget.Command(NotificationCommand.SkipRest(SessionRef(SESSION_ID, CREATED_AT)))),
                 note.actions.map { it.target },
@@ -106,14 +93,10 @@ class AndroidBackgroundRestTimerTest {
     @Test
     fun `the countdown is posted quietly, however loud its channel is`() =
         runTest {
-            // It is re-posted every time the rest is adjusted. A channel built to be heard
-            // across a gym would announce each of those.
             restTimer.set(running(DEADLINE))
 
             assertTrue(notifier.showing!!.silent)
         }
-
-    // --- pausing ------------------------------------------------------------
 
     @Test
     fun `pausing takes the alarm back and leaves the note`() =
@@ -122,10 +105,8 @@ class AndroidBackgroundRestTimerTest {
 
             restTimer.set(paused())
 
-            // The worst thing this class can do is announce the end of a rest the user stopped.
             assertNull(shadowOf(alarms).peekNextScheduledAlarm())
             assertTrue(notifier.showing!!.ongoing)
-            // No chronometer: what is left does not move, so there is nothing to count to.
             assertNull(notifier.showing!!.countdownTo)
         }
 
@@ -147,12 +128,9 @@ class AndroidBackgroundRestTimerTest {
 
             restTimer.set(running(LATER_DEADLINE))
 
-            // One pending intent, updated. Two alarms for one rest is two alerts.
             assertEquals(1, shadowOf(alarms).scheduledAlarms.size)
             assertEquals(LATER_DEADLINE, shadowOf(alarms).peekNextScheduledAlarm()?.triggerAtMs)
         }
-
-    // --- ending it ----------------------------------------------------------
 
     @Test
     fun `no rest at all takes down both`() =
@@ -186,12 +164,8 @@ class AndroidBackgroundRestTimerTest {
 
             val note = notifier.showing!!
             assertEquals("Rest over", note.title)
-            // Not ongoing and not silent: this is the announcement the countdown was building
-            // towards, and it is the one post that is allowed to make a noise.
             assertFalse(note.ongoing)
             assertFalse(note.silent)
-            // And nothing left pending — a rest shortened past zero finishes early and would
-            // otherwise leave an alarm for the deadline it would have had.
             assertNull(shadowOf(alarms).peekNextScheduledAlarm())
         }
 
@@ -203,8 +177,6 @@ class AndroidBackgroundRestTimerTest {
 
             restTimer.set(expired())
 
-            // `RestExpiryAlert` is ringing on the screen they are holding. A notification beside
-            // it is the second half of a double alert.
             assertEquals(RecordingNotifier.Event.Cancelled(NotificationKind.REST_TIMER), notifier.log.last())
             assertNull(shadowOf(alarms).peekNextScheduledAlarm())
         }
@@ -212,10 +184,6 @@ class AndroidBackgroundRestTimerTest {
     @Test
     fun `the same expiry arriving twice is announced once`() =
         runTest {
-            // The headline case, not a theoretical one: a phone in Doze does not run the
-            // coroutine `delay` behind the countdown, so the alarm fires on time and the
-            // in-process timer catches up when the device wakes. Two posts to one id alert
-            // twice.
             foreground.isInForeground = false
             restTimer.set(running(DEADLINE))
 
@@ -232,8 +200,6 @@ class AndroidBackgroundRestTimerTest {
             restTimer.set(running(DEADLINE))
             restTimer.set(expired())
 
-            // A set deleted and redone lands on the same exercise and the same number. It is a
-            // different rest, and the lifter is waiting on it.
             restTimer.set(running(LATER_DEADLINE))
             restTimer.set(expired())
 
@@ -247,8 +213,6 @@ class AndroidBackgroundRestTimerTest {
             restTimer.set(running(DEADLINE))
             restTimer.set(expired())
 
-            // The user puts the phone down between the two, which is exactly what the second
-            // half of a superset looks like.
             foreground.isInForeground = false
             restTimer.set(expired())
 
@@ -263,8 +227,6 @@ class AndroidBackgroundRestTimerTest {
 
             restTimer.set(expired())
 
-            // The same rule the in-app alert follows, out of the same function — see
-            // `RestAlertStyle`. The note still appears; it just makes no noise.
             assertTrue(notifier.showing!!.silent)
         }
 
@@ -279,14 +241,9 @@ class AndroidBackgroundRestTimerTest {
             assertFalse(notifier.showing!!.silent)
         }
 
-    // --- the preference gate ------------------------------------------------
-
     @Test
     fun `a rest the user has silenced schedules nothing`() =
         runTest {
-            // `Notifier` is the single place that knows whether the preference is on or the
-            // permission granted. Waking the device for an announcement it would drop is the
-            // one combination with no value at all.
             notifier.outcome = NotificationOutcome.SUPPRESSED_BY_PREFERENCE
 
             restTimer.set(running(DEADLINE))

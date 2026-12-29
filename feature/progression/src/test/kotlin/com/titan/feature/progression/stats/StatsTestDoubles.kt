@@ -25,24 +25,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/**
- * The stores behind the stats hub, in memory.
- *
- * The two series behave the way the SQL ones do rather than the way a test would find
- * convenient — a week with nothing in it has **no row**, and rows outside the requested range
- * are not returned — because the gap filling is the use cases' job and a fake that pre-filled
- * would prove nothing about the screen built on them. The same rules `:core:domain`'s own fake
- * documents at length.
- *
- * [requestedRanges] is what a test asserts the shared-period rule with: every read has to be
- * taken over the *same* window, or the hub is drawing a muscle map of thirty days beside a
- * chart of five weeks.
- *
- * [readLatencyMillis] is the one thing here a real store has and an in-memory one does not: a
- * `1Y` window over a season of training does not answer in the same frame it was asked in, and
- * a screen whose behaviour *while it waits* is the thing under test cannot be built on a fake
- * that never makes it wait.
- */
+/** The stores behind the stats hub, in memory. */
 class FakeProgressionStore : ProgressionRepository {
 
     private val volume = MutableStateFlow<List<WeeklyVolume>>(emptyList())
@@ -55,7 +38,7 @@ class FakeProgressionStore : ProgressionRepository {
     /** Every range this store has been read over, in call order. */
     val requestedRanges = mutableListOf<ClosedRange<LocalDate>>()
 
-    /** How long every windowed read takes to answer. Zero — the default — answers at once. */
+    /** How long every windowed read takes to answer. */
     var readLatencyMillis: Long = 0
 
     /** Seeds a week's volume, snapped to the Monday that opens it. */
@@ -82,10 +65,7 @@ class FakeProgressionStore : ProgressionRepository {
         millis.value = value
     }
 
-    /**
-     * The lapsed user: training that is real but falls outside every window the screen asks
-     * for, so it cannot be seeded as a week.
-     */
+    /** The lapsed user: training that is real but falls outside every window the screen asks for. */
     fun setHasTrainingHistory(
         value: Boolean,
         since: LocalDate? = null,
@@ -116,23 +96,11 @@ class FakeProgressionStore : ProgressionRepository {
         return millis.delayed()
     }
 
-    /*
-     * The two scalar period reads, which the stats hub does not use — they exist for the quest
-     * board (#105). Zero rather than `unsupported()`: this double is handed to a whole screen,
-     * and a read nothing on it makes should not be able to fail a test by being wired up later.
-     */
-
     override fun countSessionsFinished(days: ClosedRange<LocalDate>): Flow<Int> = flowOf(0)
 
     override fun getVolume(days: ClosedRange<LocalDate>): Flow<Long> = flowOf(0L)
 
     override fun getFirstTrainingDay(): Flow<LocalDate?> = firstDay
-
-    /*
-     * The drill-down's three reads. The hub does not take them — it is the exercise screen
-     * (#102) that does, against its own doubles — so they fail loudly here rather than
-     * returning an empty list that would let a hub quietly start reading them.
-     */
 
     override fun getExerciseAttempts(
         exerciseId: Long,
@@ -156,12 +124,7 @@ class FakeProgressionStore : ProgressionRepository {
         if (firstDay.value == null) firstDay.value = TrainingWeek.startOf(day)
     }
 
-    /**
-     * This read, held open for [readLatencyMillis] before its first row.
-     *
-     * On `onStart` rather than on every emission, which is where the wait actually is: a query
-     * is slow to answer and then re-emits as fast as the table changes under it.
-     */
+    /** This read, held open for [readLatencyMillis] before its first row. */
     private fun <T> Flow<T>.delayed(): Flow<T> = onStart { if (readLatencyMillis > 0) delay(readLatencyMillis) }
 }
 
@@ -212,7 +175,7 @@ class FakeRecordStore(private var tally: RecordTally = RecordTally(records = 0, 
     override fun observeRecordCount(): Flow<Int> = flowOf(0)
 }
 
-/** A clock stopped at a known instant, so "the last 90 days" is a range a test can write down. */
+/** A clock stopped at a known instant. */
 class FixedClock(private val nowMillis: Long) : Clock {
     override fun nowMillis(): Long = nowMillis
 }

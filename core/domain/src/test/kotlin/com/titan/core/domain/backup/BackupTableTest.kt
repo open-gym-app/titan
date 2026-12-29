@@ -5,15 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The insert order is a schema fact, and this is what holds it to one.
- *
- * Foreign keys stay enforced for the whole of a restore — the importer sets no
- * `defer_foreign_keys` — so a child table inserted before its parent is refused by SQLite. The
- * order that makes that work is [BackupTable]'s declaration order, and nothing about the enum
- * itself says so: it is a list of twenty-seven constants that reads as if it could be alphabetised.
- * These tests are the reason it cannot be.
- */
+/** The insert order is a schema fact, and this is what holds it to one. */
 class BackupTableTest {
 
     @Test
@@ -28,7 +20,6 @@ class BackupTableTest {
         }
     }
 
-    /** The wipe runs the other way, so every child is emptied before the parent it would restrict. */
     @Test
     fun `every child is deleted before the parent that would restrict it`() {
         val position = BackupTable.DELETE_ORDER.withIndex().associate { (index, table) -> table to index }
@@ -47,7 +38,6 @@ class BackupTableTest {
         assertEquals(BackupTable.entries.size, BackupTable.DELETE_ORDER.toSet().size)
     }
 
-    /** The name is both the SQLite table and the JSON key, so a duplicate would silently merge two tables. */
     @Test
     fun `no two tables share a name`() {
         assertEquals(BackupTable.entries.size, BackupTable.entries.map { it.tableName }.toSet().size)
@@ -60,7 +50,6 @@ class BackupTableTest {
         }
     }
 
-    /** The constant's name is the table's name shouted, which is what makes the enum readable next to the schema. */
     @Test
     fun `every constant is named after its table`() {
         BackupTable.entries.forEach { table ->
@@ -72,15 +61,7 @@ class BackupTableTest {
 
         val IDENTIFIER = Regex("[a-z]+(_[a-z0-9]+)*")
 
-        /**
-         * Every foreign key docs/PERSISTENCE.md's referential-actions table lists, as
-         * child-to-parent pairs.
-         *
-         * Restated here rather than read off [BackupValidator], deliberately: a test that
-         * derived the edges from the code it checks would pass for a validator that had lost
-         * one. This list is the schema, transcribed by hand, and `ExportSchemaTest` in
-         * `:core:data` is what holds *it* to the exported `1.json`.
-         */
+        /** Every foreign key docs/PERSISTENCE.md's referential-actions table lists, as child-to-parent pairs. */
         val FOREIGN_KEYS = listOf(
             BackupTable.EXERCISE_MUSCLE_GROUP to BackupTable.EXERCISE,
             BackupTable.EXERCISE_MUSCLE_GROUP to BackupTable.MUSCLE_GROUP,

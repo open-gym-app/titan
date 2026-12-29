@@ -49,12 +49,6 @@ class TitanGearCatalogueTest {
         }
     }
 
-    /**
-     * Every gear layer hangs under the head (see `onTheHead`), so a pose moves a back piece and a hat
-     * together: checking the grid once covers every pose. Back pieces are drawn behind the body, so the
-     * only place one can show over the head is the band above the face, as wide as any hat, where hats
-     * sit: a yoga mat once lay there across the forehead.
-     */
     @Test
     fun `no piece worn on the back reaches the head`() {
         val hats = Gear.entries.filter { it.slot == GearSlot.HEAD }.flatMap { piecePixels(it) }
@@ -67,7 +61,6 @@ class TitanGearCatalogueTest {
         }
     }
 
-    /** An icon in two parts reads as broken: a yoga mat cut from the sprite was two loose ends. */
     @Test
     fun `every piece's icon is one shape`() {
         Gear.entries.forEach { piece ->

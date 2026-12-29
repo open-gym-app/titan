@@ -8,13 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/**
- * Binds the half-built template draft, which is stored as a file rather than in the database —
- * the reason it gets its own module instead of joining [TemplateRepositoryModule].
- *
- * `@Singleton` for [InProgressSessionRepositoryModule]'s reason: the write lock inside the
- * implementation is only a lock if there is one of it.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class TemplateDraftRepositoryModule {

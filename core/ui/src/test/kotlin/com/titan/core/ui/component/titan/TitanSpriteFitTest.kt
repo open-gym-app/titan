@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A fitted sprite (`TitanSprite(fit = true)`, the roster's) is cropped to what the form draws and
- * scaled to fill its cell: checked for every form of every species, and the dumbbell.
+ * A fitted sprite (`TitanSprite(fit = true)`, the roster's) is cropped to what the form draws and scaled to fill its
+ * cell: checked for every form of every species, and the dumbbell.
  */
 class TitanSpriteFitTest {
 
@@ -20,7 +20,6 @@ class TitanSpriteFitTest {
         crops.forEach { (key, crop) ->
             val inside = crop.left >= 0 && crop.top >= 0 && crop.right <= STAGE_W && crop.bottom <= STAGE_H
             assertTrue("$key $crop", inside)
-            // The point of the crop: the stage leaves most of a cell empty.
             assertTrue("$key $crop", crop.width < STAGE_W && crop.height < STAGE_H)
         }
     }
@@ -33,7 +32,6 @@ class TitanSpriteFitTest {
             val drawnW = crop.width * unit
             val drawnH = crop.height * unit
             assertTrue("${art.key} $crop", drawnW <= CELL && drawnH <= CELL)
-            // One more whole step would not fit: the figure is as large as the cell allows.
             assertTrue("${art.key} $crop", crop.width * (unit + 1) > CELL || crop.height * (unit + 1) > CELL)
             assertTrue("${art.key} fills ${maxOf(drawnW, drawnH)} of $CELL", maxOf(drawnW, drawnH) >= CELL / 2)
         }

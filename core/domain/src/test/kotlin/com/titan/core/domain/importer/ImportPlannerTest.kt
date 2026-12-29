@@ -16,8 +16,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The rules every import source is held to, as a pure function from a parsed history and the
- * device's state to what will be written.
+ * The rules every import source is held to, as a pure function from a parsed history and the device's state to what
+ * will be written.
  */
 class ImportPlannerTest {
 
@@ -60,8 +60,6 @@ class ImportPlannerTest {
         history: ImportedHistory,
         on: ImportBaseline = baseline,
     ) = ImportPlanner.plan(history, on)
-
-    // ------------------------------------------------------------------ workouts
 
     @Test
     fun `a workout becomes a finished session against the exercise already on the device`() {
@@ -342,8 +340,6 @@ class ImportPlannerTest {
         assertEquals("felt strong", planned.notes)
     }
 
-    // ------------------------------------------------------------------ exercises
-
     @Test
     fun `an exercise nothing matches becomes one custom exercise, however many workouts name it`() {
         val curl = ImportedExercise(name = "  Cable\tCurl ", primaryMuscle = "chest")
@@ -473,8 +469,6 @@ class ImportPlannerTest {
         assertEquals(ExerciseType.ISOMETRIC, plan.newExercises.single().exercise.type)
     }
 
-    // ------------------------------------------------------------------ templates
-
     private val template = ImportedTemplate(
         name = "Push Day",
         exercises = listOf(
@@ -555,8 +549,6 @@ class ImportPlannerTest {
         assertEquals(PlannedSet(setType = SetType.WARMUP), planned)
     }
 
-    // ------------------------------------------------------------------ measurements
-
     private fun measurement(
         at: Long = DAY,
         weight: Long? = 80_000_000,
@@ -632,8 +624,6 @@ class ImportPlannerTest {
         assertTrue(plan.skipped.isEmpty)
     }
 
-    // ------------------------------------------------------------------ cardio and effort
-
     @Test
     fun `a climb and steps are kept on a run and dropped from a lift, where they are column noise`() {
         val exercises = plan(
@@ -654,7 +644,6 @@ class ImportPlannerTest {
 
         assertNull(exercises[0].sets.single().elevationGain)
         assertNull(exercises[0].sets.single().steps)
-        // Zero is a flat run, and kept; it is a measurement where it is not on a bench press.
         assertEquals(0L, exercises[1].sets.single().elevationGain)
         assertEquals(6_000, exercises[1].sets.single().steps)
     }
@@ -692,8 +681,6 @@ class ImportPlannerTest {
         assertEquals(520 to 4, workouts[0].calories to workouts[0].rating)
         assertEquals(null to null, workouts[1].calories to workouts[1].rating)
     }
-
-    // ------------------------------------------------------------------ photos
 
     private val photoBytes = PhotoSource { ByteArray(0).inputStream() }
 

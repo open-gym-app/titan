@@ -1,48 +1,8 @@
 package com.titan.core.domain.importer.fitbod
 
-import com.titan.core.domain.importer.SuffixedExerciseNames
-
 /**
- * Exercises of Fitbod's built-in library, by the name Fitbod gives them, mapped to the row of
- * Titan's seeded catalogue each one is.
- *
- * Fitbod names its exercises in plain words, the equipment first when it names one ("Dumbbell
- * Incline Fly", "Machine Rear Delt Fly", "Cable Face Pull") and left out for the barbell and
- * bodyweight classics ("Back Squat", "Deadlift", "Push Up"). Its library is not published, so the
- * names here are the ones seen in real exports. About ninety more of those already match a row
- * by name once case and punctuation are ignored ("Barbell Curl", "Romanian Deadlift", "Chin Up",
- * "Hammer Curls", "Running - Treadmill"), and are matched by
- * [com.titan.core.domain.importer.ExerciseMatcher] without an entry.
- *
- * A few of these names are also in the Strong and Hevy, FitNotes or JEFIT tables ("Push Up",
- * "Dumbbell Row", "Machine Fly"), and name the same row there. This table repeats them rather than
- * taking in another app's table for their sake, because the rest of that table is another
- * library's vocabulary, and a name that meant one movement there could mean another here.
- *
- * Every entry is a decision, checked against the catalogue row's instructions, that the two names
- * are one movement with the same equipment, which [SuffixedExerciseNames] reads from the first
- * word of the Fitbod name and the matcher holds the row to. Where Fitbod leaves the equipment
- * unsaid, its library names the other variants explicitly ("Kettlebell Front Squat", "Dumbbell
- * Stiff Legged Deadlift"), so the unqualified name is the barbell lift. The rules for leaving a
- * name out are the shared table's, and these stay out:
- *
- * - **A name Fitbod uses beside a more specific one.** "Lat Pulldown" sits beside "Wide Grip Lat
- *   Pulldown", "Hip Thrust" beside "Barbell Hip Thrust", and "Bent Over Row" beside "Bent Over
- *   Barbell Row", so the plain name is not the specific row.
- * - **A different variation or equipment.** "Cable Lateral Raise" is standing, and the
- *   catalogue's is seated; "Dumbbell Goblet Squat" is a kettlebell row in the catalogue, and
- *   "Dumbbell Romanian Deadlift" has none.
- * - **A name that could be either of two.** "Skullcrusher" is a barbell or an EZ-bar lift,
- *   "Dumbbell Pullover" bent- or straight-armed, "Leg Curl" lying or seated, "Cable Tricep
- *   Pushdown" any attachment, "Tricep Kickback" a dumbbell or a cable, "Rowing" a machine or a
- *   boat.
- * - **A different logging type.** Fitbod times a plank, a side bridge and a stability-ball hip
- *   bridge, and the catalogue's count reps; the matcher would refuse the match anyway.
- * - **Plate-loaded machines.** "Hammerstrength Chest Press" and its incline and decline are not
- *   the catalogue's selectorised machines.
- *
- * `FitbodCatalogueNamesTest` resolves every entry against the seed itself, so a target renamed or
- * re-equipped by a catalogue update fails a test rather than silently matching nothing.
+ * Exercises of Fitbod's built-in library, by the name Fitbod gives them, mapped to the row of Titan's seeded catalogue
+ * each one is.
  */
 internal val FITBOD_CATALOGUE_NAMES: Map<String, String> = mapOf(
     // Barbell
