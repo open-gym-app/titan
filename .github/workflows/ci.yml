@@ -83,6 +83,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: make issue-refs-test
 
+      - name: Test the comment-length checker
+        if: ${{ !cancelled() }}
+        run: make comment-length-test
+
+      - name: Check the length of Kotlin comments
+        if: ${{ !cancelled() }}
+        run: make comment-length-check
+
       # The accessibility pass's device settings, against a fake adb: what a11y-reset puts back.
       - name: Check the accessibility settings script
         if: ${{ !cancelled() }}
