@@ -30,7 +30,7 @@
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" alt="Home: level, training week and quests" height="380" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_active_session.png" alt="A running workout with a target for the next set" height="380" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_exercise_progression.png" alt="Barbell squat progression: estimated one-rep max and volume per session" height="380" />
-  <img src="feature/titan/src/test/screenshots/com.titan.feature.titan.inventory.InventoryPreviewsKt.InventoryFoodPreview.Inventory,_food_W390dp_H900dp.png" alt="A titan resting above the inventory of food to feed it" height="380" />
+  <img src="feature/titan/src/test/screenshots/com.titan.feature.titan.inventory.InventoryPreviewsKt.InventoryBackdropsPreview.Inventory,_backdrops_W390dp_H900dp.png" alt="A titan in its gear above the inventory of backdrops" height="380" />
 </p>
 
 ## Install

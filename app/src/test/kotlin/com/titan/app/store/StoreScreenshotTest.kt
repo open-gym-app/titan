@@ -143,8 +143,10 @@ class StoreScreenshotTest {
 
     /** Every screen of the store listing, numbered in its order. */
     private fun capture(locale: StoreLocale) {
-        val restored = runBlocking { restore(ImportSource { StoreAssets.demoFile(locale).inputStream() }).last() }
-        check(restored is ImportProgress.Complete) { "${StoreAssets.demoFile(locale)} did not restore: $restored" }
+        val export = DemoExports.file(locale)
+        check(export.isFile) { "$export is missing: run `make demo-data`" }
+        val restored = runBlocking { restore(ImportSource { export.inputStream() }).last() }
+        check(restored is ImportProgress.Complete) { "$export did not restore: $restored" }
 
         val directory = StoreAssets.screenshotDir(locale)
         directory.listFiles { file -> file.extension == "png" }?.forEach(File::delete)
@@ -183,8 +185,9 @@ class StoreScreenshotTest {
         val sessionId = runBlocking { startTheNextWorkout() }
         navigate { appState.navController.navigate(ActiveSessionDestination(sessionId)) }
         waitForText(DEADLIFT)
-        composeTestRule.onNodeWithText(composeTestRule.activity.getString(SessionR.string.active_mobility_dismiss))
-            .performClick()
+        val dismissWarmup = composeTestRule.activity.getString(SessionR.string.active_mobility_dismiss)
+        waitForText(dismissWarmup)
+        composeTestRule.onNodeWithText(dismissWarmup).performClick()
         shoot(directory, "2_active_session")
     }
 

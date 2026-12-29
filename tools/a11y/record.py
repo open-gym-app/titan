@@ -6,7 +6,7 @@ four rows come in as flags; a row whose flag is not given is left as it was.
 
 Usage:
     ./record.py                                      fill the device rows only
-    ./record.py --scanner-errors 0 --talkback-walk "every action reached on all twenty" ...
+    ./record.py --scanner-errors 0 --talkback-walk "every action reached on every screen" ...
     ./record.py --adb /path/to/adb                   adb off PATH
 """
 
