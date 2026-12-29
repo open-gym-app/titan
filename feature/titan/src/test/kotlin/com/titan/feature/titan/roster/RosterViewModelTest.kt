@@ -10,7 +10,6 @@ import com.titan.core.domain.model.PetForm
 import com.titan.core.domain.model.PetStage
 import com.titan.core.domain.model.PetStats
 import com.titan.core.domain.model.TitanFuel
-import com.titan.core.domain.usecase.ReleasePetUseCase
 import com.titan.core.domain.usecase.SwitchActiveTitanUseCase
 import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.titan.tab.FakeLoadout
@@ -46,7 +45,7 @@ class RosterViewModelTest {
             titanLifeRepository = titans,
             loadoutRepository = loadout,
             switchActive = SwitchActiveTitanUseCase(pets, titans),
-            releasePet = ReleasePetUseCase(pets, clock = { NOW }),
+            clock = { NOW },
             savedStateHandle = handle,
         ).also { it.refresh = Duration.INFINITE }
 

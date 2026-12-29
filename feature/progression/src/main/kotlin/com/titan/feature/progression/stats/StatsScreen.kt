@@ -1,5 +1,6 @@
 package com.titan.feature.progression.stats
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.test.TitanTestTags
@@ -159,26 +159,11 @@ private fun previewState(
     )
 
 @Preview(name = "Stats", showBackground = true, widthDp = 360, heightDp = 1200)
+@Preview(name = "Stats - twice the font", showBackground = true, widthDp = 360, heightDp = 2000, fontScale = 2f)
+@Preview(name = "Stats - dark", showBackground = true, widthDp = 360, heightDp = 1200, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun StatsScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        StatsScreen(state = previewState(), onEvent = {}, actions = previewActions)
-    }
-}
-
-/** Every label at twice its size. */
-@Preview(name = "Stats - twice the font", showBackground = true, widthDp = 360, heightDp = 2000, fontScale = 2f)
-@Composable
-fun StatsScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        StatsScreen(state = previewState(), onEvent = {}, actions = previewActions)
-    }
-}
-
-@Preview(name = "Stats - dark", showBackground = true, widthDp = 360, heightDp = 1200)
-@Composable
-fun StatsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         StatsScreen(state = previewState(), onEvent = {}, actions = previewActions)
     }
 }
@@ -186,7 +171,7 @@ fun StatsScreenDarkPreview() {
 @Preview(name = "Stats - a week", showBackground = true, widthDp = 360, heightDp = 1200)
 @Composable
 fun StatsScreenWeekPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         StatsScreen(
             state = previewState(timeframe = StatsTimeframe.WEEK),
             onEvent = {},
@@ -198,7 +183,7 @@ fun StatsScreenWeekPreview() {
 @Preview(name = "Stats - nothing logged yet", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 fun StatsScreenFirstRunPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         StatsScreen(
             state = previewState(emptiness = StatsEmptiness.FIRST_RUN),
             onEvent = {},
@@ -210,7 +195,7 @@ fun StatsScreenFirstRunPreview() {
 @Preview(name = "Stats - a quiet window", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 fun StatsScreenQuietPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         StatsScreen(
             state = previewState(timeframe = StatsTimeframe.MONTH, emptiness = StatsEmptiness.QUIET_PERIOD),
             onEvent = {},
@@ -222,7 +207,7 @@ fun StatsScreenQuietPreview() {
 @Preview(name = "Stats - loading", showBackground = true, widthDp = 360, heightDp = 400)
 @Composable
 fun StatsScreenLoadingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         StatsScreen(state = StatsUiState(), onEvent = {}, actions = previewActions)
     }
 }

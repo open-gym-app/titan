@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsElapsed
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
@@ -330,17 +330,10 @@ private const val DISABLED_ALPHA = 0.38f
 // Previews
 
 @Preview(name = "Session header", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP)
+@Preview(name = "Session header, dark", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun SessionHeaderBarPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SessionHeaderCatalogue()
-    }
-}
-
-@Preview(name = "Session header, dark", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP)
-@Composable
-fun SessionHeaderBarDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SessionHeaderCatalogue()
     }
 }

@@ -11,7 +11,6 @@ import com.titan.core.data.mapper.MuscleGroupLinkMapper
 import com.titan.core.data.mapper.PersonalRecordMapper
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.unused
@@ -49,7 +48,6 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
                 exerciseDao = db.exerciseDao(),
                 muscleGroupDao = db.muscleGroupDao(),
                 exerciseMapper = ExerciseMapper(),
-                tagMapper = TagMapper(),
                 muscleGroupLinkMapper = MuscleGroupLinkMapper(),
             ),
             personalRecordRepository = PersonalRecordRepositoryImpl(db.personalRecordDao(), PersonalRecordMapper()),

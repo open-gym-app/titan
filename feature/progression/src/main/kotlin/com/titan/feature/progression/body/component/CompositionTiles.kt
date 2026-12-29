@@ -1,5 +1,6 @@
 package com.titan.feature.progression.body.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.StatTile
 import com.titan.core.ui.format.formatPercentTenthsValue
 import com.titan.core.ui.format.formatWeightValue
@@ -51,15 +51,20 @@ fun CompositionTiles(
 @Preview(name = "Composition tiles", showBackground = true, widthDp = 360)
 @Composable
 fun CompositionTilesPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         CompositionTiles(readings = BodyReadings(bodyFat = 142, leanMass = 67_300_000L))
     }
 }
 
-@Preview(name = "Composition tiles - nothing measured", showBackground = true, widthDp = 360)
+@Preview(
+    name = "Composition tiles - nothing measured",
+    showBackground = true,
+    widthDp = 360,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun CompositionTilesEmptyPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         CompositionTiles(readings = BodyReadings())
     }
 }

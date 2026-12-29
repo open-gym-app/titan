@@ -25,9 +25,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -172,18 +171,10 @@ private const val NOTES_MAX_LINES = 6
 
 // Previews
 
-@Preview(name = "Notes card", widthDp = 360)
+@ThemePreviews
 @Composable
 fun NotesCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        NotesCatalogue()
-    }
-}
-
-@Preview(name = "Notes card, dark", widthDp = 360)
-@Composable
-fun NotesCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         NotesCatalogue()
     }
 }

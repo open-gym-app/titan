@@ -8,6 +8,8 @@ import com.titan.core.domain.importer.SourceDurationUnit
 import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
 import com.titan.core.domain.importer.csv.CsvHeader
+import com.titan.core.domain.importer.csv.DatedRows
+import com.titan.core.domain.importer.csv.unreadableUnit
 import java.time.Duration
 import java.time.ZoneId
 import java.util.Locale
@@ -31,8 +33,8 @@ internal class ExerciseRows private constructor(
     private val endColumn: String?,
     private val repsSummaryColumn: String?,
     private val timeSummaryColumn: String?,
-    override val problem: String?,
-) : StrongLiftsLayout {
+    problem: String?,
+) : DatedRows(problem) {
 
     override fun date(record: List<String>): String? = header[record, dateColumn]
 
@@ -152,7 +154,7 @@ internal class ExerciseRows private constructor(
                 endColumn = header.qualified(END_TIME)?.name,
                 repsSummaryColumn = summary(header, REPS_SUMMARY),
                 timeSummaryColumn = summary(header, TIME_SUMMARY),
-                problem = unreadable?.let { "the column \"$it\" is not in a unit Titan reads" },
+                problem = unreadable?.let(::unreadableUnit),
             )
         }
 

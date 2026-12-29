@@ -34,12 +34,6 @@ interface WorkoutTemplateDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertExercise(templateExercise: TemplateExerciseEntity): Long
 
-    @Update
-    suspend fun updateExercise(templateExercise: TemplateExerciseEntity)
-
-    @Query("DELETE FROM template_exercise WHERE id = :id")
-    suspend fun deleteExercise(id: Long)
-
     /** The sets of one exercise, numbered from 1 in the order they are performed. */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSets(sets: List<TemplateSetEntity>)

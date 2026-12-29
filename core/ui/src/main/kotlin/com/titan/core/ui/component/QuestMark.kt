@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.QuestMetric
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -82,17 +82,10 @@ val QUEST_MARK_COMPACT_SIZE: Dp = 32.dp
 // Previews
 
 @Preview(name = "Quest marks")
+@Preview(name = "Quest marks - dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun QuestMarkPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        QuestMarkRow()
-    }
-}
-
-@Preview(name = "Quest marks - dark")
-@Composable
-fun QuestMarkDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         QuestMarkRow()
     }
 }

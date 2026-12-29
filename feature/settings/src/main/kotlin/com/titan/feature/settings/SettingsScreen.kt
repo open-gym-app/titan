@@ -1,5 +1,6 @@
 package com.titan.feature.settings
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -63,6 +65,7 @@ import com.titan.core.ui.format.formatAsClock
 import com.titan.core.ui.format.formatCount
 import com.titan.core.ui.format.formatReminderSchedule
 import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.component.BarWeightDialog
 import com.titan.feature.settings.component.ChoiceDialog
@@ -596,6 +599,12 @@ private fun SettingsTopBar(onBack: () -> Unit) {
 private const val FULL_SCREEN_HEIGHT_DP = 2400
 
 @Preview(name = "Settings", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Settings - twice the font",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
+    fontScale = 2f,
+)
 @Composable
 fun SettingsScreenPreview() {
     TitanTheme {
@@ -615,36 +624,15 @@ fun SettingsScreenPreview() {
     }
 }
 
-/** Every label at twice its size. */
 @Preview(
-    name = "Settings - twice the font",
+    name = "Settings - dark, imperial",
     showBackground = true,
-    heightDp = FULL_SCREEN_HEIGHT_DP * 2,
-    fontScale = 2f,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
 )
 @Composable
-fun SettingsScreenLargeFontPreview() {
-    TitanTheme {
-        SettingsScreen(
-            state = SettingsUiState(healthConnectOffered = true),
-            appVersion = "1.0",
-            onEvent = {},
-            onBack = {},
-            onOpenBackup = {},
-            onOpenImport = {},
-            onOpenLink = {},
-            onOpenNotificationSettings = {},
-            onOpenReminders = {},
-            onOpenLicences = {},
-            onOpenHealthConnect = {},
-        )
-    }
-}
-
-@Preview(name = "Settings - dark, imperial", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
 fun SettingsScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK, unitSystem = UnitSystem.IMPERIAL) {
+    TitanTheme(unitSystem = UnitSystem.IMPERIAL) {
         SettingsScreen(
             state = SettingsUiState(
                 healthConnectOffered = true,
@@ -671,23 +659,34 @@ fun SettingsScreenDarkPreview() {
     }
 }
 
-@Preview(name = "Settings - delete confirmation", showBackground = true)
+internal class SettingsDialogStates :
+    NamedStates<SettingsUiState>(
+        "delete confirmation" to SettingsUiState(
+            healthConnectOffered = true,
+            dialog = SettingsDialog.DELETE_ALL,
+            footprint = DataFootprint(
+                sessions = 184,
+                sets = 2_140,
+                templates = 6,
+                personalRecords = 23,
+                customExercises = 2,
+                bodyMeasurements = 61,
+            ),
+        ),
+        "theme picker" to SettingsUiState(dialog = SettingsDialog.THEME),
+        "restore default templates" to SettingsUiState(
+            healthConnectOffered = true,
+            dialog = SettingsDialog.RESTORE_TEMPLATES,
+            missingDefaultTemplates = listOf("Legs", "Push", "HIIT"),
+        ),
+    )
+
+@Preview(name = "Settings", showBackground = true)
 @Composable
-fun SettingsScreenDeleteDialogPreview() {
+fun SettingsDialogStatesPreview(@PreviewParameter(SettingsDialogStates::class) state: SettingsUiState) {
     TitanTheme {
         SettingsScreen(
-            state = SettingsUiState(
-                healthConnectOffered = true,
-                dialog = SettingsDialog.DELETE_ALL,
-                footprint = DataFootprint(
-                    sessions = 184,
-                    sets = 2_140,
-                    templates = 6,
-                    personalRecords = 23,
-                    customExercises = 2,
-                    bodyMeasurements = 61,
-                ),
-            ),
+            state = state,
             appVersion = "1.0",
             onEvent = {},
             onBack = {},
@@ -715,50 +714,6 @@ fun SettingsScreenNotificationsBlockedPreview() {
                     ),
                 ),
                 notificationPermission = NotificationPermissionState.DENIED,
-            ),
-            appVersion = "1.0",
-            onEvent = {},
-            onBack = {},
-            onOpenBackup = {},
-            onOpenImport = {},
-            onOpenLink = {},
-            onOpenNotificationSettings = {},
-            onOpenReminders = {},
-            onOpenLicences = {},
-            onOpenHealthConnect = {},
-        )
-    }
-}
-
-@Preview(name = "Settings - theme picker", showBackground = true)
-@Composable
-fun SettingsScreenThemeDialogPreview() {
-    TitanTheme {
-        SettingsScreen(
-            state = SettingsUiState(dialog = SettingsDialog.THEME),
-            appVersion = "1.0",
-            onEvent = {},
-            onBack = {},
-            onOpenBackup = {},
-            onOpenImport = {},
-            onOpenLink = {},
-            onOpenNotificationSettings = {},
-            onOpenReminders = {},
-            onOpenLicences = {},
-            onOpenHealthConnect = {},
-        )
-    }
-}
-
-@Preview(name = "Settings - restore default templates", showBackground = true)
-@Composable
-fun SettingsScreenRestoreTemplatesDialogPreview() {
-    TitanTheme {
-        SettingsScreen(
-            state = SettingsUiState(
-                healthConnectOffered = true,
-                dialog = SettingsDialog.RESTORE_TEMPLATES,
-                missingDefaultTemplates = listOf("Legs", "Push", "HIIT"),
             ),
             appVersion = "1.0",
             onEvent = {},

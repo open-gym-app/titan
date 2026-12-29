@@ -1,5 +1,6 @@
 package com.titan.feature.history.plate
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.plate.PlateInventory
@@ -362,31 +362,21 @@ private fun previewState(
 ) = PlateCalculatorUiState(target = target, preferences = preferences)
 
 @Preview(name = "Plate calculator", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun PlateCalculatorScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PlateCalculatorScreen(state = previewState(PREVIEW_HUNDRED_KILOS), onEvent = {}, onBack = {})
-    }
-}
-
-/** Every label at twice its size. */
 @Preview(
     name = "Plate calculator - twice the font",
     showBackground = true,
     heightDp = FULL_SCREEN_HEIGHT_DP,
     fontScale = 2f,
 )
+@Preview(
+    name = "Plate calculator - dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
-fun PlateCalculatorScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PlateCalculatorScreen(state = previewState(PREVIEW_HUNDRED_KILOS), onEvent = {}, onBack = {})
-    }
-}
-
-@Preview(name = "Plate calculator - dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun PlateCalculatorScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+fun PlateCalculatorScreenPreview() {
+    TitanTheme {
         PlateCalculatorScreen(state = previewState(PREVIEW_HUNDRED_KILOS), onEvent = {}, onBack = {})
     }
 }
@@ -394,7 +384,7 @@ fun PlateCalculatorScreenDarkPreview() {
 @Preview(name = "Plate calculator - not on the rack", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun PlateCalculatorScreenShortPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         PlateCalculatorScreen(state = previewState(PREVIEW_OFF_GRID), onEvent = {}, onBack = {})
     }
 }
@@ -402,7 +392,7 @@ fun PlateCalculatorScreenShortPreview() {
 @Preview(name = "Plate calculator - under the bar", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
 fun PlateCalculatorScreenBelowBarPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         PlateCalculatorScreen(state = previewState(PREVIEW_UNDER_THE_BAR), onEvent = {}, onBack = {})
     }
 }
@@ -414,7 +404,7 @@ fun PlateCalculatorScreenImperialPreview() {
         unitSystem = UnitSystem.IMPERIAL,
         barWeight = PREVIEW_POUND_BAR,
     )
-    TitanTheme(theme = ThemePreference.LIGHT, unitSystem = UnitSystem.IMPERIAL) {
+    TitanTheme(unitSystem = UnitSystem.IMPERIAL) {
         PlateCalculatorScreen(state = previewState(PREVIEW_TWO_TWENTY_FIVE, imperial), onEvent = {}, onBack = {})
     }
 }
@@ -430,7 +420,7 @@ fun PlateCalculatorScreenThinRackPreview() {
             ),
         ),
     )
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         PlateCalculatorScreen(state = previewState(PREVIEW_HOME_TARGET, homeGym), onEvent = {}, onBack = {})
     }
 }

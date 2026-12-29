@@ -15,9 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /** The facts about a thing, two to a row inside one card. */
@@ -82,18 +81,10 @@ private val PREVIEW_ENTRIES = listOf(
     MetaEntry(label = "Tracked", value = "Weight, reps, RPE"),
 )
 
-@Preview(name = "Meta grid", widthDp = 360)
+@ThemePreviews
 @Composable
 fun MetaGridPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MetaGridCatalogue()
-    }
-}
-
-@Preview(name = "Meta grid, dark", widthDp = 360)
-@Composable
-fun MetaGridDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MetaGridCatalogue()
     }
 }

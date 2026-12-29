@@ -14,15 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.BadgeTone
 import com.titan.core.ui.component.BodyDiagram
 import com.titan.core.ui.component.TitanBadge
 import com.titan.core.ui.component.TitanCard
 import com.titan.core.ui.component.displayName
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 
@@ -102,18 +101,10 @@ private val DIAGRAM_HEIGHT = 130.dp
 
 private fun previewMuscle(name: String) = MuscleGroup(id = name.hashCode().toLong(), name = name)
 
-@Preview(name = "Muscles worked", widthDp = 360)
+@ThemePreviews
 @Composable
 fun MusclesWorkedCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        MusclesWorkedCatalogue()
-    }
-}
-
-@Preview(name = "Muscles worked, dark", widthDp = 360)
-@Composable
-fun MusclesWorkedCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         MusclesWorkedCatalogue()
     }
 }

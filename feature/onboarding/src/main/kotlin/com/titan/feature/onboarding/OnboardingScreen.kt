@@ -1,5 +1,6 @@
 package com.titan.feature.onboarding
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -30,13 +31,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titan.core.domain.model.FitnessLevel
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.TrainingGoal
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.onboarding.component.GoalStep
 import com.titan.feature.onboarding.component.LevelStep
@@ -217,69 +219,48 @@ private const val STEP_SLIDE_FRACTION = 5
 
 // Previews
 
-@Preview(name = "Onboarding - welcome", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun OnboardingWelcomePreview() {
-    TitanTheme {
-        OnboardingScreen(state = OnboardingUiState(), onEvent = {})
-    }
-}
-
-@Preview(name = "Onboarding - training goal", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun OnboardingGoalPreview() {
-    TitanTheme {
-        OnboardingScreen(
-            state = OnboardingUiState(
-                step = OnboardingStep.GOAL,
-                preferences = UserPreferences(trainingGoal = TrainingGoal.HYPERTROPHY),
+internal class OnboardingStates :
+    NamedStates<OnboardingUiState>(
+        "welcome" to OnboardingUiState(),
+        "training goal" to OnboardingUiState(
+            step = OnboardingStep.GOAL,
+            preferences = UserPreferences(trainingGoal = TrainingGoal.HYPERTROPHY),
+        ),
+        "fitness level" to OnboardingUiState(
+            step = OnboardingStep.LEVEL,
+            preferences = UserPreferences(fitnessLevel = FitnessLevel.INTERMEDIATE),
+        ),
+        "ready" to OnboardingUiState(
+            step = OnboardingStep.READY,
+            preferences = UserPreferences(
+                trainingGoal = TrainingGoal.HYPERTROPHY,
+                fitnessLevel = FitnessLevel.ADVANCED,
+                unitSystem = UnitSystem.IMPERIAL,
             ),
-            onEvent = {},
-        )
-    }
-}
+        ),
+    )
 
-@Preview(name = "Onboarding - fitness level", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(name = "Onboarding", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable
-fun OnboardingLevelPreview() {
+fun OnboardingStatesPreview(@PreviewParameter(OnboardingStates::class) state: OnboardingUiState) {
     TitanTheme {
-        OnboardingScreen(
-            state = OnboardingUiState(
-                step = OnboardingStep.LEVEL,
-                preferences = UserPreferences(fitnessLevel = FitnessLevel.INTERMEDIATE),
-            ),
-            onEvent = {},
-        )
+        OnboardingScreen(state = state, onEvent = {})
     }
 }
 
-@Preview(name = "Onboarding - units, dark", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Preview(
+    name = "Onboarding - units, dark",
+    showBackground = true,
+    heightDp = FULL_SCREEN_HEIGHT_DP,
+    uiMode = UI_MODE_NIGHT_YES,
+)
 @Composable
 fun OnboardingUnitsDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         OnboardingScreen(
             state = OnboardingUiState(
                 step = OnboardingStep.UNITS,
                 preferences = UserPreferences(
-                    theme = ThemePreference.DARK,
-                    unitSystem = UnitSystem.IMPERIAL,
-                ),
-            ),
-            onEvent = {},
-        )
-    }
-}
-
-@Preview(name = "Onboarding - ready", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
-@Composable
-fun OnboardingReadyPreview() {
-    TitanTheme {
-        OnboardingScreen(
-            state = OnboardingUiState(
-                step = OnboardingStep.READY,
-                preferences = UserPreferences(
-                    trainingGoal = TrainingGoal.HYPERTROPHY,
-                    fitnessLevel = FitnessLevel.ADVANCED,
                     unitSystem = UnitSystem.IMPERIAL,
                 ),
             ),

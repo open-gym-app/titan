@@ -6,15 +6,11 @@ import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.domain.model.Discipline
-import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
-import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.Tag
 import com.titan.core.domain.model.isMobility
 import com.titan.core.domain.repository.ExerciseRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +22,6 @@ class ExerciseRepositoryImpl @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val muscleGroupDao: MuscleGroupDao,
     private val exerciseMapper: ExerciseMapper,
-    private val tagMapper: TagMapper,
     private val muscleGroupLinkMapper: MuscleGroupLinkMapper,
 ) : ExerciseRepository {
 
@@ -38,12 +33,6 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override suspend fun getByIds(ids: Collection<Long>): List<Exercise> =
         exerciseDao.getByIds(ids).map(exerciseMapper::toDomain)
-
-    override fun getByType(type: ExerciseType): Flow<List<Exercise>> =
-        exerciseDao.getByType(type.name).map { rows -> rows.map(exerciseMapper::toDomain) }
-
-    override fun getByEquipmentType(equipmentType: EquipmentType): Flow<List<Exercise>> =
-        exerciseDao.getByEquipmentType(equipmentType.name).map { rows -> rows.map(exerciseMapper::toDomain) }
 
     override fun searchByPartialName(query: String): Flow<List<Exercise>> =
         exerciseDao.searchByPartialName(query).map { rows -> rows.map(exerciseMapper::toDomain) }
@@ -76,9 +65,6 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override fun getMuscleGroups(): Flow<List<MuscleGroup>> =
         muscleGroupDao.getAll().map { rows -> rows.map(muscleGroupLinkMapper::toDomain) }
-
-    override fun getTags(exerciseId: Long): Flow<List<Tag>> =
-        exerciseDao.getTags(exerciseId).map { rows -> rows.map(tagMapper::toDomain) }
 
     override suspend fun insert(exercise: Exercise): Long = exerciseDao.insert(exerciseMapper.toEntity(exercise))
 

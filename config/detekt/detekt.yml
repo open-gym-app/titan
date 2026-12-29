@@ -50,6 +50,9 @@ complexity:
     allowedFunctionsPerInterface: 20
     allowedFunctionsPerObject: 20
     allowedFunctionsPerEnum: 20
+    ignoreAnnotatedFunctions:
+      - 'Binds'
+      - 'Provides'
 
 # Was `formatting:` before detekt 2.x, and backed by `detekt-formatting`; the artifact is
 # now `detekt-rules-ktlint-wrapper` (see gradle/libs.versions.toml).

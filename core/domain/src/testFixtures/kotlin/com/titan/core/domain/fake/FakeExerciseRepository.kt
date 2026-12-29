@@ -1,12 +1,9 @@
 package com.titan.core.domain.fake
 
-import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
-import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.MobilityExercise
 import com.titan.core.domain.model.MuscleGroup
-import com.titan.core.domain.model.Tag
 import com.titan.core.domain.repository.ExerciseRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -60,12 +57,6 @@ class FakeExerciseRepository(
 
     override suspend fun getByIds(ids: Collection<Long>): List<Exercise> = ids.mapNotNull(catalogue.value::get)
 
-    override fun getByType(type: ExerciseType): Flow<List<Exercise>> =
-        catalogue.map { stored -> stored.values.filter { it.type == type } }
-
-    override fun getByEquipmentType(equipmentType: EquipmentType): Flow<List<Exercise>> =
-        catalogue.map { stored -> stored.values.filter { it.equipmentType == equipmentType } }
-
     override fun searchByPartialName(query: String): Flow<List<Exercise>> =
         catalogue.map { stored -> stored.values.filter { it.name.contains(query, ignoreCase = true) } }
 
@@ -83,8 +74,6 @@ class FakeExerciseRepository(
         links.map { stored ->
             taxonomy ?: stored.values.flatten().map { it.muscleGroup }.distinct().sortedBy { it.name }
         }
-
-    override fun getTags(exerciseId: Long): Flow<List<Tag>> = flowOf(emptyList())
 
     override fun getMobilityExercises(): Flow<List<MobilityExercise>> = flowOf(mobility)
 

@@ -42,8 +42,6 @@ class FakeBodyMeasurementRepository(
             rows.sortedWith(NEWEST_FIRST)
         }
 
-    override fun getLatest(): Flow<BodyMeasurement?> = getAll().map(List<BodyMeasurement>::firstOrNull)
-
     override suspend fun get(id: Long): BodyMeasurement? = entries.value.firstOrNull { it.id == id }
 
     override suspend fun getMeasuredBetween(

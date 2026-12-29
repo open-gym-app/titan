@@ -9,7 +9,6 @@ import com.titan.core.data.db.muscleGroup
 import com.titan.core.data.db.tag
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.domain.model.EquipmentType
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
@@ -32,7 +31,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             exerciseDao = db.exerciseDao(),
             muscleGroupDao = db.muscleGroupDao(),
             exerciseMapper = ExerciseMapper(),
-            tagMapper = TagMapper(),
             muscleGroupLinkMapper = MuscleGroupLinkMapper(),
         )
     }
@@ -127,29 +125,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `getByType filters on the stored constant name`() =
-        runBlocking {
-            db.exerciseDao().insert(exercise(name = "Row", exerciseType = "ENDURANCE"))
-            db.exerciseDao().insert(exercise(name = "Bench", exerciseType = "STRENGTH"))
-
-            val endurance = repository.getByType(ExerciseType.ENDURANCE).first()
-
-            assertEquals(listOf("Row"), endurance.map { it.name })
-            assertEquals(ExerciseType.ENDURANCE, endurance.single().type)
-        }
-
-    @Test
-    fun `getByEquipmentType filters on the stored constant name`() =
-        runBlocking {
-            db.exerciseDao().insert(exercise(name = "Cable Fly", equipmentType = "CABLE"))
-            db.exerciseDao().insert(exercise(name = "Barbell Row", equipmentType = "BARBELL"))
-
-            val cable = repository.getByEquipmentType(EquipmentType.CABLE).first()
-
-            assertEquals(listOf("Cable Fly"), cable.map { it.name })
-        }
-
-    @Test
     fun `searchByPartialName matches anywhere in the name`() =
         runBlocking {
             db.exerciseDao().insert(exercise(name = "Bulgarian Split Squat"))
@@ -184,22 +159,6 @@ class ExerciseRepositoryImplTest : RoomTestBase() {
             val exerciseId = db.exerciseDao().insert(exercise())
 
             assertTrue(repository.getMuscleGroupLinks(exerciseId).first().isEmpty())
-        }
-
-    @Test
-    fun `getTags returns the exercise's tags ordered by name`() =
-        runBlocking {
-            val exerciseId = db.exerciseDao().insert(exercise())
-            val push = db.tagDao().insert(tag(name = "PUSH", isSystem = true))
-            val compound = db.tagDao().insert(tag(name = "COMPOUND"))
-            db.tagDao().insert(tag(name = "UNRELATED"))
-            db.exerciseDao().addTag(ExerciseTagEntity(exerciseId, push))
-            db.exerciseDao().addTag(ExerciseTagEntity(exerciseId, compound))
-
-            val tags = repository.getTags(exerciseId).first()
-
-            assertEquals(listOf("COMPOUND", "PUSH"), tags.map { it.name })
-            assertEquals(listOf(false, true), tags.map { it.isSystem })
         }
 
     @Test

@@ -19,13 +19,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.plate.PlateCount
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 
@@ -131,14 +130,8 @@ private fun PlateLegendCatalogue() {
     }
 }
 
-@Preview(name = "Plate legend", widthDp = 360)
+@ThemePreviews
 @Composable
 fun PlateLegendPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { PlateLegendCatalogue() }
-}
-
-@Preview(name = "Plate legend, dark", widthDp = 360)
-@Composable
-fun PlateLegendDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { PlateLegendCatalogue() }
+    TitanTheme { PlateLegendCatalogue() }
 }

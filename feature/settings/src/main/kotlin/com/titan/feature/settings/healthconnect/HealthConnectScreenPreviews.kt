@@ -1,111 +1,71 @@
 package com.titan.feature.settings.healthconnect
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.titan.core.domain.healthconnect.HealthConnectAccess
 import com.titan.core.domain.healthconnect.HealthConnectAvailability
 import com.titan.core.domain.healthconnect.HealthConnectBackfillCount
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRange
 import com.titan.core.domain.healthconnect.HealthConnectBackfillRun
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 
-@Preview(name = "Health Connect - not connected", showBackground = true)
+internal class HealthConnectUnconnectedStates :
+    NamedStates<HealthConnectUiState>(
+        "not connected" to HealthConnectUiState(granted = emptySet()),
+        "refused" to HealthConnectUiState(granted = emptySet(), refused = true),
+        "not installed" to HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED),
+    )
+
+@Preview(name = "Health Connect", showBackground = true)
 @Composable
-fun HealthConnectNotConnectedPreview() {
+fun HealthConnectUnconnectedStatesPreview(
+    @PreviewParameter(HealthConnectUnconnectedStates::class) state: HealthConnectUiState,
+) {
     TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(granted = emptySet()),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
+        HealthConnectScreen(state = state, onEvent = {}, onBack = {}, onManageAccess = {}, onInstall = {})
     }
 }
 
-@Preview(name = "Health Connect - connected", showBackground = true, heightDp = 1600)
+internal class HealthConnectConnectedStates :
+    NamedStates<HealthConnectUiState>(
+        "connected" to HealthConnectUiState(granted = HealthConnectAccess.entries.toSet(), setsSupported = true),
+        "connected, Android 14" to HealthConnectUiState(
+            granted = HealthConnectAccess.entries.toSet(),
+            canDisconnect = false,
+        ),
+        "calories without workouts" to HealthConnectUiState(
+            granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED),
+        ),
+        "workouts only" to HealthConnectUiState(
+            granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE),
+        ),
+        "sharing past workouts" to HealthConnectUiState(
+            granted = HealthConnectAccess.entries.toSet(),
+            backfill = HealthConnectBackfillRun.Running(done = 75, total = 212, waiting = true),
+        ),
+    )
+
+@Preview(name = "Health Connect", showBackground = true, heightDp = 1600)
 @Composable
-fun HealthConnectConnectedPreview() {
+fun HealthConnectConnectedStatesPreview(
+    @PreviewParameter(HealthConnectConnectedStates::class) state: HealthConnectUiState,
+) {
     TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet(), setsSupported = true),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
+        HealthConnectScreen(state = state, onEvent = {}, onBack = {}, onManageAccess = {}, onInstall = {})
     }
 }
 
-@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1600)
+@Preview(name = "Health Connect - write only, dark", showBackground = true, heightDp = 1600, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun HealthConnectWriteOnlyPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         HealthConnectScreen(
             state = HealthConnectUiState(
                 granted = setOf(HealthConnectAccess.WRITE_EXERCISE, HealthConnectAccess.WRITE_WEIGHT),
             ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - connected, Android 14", showBackground = true, heightDp = 1600)
-@Composable
-fun HealthConnectDisconnectInSettingsPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(granted = HealthConnectAccess.entries.toSet(), canDisconnect = false),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - calories without workouts", showBackground = true, heightDp = 1600)
-@Composable
-fun HealthConnectCaloriesWithoutWorkoutsPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_TOTAL_CALORIES_BURNED),
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - workouts only", showBackground = true, heightDp = 1600)
-@Composable
-fun HealthConnectWorkoutsOnlyPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = setOf(HealthConnectAccess.READ_EXERCISE, HealthConnectAccess.WRITE_EXERCISE),
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
-@Preview(name = "Health Connect - refused", showBackground = true)
-@Composable
-fun HealthConnectRefusedPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(granted = emptySet(), refused = true),
             onEvent = {},
             onBack = {},
             onManageAccess = {},
@@ -128,43 +88,12 @@ fun HealthConnectLargeFontPreview() {
     }
 }
 
-@Preview(name = "Health Connect - not installed", showBackground = true)
-@Composable
-fun HealthConnectNotInstalledPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(availability = HealthConnectAvailability.NOT_INSTALLED),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
-    }
-}
-
 /** Tall enough for the whole rationale. */
 @Preview(name = "Health Connect - rationale", showBackground = true, heightDp = 1500)
 @Composable
 fun HealthConnectRationalePreview() {
     TitanTheme {
         HealthConnectRationaleDialog(onContinue = {}, onDismiss = {})
-    }
-}
-
-@Preview(name = "Health Connect - sharing past workouts", showBackground = true, heightDp = 1600)
-@Composable
-fun HealthConnectBackfillRunningPreview() {
-    TitanTheme {
-        HealthConnectScreen(
-            state = HealthConnectUiState(
-                granted = HealthConnectAccess.entries.toSet(),
-                backfill = HealthConnectBackfillRun.Running(done = 75, total = 212, waiting = true),
-            ),
-            onEvent = {},
-            onBack = {},
-            onManageAccess = {},
-            onInstall = {},
-        )
     }
 }
 

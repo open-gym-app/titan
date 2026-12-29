@@ -103,9 +103,6 @@
     <string name="active_no_exercises_title">Nenhum exercício ainda</string>
     <string name="active_no_exercises_body">Este treino começou vazio. Adicione o primeiro exercício abaixo e comece a registrar.</string>
 
-    <string name="active_rpe_title">Foi pesado?</string>
-    <string name="active_rpe_body">Esforço percebido, para a série que você está registrando. Toque no valor de novo para limpar.</string>
-
     <string name="active_missing_title">Este treino não existe mais</string>
     <string name="active_missing_body">Foi excluído ou finalizado em outro lugar. Nada aqui pode mais ser registrado nele.</string>
     <string name="active_missing_leave">Voltar</string>

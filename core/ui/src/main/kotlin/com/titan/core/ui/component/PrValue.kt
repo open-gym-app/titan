@@ -20,7 +20,6 @@ import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.holdLoad
 import com.titan.core.domain.model.pace
 import com.titan.core.domain.model.withValue
@@ -37,6 +36,7 @@ import com.titan.core.ui.format.formatWeight
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.paceUnit
 import com.titan.core.ui.format.weightSuffix
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.LocalUnitSystem
 import com.titan.core.ui.theme.TitanTheme
 
@@ -160,18 +160,10 @@ private fun previewRecord(
     achievedAt = 0,
 )
 
-@Preview(name = "PR value", widthDp = 360)
+@ThemePreviews
 @Composable
 fun PrValuePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PrValueCatalogue()
-    }
-}
-
-@Preview(name = "PR value, dark", widthDp = 360)
-@Composable
-fun PrValueDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         PrValueCatalogue()
     }
 }
@@ -194,7 +186,7 @@ private fun PrValueCatalogue() {
 @Preview(name = "PR value, timed", widthDp = 360)
 @Composable
 fun PrValueTimedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)

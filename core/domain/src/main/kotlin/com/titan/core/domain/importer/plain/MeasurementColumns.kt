@@ -8,9 +8,17 @@ import com.titan.core.domain.importer.RecordReading
 import com.titan.core.domain.importer.SourceLengthUnit
 import com.titan.core.domain.importer.SourceValues
 import com.titan.core.domain.importer.SourceWeightUnit
+import com.titan.core.domain.importer.csv.BodySite
 import com.titan.core.domain.importer.csv.CsvHeader
+import com.titan.core.domain.importer.csv.DatedRows
+import com.titan.core.domain.importer.csv.Figure
+import com.titan.core.domain.importer.csv.UnitColumn
+import com.titan.core.domain.importer.csv.bodyMeasurement
+import com.titan.core.domain.importer.csv.emptyMeasurement
+import com.titan.core.domain.importer.csv.figure
+import com.titan.core.domain.importer.csv.unitColumn
 import com.titan.core.domain.model.BodyMeasurement
-import kotlin.math.roundToInt
+import java.util.Locale
 
 /**
  * The format's body measurement file: one row per measurement, `measurement_date` and optionally `measurement_time`,
@@ -20,11 +28,8 @@ internal class MeasurementColumns private constructor(
     header: CsvHeader,
     private val context: ImportContext,
     private val weightColumn: UnitColumn<SourceWeightUnit>?,
-    private val sites: Map<Site, UnitColumn<SourceLengthUnit>>,
-) : PlainCsvLayout {
-
-    override val problem: String? =
-        (listOfNotNull(weightColumn) + sites.values).firstNotNullOfOrNull(UnitColumn<*>::problem)
+    private val sites: Map<BodySite, UnitColumn<SourceLengthUnit>>,
+) : DatedRows(problem = (listOfNotNull(weightColumn) + sites.values).firstNotNullOfOrNull(UnitColumn<*>::problem)) {
 
     private val cells = PlainCells(header)
 
@@ -57,36 +62,19 @@ internal class MeasurementColumns private constructor(
     ): BodyMeasurement? {
         val takenAt = startOf(cells[record, MEASUREMENT_DATE], cells[record, MEASUREMENT_TIME], context.zone, order)
             ?: return null
-        val empty = BodyMeasurement(createdAt = takenAt, updatedAt = takenAt)
-
-        val weightText = cells[record, weightColumn]
-        val weight = cells.weight(record, weightColumn, SourceWeightUnit.of(context.unitSystem))
-        val bodyFatText = cells[record, BODY_FAT]
-        val bodyFat = SourceValues.decimal(bodyFatText?.removeSuffix(PERCENT))
-        val siteTexts = sites.mapValues { (_, column) -> cells[record, column] }
-        val millimetres = siteTexts.mapValues { (site, text) ->
-            SourceValues.decimal(text)?.let { figure -> lengthUnit(record, site)?.toMillimetres(figure) }
-        }
-        val unreadable = (weightText != null && weight == null) ||
-            (bodyFatText != null && bodyFat == null) ||
-            siteTexts.any { (site, text) -> text != null && millimetres[site] == null }
-        if (unreadable) return empty
-
-        fun mm(site: Site): Int? = millimetres[site]?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
-        return empty.copy(
-            weight = weight,
-            bodyFat = bodyFat?.let { (it * BODY_FAT_SCALE).roundToInt() },
-            neck = mm(Site.NECK),
-            shoulders = mm(Site.SHOULDERS),
-            chest = mm(Site.CHEST),
-            waist = mm(Site.WAIST),
-            hips = mm(Site.HIPS),
-            arm = mm(Site.ARM),
-            forearm = mm(Site.FOREARM),
-            thigh = mm(Site.THIGH),
-            calf = mm(Site.CALF),
-            notes = SourceValues.note(cells[record, NOTES]),
+        val weight = Figure(
+            cells[record, weightColumn],
+            cells.weight(record, weightColumn, SourceWeightUnit.of(context.unitSystem)),
         )
+        val bodyFat = Figure.of(cells[record, BODY_FAT]) { SourceValues.decimal(it.removeSuffix(PERCENT)) }
+        val sites = sites.mapValues { (site, column) ->
+            Figure.of(cells[record, column]) { text ->
+                SourceValues.decimal(text)?.let { figure -> lengthUnit(record, site)?.toMillimetres(figure) }
+            }
+        }
+        if ((sites.values + weight + bodyFat).any(Figure<*>::isUnreadable)) return emptyMeasurement(takenAt)
+        return bodyMeasurement(takenAt, weight.value, bodyFat.value, sites.mapValues { (_, figure) -> figure.value })
+            .copy(notes = SourceValues.note(cells[record, NOTES]))
     }
 
     /**
@@ -96,7 +84,7 @@ internal class MeasurementColumns private constructor(
      */
     private fun lengthUnit(
         record: List<String>,
-        site: Site,
+        site: BodySite,
     ): SourceLengthUnit? {
         val label = cells[record, LENGTH_UNIT]
             ?: return sites[site]?.unit ?: SourceLengthUnit.of(context.unitSystem)
@@ -115,7 +103,9 @@ internal class MeasurementColumns private constructor(
                     header = header,
                     context = context,
                     weightColumn = header.unitColumn(WEIGHT, SourceWeightUnit::parse),
-                    sites = Site.entries.mapNotNull { site -> header.siteColumn(site)?.let { site to it } }.toMap(),
+                    sites = BodySite.entries.mapNotNull { site ->
+                        header.unitColumn(site.name.lowercase(Locale.ROOT), SourceLengthUnit::parse)?.let { site to it }
+                    }.toMap(),
                 )
             } else {
                 null
@@ -123,28 +113,8 @@ internal class MeasurementColumns private constructor(
     }
 }
 
-/** The column for [site]'s circumference, with the unit its header names; null when the header has none. */
-private fun CsvHeader.siteColumn(site: Site): UnitColumn<SourceLengthUnit>? =
-    unitColumn(site.column, SourceLengthUnit::parse)
-
-/** A body site Titan records, and the format's column for it. */
-private enum class Site(val column: String) {
-    NECK("neck"),
-    SHOULDERS("shoulders"),
-    CHEST("chest"),
-    WAIST("waist"),
-    HIPS("hips"),
-    ARM("arm"),
-    FOREARM("forearm"),
-    THIGH("thigh"),
-    CALF("calf"),
-}
-
 private const val MEASUREMENT_DATE = "measurement_date"
 private const val MEASUREMENT_TIME = "measurement_time"
 private const val BODY_FAT = "body_fat"
 private const val LENGTH_UNIT = "length_unit"
 private const val PERCENT = "%"
-
-/** Body fat is written in percent (`15.5`); Titan stores tenths of one. */
-private const val BODY_FAT_SCALE = 10

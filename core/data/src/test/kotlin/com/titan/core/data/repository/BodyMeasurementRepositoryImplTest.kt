@@ -47,7 +47,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val id = repository.insert(FULL)
 
-            assertEquals(FULL.copy(id = id), repository.getLatest().first())
+            assertEquals(FULL.copy(id = id), repository.getAll().first().firstOrNull())
         }
 
     @Test
@@ -57,7 +57,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
 
             val id = repository.insert(weighIn)
 
-            assertEquals(weighIn.copy(id = id), repository.getLatest().first())
+            assertEquals(weighIn.copy(id = id), repository.getAll().first().firstOrNull())
         }
 
     @Test
@@ -67,8 +67,8 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
 
             val id = repository.insert(tapeOnly)
 
-            assertEquals(tapeOnly.copy(id = id), repository.getLatest().first())
-            assertNull(repository.getLatest().first()?.weight)
+            assertEquals(tapeOnly.copy(id = id), repository.getAll().first().firstOrNull())
+            assertNull(repository.getAll().first().firstOrNull()?.weight)
         }
 
     @Test
@@ -90,7 +90,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             repository.insert(FULL.copy(weight = 79_000_000, createdAt = 300, updatedAt = 300))
             repository.insert(FULL.copy(weight = 81_000_000, createdAt = 100, updatedAt = 400))
 
-            assertEquals(79_000_000L, repository.getLatest().first()?.weight)
+            assertEquals(79_000_000L, repository.getAll().first().firstOrNull()?.weight)
         }
 
     @Test
@@ -99,14 +99,14 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
             repository.insert(FULL.copy(weight = 81_000_000, createdAt = 100, updatedAt = 100))
             val second = repository.insert(FULL.copy(weight = 79_000_000, createdAt = 100, updatedAt = 100))
 
-            assertEquals(second, repository.getLatest().first()?.id)
+            assertEquals(second, repository.getAll().first().firstOrNull()?.id)
             assertEquals(second, repository.getAll().first().first().id)
         }
 
     @Test
     fun `latest is null before anything is logged`() =
         runBlocking {
-            assertNull(repository.getLatest().first())
+            assertNull(repository.getAll().first().firstOrNull())
             assertTrue(repository.getAll().first().isEmpty())
         }
 
@@ -117,7 +117,7 @@ class BodyMeasurementRepositoryImplTest : RoomTestBase() {
 
             repository.update(FULL.copy(id = id, waist = null, notes = null))
 
-            val stored = repository.getLatest().first()
+            val stored = repository.getAll().first().firstOrNull()
             assertNull(stored?.waist)
             assertNull(stored?.notes)
             assertEquals(FULL.chest, stored?.chest)

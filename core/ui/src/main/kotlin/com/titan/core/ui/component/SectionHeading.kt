@@ -14,8 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -48,18 +47,10 @@ fun SectionHeading(
 
 // Previews
 
-@Preview(name = "Section heading", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SectionHeadingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SectionHeadingCatalogue()
-    }
-}
-
-@Preview(name = "Section heading, dark", widthDp = 360)
-@Composable
-fun SectionHeadingDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SectionHeadingCatalogue()
     }
 }

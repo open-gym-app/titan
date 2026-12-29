@@ -449,8 +449,6 @@
 
     <!-- ── Body diagram ───────────────────────────────────────────────────────────── -->
 
-    <string name="body_view_front">Front</string>
-    <string name="body_view_back">Back</string>
     <string name="body_muscles_worked">Muscles worked</string>
     <string name="body_diagram_none">Body diagram. No muscles highlighted.</string>
     <string name="body_diagram_primary">Body diagram. Worked directly: %1$s.</string>

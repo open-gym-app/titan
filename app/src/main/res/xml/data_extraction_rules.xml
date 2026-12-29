@@ -40,7 +40,7 @@
   whole boundary exists to keep on the device.
 
   `no_backup/` is exempt from all of this by the platform and needs no entry — which is why
-  the auto-backup schedule store lives there (see AutoBackupModule), alongside WorkManager's
+  the auto-backup schedule store lives there (see PlatformModule), alongside WorkManager's
   own database.
 
   `photos/` holds progress photos (`ProgressPhotoFiles`), which never leave the phone by any

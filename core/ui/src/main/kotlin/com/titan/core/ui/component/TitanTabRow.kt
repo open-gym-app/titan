@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -105,15 +105,15 @@ private val PREVIEW_LABELS = listOf("History", "Templates", "Calendar")
 @Preview(name = "Tab row", widthDp = 360)
 @Composable
 fun TitanTabRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         TitanTabRow(labels = PREVIEW_LABELS, selectedIndex = 0, onSelect = {})
     }
 }
 
-@Preview(name = "Tab row - dark", widthDp = 360)
+@Preview(name = "Tab row - dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TitanTabRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TitanTabRow(labels = PREVIEW_LABELS, selectedIndex = 2, onSelect = {})
     }
 }

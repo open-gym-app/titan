@@ -16,8 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import com.titan.core.domain.model.ThemePreference
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -92,18 +91,10 @@ fun PersonalRecordRow(
 
 // Previews
 
-@Preview(name = "Personal record row", widthDp = 360)
+@ThemePreviews
 @Composable
 fun PersonalRecordRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PersonalRecordRowCatalogue()
-    }
-}
-
-@Preview(name = "Personal record row, dark", widthDp = 360)
-@Composable
-fun PersonalRecordRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         PersonalRecordRowCatalogue()
     }
 }

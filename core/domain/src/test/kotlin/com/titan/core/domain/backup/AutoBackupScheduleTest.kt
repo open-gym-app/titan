@@ -17,9 +17,8 @@ class AutoBackupScheduleTest {
         val schedule = AutoBackupSchedule()
 
         assertFalse(schedule.enabled)
-        assertFalse(schedule.hasRun)
-        assertFalse(schedule.hasFailed)
         assertNull(schedule.lastSuccessAt)
+        assertFalse(schedule.hasFailed)
         assertNull(schedule.lastFailureAt)
     }
 
@@ -27,7 +26,6 @@ class AutoBackupScheduleTest {
     fun `a run that wrote a file is a run that has happened`() {
         val schedule = AutoBackupSchedule(enabled = true, lastSuccessAt = LAST_SUCCESS_AT)
 
-        assertTrue(schedule.hasRun)
         assertFalse(schedule.hasFailed)
         assertEquals(LAST_SUCCESS_AT, schedule.lastSuccessAt)
     }
@@ -40,8 +38,8 @@ class AutoBackupScheduleTest {
             lastFailureAt = LAST_FAILURE_AT,
         )
 
-        assertTrue(schedule.hasRun)
         assertTrue(schedule.hasFailed)
+        assertEquals(LAST_SUCCESS_AT, schedule.lastSuccessAt)
     }
 
     private companion object {

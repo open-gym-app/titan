@@ -15,11 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.TitanCard
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -86,18 +85,10 @@ fun SeriesHeroCard(
 
 // Previews
 
-@Preview(name = "Series hero card", widthDp = 360)
+@ThemePreviews
 @Composable
 fun SeriesHeroCardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        SeriesHeroCardCatalogue()
-    }
-}
-
-@Preview(name = "Series hero card, dark", widthDp = 360)
-@Composable
-fun SeriesHeroCardDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         SeriesHeroCardCatalogue()
     }
 }

@@ -27,13 +27,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.plate.PlateCount
 import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatWeight
 import com.titan.core.ui.format.formatWeightValue
+import com.titan.core.ui.preview.NamedStates
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 
@@ -211,46 +213,29 @@ private val PREVIEW_HEAVY = listOf(
     PlateCount(weight = 1_250_000, count = 1),
 )
 
-@Preview(name = "Barbell - loaded", widthDp = 360)
+@ThemePreviews
 @Composable
 fun BarbellDiagramPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { BarbellCatalogue(PREVIEW_HEAVY) }
+    TitanTheme { BarbellCatalogue(PREVIEW_HEAVY) }
 }
 
-@Preview(name = "Barbell - loaded, dark", widthDp = 360)
-@Composable
-fun BarbellDiagramDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) { BarbellCatalogue(PREVIEW_HEAVY) }
-}
+internal class BarbellDiagramStates :
+    NamedStates<List<PlateCount>>(
+        "a working set" to listOf(
+            PlateCount(weight = 20_000_000, count = 1),
+            PlateCount(weight = 10_000_000, count = 2),
+        ),
+        "the bar alone" to emptyList(),
+        "more plates than fit" to listOf(
+            PlateCount(weight = 20_000_000, count = 8),
+            PlateCount(weight = 2_500_000, count = 2),
+        ),
+    )
 
-@Preview(name = "Barbell - a working set", widthDp = 360)
+@Preview(name = "Barbell", widthDp = 360)
 @Composable
-fun BarbellDiagramWorkingPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        BarbellCatalogue(
-            listOf(
-                PlateCount(weight = 20_000_000, count = 1),
-                PlateCount(weight = 10_000_000, count = 2),
-            ),
-        )
-    }
-}
-
-@Preview(name = "Barbell - the bar alone", widthDp = 360)
-@Composable
-fun BarbellDiagramEmptyPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) { BarbellCatalogue(emptyList()) }
-}
-
-@Preview(name = "Barbell - more plates than fit", widthDp = 360)
-@Composable
-fun BarbellDiagramCrowdedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        BarbellCatalogue(
-            listOf(
-                PlateCount(weight = 20_000_000, count = 8),
-                PlateCount(weight = 2_500_000, count = 2),
-            ),
-        )
+fun BarbellDiagramStatesPreview(@PreviewParameter(BarbellDiagramStates::class) perSide: List<PlateCount>) {
+    TitanTheme {
+        BarbellCatalogue(perSide)
     }
 }

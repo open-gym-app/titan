@@ -31,10 +31,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.timer.RestTimerState
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsClock
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -311,20 +311,10 @@ private val PROGRESS_HEIGHT: Dp = 6.dp
 
 // Previews
 
-@Preview(name = "Rest timer - running", widthDp = 360)
+@ThemePreviews
 @Composable
 fun RestTimerSheetRunningPreview() {
     RestSheetPreview(
-        theme = ThemePreference.LIGHT,
-        state = RestTimerState.Running(remaining = 83.seconds, total = 120.seconds),
-    )
-}
-
-@Preview(name = "Rest timer - running, dark", widthDp = 360)
-@Composable
-fun RestTimerSheetRunningDarkPreview() {
-    RestSheetPreview(
-        theme = ThemePreference.DARK,
         state = RestTimerState.Running(remaining = 83.seconds, total = 120.seconds),
     )
 }
@@ -333,7 +323,6 @@ fun RestTimerSheetRunningDarkPreview() {
 @Composable
 fun RestTimerSheetPausedPreview() {
     RestSheetPreview(
-        theme = ThemePreference.LIGHT,
         state = RestTimerState.Paused(remaining = 83.seconds, total = 120.seconds),
     )
 }
@@ -341,15 +330,12 @@ fun RestTimerSheetPausedPreview() {
 @Preview(name = "Rest timer - finished", widthDp = 360)
 @Composable
 fun RestTimerSheetFinishedPreview() {
-    RestSheetPreview(theme = ThemePreference.LIGHT, state = RestTimerState.Finished)
+    RestSheetPreview(state = RestTimerState.Finished)
 }
 
 @Composable
-private fun RestSheetPreview(
-    theme: ThemePreference,
-    state: RestTimerState,
-) {
-    TitanTheme(theme = theme) {
+private fun RestSheetPreview(state: RestTimerState) {
+    TitanTheme {
         Column(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)

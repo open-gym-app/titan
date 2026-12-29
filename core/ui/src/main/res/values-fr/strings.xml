@@ -284,8 +284,6 @@
 
     <!-- ── Body diagram ───────────────────────────────────────────────────────────── -->
 
-    <string name="body_view_front">Face</string>
-    <string name="body_view_back">Dos</string>
     <string name="body_muscles_worked">Muscles travaillés</string>
     <string name="body_diagram_none">Schéma du corps. Aucun muscle mis en avant.</string>
     <string name="body_diagram_primary">Schéma du corps. Travaillés directement : %1$s.</string>

@@ -27,7 +27,6 @@
     <string name="settings_auto_open_rest_timer_detail">Désactivé, le compte à rebours reste en bas jusqu’à ce que vous le touchiez</string>
     <string name="settings_bar_weight">Barre du calculateur de disques</string>
     <string name="settings_bar_weight_detail">La barre à vide, avant les disques</string>
-    <string name="settings_bar_weight_custom">Personnalisée</string>
     <string name="settings_training_goal">Objectif d’entraînement</string>
     <string name="settings_fitness_level">Niveau d’entraînement</string>
     <string name="settings_one_rep_max_formula">Formule de 1RM</string>
@@ -101,9 +100,6 @@
     <string name="settings_licences_detail">Chaque bibliothèque utilisée par l’application, et sa licence</string>
     <string name="settings_donate">Faire un don</string>
     <string name="settings_footer">Pas de compte. Pas de cloud. Tout reste sur ce téléphone.</string>
-
-    <!-- Row affordances -->
-    <string name="settings_soon_detail">Dans une prochaine version</string>
 
     <!-- Pickers -->
     <string name="settings_dialog_cancel">Annuler</string>

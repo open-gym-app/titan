@@ -106,7 +106,4 @@ interface BodyMeasurementDao {
 
     @Query("SELECT * FROM body_measurement ORDER BY created_at DESC, id DESC")
     fun getAll(): Flow<List<BodyMeasurementEntity>>
-
-    @Query("SELECT * FROM body_measurement ORDER BY created_at DESC, id DESC LIMIT 1")
-    fun getLatest(): Flow<BodyMeasurementEntity?>
 }

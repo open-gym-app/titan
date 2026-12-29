@@ -21,14 +21,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateSummary
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatAsEstimate
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.TitanTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -165,18 +164,10 @@ private const val DISABLED_ALPHA = 0.38f
 
 // Previews
 
-@Preview(name = "Template row", widthDp = 360)
+@ThemePreviews
 @Composable
 fun TemplateRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        TemplateRowCatalogue()
-    }
-}
-
-@Preview(name = "Template row, dark", widthDp = 360)
-@Composable
-fun TemplateRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         TemplateRowCatalogue()
     }
 }

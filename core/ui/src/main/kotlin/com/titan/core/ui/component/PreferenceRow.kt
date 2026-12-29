@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
@@ -273,17 +273,10 @@ private val CHEVRON_SIZE = 18.dp
 // Previews
 
 @Preview(name = "Preference rows", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP)
+@Preview(name = "Preference rows, dark", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PreferenceRowPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        PreferenceRowCatalogue()
-    }
-}
-
-@Preview(name = "Preference rows, dark", widthDp = 360, heightDp = CATALOGUE_HEIGHT_DP)
-@Composable
-fun PreferenceRowDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         PreferenceRowCatalogue()
     }
 }

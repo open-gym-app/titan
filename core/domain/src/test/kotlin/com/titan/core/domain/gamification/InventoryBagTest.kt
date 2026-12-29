@@ -49,7 +49,7 @@ class InventoryBagTest {
         val bag = InventoryBag.gear(owned, loadout)
 
         assertEquals(listOf(Gear.CAPE), bag.filter { it.isNew }.map { it.item })
-        assertEquals(1, InventoryBag.newCount(bag))
+        assertEquals(1, bag.count { it.isNew })
         assertEquals(listOf(Habitat.SAUNA), InventoryBag.habitats(owned, null).filter { it.isNew }.map { it.item })
     }
 

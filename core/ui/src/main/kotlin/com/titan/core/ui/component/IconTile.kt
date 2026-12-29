@@ -1,5 +1,6 @@
 package com.titan.core.ui.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -16,7 +17,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.theme.TitanTheme
 
 /**
@@ -58,15 +58,15 @@ val ICON_TILE_HERO_SIZE: Dp = 64.dp
 @Preview(name = "Icon tile")
 @Composable
 fun IconTilePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         IconTile(icon = Icons.Outlined.FitnessCenter)
     }
 }
 
-@Preview(name = "Icon tile, hero, dark")
+@Preview(name = "Icon tile, hero, dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun IconTileHeroDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         IconTile(icon = Icons.Outlined.FitnessCenter, size = ICON_TILE_HERO_SIZE)
     }
 }

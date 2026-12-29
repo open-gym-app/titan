@@ -240,6 +240,16 @@ class PreferencesMappingTest {
     }
 
     @Test
+    fun `the shortest rest and the lightest bar and step are kept`() {
+        val restored = samplePreferences().copy(defaultRestDurationSeconds = 1, barWeight = 1, customIncrement = 1)
+            .toPreferences()
+
+        assertEquals(1.seconds, restored.defaultRestDuration)
+        assertEquals(1L, restored.barWeight)
+        assertEquals(1L, restored.customIncrement)
+    }
+
+    @Test
     fun `a bar heavier than the heaviest set falls back to the Olympic bar`() {
         val payload = samplePreferences().copy(barWeight = UserPreferences.MAX_BAR_WEIGHT + 1)
 

@@ -1,5 +1,6 @@
 package com.titan.feature.home
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,10 +22,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.DiscardSessionDialog
+import com.titan.core.ui.preview.NamedStates
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.home.component.LevelHeader
 import com.titan.feature.home.component.QuestSection
@@ -176,68 +178,30 @@ internal fun HomeMessage.textRes(): Int =
 // Previews
 
 @Preview(name = "Home", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = previewHome())
-    }
-}
-
-@Preview(name = "Home, dark", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
-        HomePreview(state = previewHome())
-    }
-}
-
-@Preview(name = "Home - nothing running", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenIdlePreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = previewHome(resume = null))
-    }
-}
-
-@Preview(name = "Home - a paused workout", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenPausedPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = previewHome(resume = PREVIEW_PAUSED))
-    }
-}
-
-/** A user a fortnight in: a level, a week and a streak, and no progression cards at all. */
-@Preview(name = "Home - a fortnight in", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenPartialPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = previewPartialHome())
-    }
-}
-
-@Preview(name = "Home - first launch", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenFirstLaunchPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = HomeUiState(isLoading = false))
-    }
-}
-
-@Preview(name = "Home - discarding", showBackground = true, heightDp = 720)
-@Composable
-fun HomeScreenDiscardPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        HomePreview(state = previewHome().copy(confirmingDiscard = true))
-    }
-}
-
-/** Every label at twice its size. */
+@Preview(name = "Home, dark", showBackground = true, heightDp = 720, uiMode = UI_MODE_NIGHT_YES)
 @Preview(name = "Home - twice the font", showBackground = true, heightDp = 1000, fontScale = 2f)
 @Composable
-fun HomeScreenLargeFontPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+fun HomeScreenPreview() {
+    TitanTheme {
         HomePreview(state = previewHome())
+    }
+}
+
+internal class HomeScreenStates :
+    NamedStates<HomeUiState>(
+        "nothing running" to previewHome(resume = null),
+        "a paused workout" to previewHome(resume = PREVIEW_PAUSED),
+        // A user a fortnight in: a level, a week and a streak, and no progression cards at all.
+        "a fortnight in" to previewPartialHome(),
+        "first launch" to HomeUiState(isLoading = false),
+        "discarding" to previewHome().copy(confirmingDiscard = true),
+    )
+
+@Preview(name = "Home", showBackground = true, heightDp = 720)
+@Composable
+fun HomeScreenStatesPreview(@PreviewParameter(HomeScreenStates::class) state: HomeUiState) {
+    TitanTheme {
+        HomePreview(state = state)
     }
 }
 

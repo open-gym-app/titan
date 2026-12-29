@@ -5,7 +5,6 @@ import com.titan.core.data.mapper.MuscleGroupLinkMapper
 import com.titan.core.data.mapper.PersonalRecordMapper
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
-import com.titan.core.data.mapper.TagMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.CollectedItemRepositoryImpl
 import com.titan.core.data.repository.ExerciseRepositoryImpl
@@ -110,7 +109,6 @@ class SessionCompletionCascadeTest : RoomTestBase() {
                 exerciseDao = db.exerciseDao(),
                 muscleGroupDao = db.muscleGroupDao(),
                 exerciseMapper = ExerciseMapper(),
-                tagMapper = TagMapper(),
                 muscleGroupLinkMapper = MuscleGroupLinkMapper(),
             ),
             personalRecordRepository = records,
@@ -120,7 +118,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
 
     private val pipeline by lazy { pipelineWith(rollLoot) }
 
-    /** The cascade as `GamificationUseCaseModule` composes it, with the roll left open. */
+    /** The cascade as `UseCaseModule` composes it, with the roll left open. */
     private fun pipelineWith(rollLoot: LootRollUseCase) =
         SessionCompletionPipeline(
             detectPersonalRecords = detectPersonalRecords,
@@ -146,7 +144,6 @@ class SessionCompletionCascadeTest : RoomTestBase() {
                     exerciseDao = db.exerciseDao(),
                     muscleGroupDao = db.muscleGroupDao(),
                     exerciseMapper = ExerciseMapper(),
-                    tagMapper = TagMapper(),
                     muscleGroupLinkMapper = MuscleGroupLinkMapper(),
                 ),
                 petRepository = pets,

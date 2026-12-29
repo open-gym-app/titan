@@ -24,13 +24,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatDayOfMonth
 import com.titan.core.ui.format.formatSessionDate
 import com.titan.core.ui.format.weekdayInitial
+import com.titan.core.ui.preview.ThemePreviews
 import com.titan.core.ui.theme.HAIRLINE_WIDTH
 import com.titan.core.ui.theme.TitanTheme
 import java.time.LocalDate
@@ -164,18 +163,10 @@ private val PREVIEW_WEEK: List<WeekDay> = List(7) { offset ->
     )
 }
 
-@Preview(name = "Week strip", widthDp = 360)
+@ThemePreviews
 @Composable
 fun WeekStripPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
-        WeekStripCatalogue()
-    }
-}
-
-@Preview(name = "Week strip, dark", widthDp = 360)
-@Composable
-fun WeekStripDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         WeekStripCatalogue()
     }
 }

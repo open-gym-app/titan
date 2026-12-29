@@ -448,7 +448,16 @@ layouts.
 
 ### Module location
 
-Each Hilt module lives in a `di/` package inside the Gradle module that owns the dependency it provides - e.g. Room/DAO bindings live in `core/data/.../di/DatabaseModule.kt`. Do not centralize unrelated bindings in a single top-level module; split by concern instead.
+Each Hilt module lives in a `di/` package inside the Gradle module that owns the dependency it provides. `core/data/.../di/` has one file per kind of binding; add to the one that fits rather than creating another:
+
+| File | Holds |
+| --- | --- |
+| `DatabaseModule` | the Room database and its DAOs |
+| `RepositoryModule` | a `@Binds` per repository |
+| `SessionUseCaseModule` | the session and template use cases |
+| `UseCaseModule` | every other use case |
+| `PlatformModule` | DataStore files, notifications, Health Connect, dispatchers and the clock |
+| `WorkerModule` | the schedulers and runners over WorkManager |
 
 ### Scoping rules
 

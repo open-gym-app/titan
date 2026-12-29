@@ -1,5 +1,6 @@
 package com.titan.feature.session.newsession.component
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
-import com.titan.core.domain.model.ThemePreference
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.HairlineDivider
 import com.titan.core.ui.format.formatSessionDate
@@ -142,7 +142,7 @@ private fun RunningWorkoutBanner(
 @Preview(name = "Workout already running", widthDp = 360)
 @Composable
 fun ResumeSessionDialogPreview() {
-    TitanTheme(theme = ThemePreference.LIGHT) {
+    TitanTheme {
         ResumeSessionDialog(
             workout = RunningWorkout(sessionId = 1L, name = "Push day", loggedSets = 11),
             onConfirm = {},
@@ -152,10 +152,10 @@ fun ResumeSessionDialogPreview() {
     }
 }
 
-@Preview(name = "Workout already running, dark", widthDp = 360)
+@Preview(name = "Workout already running, dark", widthDp = 360, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun ResumeSessionDialogDarkPreview() {
-    TitanTheme(theme = ThemePreference.DARK) {
+    TitanTheme {
         ResumeSessionDialog(
             workout = RunningWorkout(sessionId = 1L, startedAt = 1_755_000_000_000L),
             onConfirm = {},

@@ -158,10 +158,6 @@
     <string name="active_no_exercises_title">No exercises yet</string>
     <string name="active_no_exercises_body">This session was started empty. Add the first exercise below and start logging.</string>
 
-    <!-- The rating sheet. -->
-    <string name="active_rpe_title">How hard was that?</string>
-    <string name="active_rpe_body">Rate of perceived exertion, for the set you are logging. Tap the value again to clear it.</string>
-
     <!-- A page about a session that is not running: the id no longer resolves to a row, or it
          names a workout that is over or is not the one in progress. -->
     <string name="active_missing_title">This session is gone</string>
