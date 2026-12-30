@@ -239,6 +239,25 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `the later sessions read the same whatever the slice, ties and repeated exercises included`() =
+        runBlocking {
+            listOf(8_000L, 8_100L, 8_100L, 8_100L, 8_200L, 9_000L).forEachIndexed { index, finishedAt ->
+                finishedSession(1_000L + index, finishedAt, bench to 1L, squat to 2L, bench to 3L)
+            }
+            val whole = deletions.getPerformedBetween(setOf(bench, squat), 8_000L, 9_000L)
+
+            assertEquals(
+                List(6) { listOf(bench to 2, squat to 1) }.flatten(),
+                whole.map { it.exerciseId to it.sets.size },
+            )
+            (1..7).forEach { sessionsPerRead ->
+                val sliced = SessionDeletionRepositoryImpl(db, sessionsPerRead)
+                    .getPerformedBetween(setOf(bench, squat), 8_000L, 9_000L)
+                assertEquals("$sessionsPerRead sessions a read", whole, sliced)
+            }
+        }
+
+    @Test
     fun `a replay forgets the stretch by finish and exercise, and holds the records after it aside`() =
         runBlocking {
             val before = finishedSession(500L, 600L, bench to 80_000_000L)
