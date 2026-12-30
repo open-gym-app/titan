@@ -1,5 +1,6 @@
 package com.titan.core.domain.usecase
 
+import app.cash.turbine.test
 import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PrType
@@ -66,6 +67,20 @@ class LatestPersonalRecordUseCaseTest {
             val entry = requireNotNull(latest().first())
 
             assertEquals(PrType.MAX_REPS, entry.record.type)
+        }
+
+    @Test
+    fun `a record replaced by another in one write is seen, though the count is the same`() =
+        runTest {
+            records.seed(record(weight = 135_000_000, achievedAt = EARLIER))
+
+            latest().test {
+                assertEquals(135_000_000L, awaitItem()?.record?.weight)
+
+                records.replaceAll(listOf(record(weight = 142_000_000, achievedAt = LATER)))
+
+                assertEquals(142_000_000L, awaitItem()?.record?.weight)
+            }
         }
 
     private fun record(

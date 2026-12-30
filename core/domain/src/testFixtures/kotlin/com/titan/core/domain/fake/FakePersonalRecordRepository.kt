@@ -41,6 +41,11 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         return gone
     }
 
+    /** Swaps every row for [rows] in one write. */
+    fun replaceAll(rows: List<PersonalRecord>) {
+        records.value = rows
+    }
+
     /** Puts back a row [forget] took, as it was, id included. */
     fun restore(record: PersonalRecord) {
         records.value += record

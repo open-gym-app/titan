@@ -9,10 +9,13 @@ import kotlinx.coroutines.flow.map
 /** The most recent personal record the user has broken, with the figure it beat. */
 class LatestPersonalRecordUseCase(private val personalRecordRepository: PersonalRecordRepository) {
 
-    /** The newest record on file, or null for a user who has not broken one. */
+    /**
+     * The newest record on file, or null for a user who has not broken one. Read again on every change to the records.
+     *
+     * Proof: `records/latest-follows-every-change`.
+     */
     operator fun invoke(): Flow<PersonalRecordEntry?> =
         personalRecordRepository.observeRecordCount()
-            .distinctUntilChanged()
             .map { count ->
                 if (count <= 0) {
                     null
@@ -22,6 +25,7 @@ class LatestPersonalRecordUseCase(private val personalRecordRepository: Personal
                         .firstOrNull()
                 }
             }
+            .distinctUntilChanged()
 
     private companion object {
         /** The newest record and nothing behind it. */

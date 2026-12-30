@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -44,7 +43,11 @@ constructor(
     /** The filter alone, deduplicated. */
     private val filter: Flow<PrType?> = screenState.map { it.filter }.distinctUntilChanged()
 
-    /** The live source, held. */
+    /**
+     * The live source, held. Invalidated on every change to the records.
+     *
+     * Proof: `records/latest-follows-every-change`.
+     */
     private var currentSource: PersonalRecordsPagingSource? = null
 
     /** How many records exist. */
@@ -60,7 +63,7 @@ constructor(
     init {
         viewModelScope.launch {
             // The first emission is the current count, not a change.
-            recordCount.filterNotNull().drop(1).collect { currentSource?.invalidate() }
+            personalRecordRepository.observeRecordCount().drop(1).collect { currentSource?.invalidate() }
         }
     }
 
