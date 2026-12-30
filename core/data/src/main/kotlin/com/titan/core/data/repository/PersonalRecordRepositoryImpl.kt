@@ -73,7 +73,7 @@ class PersonalRecordRepositoryImpl @Inject constructor(
         combine(
             personalRecordDao.observeCount(),
             personalRecordDao.observeLastFinishedSessionId().distinctUntilChanged(),
-            personalRecordDao.observeExerciseCount(),
+            personalRecordDao.observeRecordedExerciseNames().distinctUntilChanged(),
             observePaceStyles().distinctUntilChanged(),
         ) { count, _, _, _ -> count }
 

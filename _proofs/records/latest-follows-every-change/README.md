@@ -2,12 +2,12 @@
 
 ## Statement
 
-Once the records, the last finished session, the exercises and their pace tags stop changing, `LatestPersonalRecordUseCase` has emitted the newest record on file, and `PersonalRecordsViewModel` has invalidated every page read before the last change.
+Once the records, the last finished session, the names of the exercises holding records and their pace tags stop changing, `LatestPersonalRecordUseCase` has emitted the newest record on file, and `PersonalRecordsViewModel` has invalidated every page read before the last change.
 
 ## Assumptions
 
 - Room emits an observed query again after each committed transaction that wrote one of its tables, also when the result is equal to the last one. It may merge the emissions of close transactions, but emits after the last.
-- `observeRecordCount` combines the queries over every table `getRecordsPage` reads, and `combine` emits after the last emission of each.
+- `observeRecordCount` combines a query over each of these inputs of `getRecordsPage`, and `combine` emits after the last emission of each. The last session, the names and the tags pass only when they differ from the last value, and none of them is changed and changed back between two emissions.
 - A read started after a transaction committed sees that transaction.
 
 ## Proof

@@ -14,6 +14,7 @@ import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -94,10 +95,26 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
     @Test
     fun `the record count emits again when an exercise is renamed`() =
         runBlocking {
-            val (exerciseId, _) = seedSet("Bench Press")
+            val (exerciseId, setId) = seedSet("Bench Press")
+            record(exerciseId, setId, PrType.MAX_REPS, achievedAt = 1_000, reps = 5)
 
             assertRecordCountEmitsAfter {
                 db.exerciseDao().update(exercise(name = "Flat Bench Press").copy(id = exerciseId))
+            }
+        }
+
+    @Test
+    fun `the record count stays silent when an exercise changes but keeps its name`() =
+        runBlocking {
+            val (exerciseId, setId) = seedSet("Bench Press")
+            record(exerciseId, setId, PrType.MAX_REPS, achievedAt = 1_000, reps = 5)
+
+            repository.observeRecordCount().test(timeout = 5.seconds) {
+                awaitItem()
+                db.exerciseDao().update(exercise(name = "Bench Press").copy(id = exerciseId, notes = "Pause"))
+                delay(500)
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
             }
         }
 

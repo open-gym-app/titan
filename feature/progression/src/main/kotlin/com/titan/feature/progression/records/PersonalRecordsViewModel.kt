@@ -20,9 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -49,21 +49,15 @@ constructor(
      */
     private var currentSource: PersonalRecordsPagingSource? = null
 
-    /** How many records exist. */
+    /** How many records exist, or null until read. Each emission invalidates [currentSource]. */
     private val recordCount: StateFlow<Int?> =
         personalRecordRepository.observeRecordCount()
-            .distinctUntilChanged()
+            .onEach { currentSource?.invalidate() }
             .stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
+                started = SharingStarted.Eagerly,
                 initialValue = null,
             )
-
-    init {
-        viewModelScope.launch {
-            personalRecordRepository.observeRecordCount().collect { currentSource?.invalidate() }
-        }
-    }
 
     val uiState: StateFlow<PersonalRecordsUiState> =
         combine(filter, recordCount) { type, count ->

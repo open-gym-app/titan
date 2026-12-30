@@ -175,9 +175,15 @@ interface PersonalRecordDao {
     )
     fun observeLastFinishedSessionId(): Flow<Long?>
 
-    /** How many exercises exist, re-emitted whenever the table changes. */
-    @Query("SELECT COUNT(*) FROM exercise")
-    fun observeExerciseCount(): Flow<Int>
+    /** The name of every exercise holding a record, in exercise id order. */
+    @Query(
+        """
+        SELECT name FROM exercise
+        WHERE EXISTS (SELECT 1 FROM personal_record WHERE personal_record.exercise_id = exercise.id)
+        ORDER BY id ASC
+        """,
+    )
+    fun observeRecordedExerciseNames(): Flow<List<String>>
 
     /** One record per exercise: the one ranked first by [HEADLINE_RANK], the latest within a kind. */
     @Query(
