@@ -40,8 +40,7 @@ data class TemplateDraftExercise(
  * @param weight what is in the box, in [TemplateDraft.unitSystem]'s unit.
  * @param reps what is in the other box, on the same terms.
  * @param duration the time box of a timed exercise, `M:SS` or `H:MM:SS`, on the same terms.
- * @param distance the distance box of an endurance exercise, in the unit that exercise's distances are typed in —
- *   kilometres or miles for a run, metres or yards for a swim — on the same terms.
+ * @param distance the distance box of an endurance exercise, in kilometres or miles, on the same terms.
  * @param storedWeight the weight [weight] was filled in from, in milligrams, or null when there was none.
  * @param storedDistance the distance [distance] was filled in from, in centimetres, or null when there was none.
  */

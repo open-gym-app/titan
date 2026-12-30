@@ -175,7 +175,7 @@ class TemplateEditorViewModel @Inject constructor(
 
         editorState.update {
             it.copy(
-                draft = restored ?: seed,
+                draft = restored?.withStoredFiguresOf(seed) ?: seed,
                 seed = seed,
                 catalogue = catalogue,
                 isLoading = false,
@@ -809,6 +809,24 @@ private fun TemplateDraft.mapSet(
     mapRow(exerciseKey) { row ->
         row.copy(sets = row.sets.map { if (it.key == setKey) change(it) else it })
     }
+
+/** The draft with the stored figures its sets lack taken from the same sets of [seed]. */
+private fun TemplateDraft.withStoredFiguresOf(seed: TemplateDraft): TemplateDraft {
+    val seeded = seed.exercises.associate { row -> row.key to row.sets.associateBy(TemplateDraftSet::key) }
+    return copy(
+        exercises = exercises.map { row ->
+            row.copy(
+                sets = row.sets.map { set ->
+                    val source = seeded[row.key]?.get(set.key)
+                    set.copy(
+                        storedWeight = set.storedWeight ?: source?.storedWeight,
+                        storedDistance = set.storedDistance ?: source?.storedDistance,
+                    )
+                },
+            )
+        },
+    )
+}
 
 /** The draft with its grouping in canonical form. */
 private fun TemplateDraft.normalized(): TemplateDraft =

@@ -16,6 +16,7 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
+import com.titan.core.domain.validation.SetValidator
 import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.navigation.NEW_TEMPLATE
@@ -1031,6 +1032,44 @@ class TemplateEditorViewModelTest {
             assertEquals(10, saved[1].sets.first().reps)
             assertEquals(body[0].sets, saved[0].sets)
             assertEquals(body[3].sets, saved[3].sets)
+        }
+
+    @Test
+    fun `an untouched weight and distance at their limits can be saved in pounds and miles`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val heaviest = PlannedSet(
+                weight = SetValidator.WEIGHT_MAX_MG,
+                distance = SetValidator.DISTANCE_MAX_CM,
+            )
+            val body = pushDayBody().map { it.copy(sets = listOf(heaviest)) }
+            val templates = templateStore(body)
+            val viewModel = viewModel(templates = templates)
+
+            viewModel.setReps(exercise = 0, set = 0, text = "9")
+            assertTrue(viewModel.uiState.value.canSave)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertEquals(listOf(heaviest.copy(reps = 9)), templates.storedExercises(1).first().sets)
+        }
+
+    @Test
+    fun `a draft written without its stored figures takes them from the template`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val templates = templateStore()
+            viewModel(templates = templates).setReps(exercise = 0, set = 0, text = "10")
+            val withoutFigures = checkNotNull(drafts.stored).replace(Regex(""","stored(Weight|Distance)":[^,}]+"""), "")
+            assertFalse("stored" in withoutFigures)
+
+            drafts.corrupt(withoutFigures)
+            val reverted = viewModel(templates = templates)
+            reverted.setReps(exercise = 0, set = 0, text = "8")
+            assertFalse(reverted.uiState.value.isDirty)
+
+            drafts.corrupt(withoutFigures)
+            viewModel(templates = templates).onEvent(TemplateEditorEvent.SaveRequested)
+            assertEquals(List(4) { 80_000_000L }, templates.storedExercises(1).first().sets.map(PlannedSet::weight))
         }
 
     @Test

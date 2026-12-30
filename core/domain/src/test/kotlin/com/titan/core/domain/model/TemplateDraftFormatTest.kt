@@ -84,7 +84,15 @@ class TemplateDraftFormatTest {
                     exerciseId = 10,
                     sets = listOf(
                         TemplateDraftSet(key = 1, setType = SetType.WARMUP, weight = "45", reps = "10"),
-                        TemplateDraftSet(key = 2, weight = "185", reps = "5"),
+                        TemplateDraftSet(
+                            key = 2,
+                            weight = "185",
+                            reps = "5",
+                            duration = "30:00",
+                            distance = "3.107",
+                            storedWeight = 83_914_589,
+                            storedDistance = 500_000,
+                        ),
                     ),
                     supersetGroup = 0,
                     notes = "Pause on the chest.",
