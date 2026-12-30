@@ -55,9 +55,11 @@ interface ExerciseDao {
     @Query(
         """
         SELECT * FROM exercise
-        WHERE name LIKE
-            '%' || REPLACE(REPLACE(REPLACE(:query, '\', '\\'), '%', '\%'), '_', '\_') || '%'
-            ESCAPE '\'
+        WHERE CASE WHEN LENGTH(:query) <= LENGTH(name) THEN
+            name LIKE
+                '%' || REPLACE(REPLACE(REPLACE(:query, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+                ESCAPE '\'
+            ELSE 0 END
         ORDER BY name ASC
         """,
     )

@@ -1,6 +1,7 @@
 package com.titan.core.data.db
 
 import android.database.sqlite.SQLiteConstraintException
+import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -58,6 +59,15 @@ class ExerciseDaoTest : RoomTestBase() {
             assertEquals(listOf("Squat_pause"), hits("_"))
             assertEquals(emptyList<String>(), hits("S_uat"))
             assertEquals(listOf("""Squat\bench"""), hits("""\"""))
+        }
+
+    @Test
+    fun `searchByPartialName finds nothing for a text longer than a LIKE pattern can be`() =
+        runBlocking {
+            dao.insert(exercise(name = "Squat"))
+
+            assertEquals(emptyList<ExerciseEntity>(), dao.searchByPartialName("a".repeat(60_000)).first())
+            assertEquals(emptyList<ExerciseEntity>(), dao.searchByPartialName("%".repeat(30_000)).first())
         }
 
     @Test

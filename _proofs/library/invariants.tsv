@@ -1,2 +1,2 @@
 # id	proof	file	function	statement
-search-is-literal	written	core/data/src/main/kotlin/com/titan/core/data/db/dao/ExerciseDao.kt	searchByPartialName	A search finds exactly the exercises whose name contains the text searched for, whatever its characters.
+search-is-literal	written	core/data/src/main/kotlin/com/titan/core/data/db/dao/ExerciseDao.kt	searchByPartialName	A search finds exactly the exercises whose name contains the text searched for, where two characters are the same when LIKE says so.

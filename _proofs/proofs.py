@@ -22,7 +22,9 @@ PROOFS = ROOT / "_proofs"
 JVM_MODULE = "core/domain"
 TARGET = re.compile(r"// proof:target (\S+)\n")
 REFERENCE = re.compile(r"Proof: `([a-z0-9-]+/[a-z0-9-]+)`")
-DECLARATION = re.compile(r"^\s*(?:\w+\s+)*(?:fun|val|var|class|object)\s", re.MULTILINE)
+STRING = r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"'
+ARGUMENTS = rf"\((?:{STRING}|[^()\"]|\((?:{STRING}|[^()\"])*\))*\)"
+ANNOTATIONS = re.compile(rf"(?:\s*@[\w.:]+(?:{ARGUMENTS})?)*\s*")
 UNFINISHED = re.compile(r"\b(?:sorry|axiom|native_decide)\b")
 
 
@@ -53,8 +55,7 @@ def docs_of(source: str, function: str) -> list[str]:
     for match in declaration.finditer(source):
         before = source[: match.start()]
         start, end = before.rfind("/**"), before.rfind("*/")
-        between = before[end + 2 :].strip()
-        attached = -1 < start < end and (not between or (between.startswith("@") and not DECLARATION.search(between)))
+        attached = -1 < start < end and ANNOTATIONS.fullmatch(before, end + 2)
         found.append(before[start:end] if attached else "")
     return found
 
