@@ -1,0 +1,304 @@
+package com.titan.core.data.db
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.titan.core.data.mapper.WorkoutSetMapper
+import com.titan.core.data.repository.BackupRepositoryImpl
+import com.titan.core.data.repository.CollectedItemRepositoryImpl
+import com.titan.core.data.repository.PantryRepositoryImpl
+import com.titan.core.data.repository.ProgressionRepositoryImpl
+import com.titan.core.data.repository.SessionDeletionRepositoryImpl
+import com.titan.core.data.repository.SessionStateRepositoryImpl
+import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.backup.model.ImportProgress
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
+import com.titan.core.domain.fake.RecordingBackgroundRestTimer
+import com.titan.core.domain.fake.RecordingIdleSessionMonitor
+import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.gamification.Collectibles
+import com.titan.core.domain.importer.HistoryImportProgress
+import com.titan.core.domain.importer.ImportedExercise
+import com.titan.core.domain.importer.ImportedHistory
+import com.titan.core.domain.importer.ImportedSet
+import com.titan.core.domain.importer.ImportedWorkout
+import com.titan.core.domain.importer.ImportedWorkoutExercise
+import com.titan.core.domain.stats.TrainingWeek
+import com.titan.core.domain.time.Clock
+import com.titan.core.domain.usecase.ConsistencyUseCase
+import com.titan.core.domain.usecase.DeleteSessionUseCase
+import com.titan.core.domain.usecase.ExportUseCase
+import com.titan.core.domain.usecase.ImportUseCase
+import com.titan.core.domain.usecase.LatestPersonalRecordUseCase
+import com.titan.core.domain.usecase.PrDetectionUseCase
+import com.titan.core.domain.usecase.VolumeTrendUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.time.measureTime
+
+/**
+ * Writes the median, least and greatest time of every operation whose cost could grow with the history, at both of
+ * [HistoryScales], on a database file, to `build/reports/history-operations/<scale>.tsv`. Runs only where the
+ * environment sets `TITAN_BENCHMARK`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], manifest = Config.NONE)
+class HistoryOperationsBenchmark {
+
+    private lateinit var db: TitanDatabase
+
+    @Before
+    fun openDatabase() {
+        assumeTrue(System.getenv("TITAN_BENCHMARK") != null)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.databaseBuilder(context, TitanDatabase::class.java, "benchmark.db")
+            .addCallback(TitanDatabase.foreignKeysCallback)
+            .addCallback(TitanDatabase.singleRowProgressCallback)
+            .build()
+    }
+
+    @After
+    fun closeDatabase() {
+        if (::db.isInitialized) db.close()
+    }
+
+    @Test
+    fun `at the target scale`() = measure("target", HistoryScales.TARGET)
+
+    @Test
+    fun `at the stress scale`() = measure("stress", HistoryScales.STRESS)
+
+    private fun measure(
+        scale: String,
+        spec: HistorySpec,
+    ) = runBlocking(Dispatchers.Default) {
+        val history = WorkoutHistoryFixture(db).seed(spec)
+        seedDrops(spec.sessionCount)
+        val operations = Operations(db, spec, history)
+        val report = Report(scale)
+        operations.floors(report)
+        operations.reads(report)
+        operations.writes(report)
+        report.write()
+    }
+
+    /** Three drops per session: two foods, every other one eaten, and a trophy or, every tenth time, an egg. */
+    private fun seedDrops(sessionCount: Int) {
+        val foods = Collectibles.FOOD.map { it.id }
+        val sql = db.openHelper.writableDatabase
+        sql.beginTransaction()
+        try {
+            for (i in 0 until DROPS_PER_SESSION * sessionCount) {
+                val id = i + 1
+                val item = when {
+                    i % DROPS_PER_SESSION != 0 -> foods[i % foods.size]
+                    i % (DROPS_PER_SESSION * 10) == 0 -> Collectibles.PET_EGG.id
+                    else -> "chalk_block"
+                }
+                sql.execSQL(
+                    "INSERT INTO collected_item (id, collectible_id, source, acquired_at) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(id, item, "session_finished", id * 1_000L),
+                )
+                if (i % DROPS_PER_SESSION == 1) {
+                    sql.execSQL(
+                        "INSERT INTO pet_feed (collected_item_id, pet_id, fed_at) VALUES (?, NULL, ?)",
+                        arrayOf<Any>(id, id * 1_000L),
+                    )
+                }
+            }
+            sql.setTransactionSuccessful()
+        } finally {
+            sql.endTransaction()
+        }
+    }
+
+    private companion object {
+        const val DROPS_PER_SESSION = 3
+    }
+}
+
+/** What each operation took, in microseconds. */
+private class Report(private val scale: String) {
+
+    private val lines = mutableListOf<String>()
+
+    /** Times [block] [samples] times after [warmUps] untimed runs, passing it the run's index. */
+    suspend fun time(
+        operation: String,
+        samples: Int = 9,
+        warmUps: Int = 3,
+        block: suspend (run: Int) -> Unit,
+    ) {
+        repeat(warmUps) { block(it) }
+        val micros = List(samples) { measureTime { block(warmUps + it) }.inWholeMicroseconds }.sorted()
+        lines += "$scale\t$operation\t${micros[samples / 2]}\t${micros.first()}\t${micros.last()}"
+    }
+
+    fun write() {
+        val directory = File("build/reports/history-operations").apply { mkdirs() }
+        val header = "scale\toperation\tmedian_us\tleast_us\tgreatest_us"
+        File(directory, "$scale.tsv").writeText((listOf(header) + lines).joinToString("\n", postfix = "\n"))
+    }
+}
+
+private class Operations(
+    private val db: TitanDatabase,
+    private val spec: HistorySpec,
+    private val history: SeededHistory,
+) {
+
+    private val preferences = FakeUserPreferencesRepository()
+    private val firstFreeDay = WorkoutHistoryFixture.sessionEpochDay(spec.sessionCount) + 1
+    private val stack = HistoryImportStack(db, preferences, Clock { (firstFreeDay + 100_000) * DAY_MILLIS })
+    private val sessions = stack.sessions
+    private val progression = ProgressionRepositoryImpl(db.workoutSetDao(), db.workoutSessionDao(), WorkoutSetMapper())
+    private val everything =
+        TrainingWeek.snap(LocalDate.ofEpochDay(0)..LocalDate.ofEpochDay(firstFreeDay))
+    private val quarter =
+        TrainingWeek.snap(LocalDate.ofEpochDay(firstFreeDay - 90)..LocalDate.ofEpochDay(firstFreeDay))
+
+    /** The least an operation can take: reads of nothing, one commit, and every session's columns without mapping. */
+    suspend fun floors(report: Report) {
+        report.time("floor: observed read of an empty table") { db.tagDao().getAll().first() }
+        report.time("floor: one-shot read of an empty table") { db.achievementDao().getAllIdsOnce() }
+        val first = db.exerciseDao().getById(history.exerciseIds.first()).first()!!
+        report.time("floor: commit of one row") { db.exerciseDao().update(first) }
+        report.time("floor: every session, unmapped") {
+            db.query("SELECT * FROM workout_session ORDER BY created_at DESC", emptyArray()).use { cursor ->
+                while (cursor.moveToNext()) repeat(cursor.columnCount, cursor::getString)
+            }
+        }
+    }
+
+    suspend fun reads(report: Report) {
+        listOf("all time" to everything, "a quarter" to quarter).forEach { (name, days) ->
+            report.time("stats: volume trend, $name") { VolumeTrendUseCase(progression)(days).first() }
+            report.time("stats: consistency, $name") { ConsistencyUseCase(progression)(days).first() }
+            report.time("stats: muscles, $name") { progression.getMuscleTraining(days).first() }
+            report.time("stats: training time, $name") { progression.getTrainingMillis(days).first() }
+            report.time("stats: record tally, $name") { stack.records.getRecordTally(days).first() }
+            report.time("exercise: attempts, $name") {
+                progression.getExerciseAttempts(history.exerciseIds.first(), days).first()
+            }
+        }
+        report.time("stats: first training day") { progression.getFirstTrainingDay().first() }
+        report.time("exercise: trained exercises") { progression.getTrainedExercises().first() }
+        report.time("exercise: set count") { progression.countExerciseSets(history.exerciseIds.first()).first() }
+        report.time("exercise: recent performances") {
+            progression.getRecentPerformances(history.exerciseIds.first(), null, limit = 5).first()
+        }
+        report.time("sessions: every session") { sessions.getAll().first() }
+        report.time("sessions: totals") { sessions.getTotals().first() }
+        report.time("sessions: record badges") { stack.records.observeSessionsWithRecords().first() }
+        report.time("sessions: one session") { sessions.getSetsForSession(history.sessionIds.last()).first() }
+        report.time("session: previous sets") { sessions.getPreviousSets(history.sessionIds.last()).first() }
+        report.time("records: first page") { stack.records.getRecordsPage(type = null, offset = 0, limit = 20) }
+        report.time("records: latest") { LatestPersonalRecordUseCase(stack.records)().first() }
+        report.time("records: headlines") { stack.records.getHeadlineRecords().first() }
+        report.time("titan: pantry") { PantryRepositoryImpl(db).observePantry().first() }
+        report.time("titan: eggs") { CollectedItemRepositoryImpl(db.collectedItemDao()).observeUnhatchedEggs().first() }
+    }
+
+    suspend fun writes(report: Report) {
+        val performed = sessions.getExercises(history.sessionIds.last()).first().first()
+        val open = db.sessionExerciseDao().insert(
+            sessionExercise(checkNotNull(history.activeSessionId), performed.exerciseId, position = 0),
+        )
+        val template = sessions.getSets(performed.id).first().first().copy(sessionExerciseId = open)
+        val logged = mutableListOf<Long>()
+        report.time("set: log") { run -> logged += sessions.insertSet(template.copy(id = 0, setNumber = 100 + run)) }
+        report.time("set: edit") { run ->
+            sessions.updateSet(
+                template.copy(id = logged[run], setNumber = 100, reps = run + 1),
+            )
+        }
+        report.time("set: delete") { run -> sessions.deleteSet(logged[run]) }
+
+        report.time("session: finish cascade") { run ->
+            stack.pipeline(
+                history.sessionIds[spec.sessionCount - 1 - run],
+                Instant.ofEpochMilli(firstFreeDay * DAY_MILLIS),
+            )
+        }
+        deletions(report)
+        backup(report)
+        import(report)
+    }
+
+    /** Every session deleted holds the records detection gives it on an empty table. */
+    private suspend fun deletions(report: Report) {
+        val detect = PrDetectionUseCase(sessions, stack.exercises, stack.records, preferences)
+        val delete = DeleteSessionUseCase(sessions, SessionDeletionRepositoryImpl(db), detect, healthConnectSync = null)
+        db.openHelper.writableDatabase.execSQL("DELETE FROM personal_record")
+        history.sessionIds.take(20).forEach { detect(it) }
+        report.time("session: delete the newest", samples = 5) { run ->
+            delete(history.sessionIds[spec.sessionCount - 1 - run]).getOrThrow()
+        }
+        report.time("session: delete the oldest", samples = 5, warmUps = 1) { run ->
+            delete(history.sessionIds[run]).getOrThrow()
+        }
+    }
+
+    private suspend fun backup(report: Report) {
+        val repository = BackupRepositoryImpl(db, Dispatchers.IO)
+        val file = File.createTempFile("benchmark", ".json")
+        val export = ExportUseCase(repository, preferences)
+        report.time("backup: export", samples = 3, warmUps = 1) {
+            file.bufferedWriter().use { out -> export({ chunk -> out.write(chunk) }, "benchmark").last() }
+        }
+        val restore = ImportUseCase(
+            backupRepository = repository,
+            userPreferencesRepository = preferences,
+            inProgressSessionRepository = FakeInProgressSessionRepository(),
+            templateDraftRepository = FakeTemplateDraftRepository(),
+            sessionStateRepository = SessionStateRepositoryImpl(),
+            backgroundRestTimer = RecordingBackgroundRestTimer(),
+            idleSessionMonitor = RecordingIdleSessionMonitor(),
+            reminderScheduler = RecordingReminderScheduler(),
+        )
+        report.time("backup: restore", samples = 3, warmUps = 1) {
+            val outcome = restore(ImportSource { file.inputStream() }).last()
+            assertTrue("$outcome", outcome is ImportProgress.Complete)
+        }
+        file.delete()
+    }
+
+    private suspend fun import(report: Report) {
+        val bench = ImportedExercise(name = "bench press")
+        report.time("import: $IMPORTED workouts", samples = 3, warmUps = 1) { run ->
+            val workouts = List(IMPORTED) { index ->
+                val lines = ImportedWorkoutExercise(
+                    bench,
+                    List(10) { set -> ImportedSet(reps = 5, weight = 100_000_000L + set) },
+                )
+                ImportedWorkout(
+                    startedAt = (firstFreeDay + run * IMPORTED + index) * DAY_MILLIS,
+                    durationSeconds = 3_600,
+                    exercises = listOf(lines),
+                )
+            }
+            val outcome = stack.importHistory(ImportedHistory(workouts = workouts)).last()
+            assertTrue("$outcome", outcome is HistoryImportProgress.Complete)
+        }
+    }
+
+    private companion object {
+        const val DAY_MILLIS = 86_400_000L
+        const val IMPORTED = 200
+    }
+}

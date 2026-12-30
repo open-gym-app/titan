@@ -352,6 +352,8 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 
 `LargeHistoryBenchmarkTest` seeds a power-user history (10k sessions, 30k session exercises, 120k sets, 10k personal records) and holds each of these under 500 ms. The session delete has its own budget (`DELETE_OLDEST_BUDGET_MS`, at 1,000 sessions). The test scales its budgets by a timed piece of SQLite work, so they hold on a slow runner, and gives each query three attempts. It catches a dropped index, not a micro-regression.
 
+`make benchmark-history` measures instead of guarding: the median, least and greatest time of every operation over the history, at both scales on a database file, beside the floors to read them against.
+
 - **`workout_session.completed_at` has no index.** The weekly series scan the table, which is small beside `workout_set`, and an index was measured to change nothing. Add one if session counts ever reach set counts.
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
 - **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.

@@ -26,7 +26,7 @@ A11Y_SETTINGS := ADB="$(ADB)" bash tools/a11y/settings.sh
 	issue-refs-test comment-length-check comment-length-test release-gate-check workflows-check test journeys screenshots screenshots-verify lint \
 	demo-data store-screenshots \
 	proofs proofs-kotlin proofs-lean \
-	benchmark baseline-profile a11y-scan a11y-talkback a11y-font-scale a11y-reset a11y-record a11y-settings-test
+	benchmark benchmark-history baseline-profile a11y-scan a11y-talkback a11y-font-scale a11y-reset a11y-record a11y-settings-test
 
 help: ## List the available targets
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -115,6 +115,10 @@ lint: ## Run detekt and the Android linter
 
 benchmark: ## Run the on-device benchmarks (#42) - needs a physical device on adb
 	./gradlew :benchmark:connectedBenchmarkAndroidTest
+
+benchmark-history: ## Time every operation over the training history, on the JVM
+	TITAN_BENCHMARK=1 ./gradlew :core:data:testDebugUnitTest --tests '*HistoryOperationsBenchmark' --rerun
+	cat core/data/build/reports/history-operations/*.tsv
 
 baseline-profile: ## Regenerate the committed Baseline Profile from a physical device
 	./gradlew :benchmark:connectedBenchmarkAndroidTest \

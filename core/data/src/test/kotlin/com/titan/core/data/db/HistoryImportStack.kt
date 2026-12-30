@@ -83,7 +83,7 @@ class HistoryImportStack(
 
     private val quests = QuestRepositoryImpl(questCompletionDao = db.questCompletionDao())
 
-    private val pipeline: SessionCompletionPipeline = run {
+    val pipeline: SessionCompletionPipeline = run {
         val awardXp = AwardXpUseCase(gamificationRepository = gamification)
         SessionCompletionPipeline(
             detectPersonalRecords = PrDetectionUseCase(
