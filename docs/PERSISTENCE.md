@@ -355,7 +355,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSetDao.getPreviousSetsForSession` / `getRecentSetsByExercise` | `workout_session(created_at)`, `session_exercise(session_id)`, `workout_set(session_exercise_id)`; `session_exercise(exercise_id)` for an exercise not in the latest 200 sessions |
 | `PersonalRecordDao.getBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `personal_record(workout_set_id)` |
 | `PersonalRecordDao.observeSessionIdsWithRecords` / `WorkoutSetDao.getTotalsBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, and `personal_record(workout_set_id)` for the first; the sessions shown only |
-| `PersonalRecordDao.getRecordsPage` | `personal_record(achieved_at)` for the page, `(exercise_id, pr_type, achieved_at)` for the improvement, `workout_session(completed_at)` for the latest session, **and its query shape**, below |
+| `PersonalRecordDao.getRecordsPage` / `observeLastFinishedSessionId` | `personal_record(achieved_at)` for the page, `(exercise_id, pr_type, achieved_at)` for the improvement, `workout_session(completed_at)` for the latest session, **and its query shape**, below |
 | `PersonalRecordDao.observeRecordedExerciseNames` | `personal_record(exercise_id, pr_type, achieved_at)`, one lookup per exercise |
 | `ExerciseDao.getAllMuscleGroupLinks` | `exercise_muscle_group(exercise_id, muscle_group_id)` (the composite primary key) |
 | `BodyMeasurementDao.getAll` / `getMeasuredBetween` | `body_measurement(created_at)` |
@@ -378,7 +378,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
 - **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
 - **`getAttemptsByExercise` looks each top set up through its session.** Without the `+` on `cse.exercise_id`, SQLite reads every slot of the exercise once per attempt, which is quadratic: 311 ms against 10 ms over 1,500 attempts. `QueryPlanTest` fails if it does.
-- **`getHeadlineRecords` seeks.** It steps from one recorded exercise to the next and asks for each kind in rank order until one answers: under 0.1 ms, against 3 ms sorting every record of every exercise.
+- **`getHeadlineRecords` seeks.** It steps from one recorded exercise to the next and asks for each kind in rank order until one answers: under 0.1 ms, against 3 ms sorting every record of every exercise. `QueryPlanTest` holds each kind to its own seek.
 
 ## The in-progress session draft
 

@@ -37,7 +37,7 @@ interface WorkoutSessionDao {
         """
         SELECT * FROM workout_session
         WHERE created_at >= :startedFrom AND created_at < :startedUntil
-            AND is_in_progress = 0 AND completed_at IS NOT NULL
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL
         ORDER BY created_at
         """,
     )
