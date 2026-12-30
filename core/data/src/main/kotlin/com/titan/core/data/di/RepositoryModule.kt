@@ -18,6 +18,7 @@ import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressPhotoRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
+import com.titan.core.data.repository.RoomTransactionRunner
 import com.titan.core.data.repository.SessionDeletionRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.SessionStateRepositoryImpl
@@ -50,6 +51,7 @@ import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.repository.TemplateDraftRepository
 import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.repository.TitanLifeRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import dagger.Binds
@@ -89,6 +91,9 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindGamificationRepository(impl: GamificationRepositoryImpl): GamificationRepository
+
+    @Binds
+    abstract fun bindTransactionRunner(impl: RoomTransactionRunner): TransactionRunner
 
     @Binds
     abstract fun bindHealthConnectSessionRepository(

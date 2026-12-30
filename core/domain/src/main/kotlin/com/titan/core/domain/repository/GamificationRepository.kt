@@ -25,6 +25,12 @@ interface GamificationRepository {
         levelForTotalXp: (totalXp: Long) -> Int,
     ): XpAward
 
+    /** [addXp] for each of [deltas] in turn, as one atomic operation. */
+    suspend fun addEachXp(
+        deltas: List<Int>,
+        levelForTotalXp: (totalXp: Long) -> Int,
+    ): List<XpAward>
+
     /** The ids of every achievement the user has already unlocked, the latest write included. */
     suspend fun unlockedAchievementIds(): Set<String>
 

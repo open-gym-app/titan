@@ -18,16 +18,19 @@ import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
+import com.titan.core.data.repository.RoomTransactionRunner
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.TemplateRepositoryImpl
 import com.titan.core.data.repository.UnlockRepositoryImpl
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
+import com.titan.core.domain.gamification.FoodDrop
 import com.titan.core.domain.model.ProgressPhoto
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.PhotoSource
 import com.titan.core.domain.repository.ProgressPhotoRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
@@ -52,6 +55,8 @@ class HistoryImportStack(
     db: TitanDatabase,
     preferences: UserPreferencesRepository,
     clock: Clock,
+    transaction: TransactionRunner? = RoomTransactionRunner(db),
+    foodDrop: FoodDrop = FoodDrop(),
 ) {
 
     val sessions = SessionRepositoryImpl(
@@ -73,7 +78,7 @@ class HistoryImportStack(
         personalRecordMapper = PersonalRecordMapper(),
     )
 
-    private val gamification = GamificationRepositoryImpl(
+    val gamification = GamificationRepositoryImpl(
         userProgressDao = db.userProgressDao(),
         achievementDao = db.achievementDao(),
         sessionXpClaimDao = db.sessionXpClaimDao(),
@@ -113,6 +118,7 @@ class HistoryImportStack(
                 gamificationRepository = gamification,
                 petRepository = PetRepositoryImpl(db.petDao()),
                 sessionRepository = sessions,
+                foodDrop = foodDrop,
             ),
             growPet = growPetUseCase(
                 db = db,
@@ -129,6 +135,7 @@ class HistoryImportStack(
             personalRecordRepository = records,
             gamificationRepository = gamification,
             userPreferencesRepository = preferences,
+            transaction = transaction,
         )
     }
 

@@ -18,14 +18,19 @@ import com.titan.core.domain.model.XpGrant
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
  * Everything that happens when a session is finished, in one ordered place. A step that throws is caught, recorded in
  * [SessionProgression.failures] and not rethrown.
+ *
+ * @property transaction what runs the steps as one transaction, or null to let each write commit on its own.
  */
 class SessionCompletionPipeline(
     private val detectPersonalRecords: PrDetectionUseCase,
@@ -39,6 +44,7 @@ class SessionCompletionPipeline(
     private val personalRecordRepository: PersonalRecordRepository,
     private val gamificationRepository: GamificationRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val transaction: TransactionRunner? = null,
 ) {
 
     /**
@@ -48,11 +54,44 @@ class SessionCompletionPipeline(
      * @param finishedAt when that session finished.
      * @param growsPet false for a workout trained in another app, which spends its pet claim and grows nothing and pays
      *   the titan no food.
+     * @param inTransaction whether the caller already holds a transaction, which the steps then join.
+     *
+     * Proof: `sessions/cascade-survives-a-failed-step`.
      */
     suspend operator fun invoke(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean = true,
+        inTransaction: Boolean = false,
+    ): SessionProgression {
+        val together = transaction.takeUnless { inTransaction }?.let {
+            runTogether(it, sessionId, finishedAt, growsPet)
+        }
+        return together ?: runSteps(sessionId, finishedAt, growsPet)
+    }
+
+    /** Every step in one transaction, or null, with nothing written, if one of them failed. */
+    private suspend fun runTogether(
+        transaction: TransactionRunner,
+        sessionId: Long,
+        finishedAt: Instant,
+        growsPet: Boolean,
+    ): SessionProgression? {
+        val outcome = runCatching {
+            withContext(NonCancellable) {
+                transaction.run {
+                    runSteps(sessionId, finishedAt, growsPet).also { if (it.failures.isNotEmpty()) throw StepFailed() }
+                }
+            }
+        }
+        outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        return outcome.getOrNull()
+    }
+
+    private suspend fun runSteps(
+        sessionId: Long,
+        finishedAt: Instant,
+        growsPet: Boolean,
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
@@ -126,7 +165,7 @@ class SessionCompletionPipeline(
 
         if (!gamificationRepository.claimSessionXp(sessionId)) return
 
-        events.forEach { event -> into += XpGrant(event, awardXp(event)) }
+        awardXp.each(events, into)
     }
 
     /**
@@ -160,4 +199,7 @@ class SessionCompletionPipeline(
         failures += SessionProgressionFailure(step, cause)
         return null
     }
+
+    /** Rolls the transaction back, for the steps to run on their own. */
+    private class StepFailed : Exception()
 }

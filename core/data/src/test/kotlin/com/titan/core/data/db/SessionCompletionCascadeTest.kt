@@ -13,6 +13,7 @@ import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
+import com.titan.core.data.repository.RoomTransactionRunner
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.UnlockRepositoryImpl
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
@@ -157,6 +158,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             personalRecordRepository = records,
             gamificationRepository = gamification,
             userPreferencesRepository = FakeUserPreferencesRepository(UserPreferences(weeklyWorkoutGoal = 1)),
+            transaction = RoomTransactionRunner(db),
         )
 
     /** The same roll, over a table that always pays out — and always the same thing. */

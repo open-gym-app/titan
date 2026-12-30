@@ -242,6 +242,7 @@ class ImportHistoryUseCase(
                             sessionId,
                             Instant.ofEpochMilli(entry.finishedAt),
                             growsPet = false,
+                            inTransaction = true,
                         ),
                         imported = true,
                     )
@@ -255,6 +256,7 @@ class ImportHistoryUseCase(
                         completeSession(
                             entry.session.id,
                             Instant.ofEpochMilli(entry.finishedAt),
+                            inTransaction = true,
                         ),
                         imported = false,
                     )

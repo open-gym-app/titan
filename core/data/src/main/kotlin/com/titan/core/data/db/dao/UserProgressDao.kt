@@ -3,6 +3,7 @@ package com.titan.core.data.db.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
 import com.titan.core.data.db.entity.UserProgressEntity
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,10 @@ interface UserProgressDao {
     @Upsert
     suspend fun upsert(progress: UserProgressEntity)
 
+    /** How many rows were rewritten: 0 until there is one. */
+    @Update
+    suspend fun update(progress: UserProgressEntity): Int
+
     /** The progress row as it changes, or null until anything has been written. */
     @Query("SELECT * FROM user_progress WHERE id = ${UserProgressEntity.SINGLE_ROW_ID}")
     fun observe(): Flow<UserProgressEntity?>
@@ -32,7 +37,7 @@ interface UserProgressDao {
     @Transaction
     suspend fun mutate(transform: (current: UserProgressEntity) -> UserProgressEntity): UserProgressEntity {
         val updated = transform(getOnce() ?: UserProgressEntity())
-        upsert(updated)
+        if (update(updated) == 0) upsert(updated)
         return updated
     }
 }
