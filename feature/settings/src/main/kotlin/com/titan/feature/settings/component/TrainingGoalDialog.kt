@@ -29,7 +29,7 @@ import com.titan.core.domain.model.UserPreferences
 import com.titan.core.ui.component.detail
 import com.titan.core.ui.component.label
 import com.titan.core.ui.format.editedFigure
-import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.format.formatWeightLimit
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.core.ui.format.weightSuffix
@@ -189,7 +189,7 @@ private fun CustomFields(
                     Text(
                         text = stringResource(
                             R.string.settings_custom_increment_invalid,
-                            formatWeight(UserPreferences.MAX_CUSTOM_INCREMENT, unitSystem),
+                            formatWeightLimit(UserPreferences.MAX_CUSTOM_INCREMENT, unitSystem),
                         ),
                     )
                 }

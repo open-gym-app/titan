@@ -6,10 +6,14 @@ import androidx.compose.runtime.ReadOnlyComposable
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.milligramsPerUnit
 import com.titan.core.ui.theme.LocalUnitSystem
+import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /** How many decimals a weight is shown to. */
 private const val WEIGHT_FRACTION_DIGITS = 2
+
+/** Ten to the power of [WEIGHT_FRACTION_DIGITS]. */
+private const val WEIGHT_FRACTION_SCALE = 100.0
 
 /** How many decimals a projected weight is shown to. */
 private const val ESTIMATE_FRACTION_DIGITS = 0
@@ -72,6 +76,17 @@ fun formatWeight(
 ): String =
     formatMeasure(
         value = milligrams / unitSystem.milligramsPerUnit,
+        unit = unitSystem.weightUnit,
+        maxFractionDigits = WEIGHT_FRACTION_DIGITS,
+    )
+
+/** [milligrams] in [unitSystem], with the unit, rounded down to the last decimal shown. */
+fun formatWeightLimit(
+    milligrams: Long,
+    unitSystem: UnitSystem,
+): String =
+    formatMeasure(
+        value = floor(milligrams / unitSystem.milligramsPerUnit * WEIGHT_FRACTION_SCALE) / WEIGHT_FRACTION_SCALE,
         unit = unitSystem.weightUnit,
         maxFractionDigits = WEIGHT_FRACTION_DIGITS,
     )

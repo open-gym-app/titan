@@ -23,6 +23,7 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.format.formatWeightLimit
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.core.ui.format.weightSuffix
@@ -111,7 +112,7 @@ fun BarWeightDialog(
                             Text(
                                 text = stringResource(
                                     R.string.settings_bar_weight_invalid,
-                                    formatWeight(UserPreferences.MAX_BAR_WEIGHT, unitSystem),
+                                    formatWeightLimit(UserPreferences.MAX_BAR_WEIGHT, unitSystem),
                                 ),
                             )
                         }

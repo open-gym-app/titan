@@ -298,6 +298,22 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `the limit the bar weight dialog names in pounds can be saved`() {
+        setContent(
+            UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = 20_000_000),
+            dialog = SettingsDialog.BAR_WEIGHT,
+        )
+        val field = composeTestRule.onNode(hasSetTextAction())
+
+        field.performTextReplacement("22046.23")
+        composeTestRule.onNodeWithText("22046.22 lb", substring = true).assertIsDisplayed()
+        field.performTextReplacement("22046.22")
+        composeTestRule.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(SettingsEvent.BarWeightSelected(9_999_997_179)), events)
+    }
+
+    @Test
     fun `saving the training goal dialog untouched in pounds leaves the custom step as it was`() {
         setContent(
             UserPreferences(
