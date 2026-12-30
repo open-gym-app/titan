@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 class RenameSessionUseCase(
     private val sessionRepository: SessionRepository,
     private val healthConnectSync: HealthConnectSyncScheduler? = null,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -25,10 +26,12 @@ class RenameSessionUseCase(
     ): Result<String?> {
         val normalized = WorkoutSession.normalizeName(name)
         return runCatching {
-            sessionRepository.atomically {
-                val session = sessionRepository.loadSession(sessionId).getOrThrow()
-                if (normalized != session.name) sessionRepository.update(session.copy(name = normalized))
-                normalized != session.name && session.completedAt != null
+            lock.withTransition {
+                sessionRepository.atomically {
+                    val session = sessionRepository.loadSession(sessionId).getOrThrow()
+                    if (normalized != session.name) sessionRepository.update(session.copy(name = normalized))
+                    normalized != session.name && session.completedAt != null
+                }
             }
         }.onFailure { failure ->
             if (failure is CancellationException) throw failure

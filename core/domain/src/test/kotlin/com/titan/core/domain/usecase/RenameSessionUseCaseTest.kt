@@ -1,12 +1,19 @@
 package com.titan.core.domain.usecase
 
+import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeSessionStateRepository
 import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.fake.RecordingHealthConnectSyncScheduler
+import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.repository.SessionRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -54,6 +61,33 @@ class RenameSessionUseCaseTest {
             renameSession(sessionId, "Leg day").getOrThrow()
 
             assertTrue(sessions.lastUpdateWasAtomic)
+        }
+
+    @Test
+    fun `a rename during a finish survives it`() =
+        runTest {
+            val sessionId = startNamed()
+            val row = sessions.addExercise(sessionId)
+            LogSetUseCase(sessions, state, clock)(row, ActiveSet(reps = 5, weight = 1_000_000)).getOrThrow()
+            val gate = CompletableDeferred<Unit>()
+            val stalled = object : SessionRepository by sessions {
+                override fun getSetsForSession(sessionId: Long) =
+                    sessions.getSetsForSession(sessionId).onStart { gate.await() }
+            }
+
+            val finish = launch {
+                FinishSessionUseCase(stalled, state, FakeInProgressSessionRepository(), clock)().getOrThrow()
+            }
+            runCurrent()
+            val rename = launch { renameSession(sessionId, "Leg day").getOrThrow() }
+            runCurrent()
+            gate.complete(Unit)
+            finish.join()
+            rename.join()
+
+            val session = checkNotNull(stored(sessionId))
+            assertEquals("Leg day", session.name)
+            assertEquals(false, session.isInProgress)
         }
 
     @Test

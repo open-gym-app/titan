@@ -242,7 +242,12 @@ object SessionUseCaseModule {
     fun provideRenameSessionUseCase(
         sessionRepository: SessionRepository,
         healthConnectSync: HealthConnectSyncScheduler,
-    ): RenameSessionUseCase = RenameSessionUseCase(sessionRepository, healthConnectSync)
+    ): RenameSessionUseCase =
+        RenameSessionUseCase(
+            sessionRepository = sessionRepository,
+            healthConnectSync = healthConnectSync,
+            lock = SessionLifecycleLock.SHARED,
+        )
 
     @Provides
     fun provideRecordSessionEffortUseCase(
