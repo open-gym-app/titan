@@ -65,19 +65,20 @@ import kotlin.time.measureTime
 @Config(sdk = [34], manifest = Config.NONE)
 class HistoryOperationsBenchmark {
 
-    // Coroutines name the thread at every dispatch while assertions are on, which an app does not do.
-    init {
-        System.setProperty("kotlinx.coroutines.debug", "off")
-    }
-
     private var db: TitanDatabase? = null
 
     @Before
-    fun skipUnlessAsked() = assumeTrue(System.getenv("TITAN_BENCHMARK") != null)
+    fun skipUnlessAsked() {
+        assumeTrue(System.getenv("TITAN_BENCHMARK") != null)
+        disableDebugging()
+    }
 
-    /** Stops recording a stack trace for each cursor and statement opened, which Android does not do in an app. */
-    @Before
-    fun disableCloseGuard() {
+    /**
+     * Stops coroutines naming the thread at every dispatch, and Android recording a stack trace for each cursor and
+     * statement opened. Neither happens in an app.
+     */
+    private fun disableDebugging() {
+        System.setProperty("kotlinx.coroutines.debug", "off")
         Class.forName("dalvik.system.CloseGuard").getMethod("setEnabled", Boolean::class.javaPrimitiveType)
             .invoke(null, false)
     }
@@ -373,7 +374,6 @@ private class Operations(
         deletions(report)
         backup(report)
         import(report)
-        floorsOfBulkWrites(report)
     }
 
     /**
@@ -398,6 +398,13 @@ private class Operations(
         history.sessionIds.take(20).forEach { detect(it) }
         report.time("session: delete the oldest", samples = 5, warmUps = 1) { run ->
             delete(history.sessionIds[run]).getOrThrow()
+        }
+        val exercises = history.exerciseIds.take(spec.exercisesPerSession).joinToString()
+        report.time("floor of delete the oldest, its exercises' sets read", samples = 5) {
+            readRaw(
+                "SELECT ws.id, ws.reps, ws.weight, ws.duration, ws.distance, ws.completed_at FROM session_exercise se " +
+                    "JOIN workout_set ws ON ws.session_exercise_id = se.id WHERE se.exercise_id IN ($exercises)",
+            )
         }
     }
 
@@ -426,11 +433,28 @@ private class Operations(
             assertTrue(ExportFormat.decode(ImportSource { file.inputStream() }) is ExportFormat.Decoded.Success)
         }
         val document = file.readText()
-        report.time("floor of export, every row read and the file written", samples = 3, warmUps = 1) {
-            BackupTable.entries.forEach(::readRaw)
-            file.writeText(document)
+        report.time("floor of export, every row read", samples = 3, warmUps = 1) {
+            db.withTransaction { BackupTable.entries.forEach(::readRaw) }
         }
+        report.time("floor of export, writing the file", samples = 3, warmUps = 1) { file.writeText(document) }
         file.delete()
+        floorOfRestore(report)
+    }
+
+    /** Replaces every row a restore writes with a copy of itself, which leaves the history and its rollup as they were. */
+    private suspend fun floorOfRestore(report: Report) {
+        val sql = db.openHelper.writableDatabase
+        val tables = BackupTable.entries.map { it.tableName }
+        tables.forEach { sql.execSQL("CREATE TEMP TABLE `copy_$it` AS SELECT * FROM `$it`") }
+        report.time("floor of restore, every row replaced", samples = 3, warmUps = 1) {
+            db.withTransaction {
+                TrainingRollup.suspend(sql)
+                BackupTable.DELETE_ORDER.forEach { sql.execSQL("DELETE FROM `${it.tableName}`") }
+                tables.forEach { sql.execSQL("INSERT INTO `$it` SELECT * FROM `copy_$it`") }
+                TrainingRollup.install(sql)
+            }
+        }
+        tables.forEach { sql.execSQL("DROP TABLE `copy_$it`") }
     }
 
     /** Reads every column of every row of [table], and keeps none. */
@@ -450,7 +474,7 @@ private class Operations(
         db.query(sql, emptyArray()).use { cursor ->
             while (cursor.moveToNext()) {
                 onKey(cursor.getLong(0))
-                for (column in 1 until cursor.columnCount) if (!cursor.isNull(column)) cursor.getString(column)
+                for (column in 1 until cursor.columnCount) cursor.getLong(column)
             }
             cursor.count
         }
@@ -470,50 +494,23 @@ private class Operations(
         )
     }
 
-    /** Inserts the rows [copyLatest] kept once more, with [shift] added to their ids. */
-    private fun insertLatest(
-        sql: SupportSQLiteDatabase,
-        shift: Long,
-    ) {
-        val keys = mapOf(
+    /** Inserts what [copyLatest] kept once more per run, under new ids. Leaves the rollup's triggers off. */
+    private suspend fun floorOfImport(report: Report) {
+        val sql = db.openHelper.writableDatabase
+        copyLatest(sql)
+        val inserts = mapOf(
             "workout_session" to listOf("id"),
             "session_exercise" to listOf("id", "session_id"),
             "workout_set" to listOf("id", "session_exercise_id"),
-        )
-        keys.forEach { (table, shifted) ->
-            val columns = sql.query("SELECT * FROM latest_$table LIMIT 0").use { it.columnNames.toList() }
-            val values = columns.joinToString { if (it in shifted) "$it + $shift" else it }
-            sql.execSQL("INSERT INTO $table SELECT $values FROM latest_$table")
+        ).map { (table, shifted) ->
+            val columns = sql.query("SELECT * FROM $table LIMIT 0").use { it.columnNames.toList() }
+            val values = columns.joinToString { if (it in shifted) "$it + ?1" else it }
+            "INSERT INTO $table SELECT $values FROM latest_$table"
         }
-    }
-
-    /** The rows of a restore, of an import and of the sets a deletion replays, moved by SQLite with no code around. */
-    private suspend fun floorsOfBulkWrites(report: Report) {
-        val sql = db.openHelper.writableDatabase
-        val tables = BackupTable.entries.map { it.tableName }
-        tables.forEach { sql.execSQL("CREATE TEMP TABLE `copy_$it` AS SELECT * FROM `$it`") }
-        report.time("floor of restore, every row replaced", samples = 3, warmUps = 1) {
-            db.withTransaction {
-                TrainingRollup.suspend(sql)
-                BackupTable.DELETE_ORDER.forEach { sql.execSQL("DELETE FROM `${it.tableName}`") }
-                tables.forEach { sql.execSQL("INSERT INTO `$it` SELECT * FROM `copy_$it`") }
-                TrainingRollup.install(sql)
-            }
-        }
-        copyLatest(sql)
+        TrainingRollup.suspend(sql)
         report.time("floor of import, $IMPORTED workouts inserted") { run ->
-            db.withTransaction {
-                TrainingRollup.suspend(sql)
-                insertLatest(sql, shift = (run + 1) * 1_000_000_000L)
-                TrainingRollup.install(sql)
-            }
-        }
-        val exercises = history.exerciseIds.take(EXERCISES_PER_SESSION).joinToString()
-        report.time("floor of delete the oldest, its exercises' sets read", samples = 5) {
-            readRaw(
-                "SELECT ws.id, ws.reps, ws.weight, ws.duration, ws.distance, ws.completed_at FROM session_exercise se " +
-                    "JOIN workout_set ws ON ws.session_exercise_id = se.id WHERE se.exercise_id IN ($exercises)",
-            )
+            val shift = arrayOf<Any>((run + 1) * 1_000_000_000L)
+            db.withTransaction { inserts.forEach { sql.execSQL(it, shift) } }
         }
     }
 
@@ -537,12 +534,12 @@ private class Operations(
             val outcome = stack.importHistory(histories[run]).last()
             assertTrue("$outcome", outcome is HistoryImportProgress.Complete)
         }
+        floorOfImport(report)
     }
 
     private companion object {
         const val DAY_MILLIS = 86_400_000L
         const val IMPORTED = 200
-        const val EXERCISES_PER_SESSION = 3
         const val PAGE = 500
     }
 }
