@@ -57,7 +57,7 @@ class SetTargetLineTest {
         setLine(target(weight = 80_000_000, reps = 7, reason = SuggestionReason.ADD_REP, previousWeight = 80_000_000))
 
         composeTestRule
-            .onNodeWithContentDescription("Target 80 kg × 7. Inside the range last time — one more rep")
+            .onNodeWithContentDescription("Target 80 kg × 7. Reached the range last time — one more rep")
             .assertIsDisplayed()
     }
 
@@ -107,7 +107,7 @@ class SetTargetLineTest {
         setLine(target(weight = null, reps = 9, reason = SuggestionReason.ADD_REP, previousWeight = null))
 
         composeTestRule
-            .onNodeWithContentDescription("Target 9 reps. Inside the range last time — one more rep")
+            .onNodeWithContentDescription("Target 9 reps. Reached the range last time — one more rep")
             .assertIsDisplayed()
     }
 

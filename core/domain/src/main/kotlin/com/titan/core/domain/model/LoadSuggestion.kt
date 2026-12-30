@@ -43,7 +43,7 @@ enum class SuggestionReason {
     /** Every working set last time reached the top of the range. */
     INCREASE,
 
-    /** Last time's sets landed inside the range. */
+    /** Last time's sets reached the range, and there is no heavier weight to move to yet. */
     ADD_REP,
 
     /**
