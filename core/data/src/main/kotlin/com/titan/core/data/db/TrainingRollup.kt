@@ -43,9 +43,17 @@ object TrainingRollup {
 
     /** Inserting a week here recomputes it, and the spans above it. */
     private const val REFRESH = "training_week_refresh"
+    private const val REFRESHED = "training_week_refreshed"
+
+    /** The weeks touched while recomputing is postponed, and the trigger that notes them. */
+    private const val TOUCHED = "training_week_touched"
+    private const val NOTED = "training_week_noted"
+
+    /** [rebuild] is the faster one from about one week touched in this many. */
+    private const val REBUILD_SHARE = 4
 
     private val TRIGGERS: Map<String, String> = mapOf(
-        "training_week_refreshed" to """
+        REFRESHED to """
             INSTEAD OF INSERT ON $REFRESH
             WHEN NEW.week >= ${WeekSpans.FIRST_WEEK} AND NEW.week < ${WeekSpans.END_WEEK}
             BEGIN
@@ -135,6 +143,28 @@ object TrainingRollup {
         )
     }
 
+    /** Until [catchUp], a write notes the weeks it touches and recomputes none. */
+    fun postpone(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TEMP TABLE $TOUCHED (week INTEGER PRIMARY KEY)")
+        db.execSQL("DROP TRIGGER $REFRESHED")
+        db.execSQL(
+            "CREATE TEMP TRIGGER $NOTED INSTEAD OF INSERT ON main.$REFRESH BEGIN " +
+                "INSERT INTO $TOUCHED SELECT NEW.week WHERE NOT EXISTS (SELECT 1 FROM $TOUCHED WHERE week = NEW.week); " +
+                "END",
+        )
+    }
+
+    /** Recomputes the weeks touched since [postpone], or every week when they are a large part of the history. */
+    fun catchUp(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TRIGGER $NOTED")
+        install(db)
+        val few = db.query(
+            "SELECT (SELECT COUNT(*) FROM $TOUCHED) * $REBUILD_SHARE < (SELECT COUNT(*) FROM training_week)",
+        ).use { it.moveToFirst() && it.getInt(0) == 1 }
+        if (few) db.execSQL("INSERT INTO $REFRESH (week) SELECT week FROM $TOUCHED") else rebuild(db)
+        db.execSQL("DROP TABLE $TOUCHED")
+    }
+
     /** Drops the triggers. */
     fun suspend(db: SupportSQLiteDatabase) = TRIGGERS.keys.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }
 
@@ -185,5 +215,18 @@ suspend fun <T> TitanDatabase.withRollupDeferred(block: suspend () -> T): T =
         val result = block()
         TrainingRollup.rebuild(db)
         TrainingRollup.install(db)
+        result
+    }
+
+/**
+ * Runs [block] in a transaction, then recomputes the weeks of the rollup it touched once each. For writes of finished
+ * sessions that may be few beside the history; [block] must not read the rollup.
+ */
+suspend fun <T> TitanDatabase.withRollupPostponed(block: suspend () -> T): T =
+    withTransaction {
+        val db = openHelper.writableDatabase
+        TrainingRollup.postpone(db)
+        val result = block()
+        TrainingRollup.catchUp(db)
         result
     }

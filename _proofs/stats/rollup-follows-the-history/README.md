@@ -23,10 +23,11 @@ Call a week *right* when its rows are as stated. Recomputing (`training_week_ref
 2. A session inserted, deleted or updated can change only the week it is in and the week it was in. Both are recomputed. Its rows deleted with it look up a session that is gone and do nothing, which the session's own trigger makes up for: it runs after them.
 3. An exercise or a set changes only the week of its session, before and after. Both are recomputed, unless the session is not finished, and then it is in no week. An exercise deleted takes its sets with it, and its own trigger recomputes the week after them.
 4. `withRollupDeferred` drops the triggers, and recomputes every week from the raw rows before it creates them again, in one transaction. If it fails, the triggers and the rows are both rolled back.
-5. `MIGRATION_4_5` computes every week, and a new database has none.
+5. `withRollupPostponed` keeps the triggers of 1 to 3 and only replaces what a recomputation does: it notes the week. By 1 to 3 every week the block changed is noted, so the others are still right, and their blocks need only the noted ones. It then recomputes the noted weeks, or all of them, in the same transaction. If it fails, the noting trigger, its table and the rows are all rolled back.
+6. `MIGRATION_4_5` computes every week, and a new database has none.
 
 By induction over the transactions, every week is right after each. The queries add up disjoint spans that hold each week once (`stats/spans-tile-the-weeks`), and read the raw rows for the rest. ∎
 
 ## Check
 
-`RollupProof` makes random writes of every kind, through the DAOs and in raw SQL, and compares the kept rollup with one computed from nothing after each. `ReferenceQueryTest` compares every query with the one it replaced.
+`RollupProof` makes random writes of every kind, through the DAOs and in raw SQL, and compares the kept rollup with one computed from nothing after each, and after batches of them under `withRollupPostponed`. `ReferenceQueryTest` compares every query with the one it replaced.
