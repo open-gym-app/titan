@@ -276,7 +276,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             )
             val deleteSession = DeleteSessionUseCase(
                 sessionRepository = sessions,
-                deletions = SessionDeletionRepositoryImpl(db),
+                deletions = SessionDeletionRepositoryImpl(db, WorkoutSetMapper()),
                 detectPersonalRecords = detect,
                 healthConnectSync = null,
             )

@@ -1,3 +1,4 @@
 # id	proof	file	function	statement
 latest-follows-every-change	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/LatestPersonalRecordUseCase.kt	invoke	Once the records stop changing, the last value emitted is the newest record on file.
 latest-follows-every-change	written	feature/progression/src/main/kotlin/com/titan/feature/progression/records/PersonalRecordsViewModel.kt	currentSource	Every committed change to the records invalidates the page on screen.
+replay-in-one-pass	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/PrDetectionUseCase.kt	replay	Replaying a stretch of sessions in one pass writes the records, ids included, that replaying them one by one does.

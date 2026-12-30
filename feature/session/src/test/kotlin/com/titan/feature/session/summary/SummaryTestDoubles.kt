@@ -8,6 +8,7 @@ import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseMuscleGroupLink
 import com.titan.core.domain.model.MuscleGroup
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
@@ -123,11 +124,11 @@ class FakeSummaryDeletions(private val sessions: FakeSummarySessionStore) : Sess
         replay: suspend () -> Unit,
     ) = replay()
 
-    override suspend fun getFinishedWithExercisesBetween(
+    override suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long> = emptyList()
+    ): List<PerformedExercise> = emptyList()
 }
 
 /** The records the PR engine writes, as the two screens in this feature read them. */

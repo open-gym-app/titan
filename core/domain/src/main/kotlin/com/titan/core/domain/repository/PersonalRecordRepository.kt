@@ -58,4 +58,15 @@ interface PersonalRecordRepository {
         record: PersonalRecord,
         isBetter: (current: PersonalRecord?) -> Boolean,
     ): PersonalRecord?
+
+    /**
+     * [insertIfBetter] for each of [candidates] in turn, as one atomic operation. A candidate is compared with the ones
+     * accepted before it.
+     *
+     * @param isBetter must depend on nothing but its arguments.
+     */
+    suspend fun insertEachIfBetter(
+        candidates: List<PersonalRecord>,
+        isBetter: (candidate: PersonalRecord, current: PersonalRecord?) -> Boolean,
+    )
 }

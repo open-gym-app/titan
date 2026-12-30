@@ -47,6 +47,27 @@ interface PersonalRecordDao {
         return insert(record)
     }
 
+    /** [insertIfBetter] for each of [candidates] in turn, in one transaction and one insert. */
+    @Transaction
+    suspend fun insertEachIfBetter(
+        candidates: List<PersonalRecordEntity>,
+        isBetter: (candidate: PersonalRecordEntity, current: PersonalRecordEntity?) -> Boolean,
+    ) {
+        val latest = HashMap<Pair<Long, String>, PersonalRecordEntity?>()
+        val accepted = candidates.filter { candidate ->
+            val kind = candidate.exerciseId to candidate.prType
+            val current = if (kind in latest) latest[kind] else getLatestByTypeOnce(kind.first, kind.second)
+            isBetter(candidate, current).also { better ->
+                latest[kind] = candidate.takeIf { better && (current == null || it.achievedAt >= current.achievedAt) }
+                    ?: current
+            }
+        }
+        insertAll(accepted)
+    }
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(records: List<PersonalRecordEntity>)
+
     /** How many records are on file. */
     @Query("SELECT COUNT(*) FROM personal_record")
     suspend fun count(): Int

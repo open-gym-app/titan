@@ -2,6 +2,7 @@ package com.titan.feature.history.sessions
 
 import com.titan.core.domain.fake.aSession
 import com.titan.core.domain.fake.unused
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionExercise
@@ -90,11 +91,11 @@ class FakeSessionDeletions(private val sessions: FakeSessionStore) : SessionDele
         replay: suspend () -> Unit,
     ) = replay()
 
-    override suspend fun getFinishedWithExercisesBetween(
+    override suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long> = emptyList()
+    ): List<PerformedExercise> = emptyList()
 }
 
 /** The records the PR engine writes, as far as the session list reads them: which sessions set one. */

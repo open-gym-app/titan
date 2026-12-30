@@ -253,7 +253,12 @@ private class Operations(
      */
     private suspend fun deletions(report: Report) {
         val detect = PrDetectionUseCase(sessions, stack.exercises, stack.records, preferences)
-        val delete = DeleteSessionUseCase(sessions, SessionDeletionRepositoryImpl(db), detect, healthConnectSync = null)
+        val delete = DeleteSessionUseCase(
+            sessions,
+            SessionDeletionRepositoryImpl(db, WorkoutSetMapper()),
+            detect,
+            healthConnectSync = null,
+        )
         val sql = db.openHelper.writableDatabase
         sql.execSQL("DELETE FROM personal_record")
         history.sessionIds.takeLast(20).asReversed().forEach { detect(it) }

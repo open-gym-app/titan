@@ -185,4 +185,9 @@ private class FakeRecordStore(
         record: PersonalRecord,
         isBetter: (current: PersonalRecord?) -> Boolean,
     ): PersonalRecord? = null
+
+    override suspend fun insertEachIfBetter(
+        candidates: List<PersonalRecord>,
+        isBetter: (candidate: PersonalRecord, current: PersonalRecord?) -> Boolean,
+    ) = Unit
 }

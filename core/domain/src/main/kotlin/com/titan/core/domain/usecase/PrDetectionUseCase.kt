@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.OneRepMaxFormula
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
@@ -30,13 +31,11 @@ class PrDetectionUseCase(
      *
      * @param into where each record lands as it is written, and what is returned.
      * @param beaten where each record that improved on one already on file lands, as it is written.
-     * @param onlyExercises the catalogue exercises to judge, or null for every exercise the session performed.
      */
     suspend operator fun invoke(
         sessionId: Long,
         into: MutableList<PersonalRecord> = mutableListOf(),
         beaten: MutableList<PersonalRecord> = mutableListOf(),
-        onlyExercises: Set<Long>? = null,
     ): List<PersonalRecord> {
         val performed = sessionRepository.getSetsForSession(sessionId).first()
             .filter { it.isCompleted && it.setType != SetType.WARMUP }
@@ -48,13 +47,28 @@ class PrDetectionUseCase(
 
         val setsByExercise = performed
             .groupBy { exerciseIdBySessionExercise.getValue(it.sessionExerciseId) }
-            .filterKeys { onlyExercises == null || it in onlyExercises }
         val typeByExercise = exerciseRepository.getByIds(setsByExercise.keys).associate { it.id to it.type }
         setsByExercise.forEach { (exerciseId, sets) ->
             val type = typeByExercise[exerciseId] ?: ExerciseType.STRENGTH
             detect(exerciseId, type, sets, formula, into, beaten)
         }
         return into
+    }
+
+    /**
+     * Writes the records [performed] breaks, as detecting them session by session would.
+     *
+     * Proof: `records/replay-in-one-pass`.
+     */
+    suspend fun replay(performed: List<PerformedExercise>) {
+        if (performed.isEmpty()) return
+        val formula = userPreferencesRepository.observe().first().oneRepMaxFormula
+        val typeByExercise = exerciseRepository.getByIds(performed.mapTo(HashSet()) { it.exerciseId })
+            .associate { it.id to it.type }
+        val candidates = performed.flatMap { (exerciseId, sets) ->
+            eligibleCandidates(exerciseId, typeByExercise[exerciseId] ?: ExerciseType.STRENGTH, sets, formula)
+        }
+        personalRecordRepository.insertEachIfBetter(candidates, ::isBetter)
     }
 
     private suspend fun detect(
@@ -65,8 +79,7 @@ class PrDetectionUseCase(
         into: MutableList<PersonalRecord>,
         beaten: MutableList<PersonalRecord>,
     ) {
-        val eligible = PrType.eligibleFor(type)
-        candidates(exerciseId, sets, formula).filter { it.type in eligible }.forEach { candidate ->
+        eligibleCandidates(exerciseId, type, sets, formula).forEach { candidate ->
             var hadRecord = false
             val written = personalRecordRepository.insertIfBetter(exerciseId, candidate.type, candidate) { current ->
                 hadRecord = current != null
@@ -77,6 +90,17 @@ class PrDetectionUseCase(
                 if (hadRecord) beaten += written
             }
         }
+    }
+
+    /** [candidates], of the kinds an exercise of [type] keeps. */
+    private fun eligibleCandidates(
+        exerciseId: Long,
+        type: ExerciseType,
+        sets: List<WorkoutSet>,
+        formula: OneRepMaxFormula,
+    ): List<PersonalRecord> {
+        val eligible = PrType.eligibleFor(type)
+        return candidates(exerciseId, sets, formula).filter { it.type in eligible }
     }
 
     /** Every [PrType] [sets] has a candidate for, one each at most, before the exercise's type has had its say. */
