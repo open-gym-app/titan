@@ -21,7 +21,7 @@ import kotlin.random.Random
 class UnitSwitchProof {
 
     @Test
-    fun `a switched entry is stored within half its last digit of what was typed`() {
+    fun `a switched entry reads within half its last digit of what was typed, and is logged as typed`() {
         val random = Random(1)
         for (from in UnitSystem.entries) {
             for (to in UnitSystem.entries - from) {
@@ -38,6 +38,9 @@ class UnitSwitchProof {
                         parseDistanceCentimetres(typed.distance, from.distanceEntryUnit),
                         parseDistanceCentimetres(shown.distance, to.distanceEntryUnit),
                     )
+                    assertEquals(typed.weightIn(from), shown.weightIn(to))
+                    assertEquals(typed.distanceIn(from.distanceEntryUnit), shown.distanceIn(to.distanceEntryUnit))
+                    assertEquals(typed.elevationIn(from), shown.elevationIn(to))
                     near(HALF_CLIMB_DIGIT, parseElevationCentimetres(typed.elevation, from), parseElevationCentimetres(shown.elevation, to))
                 }
             }

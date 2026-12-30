@@ -264,6 +264,9 @@ internal fun SetEntry.records(exerciseType: ExerciseType?): Boolean =
  * @param setType what kind of set this is.
  * @param notes the per-set note, or null when the note field has not been opened.
  * @param error why the set as typed is refused, or null.
+ * @param shownWeight the milligrams [weight] was filled in from, or null when it was only typed.
+ * @param shownDistance the centimetres [distance] was filled in from, on the same terms.
+ * @param shownElevation the centimetres [elevation] was filled in from, on the same terms.
  */
 @Immutable
 @Serializable
@@ -279,6 +282,9 @@ data class SetEntry(
     val elevation: String = "",
     val steps: String = "",
     val error: SetEntryError? = null,
+    val shownWeight: ShownFigure? = null,
+    val shownDistance: ShownFigure? = null,
+    val shownElevation: ShownFigure? = null,
 ) {
 
     /** Whether a climb or a step count is recorded. */
@@ -295,6 +301,18 @@ data class SetEntry(
     val isStarted: Boolean
         get() = hasFigure || rpe != null || notes != null
 }
+
+/**
+ * A figure and the text a field was filled in with for it.
+ *
+ * @property value the figure, in its base unit.
+ */
+@Immutable
+@Serializable
+data class ShownFigure(
+    val value: Long,
+    val text: String,
+)
 
 /**
  * The climb and steps of one logged set, as the sheet edits them.
