@@ -89,6 +89,20 @@ class PersonalRecordsViewModelTest {
             assertEquals(replacement, viewModel.records.asSnapshot())
         }
 
+    @Test
+    fun `a record replaced before the first count arrives is listed`() =
+        runTest {
+            val store = FakeRecordStore(entries(1), count = MutableSharedFlow(replay = 1))
+            val viewModel = PersonalRecordsViewModel(SavedStateHandle(), store)
+            collectStateInBackground(viewModel)
+            viewModel.records.asSnapshot()
+            val replacement = entries(2).drop(1)
+
+            store.replaceAll(replacement)
+
+            assertEquals(replacement, viewModel.records.asSnapshot())
+        }
+
     /** Collects `uiState` the way the screen does. */
     private fun TestScope.collectStateInBackground(viewModel: PersonalRecordsViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -128,10 +142,12 @@ class PersonalRecordsViewModelTest {
 }
 
 /** A store holding a fixed list, which records the filters it was asked for. */
-private class FakeRecordStore(private var all: List<PersonalRecordEntry>) : PersonalRecordRepository {
+private class FakeRecordStore(
+    private var all: List<PersonalRecordEntry>,
+    private val count: MutableSharedFlow<Int> = MutableSharedFlow<Int>(replay = 1).apply { tryEmit(all.size) },
+) : PersonalRecordRepository {
 
     val requestedTypes = mutableListOf<PrType?>()
-    private val count = MutableSharedFlow<Int>(replay = 1).apply { tryEmit(all.size) }
 
     /** Swaps every record for [entries] in one write. */
     fun replaceAll(entries: List<PersonalRecordEntry>) {

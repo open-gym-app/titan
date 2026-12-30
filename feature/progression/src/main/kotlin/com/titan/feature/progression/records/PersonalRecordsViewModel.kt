@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -62,8 +61,7 @@ constructor(
 
     init {
         viewModelScope.launch {
-            // The first emission is the current count, not a change.
-            personalRecordRepository.observeRecordCount().drop(1).collect { currentSource?.invalidate() }
+            personalRecordRepository.observeRecordCount().collect { currentSource?.invalidate() }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.titan.core.data.repository
 
+import app.cash.turbine.test
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.PersonalRecordEntity
@@ -19,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 /** [PersonalRecordRepositoryImpl] against a real (Robolectric) SQLite. */
 class PersonalRecordRepositoryImplTest : RoomTestBase() {
@@ -71,6 +73,41 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
         val tagId = db.tagDao().insert(tag(name = name, isSystem = true))
         db.exerciseDao().addTag(ExerciseTagEntity(exerciseId = exerciseId, tagId = tagId))
     }
+
+    /** Asserts that [change] makes the record count emit again. */
+    private suspend fun assertRecordCountEmitsAfter(change: suspend () -> Unit) =
+        repository.observeRecordCount().test(timeout = 5.seconds) {
+            awaitItem()
+            change()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+    @Test
+    fun `the record count emits again when another session becomes the last finished`() =
+        runBlocking {
+            assertRecordCountEmitsAfter {
+                db.workoutSessionDao().insert(session(isInProgress = false, createdAt = 5_000, completedAt = 6_000))
+            }
+        }
+
+    @Test
+    fun `the record count emits again when an exercise is renamed`() =
+        runBlocking {
+            val (exerciseId, _) = seedSet("Bench Press")
+
+            assertRecordCountEmitsAfter {
+                db.exerciseDao().update(exercise(name = "Flat Bench Press").copy(id = exerciseId))
+            }
+        }
+
+    @Test
+    fun `the record count emits again when an exercise is tagged with a pace style`() =
+        runBlocking {
+            val (exerciseId, _) = seedSet("Rowing")
+
+            assertRecordCountEmitsAfter { tagExercise(exerciseId, PaceStyle.TAG_NAMES.first()) }
+        }
 
     @Test
     fun `an empty table yields no records`() =

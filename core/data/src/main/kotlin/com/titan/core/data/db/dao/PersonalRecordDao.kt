@@ -47,7 +47,7 @@ interface PersonalRecordDao {
         return insert(record)
     }
 
-    /** How many records have ever been broken. Rows are only ever inserted. */
+    /** How many records are on file. */
     @Query("SELECT COUNT(*) FROM personal_record")
     suspend fun count(): Int
 
@@ -160,9 +160,24 @@ interface PersonalRecordDao {
         offset: Int,
     ): List<PersonalRecordEntryRow>
 
-    /** How many records exist, re-emitted whenever the table changes; invalidates the paged list. */
+    /** How many records exist, re-emitted whenever the table changes. */
     @Query("SELECT COUNT(*) FROM personal_record")
     fun observeCount(): Flow<Int>
+
+    /** The session whose records [getRecordsPage] marks as recent, or null before the first one is finished. */
+    @Query(
+        """
+        SELECT id FROM workout_session
+        WHERE is_in_progress = 0 AND completed_at IS NOT NULL AND health_connect_id IS NULL
+        ORDER BY completed_at DESC
+        LIMIT 1
+        """,
+    )
+    fun observeLastFinishedSessionId(): Flow<Long?>
+
+    /** How many exercises exist, re-emitted whenever the table changes. */
+    @Query("SELECT COUNT(*) FROM exercise")
+    fun observeExerciseCount(): Flow<Int>
 
     /** One record per exercise: the one ranked first by [HEADLINE_RANK], the latest within a kind. */
     @Query(

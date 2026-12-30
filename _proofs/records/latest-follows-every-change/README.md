@@ -2,11 +2,12 @@
 
 ## Statement
 
-Once the `personal_record` table stops changing, `LatestPersonalRecordUseCase` has emitted the newest record on file, and `PersonalRecordsViewModel` has invalidated every page read before the last change.
+Once the records, the last finished session, the exercises and their pace tags stop changing, `LatestPersonalRecordUseCase` has emitted the newest record on file, and `PersonalRecordsViewModel` has invalidated every page read before the last change.
 
 ## Assumptions
 
 - Room emits an observed query again after each committed transaction that wrote one of its tables, also when the result is equal to the last one. It may merge the emissions of close transactions, but emits after the last.
+- `observeRecordCount` combines the queries over every table `getRecordsPage` reads, and `combine` emits after the last emission of each.
 - A read started after a transaction committed sees that transaction.
 
 ## Proof
@@ -14,7 +15,7 @@ Once the `personal_record` table stops changing, `LatestPersonalRecordUseCase` h
 Two sets of records can have the same count: a transaction that deletes one record and inserts another leaves it unchanged. So the count cannot tell whether the records changed, only its emissions can.
 
 1. `LatestPersonalRecordUseCase` maps every emission of `observeRecordCount` to a read of the first record, and compares only the records read. The last emission comes after the last transaction, so its read sees the final table. When that record equals the one emitted before, nothing is emitted, and the last value is still the newest record.
-2. `PersonalRecordsViewModel` skips the first emission, which describes the table as it was when the collection started, and invalidates the live source on each later one. A page read before the last transaction was read before the last emission, so it is invalidated after it was read. ∎
+2. `PersonalRecordsViewModel` invalidates the live source on each emission, the first included: a page can be read before it, and a transaction commit in between. A page read before the last transaction was read before the last emission, so it is invalidated after it was read. ∎
 
 ## Check
 

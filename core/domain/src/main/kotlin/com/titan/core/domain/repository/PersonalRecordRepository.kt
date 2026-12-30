@@ -42,7 +42,7 @@ interface PersonalRecordRepository {
         limit: Int,
     ): List<PersonalRecordEntry>
 
-    /** How many records exist, re-emitted whenever the table changes. */
+    /** How many records exist, re-emitted whenever anything [getRecordsPage] returns may have changed. */
     fun observeRecordCount(): Flow<Int>
 
     /** How many records were broken over [days], and across how many exercises. */
