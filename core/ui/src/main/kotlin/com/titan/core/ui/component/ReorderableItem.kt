@@ -3,6 +3,7 @@ package com.titan.core.ui.component
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material3.Icon
@@ -130,6 +131,7 @@ fun Modifier.reorderable(state: ReorderState): Modifier =
  * @param onMove the item at `from` should now be at `to`.
  * @param onCommit the finger came up on an order that is not the one it went down on.
  * @param isEnabled false makes the list inert: nothing can be picked up, and the move actions go with it.
+ * @param listState the scroll of a lazy list, kept where it is while a drag moves items.
  */
 @Stable
 class ReorderState internal constructor(
@@ -138,6 +140,7 @@ class ReorderState internal constructor(
     private var onCommit: () -> Unit,
     internal var isEnabled: Boolean = true,
     internal var itemCount: Int = 0,
+    private val listState: LazyListState? = null,
 ) {
 
     /** The list's own coordinates. */
@@ -242,6 +245,7 @@ class ReorderState internal constructor(
             awaiting = to
             moved = true
             onMove(from, to)
+            listState?.let { it.requestScrollToItem(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset) }
         }
     }
 
@@ -308,6 +312,7 @@ class ReorderState internal constructor(
  * @param itemCount how many items the list holds.
  * @param enabled false makes the whole list inert.
  * @param holdDuration how long the finger has to stay still before the item lifts.
+ * @param listState the state of the lazy list holding the items, or null when the list is not lazy.
  */
 @Composable
 fun rememberReorderState(
@@ -316,8 +321,11 @@ fun rememberReorderState(
     onCommit: () -> Unit,
     enabled: Boolean = true,
     holdDuration: Duration = DEFAULT_HOLD,
+    listState: LazyListState? = null,
 ): ReorderState {
-    val state = remember(holdDuration) { ReorderState(holdDuration, onMove, onCommit) }
+    val state = remember(holdDuration, listState) {
+        ReorderState(holdDuration, onMove, onCommit, listState = listState)
+    }
     state.update(
         onMove = onMove,
         onCommit = onCommit,

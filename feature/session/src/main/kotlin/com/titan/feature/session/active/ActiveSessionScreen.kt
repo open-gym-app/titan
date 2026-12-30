@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -242,11 +244,13 @@ fun ActiveSessionScreen(
 
     val canReorder = state.isEditable && !state.isReordering && state.exercises.size > 1
 
+    val listState = rememberLazyListState()
     val reorder = rememberReorderState(
         itemCount = state.exercises.size,
         onMove = { from, to -> order = order.toMutableList().apply { add(to, removeAt(from)) } },
         onCommit = { onEvent(ActiveSessionEvent.ExercisesReordered(order)) },
         enabled = canReorder,
+        listState = listState,
     )
 
     val exercises = order.mapNotNull { id ->
@@ -316,6 +320,7 @@ fun ActiveSessionScreen(
                 state = state,
                 clocks = clocks,
                 exercises = exercises,
+                listState = listState,
                 reorder = reorder,
                 canReorder = canReorder,
                 inlineMessage = inlineMessage,
@@ -433,6 +438,7 @@ private fun SessionBody(
     state: ActiveSessionUiState,
     clocks: () -> SessionClocks,
     exercises: List<SessionExerciseRow>,
+    listState: LazyListState,
     reorder: ReorderState,
     canReorder: Boolean,
     inlineMessage: ActiveSessionMessage?,
@@ -448,6 +454,7 @@ private fun SessionBody(
     )
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(bottom = contentPadding.calculateBottomPadding())

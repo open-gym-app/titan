@@ -19,11 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -311,10 +314,52 @@ class ReorderableItemTest {
         assertEquals(listOf(18 to 19), moves)
     }
 
+    @Test
+    fun `the first visible item of a scrolled list moves down one place and stays under the finger`() {
+        dragInScrolledList(row = 0, rows = 1.1f)
+
+        assertEquals(listOf(SCROLLED_TO to SCROLLED_TO + 1), moves)
+    }
+
+    @Test
+    fun `an item dragged up to the first visible place of a scrolled list stays under the finger`() {
+        dragInScrolledList(row = 1, rows = -1.1f)
+
+        assertEquals(listOf(SCROLLED_TO + 1 to SCROLLED_TO), moves)
+        composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
+    }
+
+    /** Drags the visible [row] of a scrolled list by [rows] rows, then a little further in small moves. */
+    private fun dragInScrolledList(
+        row: Int,
+        rows: Float,
+    ) {
+        val names = List(SCROLLED_ROWS) { "Exercise $it" }
+        composeTestRule.setContent {
+            TitanTheme {
+                LazyReorderableList(names)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(Offset(centerX, ROW_HEIGHT.toPx() * (row + 0.5f)))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset(0f, ROW_HEIGHT.toPx() * rows))
+        }
+        composeTestRule.waitForIdle()
+        repeat(3) {
+            list.performTouchInput { moveBy(Offset(0f, if (rows > 0) 1f else -1f)) }
+            composeTestRule.waitForIdle()
+        }
+    }
+
     /** Rows in a lazy list scrolled to its middle, so the first ones are not measured. */
     @Composable
     private fun LazyReorderableList(names: List<String>) {
         var items by remember { mutableStateOf(names) }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = SCROLLED_TO)
         val state = rememberReorderState(
             itemCount = items.size,
             onMove = { from, to ->
@@ -322,11 +367,12 @@ class ReorderableItemTest {
                 items = items.toMutableList().apply { add(to, removeAt(from)) }
             },
             onCommit = { commits++ },
+            listState = listState,
         )
 
         LazyColumn(
-            state = rememberLazyListState(initialFirstVisibleItemIndex = SCROLLED_TO),
-            modifier = Modifier.reorderable(state),
+            state = listState,
+            modifier = Modifier.testTag(LIST).reorderable(state),
         ) {
             itemsIndexed(items, key = { _, name -> name }) { index, name ->
                 ReorderableItem(state = state, key = name, index = index) {
@@ -415,6 +461,7 @@ class ReorderableItemTest {
     private companion object {
         val EXERCISES = listOf("Bench press", "Incline dumbbell press", "Cable fly")
         val ROW_HEIGHT = 64.dp
+        const val LIST = "list"
         const val SCROLLED_ROWS = 40
         const val SCROLLED_TO = 14
 
