@@ -32,7 +32,10 @@ data class ReminderPreferences(
             .filter { it in days }
 
     /**
-     * The next moment a reminder for [day] is due, as epoch millis UTC.
+     * The next moment a reminder for [day] is due, as epoch millis UTC. Each date has one, at the first [timeOfDay] of
+     * the date, or as much later as the clock skips.
+     *
+     * Proof: `reminders/next-is-first-due`.
      *
      * @param day the weekday to look for.
      * @param afterMillis the moment to search from, normally now.
@@ -43,11 +46,11 @@ data class ReminderPreferences(
         afterMillis: Long,
         zone: ZoneId,
     ): Long {
-        val now = Instant.ofEpochMilli(afterMillis).atZone(zone)
-        val candidate = now.with(TemporalAdjusters.nextOrSame(day)).with(timeOfDay)
+        val yesterday = Instant.ofEpochMilli(afterMillis).atZone(zone).toLocalDate().minusDays(1)
 
-        val next = if (candidate.toInstant().isAfter(now.toInstant())) candidate else candidate.plusWeeks(1)
-        return next.toInstant().toEpochMilli()
+        return generateSequence(yesterday.with(TemporalAdjusters.nextOrSame(day))) { it.plusWeeks(1) }
+            .map { date -> date.atTime(timeOfDay).atZone(zone).toInstant().toEpochMilli() }
+            .first { it > afterMillis }
     }
 
     /** Every enabled day's next occurrence, keyed by the day it belongs to. */

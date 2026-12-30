@@ -158,6 +158,42 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew assembleDebug
 
+  proofs:
+    name: Invariant proofs
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      - name: Fit Gradle to the runner
+        run: install -D -m 644 .github/ci-gradle.properties "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+
+      - name: Cache Lean
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: _proofs/.tools
+          key: ${{ runner.os }}-proof-tools-${{ hashFiles('_proofs/tools.sh') }}
+
+      - name: Check the references and the Lean proofs
+        run: make proofs-lean
+
+      - name: Run the Kotlin checks
+        if: ${{ !cancelled() }}
+        run: make proofs-kotlin
+
   release-build:
     name: Release build (R8)
     needs: check

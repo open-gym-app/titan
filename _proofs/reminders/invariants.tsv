@@ -1,0 +1,2 @@
+# id	proof	file	function	statement
+next-is-first-due	written	core/domain/src/main/kotlin/com/titan/core/domain/notification/ReminderPreferences.kt	nextOccurrence	A reminder is due once on each chosen date, and the next one is the first that is still to come.

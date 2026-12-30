@@ -71,6 +71,25 @@ class ReminderPreferencesTest {
     }
 
     @Test
+    fun `a reminder moved out of the skipped hour is back on its own time a week later`() {
+        val reminders = ReminderPreferences(days = setOf(DayOfWeek.SUNDAY), timeOfDay = LocalTime.of(2, 30))
+
+        val next = reminders.nextOccurrence(DayOfWeek.SUNDAY, at(LocalDate.of(2025, 3, 30), 12, 0), PARIS)
+
+        assertEquals(LocalDateTime.of(2025, 4, 6, 2, 30), localTimeOf(next))
+    }
+
+    @Test
+    fun `a reminder that fired in the repeated hour is not due again the second time round`() {
+        val reminders = ReminderPreferences(days = setOf(DayOfWeek.SUNDAY), timeOfDay = LocalTime.of(2, 30))
+        val fired = reminders.nextOccurrence(DayOfWeek.SUNDAY, at(LocalDate.of(2025, 10, 26), 0, 0), PARIS)
+
+        val next = reminders.nextOccurrence(DayOfWeek.SUNDAY, fired + 40 * 60_000L, PARIS)
+
+        assertEquals(LocalDateTime.of(2025, 11, 2, 2, 30), localTimeOf(next))
+    }
+
+    @Test
     fun `the schedule is wall clock, so it does not move with the zone`() {
         val from = at(MONDAY, 9, 0)
 
