@@ -4,6 +4,7 @@ import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.dumpEverything
 import com.titan.core.data.db.dumpTable
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
+import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.seedEveryTable
 import com.titan.core.domain.backup.BackupConstraintException
 import com.titan.core.domain.backup.model.AchievementRow
@@ -116,6 +117,24 @@ class BackupRepositoryImplTest : RoomTestBase() {
                 val paged = (0..whole.size).flatMap { repository.readPage(table, it, whole.getOrNull(it - 1), 1) }
                 assertEquals(table.tableName, whole, paged)
             }
+        }
+
+    @Test
+    fun `a table keyed from the least id to the greatest is paged whole`() =
+        runBlocking {
+            val ids = listOf(Long.MIN_VALUE, -1L, 1L, Long.MAX_VALUE)
+            db.backupDao().insertSessions(
+                ids.map { WorkoutSessionEntity(id = it, lastActiveAt = 0, createdAt = 0, updatedAt = 0) },
+            )
+
+            val pages = generateSequence(emptyList<BackupRow>() to 0) { (page, offset) ->
+                val next = runBlocking {
+                    repository.readPage(BackupTable.WORKOUT_SESSION, offset, page.lastOrNull(), limit = 2)
+                }
+                (next to offset + next.size).takeIf { next.isNotEmpty() }
+            }
+
+            assertEquals(ids, pages.flatMap { it.first }.map { (it as WorkoutSessionRow).id }.toList())
         }
 
     @Test

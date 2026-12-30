@@ -286,7 +286,8 @@ up-converter.
   after 64 bytes when the file opens with a version this build reads, as an export does.
   `ExportFormatDecodeTest` pins both reads.
 - **A file is not trusted to be small.** Both reads stop at `ExportFormat.MAX_DOCUMENT_BYTES`,
-  64 MiB, some 200,000 sets. The decoded document takes about twice the file's size in heap.
+  64 MiB, some 200,000 sets. A stream that reports a larger size is refused before it is decoded.
+  The decoded document takes about twice the file's size in heap.
   `ExportFormatDecodeTest` fails if the target-scale history (about 15 MB) stops fitting four times
   over.
 

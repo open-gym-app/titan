@@ -163,7 +163,7 @@ object ExportFormat {
     ): Decoded =
         try {
             val capped = ImportSource { CappedStream(source.open(), maxBytes) }
-            when (val version = capped.readVersion()) {
+            when (val version = capped.readVersion(maxBytes)) {
                 null -> Decoded.Refused(ImportError.MalformedJson("no `$VERSION_KEY` in the document"))
 
                 ExportDocument.SCHEMA_VERSION, in SchemaUpgrade.READABLE_OLDER_VERSIONS ->
@@ -198,10 +198,13 @@ object ExportFormat {
     /**
      * The version this source's document claims, or null if it does not claim one. A document that opens with a version
      * this build reads, as [ExportWriter] writes it, is read no further.
+     *
+     * @throws SourceTooLargeException when the stream reports more than [maxBytes] available, or runs past them.
      */
     @OptIn(ExperimentalSerializationApi::class)
-    private fun ImportSource.readVersion(): Int? =
+    private fun ImportSource.readVersion(maxBytes: Long): Int? =
         open().use { stream ->
+            if (stream.available() > maxBytes) throw SourceTooLargeException(maxBytes)
             val opening = stream.readOpening()
             leadingVersion(opening) ?: json.decodeFromStream(
                 VersionEnvelope.serializer(),

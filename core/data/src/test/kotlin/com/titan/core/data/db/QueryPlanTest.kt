@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -99,6 +100,29 @@ class QueryPlanTest {
             assertTrue("$plan", plan.any { it.searches("ci", by = "collectible_id") })
             assertTrue("$plan", plan.any { it.searches("latest", by = "collectible_id") })
             assertTrue("$plan", plan.none { "TEMP B-TREE" in it })
+        }
+
+    @Test
+    fun `a backup page is sought by primary key`() =
+        runBlocking {
+            val dao = db.backupDao()
+            val pages = mapOf<String, suspend () -> List<Any>>(
+                "workout_session" to { dao.readSessions(limit = 1, from = 1) },
+                "session_exercise" to { dao.readSessionExercises(limit = 1, from = 1) },
+                "workout_set" to { dao.readSets(limit = 1, from = 1) },
+                "personal_record" to { dao.readPersonalRecords(limit = 1, from = 1) },
+                "session_xp_claim" to { dao.readXpClaims(limit = 1, from = 1) },
+                "session_loot_claim" to { dao.readLootClaims(limit = 1, from = 1) },
+                "session_pet_claim" to { dao.readPetClaims(limit = 1, from = 1) },
+                "collected_item" to { dao.readCollectedItems(limit = 1, from = 1) },
+                "pet_feed" to { dao.readPetFeeds(limit = 1, from = 1) },
+            )
+
+            pages.forEach { (table, read) ->
+                assertTrue(read().isEmpty())
+                val plan = planOf("SELECT * FROM $table ").map { it.replace("SEARCH TABLE ", "SEARCH ") }
+                assertEquals(listOf("SEARCH $table USING INTEGER PRIMARY KEY (rowid>?)"), plan)
+            }
         }
 
     /** Whether this step looks [table] up by [by]. */

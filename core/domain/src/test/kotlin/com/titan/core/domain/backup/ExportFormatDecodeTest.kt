@@ -323,6 +323,19 @@ class ExportFormatDecodeTest {
         }
 
     @Test
+    fun `a document that reports a size past the limit is refused without being decoded`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val bytes = text.toByteArray().size.toLong()
+            val source = source(text)
+
+            val decoded = ExportFormat.decode(source, maxBytes = bytes - 1)
+
+            assertEquals(refusal(ImportError.DocumentTooLarge(limitBytes = bytes - 1)), decoded)
+            assertEquals(1, source.opened)
+        }
+
+    @Test
     fun `a document exactly at the size limit decodes`() =
         runTest {
             val text = stream(sampleDocument())
