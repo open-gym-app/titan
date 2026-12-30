@@ -208,28 +208,40 @@ private class Operations(
     private val quarter =
         TrainingWeek.snap(LocalDate.ofEpochDay(firstFreeDay - 90)..LocalDate.ofEpochDay(firstFreeDay))
 
-    /** The least an operation can take: reads of nothing, one commit, and every session's columns without mapping. */
+    /** The least any read can take: reads of nothing. */
     suspend fun floors(report: Report) {
         report.time("floor: observed read of an empty table") { db.tagDao().getAll().first() }
         report.time("floor: one-shot read of an empty table") { db.achievementDao().getAllIdsOnce() }
-        val first = db.exerciseDao().getById(history.exerciseIds.first()).first()!!
-        report.time("floor: commit of one row") { db.exerciseDao().update(first) }
-        report.time("floor: every session, unmapped") {
-            db.query("SELECT * FROM workout_session ORDER BY created_at DESC", emptyArray()).use { cursor ->
-                while (cursor.moveToNext()) repeat(cursor.columnCount, cursor::getString)
-            }
-        }
     }
 
+    /** The least a write can take: a commit of one figure to a table with no index, trigger or observer. */
+    private suspend fun floorOfWrite(report: Report) {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("CREATE TABLE floor_rows (c0)")
+        sql.execSQL("INSERT INTO floor_rows VALUES (-1)")
+        report.time("floor: commit of one row") { run ->
+            sql.execSQL("UPDATE floor_rows SET c0 = ?", arrayOf<Any>(run))
+        }
+        sql.execSQL("DROP TABLE floor_rows")
+    }
+
+    /** How many columns of the newest session hold a value. */
+    private fun sessionFigures(): Int =
+        db.query("SELECT * FROM workout_session WHERE id = ${history.sessionIds.last()}", emptyArray()).use { cursor ->
+            check(cursor.moveToFirst())
+            (0 until cursor.columnCount).count { !cursor.isNull(it) }
+        }
+
     /**
-     * The least a read that answers with [rows] rows of [columns] figures can take while staying observed: an observed
-     * read of nothing, then those rows off a table that holds only them, unmapped.
+     * The least a read that answers with [rows] rows of [columns] figures can take: a read of nothing, [observed] or
+     * one-shot, then those rows off a table that holds only them, unmapped.
      */
     suspend fun floorOfRead(
         report: Report,
         operation: String,
         rows: Int,
         columns: Int,
+        observed: Boolean = true,
     ) {
         val sql = db.openHelper.writableDatabase
         val names = List(columns) { "c$it" }
@@ -238,7 +250,7 @@ private class Operations(
             sql.execSQL("INSERT INTO floor_rows VALUES (${names.joinToString { "${row * 1_000L}" }})")
         }
         report.time("floor of $operation ($rows x $columns)") {
-            db.tagDao().getAll().first()
+            if (observed) db.tagDao().getAll().first() else db.achievementDao().getAllIdsOnce()
             db.query("SELECT * FROM floor_rows", emptyArray()).use { cursor ->
                 while (cursor.moveToNext()) repeat(columns, cursor::getLong)
             }
@@ -259,10 +271,11 @@ private class Operations(
         floorOfRead(report, "previous sets", sessions.getPreviousSets(last).first().values.sumOf { it.size }, 20)
         val recent = progression.getRecentPerformances(exercise, null, limit = 5).first()
         floorOfRead(report, "recent performances", recent.sumOf { it.sets.size }, 19)
+        floorOfRead(report, "every session", sessions.getAll().first().size, sessionFigures())
         floorOfRead(report, "session totals", sessions.getTotals().first().size, 5)
         floorOfRead(report, "record badges", stack.records.observeSessionsWithRecords().first().size, 1)
         floorOfRead(report, "headlines", stack.records.getHeadlineRecords().first().size, 10)
-        floorOfRead(report, "records first page", 20, 14)
+        floorOfRead(report, "records first page", 20, 13, observed = false)
         floorOfRead(report, "pantry", Collectibles.FOOD.size, 6)
         val eggs = CollectedItemRepositoryImpl(db.collectedItemDao()).observeUnhatchedEggs().first().size
         floorOfRead(report, "eggs", eggs, 5)
@@ -311,6 +324,7 @@ private class Operations(
             sessionExercise(checkNotNull(history.activeSessionId), performed.exerciseId, position = 0),
         )
         val template = sessions.getSets(performed.id).first().first().copy(sessionExerciseId = open)
+        floorOfWrite(report)
         val logged = mutableListOf<Long>()
         report.time("set: log") { run -> logged += sessions.insertSet(template.copy(id = 0, setNumber = 100 + run)) }
         report.time("set: edit") { run ->
