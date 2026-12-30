@@ -15,8 +15,10 @@ fetch() {
     echo "$3  $download/$1" | sha256sum -c --quiet
 }
 
-if [[ ! -x $tools/lean/bin/lean ]]; then
+if ! "$tools/lean/bin/lean" --version 2>/dev/null | grep -qF "version $lean_version,"; then
     fetch lean.tar.zst "https://github.com/leanprover/lean4/releases/download/v$lean_version/lean-$lean_version-linux.tar.zst" "$lean_sha256"
-    mkdir -p "$tools/lean"
-    tar --zstd -xf "$download/lean.tar.zst" -C "$tools/lean" --strip-components=1
+    rm -rf "$tools/lean" "$tools/lean.partial"
+    mkdir "$tools/lean.partial"
+    tar --zstd -xf "$download/lean.tar.zst" -C "$tools/lean.partial" --strip-components=1
+    mv "$tools/lean.partial" "$tools/lean"
 fi

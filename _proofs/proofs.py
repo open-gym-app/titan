@@ -21,7 +21,7 @@ PROOFS = ROOT / "_proofs"
 JVM_MODULE = "core/domain"
 TARGET = re.compile(r"// proof:target (\S+)\n")
 REFERENCE = re.compile(r"Proof: `([a-z0-9-]+/[a-z0-9-]+)`")
-UNFINISHED = re.compile(r"\bsorry\b|^\s*axiom\s", re.MULTILINE)
+UNFINISHED = re.compile(r"\bsorry\b|^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|public|noncomputable|unsafe)\s+)*axiom\s", re.MULTILINE)
 
 
 class Row(NamedTuple):
