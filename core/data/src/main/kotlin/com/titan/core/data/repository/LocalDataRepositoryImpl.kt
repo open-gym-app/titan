@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import com.titan.core.data.backup.AutoBackupFiles
 import com.titan.core.data.db.DatabaseSeed
 import com.titan.core.data.db.TitanDatabase
+import com.titan.core.data.db.withRollupDeferred
 import com.titan.core.data.di.DATABASE_NAME
 import com.titan.core.data.di.IoDispatcher
 import com.titan.core.data.photo.ProgressPhotoFiles
@@ -120,6 +121,7 @@ class LocalDataRepositoryImpl @Inject constructor(
         idleSessionMonitor.disarm()
         inProgressSessionRepository.clear()
         templateDraftRepository.clear()
+        database.withRollupDeferred { localDataDao.deleteHistory() }
         database.clearAllTables()
         database.withTransaction {
             val writable = database.openHelper.writableDatabase

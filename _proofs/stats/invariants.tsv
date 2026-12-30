@@ -4,3 +4,6 @@ weeks-open-on-monday	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/W
 weeks-open-on-monday	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/WorkoutSetDao.kt	getVolumeByWeek	The database and the domain put every day from 1970 on in the same week.
 periods-tile	lean	core/domain/src/main/kotlin/com/titan/core/domain/stats/TrainingWeek.kt	preceding	The period compared against is as long and ends the day before.
 periods-tile	lean	core/domain/src/main/kotlin/com/titan/core/domain/stats/TrainingWeek.kt	trailing	A trailing window spans the weeks asked for and holds its last day.
+spans-tile-the-weeks	lean	core/data/src/main/kotlin/com/titan/core/data/db/WeekSpans.kt	cover	The spans of a range of weeks hold each of its weeks once and no other.
+spans-tile-the-weeks	lean	core/data/src/main/kotlin/com/titan/core/data/db/WeekSpans.kt	RollupRange	The head, the weeks and the tail of a range of days hold each of its moments once.
+rollup-follows-the-history	written	core/data/src/main/kotlin/com/titan/core/data/db/TrainingRollup.kt	TrainingRollup	The rollup is what the finished sessions add up to, after every write.

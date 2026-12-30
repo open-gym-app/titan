@@ -70,6 +70,7 @@ class HistoryOperationsBenchmark {
         db = Room.databaseBuilder(context, TitanDatabase::class.java, "benchmark.db")
             .addCallback(TitanDatabase.foreignKeysCallback)
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .build()
     }
 

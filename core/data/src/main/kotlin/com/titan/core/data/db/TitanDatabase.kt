@@ -37,6 +37,7 @@ import com.titan.core.data.db.entity.CollectedItemEntity
 import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
 import com.titan.core.data.db.entity.ExerciseEntity
 import com.titan.core.data.db.entity.ExerciseMuscleGroupEntity
+import com.titan.core.data.db.entity.ExerciseSpanEntity
 import com.titan.core.data.db.entity.ExerciseTagEntity
 import com.titan.core.data.db.entity.FoodSeenEntity
 import com.titan.core.data.db.entity.HealthConnectBodyImportEntity
@@ -57,6 +58,7 @@ import com.titan.core.data.db.entity.SessionXpClaimEntity
 import com.titan.core.data.db.entity.TagEntity
 import com.titan.core.data.db.entity.TemplateExerciseEntity
 import com.titan.core.data.db.entity.TemplateSetEntity
+import com.titan.core.data.db.entity.TrainingWeekEntity
 import com.titan.core.data.db.entity.UnlockDropEntity
 import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.db.entity.WorkoutSessionEntity
@@ -101,8 +103,10 @@ import com.titan.core.domain.time.Clock
         SessionPetClaimEntity::class,
         HealthConnectBodyImportEntity::class,
         DeletedHealthConnectSessionEntity::class,
+        TrainingWeekEntity::class,
+        ExerciseSpanEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @Suppress("TooManyFunctions")
@@ -152,6 +156,14 @@ abstract class TitanDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE IF EXISTS `user_progress`")
                 db.execSQL(UserProgressEntity.CREATE_TABLE_SQL)
             }
+        }
+
+        /**
+         * Installs [TrainingRollup]'s triggers. Anything that opens the database must add this callback, tests
+         * included.
+         */
+        val trainingRollupCallback = object : Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) = TrainingRollup.install(db)
         }
 
         /** Seeds the bundled exercise catalogue and the default templates on a fresh install. */
@@ -337,7 +349,31 @@ abstract class TitanDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 5: the training rollup, computed from the history, and the index it is recomputed through. */
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_workout_session_completed_at` " +
+                        "ON `workout_session` (`completed_at`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `training_week` (`week` INTEGER NOT NULL, `volume` INTEGER, " +
+                        "`training_days` INTEGER NOT NULL, `session_count` INTEGER NOT NULL, " +
+                        "`training_millis` INTEGER NOT NULL, PRIMARY KEY(`week`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `exercise_span` (`span` INTEGER NOT NULL, " +
+                        "`exercise_id` INTEGER NOT NULL, `set_count` INTEGER NOT NULL, " +
+                        "`working_set_count` INTEGER NOT NULL, `volume` INTEGER NOT NULL, " +
+                        "`halved_volume` INTEGER NOT NULL, `last_finished_at` INTEGER, " +
+                        "PRIMARY KEY(`span`, `exercise_id`))",
+                )
+                TrainingRollup.rebuild(db)
+                TrainingRollup.install(db)
+            }
+        }
+
         /** Every migration. There is no destructive fallback. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }

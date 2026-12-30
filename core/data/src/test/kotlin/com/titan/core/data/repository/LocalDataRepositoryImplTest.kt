@@ -127,6 +127,7 @@ class LocalDataRepositoryImplTest {
             .allowMainThreadQueries()
             .addCallback(TitanDatabase.foreignKeysCallback)
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .addCallback(TitanDatabase.seedCallback(context))
             .build()
 

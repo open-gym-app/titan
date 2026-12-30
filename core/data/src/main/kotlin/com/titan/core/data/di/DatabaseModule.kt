@@ -48,6 +48,7 @@ object DatabaseModule {
         Room.databaseBuilder(context, TitanDatabase::class.java, DATABASE_NAME)
             .addCallback(TitanDatabase.foreignKeysCallback)
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .addCallback(TitanDatabase.seedCallback(context))
             .addMigrations(*TitanDatabase.MIGRATIONS)
             .build()

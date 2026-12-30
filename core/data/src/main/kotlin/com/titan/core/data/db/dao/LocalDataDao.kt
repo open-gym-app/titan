@@ -2,6 +2,7 @@ package com.titan.core.data.db.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /** Counts the user's own rows, per kind. */
@@ -33,4 +34,25 @@ interface LocalDataDao {
     /** When the oldest session on the device was started, or null if there is none. */
     @Query("SELECT MIN(created_at) FROM workout_session")
     fun firstSessionAt(): Flow<Long?>
+
+    @Query("DELETE FROM personal_record")
+    suspend fun deletePersonalRecords()
+
+    @Query("DELETE FROM workout_set")
+    suspend fun deleteSets()
+
+    @Query("DELETE FROM session_exercise")
+    suspend fun deleteSessionExercises()
+
+    @Query("DELETE FROM workout_session")
+    suspend fun deleteSessions()
+
+    /** Deletes every session with its exercises, sets and records, children first. */
+    @Transaction
+    suspend fun deleteHistory() {
+        deletePersonalRecords()
+        deleteSets()
+        deleteSessionExercises()
+        deleteSessions()
+    }
 }

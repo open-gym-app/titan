@@ -59,6 +59,116 @@ object ReferenceQueries {
         )
         ORDER BY attempt.finished_at ASC, attempt.session_id ASC
         """
+
+    /** `[?1, ?2)` the days. */
+    const val VOLUME_BY_WEEK = """
+        SELECT
+            (s.completed_at / 86400000) - (((s.completed_at / 86400000) + 3) % 7) AS week_start,
+            CAST(TOTAL(COALESCE(ws.weight, 0) * COALESCE(ws.reps, 0)) AS INTEGER) AS total_volume
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN workout_session s ON s.id = se.session_id
+        WHERE ws.is_completed = 1
+            AND s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+            AND s.completed_at >= 0
+            AND s.completed_at >= ?1 * 86400000
+            AND s.completed_at < ?2 * 86400000
+        GROUP BY week_start
+        ORDER BY week_start ASC
+        """
+
+    /** `[?1, ?2)` the days. */
+    const val VOLUME_BY_MUSCLE = """
+        SELECT
+            mg.id AS muscle_group_id,
+            mg.name AS muscle_group_name,
+            CAST(TOTAL(COALESCE(ws.weight, 0) * COALESCE(ws.reps, 0)) AS INTEGER) AS total_volume,
+            CAST(TOTAL(
+                CASE WHEN emg.is_primary = 1
+                    THEN COALESCE(ws.weight, 0) * COALESCE(ws.reps, 0)
+                    ELSE (COALESCE(ws.weight, 0) * COALESCE(ws.reps, 0)) / 2
+                END
+            ) AS INTEGER) AS weighted_volume,
+            COUNT(*) AS set_count,
+            MAX(emg.is_primary) AS worked_directly
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN workout_session s ON s.id = se.session_id
+        INNER JOIN exercise_muscle_group emg ON emg.exercise_id = se.exercise_id
+        INNER JOIN muscle_group mg ON mg.id = emg.muscle_group_id
+        WHERE ws.is_completed = 1
+            AND s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+            AND s.completed_at >= ?1 * 86400000
+            AND s.completed_at < ?2 * 86400000
+        GROUP BY mg.id, mg.name
+        ORDER BY total_volume DESC, mg.name ASC
+        """
+
+    /** `[?1, ?2)` the days. */
+    const val TRAINING_BY_WEEK = """
+        SELECT
+            (s.completed_at / 86400000) - (((s.completed_at / 86400000) + 3) % 7) AS week_start,
+            COUNT(DISTINCT s.completed_at / 86400000) AS training_days,
+            COUNT(*) AS session_count
+        FROM workout_session s
+        WHERE s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+            AND s.completed_at >= 0
+            AND s.completed_at >= ?1 * 86400000
+            AND s.completed_at < ?2 * 86400000
+        GROUP BY week_start
+        ORDER BY week_start ASC
+        """
+
+    /** `[?1, ?2)` the days. */
+    const val TRAINING_MILLIS = """
+        SELECT CAST(TOTAL(MAX(s.completed_at - s.created_at, 0)) AS INTEGER)
+        FROM workout_session s
+        WHERE s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+            AND s.completed_at >= ?1 * 86400000
+            AND s.completed_at < ?2 * 86400000
+        """
+
+    /** `?1` is the exercise. */
+    const val SET_COUNT = """
+        SELECT COUNT(*) FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN workout_session s ON s.id = se.session_id
+        WHERE se.exercise_id = ?1
+            AND ws.is_completed = 1
+            AND ws.set_type <> 'WARMUP'
+            AND s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+        """
+
+    /** Takes nothing. */
+    const val TRAINED_EXERCISES = """
+        SELECT
+            se.exercise_id AS exercise_id,
+            e.name AS name,
+            COUNT(*) AS set_count,
+            MAX(s.completed_at) AS last_performed_at
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
+        INNER JOIN workout_session s ON s.id = se.session_id
+        INNER JOIN exercise e ON e.id = se.exercise_id
+        WHERE ws.is_completed = 1
+            AND ws.set_type <> 'WARMUP'
+            AND s.is_in_progress = 0
+            AND s.completed_at IS NOT NULL
+        GROUP BY se.exercise_id, e.name
+        ORDER BY last_performed_at DESC, e.name ASC
+        """
+
+    /** Takes nothing. */
+    const val FIRST_TRAINING_DAY = """
+        SELECT MIN(completed_at / 86400000)
+        FROM workout_session
+        WHERE is_in_progress = 0 AND completed_at IS NOT NULL AND completed_at >= 0
+        """
 }
 
 /** Every row of [sql], each column as text. */

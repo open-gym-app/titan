@@ -141,6 +141,6 @@ class ExportSchemaTest : RoomTestBase() {
         val ENVELOPE_KEYS = listOf("schema_version", "exported_at", "app_version", "preferences")
 
         /** Tables the format leaves out. */
-        val NOT_EXPORTED = setOf("progress_photo", "health_connect_body_import")
+        val NOT_EXPORTED = setOf("progress_photo", "health_connect_body_import", "training_week", "exercise_span")
     }
 }
