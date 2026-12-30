@@ -130,6 +130,36 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
+    fun `a second save of a new template that has landed does nothing`() =
+        runTest {
+            val templates = templateStore()
+            val viewModel = viewModel(templateId = NEW_TEMPLATE, templates = templates)
+
+            viewModel.onEvent(TemplateEditorEvent.NameChanged("Pull Day · Back"))
+            viewModel.onEvent(TemplateEditorEvent.NameConfirmed)
+            viewModel.pick(listOf(FLY.id))
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertNull(viewModel.uiState.value.naming)
+            assertEquals(1, templates.all.count { it.name == "Pull Day · Back" })
+        }
+
+    @Test
+    fun `a save after the edits were discarded writes nothing`() =
+        runTest {
+            val templates = templateStore()
+            val viewModel = viewModel(templates = templates)
+
+            viewModel.onEvent(TemplateEditorEvent.SetAdded(KEY_BENCH))
+            viewModel.onEvent(TemplateEditorEvent.BackRequested)
+            viewModel.onEvent(TemplateEditorEvent.DiscardConfirmed)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertEquals(4, templates.storedExercises(1).first().sets.size)
+        }
+
+    @Test
     fun `a new template cannot be saved until it has both a name and an exercise`() =
         runTest {
             val viewModel = viewModel(templateId = NEW_TEMPLATE)

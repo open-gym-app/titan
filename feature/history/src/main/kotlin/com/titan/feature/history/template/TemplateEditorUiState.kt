@@ -63,7 +63,7 @@ data class TemplateEditorUiState(
 
     /** Whether SAVE does anything. */
     val canSave: Boolean
-        get() = isDirty && !isSaving && !isMissing && !hasErrors &&
+        get() = isDirty && !isSaving && !isSaved && !isMissing && !hasErrors &&
             name.isNotBlank() && exercises.isNotEmpty()
 
     /** Whether the page takes input at all. */
