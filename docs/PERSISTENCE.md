@@ -331,6 +331,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `exercise_muscle_group(muscle_group_id)` |
 | `WorkoutSetDao.getVolumeIn` | `workout_session` scanned for the range, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
 | `WorkoutSessionDao.getTrainingByWeek` / `hasFinishedSession` | `workout_session(is_in_progress)` |
+| `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |
 | `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, achieved_at)` |
 | `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, achieved_at)`, **and its query shape**, below |
 | `PersonalRecordDao.getBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `personal_record(workout_set_id)` |
@@ -357,6 +358,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 - **`workout_session.completed_at` has no index.** The weekly series scan the table, which is small beside `workout_set`, and an index was measured to change nothing. Add one if session counts ever reach set counts.
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
 - **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
+- **`getAttemptsByExercise` looks each top set up through its session.** Without the `+` on `cse.exercise_id`, SQLite reads every slot of the exercise once per attempt, which is quadratic: 311 ms against 10 ms over 1,500 attempts.
 - **`getHeadlineRecords` is driven from `SELECT DISTINCT exercise_id`.** Its sort leads on a `CASE`, which no index serves, so what matters is how often it runs: 6 ms once per exercise against 1,263 ms once per record. Measure again after any rewrite.
 
 ## The in-progress session draft
