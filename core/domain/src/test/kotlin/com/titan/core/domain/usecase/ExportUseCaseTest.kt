@@ -5,6 +5,7 @@ import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.asSource
+import com.titan.core.domain.backup.model.BackupRow
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ExportProgress
@@ -16,16 +17,26 @@ import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.MutableClock
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
+import com.titan.core.domain.repository.BackupRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /**
  * What an export produces, how it reports itself, and — the part that matters on a phone — that it never holds the
@@ -184,6 +195,152 @@ class ExportUseCaseTest {
         }
 
     @Test
+    fun `progress names every page in order, with the rows written up to it`() =
+        runTest {
+            val emissions = exporter(pageSize = 1).invoke(ExportSink { }, APP_VERSION).toList()
+
+            var rows = 0L
+            val expected = BackupTable.entries.flatMap { table ->
+                val size = stored.rows(table).size
+                val pages = List(size) { ExportProgress.Writing(table, ++rows, stored.rowCount) }
+                pages + ExportProgress.Writing(table, rows, stored.rowCount)
+            }
+            assertEquals(expected + ExportProgress.Complete(stored.rowCount, stored.rowCount), emissions)
+        }
+
+    @Test
+    fun `a slow sink is given one chunk at a time and holds the reads one page ahead`() =
+        runTest {
+            val pagesReadAtWrite = mutableListOf<Int>()
+            var writing = 0
+            var mostAtOnce = 0
+            val sink = ExportSink {
+                mostAtOnce = maxOf(mostAtOnce, ++writing)
+                delay(SLOW_WRITE_MS)
+                pagesReadAtWrite += backup.pageRequests.size
+                writing--
+            }
+
+            exporter(pageSize = 1, encoder = StandardTestDispatcher(testScheduler)).invoke(sink, APP_VERSION).toList()
+
+            assertEquals(1, mostAtOnce)
+            // The header, then the first table's opening and its first row: page one written, page two waiting.
+            assertEquals(listOf(0, 2, 2), pagesReadAtWrite.take(3))
+            assertTrue(
+                "reads ran more than one page ahead: $pagesReadAtWrite",
+                pagesReadAtWrite.zipWithNext().all { (earlier, later) -> later - earlier <= 2 },
+            )
+        }
+
+    @Test
+    fun `a sink that fails ends the export with its error and stops the reads`() =
+        runTest {
+            val text = StringBuilder()
+            val emissions = mutableListOf<ExportProgress>()
+            var chunks = 0
+            val sink = ExportSink {
+                if (++chunks == FAILING_CHUNK) throw IOException(DISK_FULL)
+                text.append(it)
+            }
+
+            val failure = runCatching {
+                exporter(pageSize = 1).invoke(sink, APP_VERSION).collect { emissions += it }
+            }.exceptionOrNull()
+
+            assertTrue("expected the sink's error, got $failure", failure is IOException)
+            assertEquals(DISK_FULL, failure?.message)
+            assertEquals("nothing may be written after the failure", FAILING_CHUNK, chunks)
+            assertTrue(emissions.none { it is ExportProgress.Complete })
+            assertTrue(backup.pageRequests.size < BackupTable.entries.size)
+            assertFalse(backup.inReadTransaction)
+        }
+
+    @Test
+    fun `a sink that fails on the last page ends the export with its error`() =
+        runTest {
+            var chunks = 0
+            exporter().invoke(ExportSink { chunks++ }, APP_VERSION).toList()
+            val lastPage = chunks - 1
+            chunks = 0
+            val emissions = mutableListOf<ExportProgress>()
+            val sink = ExportSink { if (++chunks == lastPage) throw IOException(DISK_FULL) }
+
+            val failure = runCatching {
+                exporter().invoke(sink, APP_VERSION).collect { emissions += it }
+            }.exceptionOrNull()
+
+            assertEquals(DISK_FULL, failure?.message)
+            assertEquals("the document may not be closed after the failure", lastPage, chunks)
+            assertTrue(emissions.none { it is ExportProgress.Complete })
+        }
+
+    @Test
+    fun `a read that fails cancels the write in flight and ends the export with its error`() =
+        runTest {
+            val writeStarted = CompletableDeferred<Unit>()
+            var writeCancelled = false
+            var chunks = 0
+            val sink = ExportSink {
+                if (++chunks > 1) {
+                    writeStarted.complete(Unit)
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        writeCancelled = true
+                    }
+                }
+            }
+            val failing = object : BackupRepository by backup {
+                override suspend fun readPage(
+                    table: BackupTable,
+                    offset: Int,
+                    after: BackupRow?,
+                    limit: Int,
+                ): List<BackupRow> {
+                    if (offset > 0) {
+                        writeStarted.await()
+                        throw IOException(UNREADABLE)
+                    }
+                    return backup.readPage(table, offset, after, limit)
+                }
+            }
+
+            val failure = runCatching {
+                exporter(failing, pageSize = 1).invoke(sink, APP_VERSION).toList()
+            }.exceptionOrNull()
+
+            assertEquals(UNREADABLE, failure?.message)
+            assertTrue("the write outlived the export", writeCancelled)
+            assertFalse(backup.inReadTransaction)
+        }
+
+    @Test
+    fun `cancelling an export cancels the write in flight and frees the lock`() =
+        runTest {
+            val writeStarted = CompletableDeferred<Unit>()
+            var writeCancelled = false
+            var chunks = 0
+            val sink = ExportSink {
+                if (++chunks > 1) {
+                    writeStarted.complete(Unit)
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        writeCancelled = true
+                    }
+                }
+            }
+            val export = launch { exporter(pageSize = 1).invoke(sink, APP_VERSION).collect() }
+            writeStarted.await()
+
+            export.cancelAndJoin()
+
+            assertTrue("the write outlived the export", writeCancelled)
+            assertFalse(backup.inReadTransaction)
+            assertTrue(lock.exclusively { true })
+        }
+
+    @Test
     fun `an export waits for whatever holds the backup lock`() =
         runTest {
             val holding = CompletableDeferred<Unit>()
@@ -215,14 +372,16 @@ class ExportUseCaseTest {
     }
 
     private fun exporter(
-        repository: FakeBackupRepository = backup,
+        repository: BackupRepository = backup,
         pageSize: Int = ExportUseCase.DEFAULT_PAGE_SIZE,
+        encoder: CoroutineDispatcher = Dispatchers.Default,
     ) = ExportUseCase(
         backupRepository = repository,
         userPreferencesRepository = preferences,
         clock = clock,
         pageSize = pageSize,
         lock = lock,
+        encoder = encoder,
     )
 
     private fun emptyDocument() =
@@ -231,6 +390,12 @@ class ExportUseCaseTest {
     private companion object {
         const val EXPORTED_AT = 1_788_686_970_491L
         const val APP_VERSION = "1.0-debug"
+        const val DISK_FULL = "no space left on device"
+        const val UNREADABLE = "disk I/O error"
+        const val SLOW_WRITE_MS = 1_000L
+
+        /** The header, the first table's opening and its first row come before it. */
+        const val FAILING_CHUNK = 4
 
         /** More than the handful of suspension points between an export starting and its first read. */
         const val YIELDS = 50

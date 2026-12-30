@@ -78,6 +78,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 
 /** Every other use case: records, progression, gamification, Health Connect, backups, imports. */
 @Module
@@ -372,12 +373,14 @@ object UseCaseModule {
         backupRepository: BackupRepository,
         userPreferencesRepository: UserPreferencesRepository,
         clock: Clock,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): ExportUseCase =
         ExportUseCase(
             backupRepository = backupRepository,
             userPreferencesRepository = userPreferencesRepository,
             clock = clock,
             lock = BackupLock.SHARED,
+            encoder = ioDispatcher,
         )
 
     /** Uses the process-wide locks. */
