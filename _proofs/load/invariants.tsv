@@ -1,0 +1,2 @@
+# id	proof	file	function	statement
+suggestion-is-loggable	lean	core/domain/src/main/kotlin/com/titan/core/domain/load/NextLoadEngine.kt	suggest	Every suggestion is a set SetValidator accepts, so the user can log what they are asked for.

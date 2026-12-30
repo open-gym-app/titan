@@ -11,6 +11,7 @@ import com.titan.core.domain.plate.PlateInventory
 import com.titan.core.domain.plate.PlateStock
 import com.titan.core.domain.plate.kg
 import com.titan.core.domain.plate.lb
+import com.titan.core.domain.validation.SetValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -700,6 +701,26 @@ class NextLoadEngineTest {
     fun `a set heavier than SetValidator admits is not judged`() {
         assertNull(NextLoadEngine.suggest(listOf(performance(Long.MAX_VALUE to 6)), METRIC, BENCH_PRESS))
         assertNull(NextLoadEngine.suggest(listOf(performance(Long.MAX_VALUE to 6)), METRIC, DUMBBELL_PRESS))
+    }
+
+    @Test
+    fun `a set at the most reps SetValidator admits is asked for again, not for one more`() {
+        assertSuggestion(
+            NextLoadEngine.suggest(listOf(performance(null to SetValidator.REPS_MAX)), METRIC, PRESS_UP),
+            weight = null,
+            reps = SetValidator.REPS_MAX,
+            reason = SuggestionReason.REPEAT,
+        )
+    }
+
+    @Test
+    fun `a set at the heaviest weight SetValidator admits gets one more rep, not more weight`() {
+        assertSuggestion(
+            NextLoadEngine.suggest(listOf(performance(SetValidator.WEIGHT_MAX_MG to 6)), METRIC, DUMBBELL_PRESS),
+            weight = SetValidator.WEIGHT_MAX_MG,
+            reps = 7,
+            reason = SuggestionReason.ADD_REP,
+        )
     }
 
     @Test

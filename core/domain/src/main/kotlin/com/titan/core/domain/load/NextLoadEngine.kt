@@ -21,6 +21,9 @@ object NextLoadEngine {
     /**
      * The suggestion for the next set of [exercise], or null when there is nothing to say. Null for: no history; a
      * history whose latest performance has no rep-counted set at its heaviest weight; an exercise measured by time.
+     * [SetValidator] admits every suggestion as a set.
+     *
+     * Proof: `load/suggestion-is-loggable`.
      *
      * @param history the exercise's recent performances, newest first, working sets only.
      */
@@ -46,6 +49,7 @@ object NextLoadEngine {
 
                 increaseEarned(preferences.fitnessLevel, latest, history.getOrNull(1)?.judge(range)) ->
                     rack.increase(latest.weight)
+                        ?.takeIf { it <= SetValidator.WEIGHT_MAX_MG }
                         ?.let { heavier -> latest.suggest(heavier, range.min, SuggestionReason.INCREASE) }
                         ?: addRep(latest)
 
@@ -54,8 +58,13 @@ object NextLoadEngine {
         }
     }
 
+    /** One rep more, or the same again at the most reps a set can have. */
     private fun addRep(latest: Judged): LoadSuggestion =
-        latest.suggest(latest.weight, latest.lowestReps + 1, SuggestionReason.ADD_REP)
+        if (latest.lowestReps < SetValidator.REPS_MAX) {
+            latest.suggest(latest.weight, latest.lowestReps + 1, SuggestionReason.ADD_REP)
+        } else {
+            latest.suggest(latest.weight, latest.lowestReps, SuggestionReason.REPEAT)
+        }
 
     private fun deload(
         latest: Judged,
