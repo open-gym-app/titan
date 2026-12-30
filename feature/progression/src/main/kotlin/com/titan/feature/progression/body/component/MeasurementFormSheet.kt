@@ -33,6 +33,7 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.validation.BodyMeasurementValidator
 import com.titan.core.ui.component.Eyebrow
 import com.titan.core.ui.component.SheetDragHandle
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatLengthValue
 import com.titan.core.ui.format.formatPercentTenthsValue
 import com.titan.core.ui.format.formatSessionDate
@@ -76,6 +77,8 @@ fun MeasurementFormSheet(
 /**
  * Weight, nine circumferences, body fat and a note. An entry is stamped when it is logged, and the history is ordered
  * by that stamp.
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
  */
 @Composable
 fun MeasurementForm(
@@ -98,8 +101,12 @@ fun MeasurementForm(
     }
     var notesText by rememberSaveable(entry) { mutableStateOf(entry.notes.orEmpty()) }
 
-    val weight = weightText.parsed(WEIGHT_RANGE) { parseWeightMilligrams(it, unitSystem) }
-    val sites = siteTexts.mapValues { (_, text) -> text.value.parsedLength(unitSystem) }
+    val weight = weightText.parsed(WEIGHT_RANGE) { text ->
+        editedFigure(text, entry.weight, { formatWeightValue(it, unitSystem) }) {
+            parseWeightMilligrams(it, unitSystem)
+        }
+    }
+    val sites = siteTexts.mapValues { (site, text) -> text.value.parsedLength(site.of(entry), unitSystem) }
     val bodyFat = bodyFatText.parsed(BODY_FAT_RANGE, ::parsePercentTenths)
 
     val figures = listOf(weight, bodyFat) + sites.values
@@ -245,9 +252,16 @@ private fun <T : Comparable<T>> String.parsed(
     }
 }
 
-/** A circumference box: the same reading, with the tape unit and the shared bound filled in. */
-private fun String.parsedLength(unitSystem: UnitSystem): ParsedFigure<Int> =
-    parsed(CIRCUMFERENCE_RANGE) { parseLengthMillimetres(it, unitSystem) }
+/** A circumference box over [stored]: the same reading, with the tape unit and the shared bound filled in. */
+private fun String.parsedLength(
+    stored: Int?,
+    unitSystem: UnitSystem,
+): ParsedFigure<Int> =
+    parsed(CIRCUMFERENCE_RANGE) { text ->
+        editedFigure(text, stored, { formatLengthValue(it, unitSystem) }) {
+            parseLengthMillimetres(it, unitSystem)
+        }
+    }
 
 /** A stored circumference as the box shows it, or an empty box where there is none. */
 private fun Int?.seed(unitSystem: UnitSystem): String = this?.let { formatLengthValue(it, unitSystem) }.orEmpty()
