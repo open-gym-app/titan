@@ -32,10 +32,12 @@ import kotlin.math.roundToInt
 /**
  * A row that is thrown away by dragging it a good way to the left and letting go.
  *
+ * Proof: `lists/disabled-row-is-inert`.
+ *
  * @param onDelete throw this row away.
  * @param actionLabel what that accessibility action is called, e.g. "Delete set 3".
  * @param rowBackground what the row is drawn on, painted under [content].
- * @param enabled false takes the gesture away and leaves the row exactly as it looks.
+ * @param enabled false takes the gesture and the action away and leaves the row exactly as it looks.
  */
 @Composable
 fun SwipeToDelete(
@@ -59,7 +61,7 @@ fun SwipeToDelete(
     Box(
         modifier = modifier
             .onSizeChanged { width = it.width }
-            .semantics { customActions = listOf(deleteAction) },
+            .semantics { if (enabled) customActions = listOf(deleteAction) },
     ) {
         DeleteTrack(isCommitted = isCommitted, modifier = Modifier.matchParentSize())
 

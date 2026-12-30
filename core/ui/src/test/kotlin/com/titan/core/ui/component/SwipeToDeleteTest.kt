@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +121,15 @@ class SwipeToDeleteTest {
         composeTestRule.waitForIdle()
 
         assertEquals(1, deletes)
+    }
+
+    @Test
+    fun `negative - a row that cannot be written to offers no delete action`() {
+        swipeToDelete(enabled = false)
+
+        val config = composeTestRule.onNodeWithTag(ROW).fetchSemanticsNode().config
+
+        assertTrue(config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.isEmpty())
     }
 
     private fun swipeToDelete(enabled: Boolean = true) {
