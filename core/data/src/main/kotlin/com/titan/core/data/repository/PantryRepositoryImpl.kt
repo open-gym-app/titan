@@ -3,7 +3,7 @@ package com.titan.core.data.repository
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import com.titan.core.data.db.TitanDatabase
-import com.titan.core.data.db.dao.InStockFood
+import com.titan.core.data.db.dao.FoodStock
 import com.titan.core.data.db.entity.PetFeedEntity
 import com.titan.core.domain.gamification.Collectibles
 import com.titan.core.domain.model.PantryEntry
@@ -20,22 +20,15 @@ class PantryRepositoryImpl @Inject constructor(private val database: TitanDataba
 
     /** What is in stock. Distinct. */
     override fun observePantry(): Flow<List<PantryEntry>> =
-        dao.observeInStock(Collectibles.FOOD.map { it.id }).map { rows ->
-            val byFood = rows.groupBy(InStockFood::collectibleId)
+        dao.observeStock(Collectibles.FOOD.map { it.id }).map { rows ->
+            val stockByFood = rows.associateBy(FoodStock::collectibleId)
             Collectibles.FOOD.map { food ->
-                val held = byFood[food.id].orEmpty()
-                val newest = held.lastOrNull()
+                val stock = stockByFood[food.id]
                 PantryEntry(
                     food = food,
-                    count = held.size,
-                    isNew = held.any { it.id > it.seenUpTo },
-                    newestFrom = newest?.sessionId?.let {
-                        PantrySource(
-                            it,
-                            newest.sessionName,
-                            newest.sessionFinishedAt,
-                        )
-                    },
+                    count = stock?.held ?: 0,
+                    isNew = stock?.isNew ?: false,
+                    newestFrom = stock?.sessionId?.let { PantrySource(it, stock.sessionName, stock.sessionFinishedAt) },
                 )
             }
         }.distinctUntilChanged()

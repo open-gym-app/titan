@@ -206,8 +206,8 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             seedInventory(STRESS_SCALE.sessionCount)
             seedFood(STRESS_SCALE.sessionCount)
 
-            assertUnder("observeInStock", STRESS_BUDGET_MS) {
-                db.pantryDao().observeInStock(Collectibles.FOOD.map { it.id }).first()
+            assertUnder("observeStock", STRESS_BUDGET_MS) {
+                db.pantryDao().observeStock(Collectibles.FOOD.map { it.id }).first()
             }
         }
 
