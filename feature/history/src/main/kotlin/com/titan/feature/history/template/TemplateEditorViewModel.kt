@@ -25,9 +25,11 @@ import com.titan.core.domain.validation.SetValidator
 import com.titan.core.ui.component.supersetGroupNames
 import com.titan.core.ui.component.supersetLabels
 import com.titan.core.ui.format.BareClockNumber
+import com.titan.core.ui.format.DistanceUnit
 import com.titan.core.ui.format.EntryUnits
 import com.titan.core.ui.format.bareClockNumber
 import com.titan.core.ui.format.distanceEntryUnit
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatClockValue
 import com.titan.core.ui.format.formatDistanceEntry
 import com.titan.core.ui.format.formatWeightValue
@@ -159,6 +161,8 @@ class TemplateEditorViewModel @Inject constructor(
                                     unitSystem.distanceEntryUnit,
                                 )
                             }.orEmpty(),
+                            storedWeight = planned.weight,
+                            storedDistance = planned.distance,
                         )
                     },
                     supersetGroup = exercise.supersetGroup,
@@ -690,6 +694,22 @@ private fun TemplateDraftExercise.withSetAdded(key: Long): TemplateDraftExercise
     return copy(sets = sets + copied)
 }
 
+/**
+ * The weight box in milligrams: the stored weight while the box is untouched, null when it is blank or not a weight.
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
+ */
+private fun TemplateDraftSet.plannedWeight(unitSystem: UnitSystem): Long? =
+    editedFigure(weight, storedWeight, { formatWeightValue(it, unitSystem) }) { parseWeightMilligrams(it, unitSystem) }
+
+/**
+ * The distance box in centimetres, on the terms of [plannedWeight].
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
+ */
+private fun TemplateDraftSet.plannedDistance(unit: DistanceUnit): Long? =
+    editedFigure(distance, storedDistance, { formatDistanceEntry(it, unit) }) { parseDistanceCentimetres(it, unit) }
+
 /** Which of this set's figures cannot be stored. */
 private fun TemplateDraftSet.errors(
     unitSystem: UnitSystem,
@@ -699,7 +719,7 @@ private fun TemplateDraftSet.errors(
         if (!reps.isValidCount(REP_COUNT_RANGE)) add(TemplateSetField.REPS)
 
         if (weight.isNotBlank()) {
-            val milligrams = parseWeightMilligrams(weight, unitSystem)
+            val milligrams = plannedWeight(unitSystem)
             if (milligrams == null || milligrams !in SetValidator.WEIGHT_MIN_MG..SetValidator.WEIGHT_MAX_MG) {
                 add(TemplateSetField.WEIGHT)
             }
@@ -713,7 +733,7 @@ private fun TemplateDraftSet.errors(
         }
 
         if (distance.isNotBlank()) {
-            val centimetres = parseDistanceCentimetres(distance, units.distanceUnit)
+            val centimetres = plannedDistance(units.distanceUnit)
             if (centimetres == null || centimetres !in SetValidator.DISTANCE_MIN_CM..SetValidator.DISTANCE_MAX_CM) {
                 add(TemplateSetField.DISTANCE)
             }
@@ -739,12 +759,10 @@ private fun TemplateDraft.toDrafts(
                 PlannedSet(
                     setType = set.setType,
                     reps = set.reps.toIntOrNull(),
-                    weight = set.weight.takeIf { it.isNotBlank() }
-                        ?.let { parseWeightMilligrams(it, unitSystem) },
+                    weight = set.plannedWeight(unitSystem),
                     duration = set.duration.takeIf { it.isNotBlank() }
                         ?.let { parseClockSeconds(it, units.bareClockNumber) },
-                    distance = set.distance.takeIf { it.isNotBlank() }
-                        ?.let { parseDistanceCentimetres(it, units.distanceUnit) },
+                    distance = set.plannedDistance(units.distanceUnit),
                 )
             },
             notes = row.notes,

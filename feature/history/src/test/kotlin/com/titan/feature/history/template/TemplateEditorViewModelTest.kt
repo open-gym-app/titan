@@ -1011,6 +1011,29 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
+    fun `saving a template in pounds and miles leaves the figures it did not touch as they were`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val body = pushDayBody() + TemplateExercise(
+                id = 99,
+                templateId = 1,
+                exerciseId = RUN.id,
+                position = 3,
+                sets = listOf(PlannedSet(distance = 500_000, duration = 1_800)),
+            )
+            val templates = templateStore(body)
+            viewModel(templates = templates).setReps(exercise = 1, set = 0, text = "10")
+            val restored = viewModel(templates = templates)
+
+            restored.onEvent(TemplateEditorEvent.SaveRequested)
+
+            val saved = templates.storedExercises(1)
+            assertEquals(10, saved[1].sets.first().reps)
+            assertEquals(body[0].sets, saved[0].sets)
+            assertEquals(body[3].sets, saved[3].sets)
+        }
+
+    @Test
     fun `a template that has been saved leaves no draft behind`() =
         runTest {
             val viewModel = viewModel(templateId = NEW_TEMPLATE)
