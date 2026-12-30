@@ -10,6 +10,15 @@ import kotlinx.coroutines.flow.Flow
 @Suppress("TooManyFunctions")
 interface SessionRepository {
     fun getAll(): Flow<List<WorkoutSession>>
+
+    /** Every session started at or after [from], latest first. */
+    fun getStartedSince(from: Long): Flow<List<WorkoutSession>>
+
+    /** Whether any session is not in progress. */
+    fun hasClosedSession(): Flow<Boolean>
+
+    /** When the last session started from each template was started, by template id; no entry for one never used. */
+    fun getLastStartByTemplate(): Flow<Map<Long, Long>>
     fun getById(id: Long): Flow<WorkoutSession?>
     fun getActive(): Flow<WorkoutSession?>
     fun getExercises(sessionId: Long): Flow<List<SessionExercise>>

@@ -346,6 +346,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSetDao.getVolumeIn` | `workout_session(completed_at)`, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
 | `WorkoutSessionDao.getTrainingByWeek` / `getTrainingMillis` | The training rollup, as above |
 | `WorkoutSessionDao.hasFinishedSession` | `workout_session(is_in_progress)` |
+| `WorkoutSessionDao.getStartedSince` / `hasClosedSession` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id)`, then the row of each session a template started |
 | `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |
 | `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, achieved_at)` |
 | `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, achieved_at)`, **and its query shape**, below |

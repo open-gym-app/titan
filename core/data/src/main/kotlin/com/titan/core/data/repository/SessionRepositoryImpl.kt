@@ -32,6 +32,13 @@ class SessionRepositoryImpl @Inject constructor(
     override fun getAll(): Flow<List<WorkoutSession>> =
         sessionDao.getAll().map { rows -> rows.map(sessionMapper::toDomain) }
 
+    override fun getStartedSince(from: Long): Flow<List<WorkoutSession>> =
+        sessionDao.getStartedSince(from).map { rows -> rows.map(sessionMapper::toDomain) }
+
+    override fun hasClosedSession(): Flow<Boolean> = sessionDao.hasClosedSession()
+
+    override fun getLastStartByTemplate(): Flow<Map<Long, Long>> = sessionDao.getLastStartByTemplate()
+
     override fun getById(id: Long): Flow<WorkoutSession?> =
         sessionDao.getById(id).map { row -> row?.let(sessionMapper::toDomain) }
 

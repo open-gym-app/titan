@@ -66,6 +66,18 @@ class FakeSessionRepository : SessionRepository by unused() {
 
     override fun getAll(): Flow<List<WorkoutSession>> = sessions.map { it.values.toList() }
 
+    override fun getStartedSince(from: Long): Flow<List<WorkoutSession>> =
+        getAll().map { all -> all.filter { it.createdAt >= from }.sortedByDescending(WorkoutSession::createdAt) }
+
+    override fun hasClosedSession(): Flow<Boolean> = getAll().map { all -> all.any { !it.isInProgress } }
+
+    override fun getLastStartByTemplate(): Flow<Map<Long, Long>> =
+        getAll().map { all ->
+            all.filter { it.templateId != null }
+                .groupBy({ checkNotNull(it.templateId) }, WorkoutSession::createdAt)
+                .mapValues { (_, starts) -> starts.max() }
+        }
+
     /** The same "finished" the real query counts. */
     override suspend fun countFinishedBy(atMillis: Long): Int =
         sessions.value.values.count {

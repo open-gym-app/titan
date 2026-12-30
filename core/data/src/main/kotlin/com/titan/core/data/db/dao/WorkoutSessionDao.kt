@@ -2,6 +2,7 @@ package com.titan.core.data.db.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.MapColumn
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
@@ -146,6 +147,29 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_session ORDER BY created_at DESC")
     fun getAll(): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT * FROM workout_session WHERE created_at >= :from ORDER BY created_at DESC")
+    fun getStartedSince(from: Long): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_session WHERE is_in_progress = 0)")
+    fun hasClosedSession(): Flow<Boolean>
+
+    /** The latest `created_at` of the sessions of each template that has any. */
+    @Query(
+        """
+        SELECT template_id, MAX(created_at) AS last_started FROM workout_session
+        WHERE template_id IS NOT NULL
+        GROUP BY template_id
+        """,
+    )
+    fun getLastStartByTemplate(): Flow<
+        Map<
+            @MapColumn(columnName = "template_id")
+            Long,
+            @MapColumn(columnName = "last_started")
+            Long,
+            >,
+        >
 
     @Query("SELECT * FROM workout_session WHERE id = :id")
     fun getById(id: Long): Flow<WorkoutSessionEntity?>
