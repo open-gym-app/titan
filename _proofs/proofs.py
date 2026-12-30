@@ -21,7 +21,7 @@ PROOFS = ROOT / "_proofs"
 JVM_MODULE = "core/domain"
 TARGET = re.compile(r"// proof:target (\S+)\n")
 REFERENCE = re.compile(r"Proof: `([a-z0-9-]+/[a-z0-9-]+)`")
-UNFINISHED = re.compile(r"\bsorry\b|^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|public|noncomputable|unsafe)\s+)*axiom\s", re.MULTILINE)
+UNFINISHED = re.compile(r"\b(?:sorry|axiom|native_decide)\b")
 
 
 class Row(NamedTuple):
@@ -105,9 +105,12 @@ def check_kotlin(directories: list[str]) -> list[str]:
     selected = [Path(directory).resolve() for directory in directories] or [PROOFS]
     modules: dict[str, list[Path]] = {}
     for file in sorted(PROOFS.glob("[a-z]*/*/*Proof.kt")):
-        target = TARGET.match(file.read_text())
+        source = file.read_text()
+        target = TARGET.match(source)
         if target is None or not (ROOT / target[1]).is_dir():
             return [f"{file}: the first line must be // proof:target <module directory>"]
+        if not re.search(rf"^(?:internal\s+)?class {re.escape(file.stem)}\b", source, re.MULTILINE):
+            return [f"{file}: no class {file.stem}"]
         if any(file.is_relative_to(directory) for directory in selected):
             modules.setdefault(target[1], []).append(file)
     if not modules:
@@ -120,7 +123,9 @@ def check_kotlin(directories: list[str]) -> list[str]:
             shutil.rmtree(copy, ignore_errors=True)
             copy.mkdir(parents=True)
             for file in files:
-                shutil.copy(file, copy)
+                destination = copy / file.relative_to(PROOFS)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(file, destination)
             task = "test" if module == JVM_MODULE else "testDebugUnitTest"
             arguments.append(f":{module.replace('/', ':')}:{task}")
             for file in files:
