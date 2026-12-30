@@ -19,7 +19,7 @@ class LiteralSearchProof : RoomTestBase() {
             for (query in texts(length = 1) + texts(length = 2) + texts(length = 3)) {
                 assertEquals(
                     query,
-                    names.filter { it.contains(query, ignoreCase = true) }.toSet(),
+                    names.filter { query.lowercase() in it.lowercase() }.toSet(),
                     dao.searchByPartialName(query).first().map { it.name }.toSet(),
                 )
             }
@@ -29,6 +29,6 @@ class LiteralSearchProof : RoomTestBase() {
         (1..length).fold(listOf("")) { shorter, _ -> shorter.flatMap { text -> ALPHABET.map { text + it } } }
 
     private companion object {
-        const val ALPHABET = "aB%_\\'"
+        const val ALPHABET = "aB%_\\'éÉ"
     }
 }

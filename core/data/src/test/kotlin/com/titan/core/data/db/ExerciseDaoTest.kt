@@ -62,12 +62,22 @@ class ExerciseDaoTest : RoomTestBase() {
         }
 
     @Test
-    fun `searchByPartialName finds nothing for a text longer than a LIKE pattern can be`() =
+    fun `searchByPartialName finds accented letters in either case, by name`() =
+        runBlocking {
+            listOf("Élévation latérale", "Elevation", "ÉLÉVATION FRONTALE").forEach { dao.insert(exercise(name = it)) }
+
+            suspend fun hits(query: String) = dao.searchByPartialName(query).first().map { it.name }
+
+            assertEquals(listOf("ÉLÉVATION FRONTALE", "Élévation latérale"), hits("élévation"))
+            assertEquals(listOf("Élévation latérale"), hits("LATÉRALE"))
+        }
+
+    @Test
+    fun `searchByPartialName finds nothing for a text longer than any name`() =
         runBlocking {
             dao.insert(exercise(name = "Squat"))
 
             assertEquals(emptyList<ExerciseEntity>(), dao.searchByPartialName("a".repeat(60_000)).first())
-            assertEquals(emptyList<ExerciseEntity>(), dao.searchByPartialName("%".repeat(30_000)).first())
         }
 
     @Test
