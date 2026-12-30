@@ -30,7 +30,7 @@ import org.junit.Test
  */
 class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
-    private val deletions by lazy { SessionDeletionRepositoryImpl(db, WorkoutSetMapper()) }
+    private val deletions by lazy { SessionDeletionRepositoryImpl(db) }
 
     private val sessions by lazy {
         SessionRepositoryImpl(
@@ -314,8 +314,11 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
     /** The session and exercise of each entry read for sessions finished in `[8000, 9000]`. */
     private suspend fun performedBetween(exerciseIds: Set<Long>): List<Pair<Long, Long>> =
         deletions.getPerformedBetween(exerciseIds, 8_000L, 9_000L).map { performed ->
-            val slot = performed.sets.first().sessionExerciseId
-            val sessionId = db.query("SELECT session_id FROM session_exercise WHERE id = $slot", emptyArray()).use {
+            val sessionId = db.query(
+                "SELECT se.session_id FROM workout_set ws JOIN session_exercise se ON se.id = ws.session_exercise_id " +
+                    "WHERE ws.id = ${performed.sets.first().id}",
+                emptyArray(),
+            ).use {
                 it.moveToFirst()
                 it.getLong(0)
             }

@@ -12,7 +12,7 @@ For the sessions finished in a stretch and a set of exercises, `PrDetectionUseCa
 
 ## Proof
 
-**Same candidates, in the same order.** Detecting a session takes its completed sets that are not warm-ups, in the order of position and set number, groups them by exercise in order of first appearance, and draws candidates from each group. `getPerformedBetween` reads those sets for all the sessions, ordered by session first, and groups them by session and exercise. A group's candidates depend only on its sets, the exercise's type and the formula, which are the same for every session.
+**Same candidates, in the same order.** Detecting a session takes its completed sets that are not warm-ups, in the order of position and set number, groups them by exercise in order of first appearance, and draws candidates from each group. `getPerformedBetween` reads those sets for all the sessions, ordered by session first, and groups them by session and exercise. The store reads the stretch in slices of finish time, which follow one another without overlap, and finish time is what the sets are ordered by first, so the slices end to end are the whole. A group's candidates depend only on the id, the figures and the completion time of its sets, the exercise's type and the formula, which are the same for every session.
 
 **Same decisions.** Candidates are judged in that order against `latest`, which starts as `getLatestByTypeOnce` answers. It has to stay that answer after each decision:
 

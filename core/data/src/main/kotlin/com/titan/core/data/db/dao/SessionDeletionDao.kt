@@ -91,12 +91,13 @@ interface SessionDeletionDao {
      */
     @Query(
         """
-        SELECT se.session_id AS session_id, se.exercise_id AS exercise_id, ws.*
+        SELECT se.session_id AS session_id, se.exercise_id AS exercise_id, ws.id AS id, ws.reps AS reps,
+            ws.weight AS weight, ws.duration AS duration, ws.distance AS distance, ws.completed_at AS completed_at
         FROM workout_session s
-        JOIN session_exercise se ON se.session_id = s.id
-        JOIN workout_set ws ON ws.session_exercise_id = se.id
+        CROSS JOIN session_exercise se ON se.session_id = s.id
+        CROSS JOIN workout_set ws ON ws.session_exercise_id = se.id
         WHERE +s.is_in_progress = 0 AND s.completed_at >= :finishedFrom AND s.completed_at <= :finishedUntil
-            AND se.exercise_id IN (:exerciseIds)
+            AND +se.exercise_id IN (:exerciseIds)
             AND ws.is_completed = 1 AND ws.set_type <> 'WARMUP'
         ORDER BY s.completed_at, s.created_at, s.id, se.position, ws.set_number, ws.id
         """,
@@ -106,4 +107,18 @@ interface SessionDeletionDao {
         finishedFrom: Long,
         finishedUntil: Long,
     ): List<ReplayedSetRow>
+
+    /** When the finished session [skipped] places after the first to finish at or after [from] finished, or null. */
+    @Query(
+        """
+        SELECT completed_at FROM workout_session
+        WHERE +is_in_progress = 0 AND completed_at >= :from AND completed_at <= :until
+        ORDER BY completed_at LIMIT 1 OFFSET :skipped
+        """,
+    )
+    suspend fun getFinishAfter(
+        from: Long,
+        until: Long,
+        skipped: Int,
+    ): Long?
 }
