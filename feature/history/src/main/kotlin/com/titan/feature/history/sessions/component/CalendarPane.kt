@@ -61,7 +61,9 @@ internal fun CalendarPane(
             onDayClick = onDayClick,
         )
 
-        if (page.sessionCount == 0) {
+        if (page.sessionCount > 0) {
+            MonthTotals(page = page)
+        } else if (!page.isLoading) {
             Text(
                 text = stringResource(R.string.sessions_calendar_empty),
                 style = MaterialTheme.typography.bodyMedium,
@@ -69,8 +71,6 @@ internal fun CalendarPane(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-        } else {
-            MonthTotals(page = page)
         }
 
         Text(

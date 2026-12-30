@@ -211,6 +211,7 @@ data class HistorySession(
  * @param month the page being shown.
  * @param days what was trained, keyed by day of month, for [com.titan.core.ui.component.TrainingCalendar].
  * @param today the day to ring, or null when the month on screen is not the one today is in.
+ * @param isLoading there is no answer for [month] yet.
  */
 @Immutable
 data class CalendarPage(
@@ -220,4 +221,5 @@ data class CalendarPage(
     val totalVolume: Long = 0,
     val totalDuration: Duration = Duration.ZERO,
     val today: LocalDate? = null,
+    val isLoading: Boolean = false,
 )

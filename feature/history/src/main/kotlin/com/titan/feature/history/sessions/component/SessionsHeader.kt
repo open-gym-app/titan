@@ -120,7 +120,7 @@ private fun SessionsUiState.subtitle(): String =
             pluralStringResource(R.plurals.sessions_templates_count, templates.size, templates.size)
         }
 
-        SessionsTab.CALENDAR -> if (isLoading) {
+        SessionsTab.CALENDAR -> if (isLoading || calendar.isLoading) {
             formatMonthAndYear(calendar.month)
         } else {
             stringResource(

@@ -15,11 +15,13 @@ import com.titan.core.domain.model.WorkoutTemplate
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -31,6 +33,9 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
 
     private val stored = MutableStateFlow(sessions)
     private val totals = MutableStateFlow<Map<Long, SessionTotals>>(emptyMap())
+
+    /** How long a read of the headings takes to answer. */
+    var headingsDelay: Duration = Duration.ZERO
 
     override fun getAll(): Flow<List<WorkoutSession>> = stored.filterNotNull()
 
@@ -45,7 +50,7 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
     override fun getHeadings(
         from: Long,
         before: Long,
-    ): Flow<List<SessionHeading>> = getAll().map { all -> all.headings(from, before) }
+    ): Flow<List<SessionHeading>> = getAll().map { all -> all.headings(from, before) }.onStart { delay(headingsDelay) }
 
     override fun getTotals(sessionIds: Collection<Long>): Flow<Map<Long, SessionTotals>> =
         totals.map { all -> all.filterKeys { it in sessionIds } }

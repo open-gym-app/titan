@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,7 +78,11 @@ class SessionsViewModel @Inject constructor(
             ),
             month = YearMonth.from(today).plusMonths(screen.monthOffset),
         )
-    }
+    }.shareIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+        replay = 1,
+    )
 
     private val reader = SessionHistory(sessionRepository, personalRecordRepository)
 
@@ -421,7 +426,7 @@ class SessionsViewModel @Inject constructor(
         val today = localDateOf(clock.nowMillis())
         val sessionCount = history?.sessionCount ?: 0
 
-        return SessionsUiState(
+        val state = SessionsUiState(
             tab = screen.tab,
             query = screen.query,
             dateFilter = screen.dateFilter,
@@ -440,6 +445,8 @@ class SessionsViewModel @Inject constructor(
             isLoading = history == null,
             isLoadingTemplates = templates == null,
         )
+        val awaitsSlice = state.months.isEmpty() && !state.hasFilters && sessionCount > 0
+        return if (awaitsSlice) state.copy(isLoading = true) else state
     }
 
     /** What the screen shows and what the stores do not know about. */
@@ -517,12 +524,13 @@ private fun List<LoggedSession>.groupIntoMonths(today: LocalDate): List<SessionM
     groupBy { YearMonth.from(it.startedOn) }
         .map { (month, sessions) -> SessionMonth(month = month, sessions = sessions.map { it.toRow(today) }) }
 
-/** The heatmap for [shown], empty until its sessions are read. */
+/** The heatmap for [shown], loading until its sessions are read. */
 private fun CalendarMonth?.toPage(
     shown: YearMonth,
     today: LocalDate,
 ): CalendarPage {
-    val inMonth = this?.takeIf { it.month == shown }?.sessions.orEmpty()
+    val read = this?.takeIf { it.month == shown }
+    val inMonth = read?.sessions.orEmpty()
     val byDay = inMonth.groupBy { it.startedOn.dayOfMonth }
     val volumeByDay = byDay.mapValues { (_, sessions) -> sessions.sumOfSaturating { it.totals?.totalVolume ?: 0 } }
     val heaviest = volumeByDay.values.maxOrNull() ?: 0
@@ -539,6 +547,7 @@ private fun CalendarMonth?.toPage(
         totalVolume = volumeByDay.values.sumOfSaturating { it },
         totalDuration = inMonth.fold(Duration.ZERO) { total, session -> total + session.duration },
         today = today.takeIf { YearMonth.from(it) == shown },
+        isLoading = read == null,
     )
 }
 

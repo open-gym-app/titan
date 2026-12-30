@@ -9,6 +9,7 @@ import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.WorkoutTemplate
+import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteTemplateUseCase
@@ -22,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +33,9 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The sessions browser's ViewModel against in-memory stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -308,6 +312,55 @@ class SessionsViewModelTest {
 
             assertEquals(1, viewModel.uiState.value.matchCount)
             assertFalse(viewModel.uiState.value.hasFilters)
+        }
+
+    @Test
+    fun `clearing a search nothing matched loads, rather than reading as an empty history`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push")))
+            val viewModel = viewModel()
+            viewModel.onEvent(SessionsEvent.QueryChanged("nothing matches this"))
+            assertFalse(viewModel.uiState.value.isLoading)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.SearchAndFiltersCleared)
+            assertTrue(viewModel.uiState.value.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(1, viewModel.uiState.value.months.size)
+        }
+
+    @Test
+    fun `a month paged to loads until its sessions are read`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, MARCH_30)))
+            val viewModel = viewModel()
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.CalendarMonthChanged(forward = false))
+            assertTrue(viewModel.uiState.value.calendar.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
+            assertEquals(1, viewModel.uiState.value.calendar.sessionCount)
+        }
+
+    @Test
+    fun `a window is read even when the day changes between two readings of the clock`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push"), loggedSession(2, APRIL_10)))
+            var now = middayOn(TODAY)
+            val clock = object : Clock {
+                override fun nowMillis(): Long = now.also { now += 1.days.inWholeMilliseconds }
+            }
+            val viewModel = viewModel(clock = clock)
+
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(3650)))
+            viewModel.onEvent(SessionsEvent.QueryChanged("push"))
+
+            assertEquals(listOf(1L), viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id })
         }
 
     @Test
@@ -601,6 +654,7 @@ class SessionsViewModelTest {
         records: FakePersonalRecordStore = this@SessionsViewModelTest.records,
         templates: FakeTemplateRepository = this@SessionsViewModelTest.templates,
         savedState: SavedStateHandle = SavedStateHandle(),
+        clock: Clock = MutableClock(middayOn(TODAY)),
     ): SessionsViewModel {
         val viewModel = SessionsViewModel(
             savedStateHandle = savedState,
@@ -632,7 +686,7 @@ class SessionsViewModelTest {
                 ),
                 healthConnectSync = null,
             ),
-            clock = MutableClock(middayOn(TODAY)),
+            clock = clock,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }
