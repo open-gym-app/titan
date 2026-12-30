@@ -305,8 +305,15 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
             db.personalRecordDao().getBySession(sessionId).first()
         }
         assertUnder("observeSessionIdsWithRecords", STRESS_BUDGET_MS) {
-            db.personalRecordDao().observeSessionIdsWithRecords().first()
+            db.personalRecordDao().observeSessionIdsWithRecords(listOf(sessionId)).first()
         }
+        assertUnder("getTotalsBySession", STRESS_BUDGET_MS) {
+            db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first()
+        }
+        assertUnder("getHeadings", STRESS_BUDGET_MS) {
+            db.workoutSessionDao().getHeadings(Long.MIN_VALUE, Long.MAX_VALUE).first()
+        }
+        assertUnder("getClosedStart", STRESS_BUDGET_MS) { db.workoutSessionDao().getClosedStart(skipped = 59).first() }
     }
 
     /**

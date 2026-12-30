@@ -160,8 +160,8 @@ interface WorkoutSetDao {
     ): Flow<List<WorkoutSetEntity>>
 
     /**
-     * Every session's count, volume, time and distance of completed sets, one row each. A session with no completed set
-     * has no row.
+     * The count, volume, time and distance of the completed sets of each of [sessionIds]. A session with no completed
+     * set has no row.
      */
     @Query(
         """
@@ -171,13 +171,13 @@ interface WorkoutSetDao {
             CAST(TOTAL(COALESCE(ws.weight, 0) * COALESCE(ws.reps, 0)) AS INTEGER) AS total_volume,
             CAST(TOTAL(COALESCE(ws.duration, 0)) AS INTEGER) AS timed_seconds,
             CAST(TOTAL(COALESCE(ws.distance, 0)) AS INTEGER) AS total_distance
-        FROM workout_set ws
-        INNER JOIN session_exercise se ON ws.session_exercise_id = se.id
-        WHERE ws.is_completed = 1
+        FROM session_exercise se
+        CROSS JOIN workout_set ws ON ws.session_exercise_id = se.id
+        WHERE se.session_id IN (:sessionIds) AND ws.is_completed = 1
         GROUP BY se.session_id
         """,
     )
-    fun getTotalsBySession(): Flow<List<SessionTotalsRow>>
+    fun getTotalsBySession(sessionIds: List<Long>): Flow<List<SessionTotalsRow>>
 
     /**
      * Volume per Monday (UTC) week over the days `[startEpochDay, endEpochDayExclusive)`, completed sets of finished

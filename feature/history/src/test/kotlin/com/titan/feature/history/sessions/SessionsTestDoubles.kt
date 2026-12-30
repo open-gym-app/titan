@@ -1,11 +1,13 @@
 package com.titan.feature.history.sessions
 
 import com.titan.core.domain.fake.aSession
+import com.titan.core.domain.fake.headings
 import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SessionExercise
+import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.WorkoutSession
@@ -32,7 +34,21 @@ class FakeSessionStore(sessions: List<WorkoutSession>? = emptyList()) : SessionR
 
     override fun getAll(): Flow<List<WorkoutSession>> = stored.filterNotNull()
 
-    override fun getTotals(): Flow<Map<Long, SessionTotals>> = totals
+    override fun countClosed(): Flow<Int> = getAll().map { all -> all.count { !it.isInProgress } }
+
+    override fun getClosedStart(rank: Int): Flow<Long?> =
+        getAll().map { all ->
+            all.filterNot(WorkoutSession::isInProgress).map(WorkoutSession::createdAt).sortedDescending()
+                .getOrNull(rank - 1)
+        }
+
+    override fun getHeadings(
+        from: Long,
+        before: Long,
+    ): Flow<List<SessionHeading>> = getAll().map { all -> all.headings(from, before) }
+
+    override fun getTotals(sessionIds: Collection<Long>): Flow<Map<Long, SessionTotals>> =
+        totals.map { all -> all.filterKeys { it in sessionIds } }
 
     /** Records what a session logged, as the grouped query would report it. */
     fun setTotals(
@@ -101,7 +117,8 @@ class FakeSessionDeletions(private val sessions: FakeSessionStore) : SessionDele
 /** The records the PR engine writes, as far as the session list reads them: which sessions set one. */
 class FakePersonalRecordStore(private val sessionsWithRecords: Set<Long> = emptySet()) :
     PersonalRecordRepository by unused() {
-    override fun observeSessionsWithRecords(): Flow<Set<Long>> = MutableStateFlow(sessionsWithRecords)
+    override fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>> =
+        MutableStateFlow(sessionsWithRecords intersect sessionIds.toSet())
 
     /** Unused here: this fake serves the reads its own screen makes, not the records list. */
     override suspend fun getRecordsPage(

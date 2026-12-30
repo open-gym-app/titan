@@ -68,6 +68,26 @@ class SessionsViewModelTest {
         }
 
     @Test
+    fun `a long history comes a slice at a time, each month whole, until all of it is shown`() =
+        runTest {
+            sessions.setSessions(List(400) { loggedSession(id = it + 1L, date = TODAY.minusDays(it.toLong())) })
+            val viewModel = viewModel()
+            val all = List(400) { YearMonth.from(TODAY.minusDays(it.toLong())) }.groupingBy { it }.eachCount()
+
+            fun shown() = viewModel.uiState.value.months.associate { it.month to it.sessions.size }
+            assertTrue(viewModel.uiState.value.hasMore)
+            assertEquals(400, viewModel.uiState.value.sessionCount)
+            assertEquals(400, viewModel.uiState.value.matchCount)
+            assertTrue(shown().values.sum() in 60..90)
+            assertEquals(all.filterKeys { it in shown() }, shown())
+
+            repeat(4) { viewModel.onEvent(SessionsEvent.MoreSessionsNeeded(shown().values.sum())) }
+
+            assertFalse(viewModel.uiState.value.hasMore)
+            assertEquals(all, shown())
+        }
+
+    @Test
     fun `a row carries the duration off the session and the totals off the aggregate`() =
         runTest {
             sessions.setSessions(listOf(loggedSession(1, APRIL_28, duration = 52.minutes)))

@@ -2,12 +2,14 @@ package com.titan.core.data.repository
 
 import androidx.room.withTransaction
 import com.titan.core.data.db.TitanDatabase
+import com.titan.core.data.db.observeInChunks
 import com.titan.core.data.db.projection.PreviousSetRow
 import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
+import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
@@ -59,8 +61,29 @@ class SessionRepositoryImpl @Inject constructor(
             rows.groupBy(PreviousSetRow::exerciseId) { setMapper.toDomain(it.set) }
         }
 
-    override fun getTotals(): Flow<Map<Long, SessionTotals>> =
-        setDao.getTotalsBySession().map { rows ->
+    override fun countClosed(): Flow<Int> = sessionDao.countClosed()
+
+    override fun getClosedStart(rank: Int): Flow<Long?> = sessionDao.getClosedStart(skipped = rank - 1)
+
+    override fun getHeadings(
+        from: Long,
+        before: Long,
+    ): Flow<List<SessionHeading>> =
+        sessionDao.getHeadings(from, before).map { rows ->
+            rows.map { row ->
+                SessionHeading(
+                    id = row.id,
+                    name = row.name,
+                    notes = row.notes,
+                    startedAt = row.startedAt,
+                    endedAt = row.endedAt,
+                    isImported = row.isImported,
+                )
+            }
+        }
+
+    override fun getTotals(sessionIds: Collection<Long>): Flow<Map<Long, SessionTotals>> =
+        sessionIds.observeInChunks(setDao::getTotalsBySession).map { rows ->
             rows.associate { row ->
                 row.sessionId to SessionTotals(
                     totalSets = row.totalSets,

@@ -341,17 +341,17 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | Query | Depends on |
 | --- | --- |
 | `WorkoutSessionDao.getActive` | `workout_session(is_in_progress)`, `(last_active_at)` |
-| `WorkoutSessionDao.getAll` | `workout_session(created_at)` |
+| `WorkoutSessionDao.getAll` / `getHeadings` / `getClosedStart` | `workout_session(created_at)` |
 | `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` / `getTrainedExercises` / `countSetsByExercise` | The [training rollup](#the-training-rollup); `workout_session(completed_at)` for the days it does not hold |
 | `WorkoutSetDao.getVolumeIn` | `workout_session(completed_at)`, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
 | `WorkoutSessionDao.getTrainingByWeek` / `getTrainingMillis` | The training rollup, as above |
 | `WorkoutSessionDao.hasFinishedSession` | `workout_session(is_in_progress)` |
-| `WorkoutSessionDao.getStartedSince` / `hasClosedSession` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id)`, then the row of each session a template started |
+| `WorkoutSessionDao.getStartedSince` / `hasClosedSession`, `countClosed` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id)`, then the row of each session a template started |
 | `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |
 | `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, achieved_at)` |
 | `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, achieved_at)`, **and its query shape**, below |
 | `PersonalRecordDao.getBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `personal_record(workout_set_id)` |
-| `PersonalRecordDao.observeSessionIdsWithRecords` | the `workout_set` and `session_exercise` primary keys, one lookup each per record |
+| `PersonalRecordDao.observeSessionIdsWithRecords` / `WorkoutSetDao.getTotalsBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, and `personal_record(workout_set_id)` for the first; the sessions shown only |
 | `PersonalRecordDao.getRecordsPage` | `personal_record(achieved_at)` for the page, `(exercise_id, achieved_at)` for the improvement, **and its query shape**, below |
 | `PersonalRecordDao.observeRecordedExerciseNames` | `personal_record(exercise_id, achieved_at)`, one lookup per exercise |
 | `ExerciseDao.getAllMuscleGroupLinks` | `exercise_muscle_group(exercise_id, muscle_group_id)` (the composite primary key) |

@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -23,6 +27,7 @@ import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.history.R
 import com.titan.feature.history.sessions.SessionMonth
 import com.titan.feature.history.sessions.SessionsUiState
+import kotlinx.coroutines.flow.first
 
 /** Everything the user has logged, newest first, under a heading per month. */
 @Composable
@@ -31,11 +36,21 @@ internal fun HistoryList(
     listState: LazyListState,
     onSessionClick: (sessionId: Long) -> Unit,
     onSessionLongClick: (sessionId: Long) -> Unit,
+    onMoreNeeded: (shown: Int) -> Unit,
     onStartSession: () -> Unit,
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val deleteLabel = stringResource(com.titan.core.ui.R.string.delete_session_action)
+
+    val currentOnMoreNeeded by rememberUpdatedState(onMoreNeeded)
+    val shown = state.months.sumOf { it.sessions.size }
+
+    LaunchedEffect(listState, shown, state.hasMore) {
+        if (!state.hasMore) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.first { it >= shown / 2 }
+        currentOnMoreNeeded(shown)
+    }
 
     LazyColumn(
         state = listState,

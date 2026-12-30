@@ -4,10 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.model.SessionError
-import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.TemplateError
 import com.titan.core.domain.model.TemplateSummary
-import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.TemplateRepository
@@ -25,10 +23,15 @@ import com.titan.core.ui.state.savedScreenState
 import com.titan.feature.history.template.toDrafts
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** The sessions browser: everything logged, the templates saved, and the month as a heatmap. */
 @HiltViewModel
+@OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LongParameterList")
 class SessionsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -60,14 +64,31 @@ class SessionsViewModel @Inject constructor(
     /** What the screen owns. */
     private val screenState = savedStateHandle.savedScreenState(viewModelScope) { ScreenState() }
 
-    /** The three session reads, as one value. */
-    private val history: StateFlow<History> = combine(
-        sessionRepository.getAll(),
-        sessionRepository.getTotals(),
-        personalRecordRepository.observeSessionsWithRecords(),
-    ) { sessions, totals, recordSessionIds ->
-        History(sessions = sessions, totals = totals, recordSessionIds = recordSessionIds)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), History())
+    private val closedCount: Flow<Int> = sessionRepository.countClosed()
+
+    /** What the screen asks of the history, worked out again when a day may have passed. */
+    private val asked: Flow<Asked> = combine(screenState, closedCount) { screen, _ ->
+        val today = localDateOf(clock.nowMillis())
+        Asked(
+            list = HistoryRequest(
+                query = screen.query.trim(),
+                window = screen.dateFilter.resolve(today),
+                atLeast = screen.sessionsWanted,
+            ),
+            month = YearMonth.from(today).plusMonths(screen.monthOffset),
+        )
+    }
+
+    private val reader = SessionHistory(sessionRepository, personalRecordRepository)
+
+    private val slice: Flow<HistorySlice> = reader.observe(asked.map { it.list }.distinctUntilChanged())
+
+    private val calendarMonth: Flow<CalendarMonth> = asked.map { it.month }.distinctUntilChanged()
+        .flatMapLatest { month -> reader.observeMonth(month).map { sessions -> CalendarMonth(month, sessions) } }
+
+    /** The session reads, as one value, or null until they come back. */
+    private val history: StateFlow<History?> = combine(closedCount, slice, calendarMonth, ::History)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), null)
 
     /** The saved templates, or null until the read comes back. */
     private val templates: StateFlow<List<TemplateSummary>?> = getTemplateSummaries()
@@ -82,7 +103,7 @@ class SessionsViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
-        initialValue = buildState(history = History(), templates = null, screen = screenState.value),
+        initialValue = buildState(history = null, templates = null, screen = screenState.value),
     )
 
     fun onEvent(event: SessionsEvent) {
@@ -98,6 +119,9 @@ class SessionsViewModel @Inject constructor(
 
             SessionsEvent.SearchAndFiltersCleared ->
                 screenState.update { it.copy(query = "", dateFilter = DateFilter.All) }
+
+            is SessionsEvent.MoreSessionsNeeded ->
+                screenState.update { it.copy(sessionsWanted = maxOf(it.sessionsWanted, 2 * event.shown)) }
 
             is SessionsEvent.CalendarDaySelected -> selectDay(event.date)
 
@@ -170,13 +194,14 @@ class SessionsViewModel @Inject constructor(
     private fun onSessionDeletionEvent(event: SessionsEvent): Boolean {
         when (event) {
             is SessionsEvent.SessionDeleteRequested -> {
-                val session = history.value.sessions?.firstOrNull { it.id == event.sessionId } ?: return true
+                val session = history.value?.slice?.sessions?.map(LoggedSession::heading)
+                    ?.firstOrNull { it.id == event.sessionId } ?: return true
                 screenState.update {
                     it.copy(
                         sessionDeletion = SessionDeletion(
                             sessionId = session.id,
                             name = session.name,
-                            startedAt = session.createdAt,
+                            startedAt = session.startedAt,
                             isImported = session.isImported,
                         ),
                     )
@@ -389,44 +414,30 @@ class SessionsViewModel @Inject constructor(
 
     /** Assemble the whole screen. */
     private fun buildState(
-        history: History,
+        history: History?,
         templates: List<TemplateSummary>?,
         screen: ScreenState,
     ): SessionsUiState {
-        val now = clock.nowMillis()
-        val today = localDateOf(now)
-        val logged = history.sessions.orEmpty()
-            .filterNot(WorkoutSession::isInProgress)
-            .sortedByDescending(WorkoutSession::createdAt)
-
-        val rows = logged.map { session ->
-            session.toRow(
-                totals = history.totals[session.id],
-                hasRecord = session.id in history.recordSessionIds,
-                today = today,
-            )
-        }
-        val window = screen.dateFilter.resolve(today)
-        val matches = rows.filter { row ->
-            row.matches(screen.query.trim()) && row.startedOn in window
-        }
+        val today = localDateOf(clock.nowMillis())
+        val sessionCount = history?.sessionCount ?: 0
 
         return SessionsUiState(
             tab = screen.tab,
             query = screen.query,
             dateFilter = screen.dateFilter,
-            months = matches.groupIntoMonths(),
-            sessionCount = rows.size,
-            matchCount = matches.size,
+            months = history?.slice?.sessions.orEmpty().groupIntoMonths(today),
+            hasMore = history?.slice?.hasMore == true,
+            sessionCount = sessionCount,
+            matchCount = history?.slice?.matchCount ?: sessionCount,
             templates = templates.orEmpty(),
             templateAction = screen.templateAction,
             sessionDeletion = screen.sessionDeletion,
             message = screen.message,
-            calendar = rows.calendarPage(
-                month = YearMonth.from(today).plusMonths(screen.monthOffset),
+            calendar = history?.calendar.toPage(
+                shown = YearMonth.from(today).plusMonths(screen.monthOffset),
                 today = today,
             ),
-            isLoading = history.sessions == null,
+            isLoading = history == null,
             isLoadingTemplates = templates == null,
         )
     }
@@ -439,6 +450,8 @@ class SessionsViewModel @Inject constructor(
         val dateFilter: DateFilter = DateFilter.All,
         /** Months from the current one. */
         val monthOffset: Long = 0,
+        /** The least number of sessions the list reads, which grows as it is scrolled. */
+        val sessionsWanted: Int = FIRST_SLICE,
         val templateAction: TemplateAction? = null,
         val sessionDeletion: SessionDeletion? = null,
         /** Not saved. */
@@ -446,104 +459,86 @@ class SessionsViewModel @Inject constructor(
         val message: SessionsMessage? = null,
     )
 
-    /**
-     * The three observed reads, as one value.
-     *
-     * @param sessions null until the read comes back.
-     */
+    private data class Asked(
+        val list: HistoryRequest,
+        val month: YearMonth,
+    )
+
+    /** The observed session reads, as one value. */
     private data class History(
-        val sessions: List<WorkoutSession>? = null,
-        val totals: Map<Long, SessionTotals> = emptyMap(),
-        val recordSessionIds: Set<Long> = emptySet(),
+        val sessionCount: Int,
+        val slice: HistorySlice,
+        val calendar: CalendarMonth,
     )
 
     private companion object {
+        /** More sessions than two screens hold. */
+        const val FIRST_SLICE = 60
+
         /** How long the state stays subscribed after the screen leaves, in milliseconds. */
         val SUBSCRIPTION_TIMEOUT_MS = 5.seconds.inWholeMilliseconds
     }
 }
 
-/**
- * One session as a row.
- *
- * @param totals null for a session with no completed sets, which reads as zeroes.
- */
-private fun WorkoutSession.toRow(
-    totals: SessionTotals?,
-    hasRecord: Boolean,
-    today: LocalDate,
-): HistoryRow {
-    val finishedAt = completedAt ?: lastActiveAt
-    val startedOn = localDateOf(createdAt)
-
-    return HistoryRow(
-        startedOn = startedOn,
-        notes = notes,
-        session = HistorySession(
-            id = id,
-            name = name,
-            startedAt = createdAt,
-            duration = (finishedAt - createdAt).coerceAtLeast(0).milliseconds,
-            totalSets = totals?.totalSets ?: 0,
-            totalVolume = totals?.totalVolume ?: 0,
-            timedSeconds = totals?.timedSeconds ?: 0,
-            totalDistance = totals?.totalDistance ?: 0,
-            hasRecord = hasRecord,
-            isToday = startedOn == today,
-            isImported = isImported,
-        ),
-    )
-}
-
-/** A row, plus the two things the filters need and the row does not draw. */
-private data class HistoryRow(
-    val startedOn: LocalDate,
-    val notes: String?,
-    val session: HistorySession,
+private data class CalendarMonth(
+    val month: YearMonth,
+    val sessions: List<LoggedSession>,
 )
 
-/** Whether this row survives the search box. */
-private fun HistoryRow.matches(query: String): Boolean {
-    if (query.isEmpty()) return true
-    return session.name?.contains(query, ignoreCase = true) == true ||
-        notes?.contains(query, ignoreCase = true) == true
-}
+private val LoggedSession.duration: Duration
+    get() = (heading.endedAt - heading.startedAt).coerceAtLeast(0).milliseconds
 
-/** The window this filter means, resolved against [today]. */
-private fun DateFilter.resolve(today: LocalDate): ClosedRange<LocalDate> =
+/** One session as a row; with no completed sets it reads as zeroes. */
+private fun LoggedSession.toRow(today: LocalDate): HistorySession =
+    HistorySession(
+        id = heading.id,
+        name = heading.name,
+        startedAt = heading.startedAt,
+        duration = duration,
+        totalSets = totals?.totalSets ?: 0,
+        totalVolume = totals?.totalVolume ?: 0,
+        timedSeconds = totals?.timedSeconds ?: 0,
+        totalDistance = totals?.totalDistance ?: 0,
+        hasRecord = hasRecord,
+        isToday = startedOn == today,
+        isImported = heading.isImported,
+    )
+
+/** The window this filter means, resolved against [today], or null for none. */
+private fun DateFilter.resolve(today: LocalDate): ClosedRange<LocalDate>? =
     when (this) {
-        DateFilter.All -> LocalDate.MIN..LocalDate.MAX
+        DateFilter.All -> null
         is DateFilter.LastDays -> today.minusDays(days - 1L)..today
         is DateFilter.Between -> minOf(start, end)..maxOf(start, end)
     }
 
-/** The rows grouped under the month each fell in, newest month first. */
-private fun List<HistoryRow>.groupIntoMonths(): List<SessionMonth> =
+/** The sessions grouped under the month each started in, newest month first. */
+private fun List<LoggedSession>.groupIntoMonths(today: LocalDate): List<SessionMonth> =
     groupBy { YearMonth.from(it.startedOn) }
-        .map { (month, rows) -> SessionMonth(month = month, sessions = rows.map(HistoryRow::session)) }
+        .map { (month, sessions) -> SessionMonth(month = month, sessions = sessions.map { it.toRow(today) }) }
 
-/** The heatmap for one month, built from every logged session. */
-private fun List<HistoryRow>.calendarPage(
-    month: YearMonth,
+/** The heatmap for [shown], empty until its sessions are read. */
+private fun CalendarMonth?.toPage(
+    shown: YearMonth,
     today: LocalDate,
 ): CalendarPage {
-    val inMonth = filter { YearMonth.from(it.startedOn) == month }
+    val inMonth = this?.takeIf { it.month == shown }?.sessions.orEmpty()
     val byDay = inMonth.groupBy { it.startedOn.dayOfMonth }
-    val volumeByDay = byDay.mapValues { (_, rows) -> rows.sumOfSaturating { it.session.totalVolume } }
+    val volumeByDay = byDay.mapValues { (_, sessions) -> sessions.sumOfSaturating { it.totals?.totalVolume ?: 0 } }
     val heaviest = volumeByDay.values.maxOrNull() ?: 0
 
     return CalendarPage(
-        month = month,
-        days = byDay.mapValues { (day, rows) ->
+        month = shown,
+        days = byDay.mapValues { (day, sessions) ->
             TrainingDay(
-                sessionCount = rows.size,
+                sessionCount = sessions.size,
                 load = loadOf(volume = volumeByDay.getValue(day), heaviest = heaviest),
             )
         },
         sessionCount = inMonth.size,
         totalVolume = volumeByDay.values.sumOfSaturating { it },
-        totalDuration = inMonth.fold(Duration.ZERO) { total, row -> total + row.session.duration },
-        today = today.takeIf { YearMonth.from(it) == month },
+        totalDuration = inMonth.fold(Duration.ZERO) { total, session -> total + session.duration },
+        today = today.takeIf { YearMonth.from(it) == shown },
     )
 }
 

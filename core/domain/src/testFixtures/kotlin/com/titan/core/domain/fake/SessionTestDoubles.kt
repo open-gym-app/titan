@@ -2,6 +2,7 @@ package com.titan.core.domain.fake
 
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
+import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.WorkoutSession
@@ -43,6 +44,24 @@ class FakeSessionStateRepository(initial: SessionState = SessionState.Idle) : Se
     val current: SessionState get() = state.value
 }
 
+/** The closed ones among these started in `[from, before)`, as `SessionRepository.getHeadings` lists them. */
+fun List<WorkoutSession>.headings(
+    from: Long,
+    before: Long,
+): List<SessionHeading> =
+    filter { !it.isInProgress && it.createdAt >= from && it.createdAt < before }
+        .sortedWith(compareByDescending(WorkoutSession::createdAt).thenByDescending(WorkoutSession::id))
+        .map { session ->
+            SessionHeading(
+                id = session.id,
+                name = session.name,
+                notes = session.notes,
+                startedAt = session.createdAt,
+                endedAt = session.completedAt ?: session.lastActiveAt,
+                isImported = session.isImported,
+            )
+        }
+
 class FakeSessionRepository : SessionRepository by unused() {
 
     private val sessions = MutableStateFlow<Map<Long, WorkoutSession>>(emptyMap())
@@ -70,6 +89,19 @@ class FakeSessionRepository : SessionRepository by unused() {
         getAll().map { all -> all.filter { it.createdAt >= from }.sortedByDescending(WorkoutSession::createdAt) }
 
     override fun hasClosedSession(): Flow<Boolean> = getAll().map { all -> all.any { !it.isInProgress } }
+
+    override fun countClosed(): Flow<Int> = getAll().map { all -> all.count { !it.isInProgress } }
+
+    override fun getClosedStart(rank: Int): Flow<Long?> =
+        getAll().map { all ->
+            all.filterNot(WorkoutSession::isInProgress).map(WorkoutSession::createdAt).sortedDescending()
+                .getOrNull(rank - 1)
+        }
+
+    override fun getHeadings(
+        from: Long,
+        before: Long,
+    ): Flow<List<SessionHeading>> = getAll().map { all -> all.headings(from, before) }
 
     override fun getLastStartByTemplate(): Flow<Map<Long, Long>> =
         getAll().map { all ->
@@ -106,9 +138,9 @@ class FakeSessionRepository : SessionRepository by unused() {
         }
 
     /** The same aggregate the real store computes in SQL, computed here over what is held. */
-    override fun getTotals(): Flow<Map<Long, SessionTotals>> =
+    override fun getTotals(sessionIds: Collection<Long>): Flow<Map<Long, SessionTotals>> =
         combine(exercises, sets) { exercisesBySession, setsByExercise ->
-            exercisesBySession.mapNotNull { (sessionId, sessionExercises) ->
+            exercisesBySession.filterKeys { it in sessionIds }.mapNotNull { (sessionId, sessionExercises) ->
                 val performed = sessionExercises
                     .flatMap { setsByExercise[it.id].orEmpty() }
                     .filter(WorkoutSet::isCompleted)

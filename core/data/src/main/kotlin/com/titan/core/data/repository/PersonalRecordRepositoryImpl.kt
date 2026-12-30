@@ -2,6 +2,7 @@ package com.titan.core.data.repository
 
 import com.titan.core.data.db.dao.PersonalRecordDao
 import com.titan.core.data.db.entity.PersonalRecordEntity
+import com.titan.core.data.db.observeInChunks
 import com.titan.core.data.db.projection.ExerciseTagNameRow
 import com.titan.core.data.db.projection.PersonalRecordColumns
 import com.titan.core.data.mapper.PersonalRecordMapper
@@ -43,8 +44,8 @@ class PersonalRecordRepositoryImpl @Inject constructor(
             rows.mapNotNull { toDomainOrNull(it, styles) }
         }
 
-    override fun observeSessionsWithRecords(): Flow<Set<Long>> =
-        personalRecordDao.observeSessionIdsWithRecords().map(List<Long>::toSet)
+    override fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>> =
+        sessionIds.observeInChunks(personalRecordDao::observeSessionIdsWithRecords).map(List<Long>::toSet)
 
     /** Counts rows this build can't read too. */
     override suspend fun count(): Int = personalRecordDao.count()

@@ -30,7 +30,7 @@ class SessionTotalsDaoTest : RoomTestBase() {
             logSet(benchId, 2, reps = 5, weight = kg(80))
             logSet(squatId, 1, reps = 8, weight = kg(60))
 
-            val totals = db.workoutSetDao().getTotalsBySession().first()
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first()
 
             assertEquals(1, totals.size)
             assertEquals(sessionId, totals.single().sessionId)
@@ -54,7 +54,9 @@ class SessionTotalsDaoTest : RoomTestBase() {
             logSet(secondExercise, 1, reps = 5, weight = kg(100))
             logSet(secondExercise, 2, reps = 5, weight = kg(100))
 
-            val totals = db.workoutSetDao().getTotalsBySession().first().associateBy { it.sessionId }
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(first, second)).first().associateBy {
+                it.sessionId
+            }
 
             assertEquals(1, totals.getValue(first).totalSets)
             assertEquals(1_000_000_000L, totals.getValue(first).totalVolume)
@@ -73,7 +75,7 @@ class SessionTotalsDaoTest : RoomTestBase() {
             logSet(sessionExerciseId, 1, reps = 10, weight = kg(100))
             logSet(sessionExerciseId, 2, reps = 10, weight = kg(100), isCompleted = false)
 
-            val totals = db.workoutSetDao().getTotalsBySession().first().single()
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first().single()
 
             assertEquals(1, totals.totalSets)
             assertEquals(1_000_000_000L, totals.totalVolume)
@@ -89,7 +91,7 @@ class SessionTotalsDaoTest : RoomTestBase() {
 
             logSet(sessionExerciseId, 1, reps = null, weight = null)
 
-            val totals = db.workoutSetDao().getTotalsBySession().first().single()
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first().single()
 
             assertEquals(1, totals.totalSets)
             assertEquals(0L, totals.totalVolume)
@@ -105,7 +107,7 @@ class SessionTotalsDaoTest : RoomTestBase() {
 
             logSet(sessionExerciseId, 1, reps = 10, weight = kg(100), isCompleted = false)
 
-            val totals = db.workoutSetDao().getTotalsBySession().first()
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first()
 
             assertNull(totals.firstOrNull { it.sessionId == sessionId })
         }
@@ -118,11 +120,11 @@ class SessionTotalsDaoTest : RoomTestBase() {
             val sessionExerciseId = db.sessionExerciseDao()
                 .insert(sessionExercise(sessionId, exerciseId, position = 0))
 
-            assertEquals(emptyList<Long>(), db.workoutSetDao().getTotalsBySession().first())
+            assertEquals(emptyList<Long>(), db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first())
 
             logSet(sessionExerciseId, 1, reps = 10, weight = kg(100))
 
-            assertEquals(1, db.workoutSetDao().getTotalsBySession().first().single().totalSets)
+            assertEquals(1, db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first().single().totalSets)
         }
 
     @Test
@@ -139,7 +141,7 @@ class SessionTotalsDaoTest : RoomTestBase() {
             logSet(plank, 2, duration = 75)
             logSet(plank, 3, duration = 60, isCompleted = false)
 
-            val totals = db.workoutSetDao().getTotalsBySession().first().single()
+            val totals = db.workoutSetDao().getTotalsBySession(listOf(sessionId)).first().single()
             assertEquals(3, totals.totalSets)
             assertEquals(0L, totals.totalVolume)
             assertEquals(1_799L, totals.timedSeconds)

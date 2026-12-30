@@ -1,17 +1,23 @@
 package com.titan.feature.history.sessions
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.titan.core.ui.component.TrainingDay
 import com.titan.core.ui.component.TrainingLoad
 import com.titan.core.ui.format.formatSessionDate
+import com.titan.core.ui.test.TitanTestTags
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -55,6 +61,26 @@ class SessionsScreenTest {
             .performClick()
 
         assertEquals(listOf(1L), opened)
+    }
+
+    @Test
+    fun `scrolling past the middle of the shown sessions asks for more, once, while older ones match`() {
+        val row = populated().months.first().sessions.first()
+        val month = populated().months.first().copy(sessions = List(60) { row.copy(id = it + 1L) })
+        var state by mutableStateOf(populated().copy(months = listOf(month), hasMore = true))
+        composeTestRule.setContent {
+            TitanTheme { SessionsScreen(state, onEvent = events::add, onSessionClick = {}, onStartSession = {}) }
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(emptyList<SessionsEvent>(), events)
+
+        composeTestRule.onNodeWithTag(TitanTestTags.SESSIONS_HISTORY_LIST).performScrollToIndex(45)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(SessionsEvent.MoreSessionsNeeded(shown = 60)), events)
+
+        state = state.copy(months = listOf(month.copy(sessions = month.sessions.dropLast(1))), hasMore = false)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(SessionsEvent.MoreSessionsNeeded(shown = 60)), events)
     }
 
     @Test

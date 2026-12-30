@@ -506,7 +506,7 @@ class SessionRepositoryImplTest : RoomTestBase() {
                 workoutSet(secondExercise, setNumber = 2, reps = 4, weight = 50_000_000),
             )
 
-            val totals = repository.getTotals().first()
+            val totals = repository.getTotals(listOf(first, second)).first()
 
             assertEquals(1, totals.getValue(first).totalSets)
             assertEquals(1_000_000_000L, totals.getValue(first).totalVolume)
@@ -519,7 +519,7 @@ class SessionRepositoryImplTest : RoomTestBase() {
         runBlocking {
             val sessionId = db.workoutSessionDao().insert(session())
 
-            assertNull(repository.getTotals().first()[sessionId])
+            assertNull(repository.getTotals(listOf(sessionId)).first()[sessionId])
         }
 
     @Test

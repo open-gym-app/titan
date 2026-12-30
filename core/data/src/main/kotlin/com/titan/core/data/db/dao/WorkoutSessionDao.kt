@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.titan.core.data.db.RollupRange
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.PerformedExerciseRow
+import com.titan.core.data.db.projection.SessionHeadingRow
 import com.titan.core.data.db.projection.SessionsToShareRow
 import com.titan.core.data.db.projection.WeeklyTrainingRow
 import kotlinx.coroutines.flow.Flow
@@ -153,6 +154,33 @@ interface WorkoutSessionDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM workout_session WHERE is_in_progress = 0)")
     fun hasClosedSession(): Flow<Boolean>
+
+    @Query("SELECT COUNT(*) FROM workout_session WHERE is_in_progress = 0")
+    fun countClosed(): Flow<Int>
+
+    /** The `created_at` of the closed session [skipped] places after the latest, or null past the last one. */
+    @Query(
+        """
+        SELECT created_at FROM workout_session WHERE +is_in_progress = 0
+        ORDER BY created_at DESC LIMIT 1 OFFSET :skipped
+        """,
+    )
+    fun getClosedStart(skipped: Int): Flow<Long?>
+
+    /** The closed sessions started in `[from, before)`, latest first, then by greatest `id`. */
+    @Query(
+        """
+        SELECT id, name, notes, created_at AS started_at, COALESCE(completed_at, last_active_at) AS ended_at,
+            health_connect_id IS NOT NULL AS is_imported
+        FROM workout_session
+        WHERE +is_in_progress = 0 AND created_at >= :from AND created_at < :before
+        ORDER BY created_at DESC, id DESC
+        """,
+    )
+    fun getHeadings(
+        from: Long,
+        before: Long,
+    ): Flow<List<SessionHeadingRow>>
 
     /** The latest `created_at` of the sessions of each template that has any. */
     @Query(

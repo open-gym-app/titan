@@ -276,8 +276,10 @@ private class Operations(
         floorOfRead(report, "recent performances", recent.sumOf { it.sets.size }, setFigures)
         val sessionFigures = figuresOf("workout_session WHERE is_in_progress = 0")
         floorOfRead(report, "every session", sessions.getAll().first().size, sessionFigures)
-        floorOfRead(report, "session totals", sessions.getTotals().first().size, 5)
-        floorOfRead(report, "record badges", stack.records.observeSessionsWithRecords().first().size, 1)
+        floorOfRead(report, "session totals", 60, 5)
+        floorOfRead(report, "record badges", 60, 1)
+        floorOfRead(report, "headings, a slice", 91, 4)
+        floorOfRead(report, "headings, a search", spec.sessionCount, 4)
         floorOfRead(report, "headlines", stack.records.getHeadlineRecords().first().size, recordFigures)
         floorOfRead(report, "records first page", 20, recordFigures + 2, observed = false)
         floorOfRead(report, "pantry", Collectibles.FOOD.size, 5)
@@ -311,8 +313,19 @@ private class Operations(
         report.time("home: templates by last use") { sessions.getLastStartByTemplate().first() }
         report.time("home: has a history") { sessions.hasClosedSession().first() }
         report.time("sessions: every session") { sessions.getAll().first() }
-        report.time("sessions: totals") { sessions.getTotals().first() }
-        report.time("sessions: record badges") { stack.records.observeSessionsWithRecords().first() }
+        report.time("sessions: first slice, headings") {
+            sessions.countClosed().first()
+            val oldest = checkNotNull(sessions.getClosedStart(rank = 60).first())
+            sessions.getHeadings(oldest - 31 * DAY_MILLIS, Long.MAX_VALUE).first()
+        }
+        val slice = history.sessionIds.takeLast(60)
+        report.time("sessions: first slice, totals") { sessions.getTotals(slice).first() }
+        report.time("sessions: first slice, record badges") {
+            stack.records.observeSessionsWithRecords(slice).first()
+        }
+        report.time("sessions: every heading, for a search") {
+            sessions.getHeadings(Long.MIN_VALUE, Long.MAX_VALUE).first()
+        }
         report.time("sessions: one session") { sessions.getSetsForSession(history.sessionIds.last()).first() }
         report.time("session: previous sets") { sessions.getPreviousSets(history.sessionIds.last()).first() }
         report.time("records: first page") { stack.records.getRecordsPage(type = null, offset = 0, limit = 20) }
