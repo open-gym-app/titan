@@ -864,6 +864,39 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `correcting the reps in pounds leaves a weight logged in kilograms as it was`() =
+        runTest {
+            val store = benchStore()
+            val viewModel = viewModel(
+                store = store,
+                settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
+            )
+
+            viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+
+            val written = store.updated.single()
+            assertEquals(9, written.reps)
+            assertEquals(60_000_000L, written.weight)
+        }
+
+    @Test
+    fun `correcting the time in miles leaves a distance logged in kilometres as it was`() =
+        runTest {
+            val store = runStore()
+            val viewModel = viewModel(
+                store = store,
+                catalogue = timedCatalogue(ExerciseType.ENDURANCE),
+                settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
+            )
+
+            viewModel.onEvent(ActiveSessionEvent.SetEditDurationChanged(BENCH_ROW, setId = 1L, text = "29:00"))
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+
+            assertEquals(500_000L, store.updated.single().distance)
+        }
+
+    @Test
     fun `a correction that breaks a bound is refused, and the row keeps what was typed`() =
         runTest {
             val store = benchStore()

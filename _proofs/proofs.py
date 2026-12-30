@@ -47,7 +47,7 @@ def rows() -> list[Row]:
 
 def docs_of(source: str, function: str) -> list[str]:
     """Return the KDoc of every declaration of ``function`` in ``source``, empty for one without."""
-    declaration = re.compile(rf"^[^\n/*]*\b(?:fun|val|var|class|object)\s[^\n(=:]*?\b{re.escape(function)}\b", re.MULTILINE)
+    declaration = re.compile(rf"^[^\n/*]*\b(?:fun|val|var|class|object)\s(?:<[^>\n]*>\s)?[^\n(=:]*?\b{re.escape(function)}\b", re.MULTILINE)
     found = []
     for match in declaration.finditer(source):
         before = re.sub(r"(?:\s*@[\w.:]+(?:\([^()]*\))?)*\s*$", "", source[: match.start()])

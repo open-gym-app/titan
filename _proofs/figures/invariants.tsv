@@ -1,0 +1,2 @@
+# id	proof	file	function	statement
+untouched-figure-is-kept	lean	core/ui/src/main/kotlin/com/titan/core/ui/format/EditedFigure.kt	editedFigure	A field left as it was shown writes back the stored figure to the last unit, however much its text rounds.

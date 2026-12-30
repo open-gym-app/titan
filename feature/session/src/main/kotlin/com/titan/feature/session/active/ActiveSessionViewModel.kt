@@ -72,6 +72,7 @@ import com.titan.core.ui.component.supersetGroupNames
 import com.titan.core.ui.component.supersetLabels
 import com.titan.core.ui.format.EntryUnits
 import com.titan.core.ui.format.distanceEntryUnit
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatClockValue
 import com.titan.core.ui.format.formatDistanceEntry
 import com.titan.core.ui.format.formatElevationValue
@@ -571,17 +572,6 @@ class ActiveSessionViewModel @Inject constructor(
             else -> Field.of(parseElevationCentimetres(text, unitSystem.value))
         }
 
-    /**
-     * The climb a correction writes: the stored one while the field still reads what that figure is shown as, the typed
-     * one otherwise.
-     */
-    private fun correctedElevation(
-        text: String,
-        stored: Long?,
-    ): Long? =
-        stored?.takeIf { text.trim() == formatElevationValue(it, unitSystem.value) }
-            ?: elevationField(text).value
-
     /** The steps field read as a whole count. */
     private fun stepsField(text: String): Field<Int> =
         when {
@@ -858,17 +848,25 @@ class ActiveSessionViewModel @Inject constructor(
         val entry = screenState.value.setEdits[setId] ?: return
         val target = editTarget(sessionExerciseId, setId, entry) ?: return
         val units = unitsOf(sessionExerciseId)
-        val draft = target.stored.toActiveSet().copy(
-            weight = weightField(entry.weight).value,
+        val system = unitSystem.value
+        val stored = target.stored
+        val draft = stored.toActiveSet().copy(
+            weight = editedFigure(entry.weight, stored.weight, { formatWeightValue(it, system) }) {
+                weightField(it).value
+            },
             reps = repsField(entry.reps).value,
             duration = durationField(entry.duration, units).value,
-            distance = distanceField(entry.distance, units).value,
-            elevationGain = correctedElevation(entry.elevation, target.stored.elevationGain),
+            distance = editedFigure(entry.distance, stored.distance, { formatDistanceEntry(it, units.distanceUnit) }) {
+                distanceField(it, units).value
+            },
+            elevationGain = editedFigure(entry.elevation, stored.elevationGain, { formatElevationValue(it, system) }) {
+                elevationField(it).value
+            },
             steps = stepsField(entry.steps).value,
             rpe = entry.rpe,
             setType = entry.setType,
         )
-        if (draft.matches(target.stored)) {
+        if (draft.matches(stored)) {
             screenState.update { it.copy(setEdits = it.setEdits - setId) }
             setEditWritten.remove(setId)
             return
