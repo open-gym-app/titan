@@ -61,7 +61,7 @@ class BackupWorker @AssistedInject constructor(
             scratch.delete()
         }.getOrThrow()
 
-        files.prune(KEPT_BACKUPS)
+        files.prune(KEPT_BACKUPS, written = destination)
         autoBackupRepository.recordSuccess(startedAt)
     }
 

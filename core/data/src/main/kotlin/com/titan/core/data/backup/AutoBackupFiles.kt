@@ -43,10 +43,17 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
      * Deletes every automatic backup but the [keep] most recent, and every `titan-auto-*.json.tmp` a killed run left.
      * Best-effort. Call it after the run's own write.
      *
+     * Proof: `backup/new-backup-survives-pruning`.
+     *
      * @param keep how many of the newest to leave behind.
+     * @param written the file the run wrote, which counts as the newest whatever dates the others carry.
      */
-    fun prune(keep: Int): Int {
-        val stale = existing().drop(keep.coerceAtLeast(0)) + scratchFiles()
+    fun prune(
+        keep: Int,
+        written: File? = null,
+    ): Int {
+        val (own, others) = existing().partition { it == written }
+        val stale = (own + others).drop(keep.coerceAtLeast(0)) + scratchFiles()
         return stale.count { it.delete() }
     }
 
