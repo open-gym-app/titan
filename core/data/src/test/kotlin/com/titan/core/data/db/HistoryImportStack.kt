@@ -1,5 +1,6 @@
 package com.titan.core.data.db
 
+import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
@@ -26,6 +27,7 @@ import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
 import com.titan.core.domain.gamification.FoodDrop
+import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.ProgressPhoto
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.PhotoSource
@@ -180,4 +182,14 @@ private class InMemoryPhotos : ProgressPhotoRepository {
     override suspend fun delete(id: Long) {
         photos.value = photos.value.filterNot { it.id == id }
     }
+}
+
+/** Makes [db] refuse a first session's awards in one write, and take them one by one. */
+internal suspend fun refuseCombinedAwards(db: TitanDatabase) {
+    db.userProgressDao().upsert(UserProgressEntity())
+    db.openHelper.writableDatabase.execSQL(
+        "CREATE TRIGGER refuse BEFORE UPDATE ON user_progress " +
+            "WHEN OLD.total_xp = 0 AND NEW.total_xp > ${XpCalculator.XP_PER_SESSION} " +
+            "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    )
 }

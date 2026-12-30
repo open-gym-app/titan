@@ -54,7 +54,8 @@ class SessionCompletionPipeline(
      * @param finishedAt when that session finished.
      * @param growsPet false for a workout trained in another app, which spends its pet claim and grows nothing and pays
      *   the titan no food.
-     * @param inTransaction whether the caller already holds a transaction, which the steps then join.
+     * @param inTransaction whether the caller already holds a transaction, which the steps then join. A step that
+     *   failed has doomed it, so the caller must throw.
      *
      * Proof: `sessions/cascade-survives-a-failed-step`.
      */
@@ -67,7 +68,7 @@ class SessionCompletionPipeline(
         val together = transaction.takeUnless { inTransaction }?.let {
             runTogether(it, sessionId, finishedAt, growsPet)
         }
-        return together ?: runSteps(sessionId, finishedAt, growsPet)
+        return together ?: runSteps(sessionId, finishedAt, growsPet, inTransaction)
     }
 
     /** Every step in one transaction, or null, with nothing written, if one of them failed. */
@@ -80,7 +81,8 @@ class SessionCompletionPipeline(
         val outcome = runCatching {
             withContext(NonCancellable) {
                 transaction.run {
-                    runSteps(sessionId, finishedAt, growsPet).also { if (it.failures.isNotEmpty()) throw StepFailed() }
+                    runSteps(sessionId, finishedAt, growsPet, inTransaction = true)
+                        .also { if (it.failures.isNotEmpty()) throw StepFailed() }
                 }
             }
         }
@@ -92,6 +94,7 @@ class SessionCompletionPipeline(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean,
+        inTransaction: Boolean,
     ): SessionProgression {
         val failures = mutableListOf<SessionProgressionFailure>()
 
@@ -103,7 +106,7 @@ class SessionCompletionPipeline(
 
         val xp = mutableListOf<XpGrant>()
         runStep(SessionProgressionStep.XP, failures) {
-            awardSessionXp(sessionId, beaten, into = xp)
+            awardSessionXp(sessionId, beaten, into = xp, inTransaction = inTransaction)
         }
 
         val streak = runStep(SessionProgressionStep.STREAK, failures) {
@@ -159,13 +162,14 @@ class SessionCompletionPipeline(
         sessionId: Long,
         beatenRecords: List<PersonalRecord>,
         into: MutableList<XpGrant>,
+        inTransaction: Boolean,
     ) {
         val sets = sessionRepository.getSetsForSession(sessionId).first()
         val events = SessionXp.eventsFor(sets, beatenRecords)
 
         if (!gamificationRepository.claimSessionXp(sessionId)) return
 
-        awardXp.each(events, into)
+        awardXp.each(events, into, inTransaction)
     }
 
     /**

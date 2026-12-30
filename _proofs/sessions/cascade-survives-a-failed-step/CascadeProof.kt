@@ -55,7 +55,7 @@ class CascadeProof {
             val events = List(random.nextInt(12)) {
                 if (random.nextInt(4) == 0) XpEvent.SessionFinished else XpEvent.SetLogged
             }
-            val together = bank(start, limit) { award, into -> award.each(events, into) }
+            val together = bank(start, limit) { award, into -> award.each(events, into, inTransaction = false) }
             val apart = bank(start, limit) { award, into -> events.forEach { into += XpGrant(it, award(it)) } }
 
             assertEquals("$events from $start to $limit", apart, together)
@@ -148,6 +148,7 @@ class CascadeProof {
             "INSERT ON personal_record",
             "INSERT ON session_xp_claim",
             "UPDATE ON user_progress",
+            "UPDATE ON user_progress WHEN NEW.total_xp - OLD.total_xp > ${XpCalculator.XP_PER_SESSION}",
             "INSERT ON achievement",
             "INSERT ON quest_completion",
             "INSERT ON session_loot_claim",

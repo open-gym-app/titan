@@ -292,6 +292,21 @@ class SessionCompletionCascadeTest : RoomTestBase() {
         }
 
     @Test
+    fun `awards refused together and banked one by one are stored with the rest of the cascade`() =
+        runBlocking {
+            val sessionId = seedFinishedSession()
+            refuseCombinedAwards(db)
+
+            val progression = pipeline(sessionId, FINISHED_AT)
+
+            assertTrue("${progression.failures}", progression.failures.isEmpty())
+            assertEquals(CLEAN_RUN_XP, progression.xpAwarded.toLong())
+            assertEquals(CLEAN_RUN_XP, db.userProgressDao().getOnce()?.totalXp)
+            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
+            assertEquals(UNLOCKED_AS_STORED, storedAchievementIds())
+        }
+
+    @Test
     fun `finishing the same session twice pays for it once`() =
         runBlocking {
             val sessionId = seedFinishedSession()

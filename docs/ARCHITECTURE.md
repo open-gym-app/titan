@@ -351,7 +351,7 @@ Choices that bind new code, one line each.
 - **Migrations**: there is no destructive fallback. A missing migration throws at startup.
 - **Sums**: use `TOTAL`, not `SUM`, which throws on an integer overflow that a restored backup can reach.
 - **Restore**: one `DELETE` per table inside the import transaction, because `clearAllTables` can't run in one.
-- **Claims**: each non-idempotent step of the completion cascade writes a claim row first. Loot and pet growth run the claim and its payout in `NonCancellable`; session XP doesn't, so a cancellation can leave it part-paid.
+- **Claims**: each non-idempotent step of the completion cascade writes a claim row first. Closing a session out and its cascade run in `NonCancellable`, the cascade in one transaction. If a step fails it is rolled back and the steps run on their own.
 - **Cancellation**: a use case that wraps its work in `runCatching` rethrows `CancellationException`.
 - **Background work**: WorkManager where late is fine (backup, Health Connect), exact alarms where it isn't (rest timer, reminders). Only the history import runs in the foreground, because it is a single transaction.
 - **Broadcast receivers**: they hold no logic and hand over to a `*Broadcasts` class.

@@ -30,10 +30,15 @@ import com.titan.core.domain.model.StreakResult
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ProgressionAnnouncer
 import com.titan.core.domain.random.RandomSource
+import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.stats.CalorieEstimate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -165,6 +170,26 @@ class FinishSessionUseCaseTest {
 
             assertEquals(sessionId, finished.summary.sessionId)
             assertEquals(false, sessions.stored(sessionId)?.isInProgress)
+        }
+
+    @Test
+    fun `a caller cancelled once the session is closed out still gets its cascade run`() =
+        runTest {
+            startWithSets()
+            lateinit var caller: Job
+            val cancelling = object : SessionStateRepository by state {
+                override suspend fun update(state: SessionState) {
+                    this@FinishSessionUseCaseTest.state.update(state)
+                    caller.cancel()
+                    yield()
+                }
+            }
+            val finish = FinishSessionUseCase(sessions, cancelling, drafts, clock, completeSession = cascade)
+
+            caller = launch(start = CoroutineStart.LAZY) { finish() }
+            caller.join()
+
+            assertTrue("the cascade never ran", gamification.totalXp > 0)
         }
 
     @Test

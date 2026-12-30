@@ -22,15 +22,17 @@ class AwardXpUseCase(private val gamificationRepository: GamificationRepository)
      *
      * @param into where each award lands once it is banked. If the write is refused they are banked one by one, up to
      *   the first refused.
+     * @param inTransaction whether the caller holds a transaction. A refused write dooms it, so it is thrown instead.
      */
     suspend fun each(
         events: List<XpEvent>,
         into: MutableList<XpGrant>,
+        inTransaction: Boolean,
     ) {
         val together = runCatching {
             gamificationRepository.addEachXp(events.map(XpCalculator::xpFor), XpCalculator::levelForTotalXp)
         }
-        together.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        together.exceptionOrNull()?.let { if (inTransaction || it is CancellationException) throw it }
         val awards = together.getOrNull()
         if (awards != null) {
             events.zip(awards) { event, award -> into += XpGrant(event, award) }

@@ -137,6 +137,17 @@ class HistoryImportCascadeTest : RoomTestBase() {
         }
 
     @Test
+    fun `an import whose awards are refused together is a failure with nothing written`() =
+        runBlocking {
+            refuseCombinedAwards(db)
+
+            val outcome = import(ImportedHistory(workouts = listOf(benchWorkout(day = 1, weight = KG_100)))).last()
+
+            assertTrue("$outcome", outcome is HistoryImportProgress.Failed)
+            assertEquals(0, countRows("workout_session"))
+        }
+
+    @Test
     fun `importing the same history twice writes it once and pays once`() =
         runBlocking {
             val history = ImportedHistory(
