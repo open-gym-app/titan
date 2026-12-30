@@ -207,7 +207,7 @@ class QueryPlanTest {
     fun `finished sessions are counted from an index alone`() =
         runBlocking {
             val dao = db.workoutSessionDao()
-            dao.countFinishedBy(atMillis = 1)
+            dao.countFinishedBy(atMillis = 1, atMost = 1)
             dao.countFinishedIn(startEpochDay = 0, endEpochDayExclusive = 1).first()
 
             listOf(planOf("completed_at <= "), planOf("s.completed_at < ")).forEach { plan ->

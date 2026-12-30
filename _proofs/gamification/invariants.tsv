@@ -8,3 +8,4 @@ drops-are-new-and-repeatable	written	core/domain/src/main/kotlin/com/titan/core/
 drops-are-new-and-repeatable	written	core/domain/src/main/kotlin/com/titan/core/domain/model/Inventory.kt	of	A stored event key reads back as the event that wrote it.
 catalogue-is-complete	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/HatchEggUseCase.kt	rollSpecies	Every rarity an egg can hatch into has a species.
 catalogue-is-complete	written	core/domain/src/main/kotlin/com/titan/core/domain/gamification/Collectibles.kt	FOOD	Every food has fuel to give.
+capped-count-unlocks-the-same	lean	core/domain/src/main/kotlin/com/titan/core/domain/usecase/AchievementTriggerUseCase.kt	enoughOf	Counting no further than the highest threshold unlocks what the whole count does.

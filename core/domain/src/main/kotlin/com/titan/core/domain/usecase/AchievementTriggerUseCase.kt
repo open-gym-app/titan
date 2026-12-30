@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.gamification.Achievements
 import com.titan.core.domain.model.Achievement
+import com.titan.core.domain.model.AchievementMetric
 import com.titan.core.domain.model.AchievementProgress
 import com.titan.core.domain.model.AchievementUnlock
 import com.titan.core.domain.model.XpEvent
@@ -38,6 +39,14 @@ class AchievementTriggerUseCase(
             .forEach { achievement -> unlock(achievement, unlockedAt)?.let { into += it } }
         return into
     }
+
+    /**
+     * How much of [metric] unlocks everything measured in it: a count held at this unlocks what the whole one does.
+     *
+     * Proof: `gamification/capped-count-unlocks-the-same`.
+     */
+    fun enoughOf(metric: AchievementMetric): Int =
+        catalogue.filter { it.metric == metric }.maxOfOrNull(Achievement::threshold) ?: 0
 
     /** The unlock, or null when the row was already there. */
     private suspend fun unlock(

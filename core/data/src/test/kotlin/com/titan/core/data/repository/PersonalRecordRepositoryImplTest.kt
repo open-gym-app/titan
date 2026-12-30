@@ -367,7 +367,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             record(bench, benchSet, PrType.MAX_REPS, achievedAt = 100, reps = 8)
             record(pullUp, pullUpSet, PrType.MAX_REPS, achievedAt = 100, reps = 14)
 
-            assertEquals(3, repository.count())
+            assertEquals(3, repository.count(Int.MAX_VALUE))
         }
 
     @Test
@@ -384,13 +384,13 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
                 ),
             )
 
-            assertEquals(1, repository.count())
+            assertEquals(1, repository.count(Int.MAX_VALUE))
         }
 
     @Test
     fun `count is zero on an empty table`() =
         runBlocking {
-            assertEquals(0, repository.count())
+            assertEquals(0, repository.count(Int.MAX_VALUE))
         }
 
     @Test

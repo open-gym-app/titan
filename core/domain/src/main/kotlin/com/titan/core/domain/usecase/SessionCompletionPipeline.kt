@@ -2,6 +2,7 @@ package com.titan.core.domain.usecase
 
 import com.titan.core.domain.gamification.SessionXp
 import com.titan.core.domain.gamification.StreakCalculator
+import com.titan.core.domain.model.AchievementMetric
 import com.titan.core.domain.model.AchievementProgress
 import com.titan.core.domain.model.AchievementUnlock
 import com.titan.core.domain.model.Collectible
@@ -186,9 +187,14 @@ class SessionCompletionPipeline(
             "achievements cannot be evaluated against a streak that could not be read"
         }
         return AchievementProgress(
-            sessionsFinished = sessionRepository.countFinishedBy(finishedAt.toEpochMilli()),
+            sessionsFinished = sessionRepository.countFinishedBy(
+                finishedAt.toEpochMilli(),
+                atMost = triggerAchievements.enoughOf(AchievementMetric.SESSIONS_FINISHED),
+            ),
             currentStreak = counted.weeks,
-            recordsBroken = personalRecordRepository.count(),
+            recordsBroken = personalRecordRepository.count(
+                atMost = triggerAchievements.enoughOf(AchievementMetric.RECORDS_BROKEN),
+            ),
         )
     }
 

@@ -159,7 +159,7 @@ private object UnusedRecordStore : PersonalRecordRepository {
     override fun getRecordsForExercise(exerciseId: Long): Flow<List<PersonalRecord>> = flowOf(emptyList())
     override fun getRecordsForSession(sessionId: Long): Flow<List<PersonalRecord>> = flowOf(emptyList())
     override fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>> = flowOf(emptySet())
-    override suspend fun count(): Int = 0
+    override suspend fun count(atMost: Int): Int = 0
     override fun observeRecordCount(): Flow<Int> = flowOf(0)
     override fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally> =
         flowOf(RecordTally(records = 0, exercises = 0))

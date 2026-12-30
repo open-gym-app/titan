@@ -68,9 +68,9 @@ interface PersonalRecordDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(records: List<PersonalRecordEntity>)
 
-    /** How many records are on file. */
-    @Query("SELECT COUNT(*) FROM personal_record")
-    suspend fun count(): Int
+    /** How many records are on file. Counts no further than [atMost]. */
+    @Query("SELECT COUNT(*) FROM (SELECT 1 FROM personal_record LIMIT :atMost)")
+    suspend fun count(atMost: Int): Int
 
     /** How many records were achieved in `[startEpochMillis, endEpochMillisExclusive)`, and across how many exercises. */
     @Query(

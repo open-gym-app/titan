@@ -94,7 +94,10 @@ class SessionRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun countFinishedBy(atMillis: Long): Int = sessionDao.countFinishedBy(atMillis)
+    override suspend fun countFinishedBy(
+        atMillis: Long,
+        atMost: Int,
+    ): Int = sessionDao.countFinishedBy(atMillis, atMost)
 
     override suspend fun insert(session: WorkoutSession): Long = sessionDao.insert(sessionMapper.toEntity(session))
 

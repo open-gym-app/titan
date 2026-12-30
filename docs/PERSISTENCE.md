@@ -347,7 +347,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` / `getTrainedExercises` / `countSetsByExercise` | The [training rollup](#the-training-rollup); `workout_session(completed_at)` for the days it does not hold |
 | `WorkoutSetDao.getVolumeIn` | `workout_session(completed_at)`, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
 | `WorkoutSessionDao.getTrainingByWeek` / `getTrainingMillis` | The training rollup, as above |
-| `WorkoutSessionDao.countFinishedBy` / `countFinishedIn` | `workout_session(completed_at, is_in_progress, health_connect_id)`, with no row read. Without the `+` on `health_connect_id` SQLite prefers its own index, which is NULL for nearly every session |
+| `WorkoutSessionDao.countFinishedBy` / `countFinishedIn` | `workout_session(completed_at, is_in_progress, health_connect_id)`, with no row read, and `countFinishedBy` stops at the count it is asked for. Without the `+` on `health_connect_id` SQLite prefers its own index, which is NULL for nearly every session |
 | `WorkoutSessionDao.hasFinishedSession` | `workout_session(is_in_progress)` |
 | `WorkoutSessionDao.getStartedSince` / `hasClosedSession`, `countClosed` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id, created_at)`, one seek per template |
 | `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |

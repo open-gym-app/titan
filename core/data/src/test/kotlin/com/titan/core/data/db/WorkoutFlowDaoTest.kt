@@ -36,7 +36,7 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             dao.insert(session(isInProgress = true))
             dao.insert(session(isInProgress = false, completedAt = null))
 
-            assertEquals(2, dao.countFinishedBy(Long.MAX_VALUE))
+            assertEquals(2, dao.countFinishedBy(Long.MAX_VALUE, Int.MAX_VALUE))
         }
 
     @Test
@@ -46,7 +46,7 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             dao.insert(session(isInProgress = false, completedAt = 100))
             dao.insert(session(isInProgress = false, completedAt = 200, healthConnectId = "run-1"))
 
-            assertEquals(1, dao.countFinishedBy(Long.MAX_VALUE))
+            assertEquals(1, dao.countFinishedBy(Long.MAX_VALUE, Int.MAX_VALUE))
         }
 
     @Test
@@ -57,14 +57,15 @@ class WorkoutFlowDaoTest : RoomTestBase() {
             dao.insert(session(isInProgress = false, completedAt = 200))
             dao.insert(session(isInProgress = false, completedAt = 300))
 
-            assertEquals(0, dao.countFinishedBy(99))
-            assertEquals(2, dao.countFinishedBy(200))
+            assertEquals(0, dao.countFinishedBy(99, Int.MAX_VALUE))
+            assertEquals(2, dao.countFinishedBy(200, Int.MAX_VALUE))
+            assertEquals(1, dao.countFinishedBy(200, 1))
         }
 
     @Test
     fun `countFinishedBy is zero on a fresh install`() =
         runBlocking {
-            assertEquals(0, db.workoutSessionDao().countFinishedBy(Long.MAX_VALUE))
+            assertEquals(0, db.workoutSessionDao().countFinishedBy(Long.MAX_VALUE, Int.MAX_VALUE))
         }
 
     @Test

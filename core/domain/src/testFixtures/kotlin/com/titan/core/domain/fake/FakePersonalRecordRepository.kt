@@ -32,7 +32,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     /** Throw from the write once this many rows are on file, or never when null. */
     var refuseWriteAfter: Int? = null
 
-    override suspend fun count(): Int = records.value.size
+    override suspend fun count(atMost: Int): Int = records.value.size.coerceAtMost(atMost)
 
     /** Drops every record [predicate] matches and says how many went. */
     fun forget(predicate: (PersonalRecord) -> Boolean): Int {

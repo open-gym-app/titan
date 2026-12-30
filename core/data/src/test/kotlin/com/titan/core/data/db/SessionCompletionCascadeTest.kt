@@ -207,7 +207,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
 
             val progression = pipeline(sessionId, FINISHED_AT)
 
-            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
+            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count(Int.MAX_VALUE))
             assertEquals(
                 setOf(PrType.MAX_WEIGHT, PrType.MAX_REPS, PrType.MAX_VOLUME, PrType.ESTIMATED_1RM),
                 progression.recordsBroken.map { it.type }.toSet(),
@@ -303,7 +303,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             assertTrue("${progression.failures}", progression.failures.isEmpty())
             assertEquals(CLEAN_RUN_XP, progression.xpAwarded.toLong())
             assertEquals(CLEAN_RUN_XP, db.userProgressDao().getOnce()?.totalXp)
-            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
+            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count(atMost = Int.MAX_VALUE))
             assertEquals(UNLOCKED_AS_STORED, storedAchievementIds())
         }
 
@@ -343,7 +343,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             val second = pipeline(sessionId, FINISHED_AT)
 
             assertTrue("a re-entry beat a record it had already written", second.recordsBroken.isEmpty())
-            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
+            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count(Int.MAX_VALUE))
         }
 
     @Test
@@ -393,7 +393,7 @@ class SessionCompletionCascadeTest : RoomTestBase() {
 
             pipeline(sessionId, FINISHED_AT)
 
-            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
+            assertEquals(RECORDS_BROKEN, db.personalRecordDao().count(Int.MAX_VALUE))
             assertEquals(1, db.userProgressDao().observe().first()?.currentStreak)
             assertEquals(UNLOCKED_AS_STORED, storedAchievementIds())
             assertEquals(

@@ -253,6 +253,7 @@ class PersonalRecordsPageDaoTest : RoomTestBase() {
     @Test
     fun `the count signal reports what the table holds`() =
         runTest {
-            assertEquals(4, dao.count())
+            assertEquals(4, dao.count(Int.MAX_VALUE))
+            assertEquals(3, dao.count(3))
         }
 }

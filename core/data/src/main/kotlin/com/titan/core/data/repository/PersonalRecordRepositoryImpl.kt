@@ -48,7 +48,7 @@ class PersonalRecordRepositoryImpl @Inject constructor(
         sessionIds.observeInChunks(personalRecordDao::observeSessionIdsWithRecords).map(List<Long>::toSet)
 
     /** Counts rows this build can't read too. */
-    override suspend fun count(): Int = personalRecordDao.count()
+    override suspend fun count(atMost: Int): Int = personalRecordDao.count(atMost)
 
     /** One window of the list. Unreadable rows are dropped. */
     override suspend fun getRecordsPage(
