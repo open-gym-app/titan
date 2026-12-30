@@ -26,6 +26,7 @@ class DefaultTemplateCatalogueImplTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java)
         .allowMainThreadQueries()
+        .addCallback(TitanDatabase.trainingRollupCallback)
         .build()
     private val catalogue = DefaultTemplateCatalogueImpl(context, db.exerciseDao(), Dispatchers.Unconfined)
 

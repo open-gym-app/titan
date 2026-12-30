@@ -319,7 +319,7 @@ A restore inserts parents first, in `BackupTable`'s order, and wipes in reverse.
 - **The rollup holds weeks 1 to 16383** (1970-01-05 to 2284). `RollupRange` cuts a range of days into those whole weeks and what is left at either end, which the queries read from the sets.
 - **Both tables are left out of backups.** Every opener of the database adds `trainingRollupCallback`.
 
-The triggers run on SQLite 3.18 (API 26): no `UPSERT`, no window function, and no `INSERT OR IGNORE`, whose policy the outer statement overrides.
+The triggers run on SQLite 3.18 (API 26): no `UPSERT`, no window function, and no `INSERT OR IGNORE`, whose policy the outer statement overrides. `TrainingRollup.install` leaves a trigger that exists as it is, so a migration that changes one must drop it first.
 
 ## Analytics assumptions
 
