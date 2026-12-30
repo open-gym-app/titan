@@ -30,4 +30,4 @@ By induction over the transactions, every week is right after each. The queries 
 
 ## Check
 
-`RollupProof` makes random writes of every kind, through the DAOs and in raw SQL, and compares the kept rollup with one computed from nothing after each, and after batches of them under `withRollupPostponed`. `ReferenceQueryTest` compares every query with the one it replaced.
+`RollupProof` makes random writes of every kind, through the DAOs and in raw SQL, and compares the kept rollup with one computed from nothing after each, and after batches of them under `withRollupPostponed`. `HistoryImportCascadeTest` does so after a real import. `ReferenceQueryTest` compares every query with the one it replaced.

@@ -259,6 +259,29 @@ class QueryPlanTest {
             assertTrue("$slice", slice.single().let { "COVERING INDEX" in it && "(completed_at>?" in it })
         }
 
+    @Test
+    fun `a week of the rollup is recomputed from the sessions finished in it`() {
+        val sql = db.openHelper.writableDatabase
+        TrainingRollup.install(sql)
+
+        val opened = sql.query("EXPLAIN INSERT INTO training_week_refresh (week) VALUES (1)").use { cursor ->
+            val opcode = cursor.getColumnIndexOrThrow("opcode")
+            val root = cursor.getColumnIndexOrThrow("p2")
+            buildList {
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(opcode) == "OpenRead") add(cursor.getInt(root))
+                }
+            }
+        }
+        val indexes = sql.query(
+            "SELECT rootpage, name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'workout_session'",
+        ).use { cursor -> buildMap { while (cursor.moveToNext()) put(cursor.getInt(0), cursor.getString(1)) } }
+
+        val picked = opened.mapNotNull(indexes::get)
+        assertEquals("$picked", 3, picked.size)
+        assertTrue("$picked", picked.all { "_completed_at" in it })
+    }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,

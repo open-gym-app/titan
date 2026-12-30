@@ -148,9 +148,9 @@ object TrainingRollup {
         db.execSQL("CREATE TEMP TABLE $TOUCHED (week INTEGER PRIMARY KEY)")
         db.execSQL("DROP TRIGGER $REFRESHED")
         db.execSQL(
-            "CREATE TEMP TRIGGER $NOTED INSTEAD OF INSERT ON main.$REFRESH BEGIN " +
-                "INSERT INTO $TOUCHED SELECT NEW.week WHERE NOT EXISTS (SELECT 1 FROM $TOUCHED WHERE week = NEW.week); " +
-                "END",
+            "CREATE TEMP TRIGGER $NOTED INSTEAD OF INSERT ON main.$REFRESH " +
+                "WHEN NOT EXISTS (SELECT 1 FROM $TOUCHED WHERE week = NEW.week) " +
+                "BEGIN INSERT INTO $TOUCHED VALUES (NEW.week); END",
         )
     }
 

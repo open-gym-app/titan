@@ -208,6 +208,48 @@ class HistoryImportCascadeTest : RoomTestBase() {
             assertEquals(0, countRows("user_progress"))
         }
 
+    @Test
+    fun `an import into a long history leaves the rollup computed from nothing`() =
+        runBlocking {
+            val engine = HistoryImportStack(db, preferences, Clock { 1_000 * DAY }).importHistory
+            suspend fun land(workouts: List<ImportedWorkout>) =
+                engine(ImportedHistory(workouts = workouts)).toList().report()
+            land(List(60) { week -> benchWorkout(day = MONDAY + 14L * week, weight = KG_100) })
+            val replacedStart = MONDAY + 14 * 60
+            db.workoutSessionDao().insert(
+                session(
+                    isInProgress = false,
+                    createdAt = replacedStart * DAY,
+                    completedAt = (replacedStart + 7) * DAY,
+                    healthConnectId = "watch",
+                ),
+            )
+            val before = rollup()
+            val nextMonday = benchWorkout(day = MONDAY + 7, weight = KG_110)
+
+            val report = land(
+                listOf(
+                    benchWorkout(day = 0, weight = KG_110),
+                    nextMonday.copy(startedAt = nextMonday.startedAt - 3_600_000),
+                    benchWorkout(day = MONDAY + 15, weight = KG_110),
+                    benchWorkout(day = replacedStart, weight = KG_110),
+                ),
+            )
+
+            val kept = rollup()
+            TrainingRollup.rebuild(db.openHelper.writableDatabase)
+            assertEquals(4, report.workoutsImported)
+            assertEquals(64, countRows("workout_session"))
+            assertTrue(kept != before)
+            assertEquals(rollup(), kept)
+        }
+
+    private fun rollup() =
+        listOf(
+            db.rowsOf("SELECT * FROM training_week ORDER BY week"),
+            db.rowsOf("SELECT * FROM exercise_span ORDER BY span, exercise_id"),
+        )
+
     private fun parsing(result: () -> ParseResult) =
         object : HistoryParser {
             override fun parse(
@@ -262,6 +304,9 @@ class HistoryImportCascadeTest : RoomTestBase() {
 
     private companion object {
         const val DAY = 86_400_000L
+
+        /** The first day the rollup holds. */
+        const val MONDAY = 4L
         const val NOW = 100 * DAY
         const val KG_100 = 100_000_000L
         const val KG_110 = 110_000_000L
