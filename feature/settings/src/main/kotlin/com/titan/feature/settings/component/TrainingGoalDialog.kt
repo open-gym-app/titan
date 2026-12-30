@@ -57,12 +57,11 @@ fun TrainingGoalDialog(
     var selected by rememberSaveable(goal) { mutableStateOf(goal) }
     var minText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.min.toString()) }
     var maxText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.max.toString()) }
-    var stepText by rememberSaveable(customIncrement, unitSystem) {
-        mutableStateOf(formatWeightValue(customIncrement, unitSystem))
-    }
+    val shownStep = rememberSaveable(customIncrement, unitSystem) { formatWeightValue(customIncrement, unitSystem) }
+    var stepText by rememberSaveable(customIncrement, unitSystem) { mutableStateOf(shownStep) }
 
     val range = repRangeOrNull(minText, maxText)
-    val step = editedFigure(stepText, customIncrement, { formatWeightValue(it, unitSystem) }) {
+    val step = editedFigure(stepText, customIncrement, { shownStep }) {
         parseWeightMilligrams(it, unitSystem)
     }?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
     val isCustom = selected == TrainingGoal.CUSTOM

@@ -107,6 +107,19 @@ class PlateEditorsTest {
     }
 
     @Test
+    fun `committing the target untouched in pounds leaves it as it was`() {
+        setContent(
+            sheet = PlateCalculatorSheet.TARGET,
+            target = 100_000_000,
+            preferences = UserPreferences(unitSystem = UnitSystem.IMPERIAL),
+        )
+
+        composeTestRule.onNodeWithText("Set").performClick()
+
+        assertEquals(listOf(PlateCalculatorEvent.TargetEntered(100_000_000)), events)
+    }
+
+    @Test
     fun `the editor lists every size the rack knows, switched on or not`() {
         setEquipmentContent(threeSizeRack())
 

@@ -153,6 +153,21 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `the CUSTOM goal, its range and its step are stored in one write`() =
+        runTest {
+            val writes = mutableListOf<String>()
+            preferences.beforeWrite = { writes += it }
+            val viewModel = viewModel()
+            collectState(viewModel)
+
+            viewModel.onEvent(
+                SettingsEvent.TrainingGoalSelected(TrainingGoal.CUSTOM, RepRange(6, 10), 1_250_000),
+            )
+
+            assertEquals(listOf("setTrainingGoal"), writes)
+        }
+
+    @Test
     fun `a named goal leaves the CUSTOM range and step as they were`() =
         runTest {
             val viewModel = viewModel()

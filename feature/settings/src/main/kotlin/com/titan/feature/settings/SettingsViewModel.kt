@@ -148,12 +148,10 @@ class SettingsViewModel @Inject constructor(
 
     private fun setBarWeight(milligrams: Long) = writeAndDismiss { userPreferencesRepository.setBarWeight(milligrams) }
 
-    /** The goal, then whatever CUSTOM asked for. */
+    /** The goal and whatever CUSTOM asked for, in one write. */
     private fun setTrainingGoal(event: SettingsEvent.TrainingGoalSelected) =
         writeAndDismiss {
-            userPreferencesRepository.setTrainingGoal(event.goal)
-            event.customRepRange?.let { userPreferencesRepository.setCustomRepRange(it) }
-            event.customIncrement?.let { userPreferencesRepository.setCustomIncrement(it) }
+            userPreferencesRepository.setTrainingGoal(event.goal, event.customRepRange, event.customIncrement)
         }
 
     private fun setFitnessLevel(level: FitnessLevel) =

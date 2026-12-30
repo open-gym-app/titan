@@ -44,6 +44,18 @@ class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()
     override suspend fun setTrainingGoal(trainingGoal: TrainingGoal) =
         write("setTrainingGoal") { it.copy(trainingGoal = trainingGoal) }
 
+    override suspend fun setTrainingGoal(
+        trainingGoal: TrainingGoal,
+        customRepRange: RepRange?,
+        customIncrement: Long?,
+    ) = write("setTrainingGoal") {
+        it.copy(
+            trainingGoal = trainingGoal,
+            customRepRange = customRepRange ?: it.customRepRange,
+            customIncrement = customIncrement ?: it.customIncrement,
+        )
+    }
+
     override suspend fun setFitnessLevel(fitnessLevel: FitnessLevel) =
         write("setFitnessLevel") { it.copy(fitnessLevel = fitnessLevel) }
 

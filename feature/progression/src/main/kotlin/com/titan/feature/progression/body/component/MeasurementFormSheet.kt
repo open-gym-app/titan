@@ -90,11 +90,15 @@ fun MeasurementForm(
 ) {
     val unitSystem = LocalUnitSystem.current
 
-    var weightText by rememberSaveable(entry, unitSystem) {
-        mutableStateOf(entry.weight?.let { formatWeightValue(it, unitSystem) }.orEmpty())
+    val shownWeight = rememberSaveable(entry, unitSystem) {
+        entry.weight?.let { formatWeightValue(it, unitSystem) }.orEmpty()
     }
-    val siteTexts = BodySite.entries.associateWith { site ->
-        rememberSaveable(entry, unitSystem) { mutableStateOf(site.of(entry).seed(unitSystem)) }
+    var weightText by rememberSaveable(entry, unitSystem) { mutableStateOf(shownWeight) }
+    val shownSites = BodySite.entries.associateWith { site ->
+        rememberSaveable(entry, unitSystem) { site.of(entry).seed(unitSystem) }
+    }
+    val siteTexts = shownSites.mapValues { (_, shown) ->
+        rememberSaveable(entry, unitSystem) { mutableStateOf(shown) }
     }
     var bodyFatText by rememberSaveable(entry, unitSystem) {
         mutableStateOf(entry.bodyFat?.let(::formatPercentTenthsValue).orEmpty())
@@ -102,11 +106,13 @@ fun MeasurementForm(
     var notesText by rememberSaveable(entry) { mutableStateOf(entry.notes.orEmpty()) }
 
     val weight = weightText.parsed(WEIGHT_RANGE) { text ->
-        editedFigure(text, entry.weight, { formatWeightValue(it, unitSystem) }) {
+        editedFigure(text, entry.weight, { shownWeight }) {
             parseWeightMilligrams(it, unitSystem)
         }
     }
-    val sites = siteTexts.mapValues { (site, text) -> text.value.parsedLength(site.of(entry), unitSystem) }
+    val sites = siteTexts.mapValues { (site, text) ->
+        text.value.parsedLength(site.of(entry), shownSites.getValue(site), unitSystem)
+    }
     val bodyFat = bodyFatText.parsed(BODY_FAT_RANGE, ::parsePercentTenths)
 
     val figures = listOf(weight, bodyFat) + sites.values
@@ -252,13 +258,14 @@ private fun <T : Comparable<T>> String.parsed(
     }
 }
 
-/** A circumference box over [stored]: the same reading, with the tape unit and the shared bound filled in. */
+/** A circumference box that showed [stored] as [shown], read in the tape unit and held to the shared bound. */
 private fun String.parsedLength(
     stored: Int?,
+    shown: String,
     unitSystem: UnitSystem,
 ): ParsedFigure<Int> =
     parsed(CIRCUMFERENCE_RANGE) { text ->
-        editedFigure(text, stored, { formatLengthValue(it, unitSystem) }) {
+        editedFigure(text, stored, { shown }) {
             parseLengthMillimetres(it, unitSystem)
         }
     }

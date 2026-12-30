@@ -49,13 +49,14 @@ fun BarWeightDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var text by rememberSaveable(barWeight, unitSystem) {
-        mutableStateOf(formatWeightValue(barWeight, unitSystem))
-    }
+    val shownText = rememberSaveable(barWeight, unitSystem) { formatWeightValue(barWeight, unitSystem) }
+    var text by rememberSaveable(barWeight, unitSystem) { mutableStateOf(shownText) }
+    var pickedPreset by rememberSaveable(barWeight, unitSystem) { mutableStateOf<Long?>(null) }
 
-    val milligrams = editedFigure(text, barWeight, { formatWeightValue(it, unitSystem) }) {
+    val entered = pickedPreset ?: editedFigure(text, barWeight, { shownText }) {
         parseWeightMilligrams(it, unitSystem)
-    }?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
+    }
+    val milligrams = entered?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
     val isValid = milligrams != null
 
     AlertDialog(
@@ -79,7 +80,10 @@ fun BarWeightDialog(
                         val presetText = formatWeightValue(presetMilligrams, unitSystem)
                         FilterChip(
                             selected = milligrams == presetMilligrams,
-                            onClick = { text = presetText },
+                            onClick = {
+                                text = presetText
+                                pickedPreset = presetMilligrams
+                            },
                             label = { Text(text = formatWeight(presetMilligrams, unitSystem)) },
                         )
                     }
@@ -87,7 +91,10 @@ fun BarWeightDialog(
 
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    onValueChange = {
+                        text = it
+                        pickedPreset = null
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     isError = text.isNotBlank() && !isValid,

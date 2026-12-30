@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +32,8 @@ import com.titan.core.domain.notification.NotificationPermissionState
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.ReminderPreferences
 import com.titan.core.ui.theme.TitanTheme
+import com.titan.feature.settings.component.BarWeightDialog
+import com.titan.feature.settings.component.TrainingGoalDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -268,6 +271,33 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `a preset replaces a bar weight that only rounds to it`() {
+        setContent(
+            UserPreferences(unitSystem = UnitSystem.METRIC, barWeight = 19_998_888),
+            dialog = SettingsDialog.BAR_WEIGHT,
+        )
+
+        composeTestRule.onNodeWithText("20 kg").performClick()
+        composeTestRule.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(SettingsEvent.BarWeightSelected(20_000_000)), events)
+    }
+
+    @Test
+    fun `typing after a preset replaces it`() {
+        setContent(
+            UserPreferences(unitSystem = UnitSystem.METRIC, barWeight = 20_000_000),
+            dialog = SettingsDialog.BAR_WEIGHT,
+        )
+
+        composeTestRule.onNodeWithText("15 kg").performClick()
+        composeTestRule.onNode(hasSetTextAction()).performTextReplacement("12")
+        composeTestRule.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(SettingsEvent.BarWeightSelected(12_000_000)), events)
+    }
+
+    @Test
     fun `saving the training goal dialog untouched in pounds leaves the custom step as it was`() {
         setContent(
             UserPreferences(
@@ -290,6 +320,55 @@ class SettingsScreenTest {
             ),
             events,
         )
+    }
+
+    @Test
+    fun `an untouched bar weight survives a language change while the dialog is open`() {
+        val confirmed = mutableListOf<Long>()
+        val restoration = StateRestorationTester(composeTestRule)
+
+        withLocale(Locale.FRANCE) {
+            restoration.setContent {
+                TitanTheme {
+                    BarWeightDialog(20_000_000, UnitSystem.IMPERIAL, onConfirm = { confirmed += it }, onDismiss = {})
+                }
+            }
+            composeTestRule.onNodeWithText("44,09").assertIsDisplayed()
+
+            Locale.setDefault(Locale.US)
+            restoration.emulateSavedInstanceStateRestore()
+            composeTestRule.onNodeWithText("Save").performClick()
+        }
+
+        assertEquals(listOf(20_000_000L), confirmed)
+    }
+
+    @Test
+    fun `an untouched custom step survives a language change while the dialog is open`() {
+        val confirmed = mutableListOf<Long?>()
+        val restoration = StateRestorationTester(composeTestRule)
+
+        withLocale(Locale.FRANCE) {
+            restoration.setContent {
+                TitanTheme {
+                    TrainingGoalDialog(
+                        goal = TrainingGoal.CUSTOM,
+                        customRepRange = RepRange.DEFAULT_CUSTOM,
+                        customIncrement = 2_500_000,
+                        unitSystem = UnitSystem.IMPERIAL,
+                        onConfirm = { _, _, step -> confirmed += step },
+                        onDismiss = {},
+                    )
+                }
+            }
+            composeTestRule.onNodeWithText("5,51").assertExists()
+
+            Locale.setDefault(Locale.US)
+            restoration.emulateSavedInstanceStateRestore()
+            composeTestRule.onNodeWithText("Save").performClick()
+        }
+
+        assertEquals(listOf<Long?>(2_500_000), confirmed)
     }
 
     @Test
