@@ -4,3 +4,4 @@ finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/do
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/DeleteSetUseCase.kt	DeleteSetUseCase	No set of a session is written after the finish that counted it.
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/RestoreSetUseCase.kt	RestoreSetUseCase	No set of a session is written after the finish that counted it.
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/MarkSetCompletedUseCase.kt	MarkSetCompletedUseCase	No set of a session is written after the finish that counted it.
+paused-time-never-shrinks	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/ActiveSessionViewModel.kt	bankedPause	Resuming never lowers the time a session has been paused, whatever the clock did, so it is never negative.

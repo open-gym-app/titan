@@ -1,0 +1,27 @@
+/-!
+The paused time of a session starts at 0 and only `bankedPause` changes it, so
+it is never negative, and a clock that ran forward counts in full.
+
+Model: milliseconds are integers. Assumes no pause and no total reaches the
+range `Duration` saturates at, about 146 million years.
+-/
+
+def banked (total pausedAt now : Int) : Int := total + max (now - pausedAt) 0
+
+theorem never_shrinks (total pausedAt now : Int) : total ≤ banked total pausedAt now := by
+  unfold banked; omega
+
+theorem forward_counts_in_full (total pausedAt now : Int) (forward : pausedAt ≤ now) :
+    banked total pausedAt now = total + (now - pausedAt) := by
+  unfold banked; omega
+
+/-- After any pauses, each a start and an end the clock reported in any order. -/
+theorem never_negative (pauses : List (Int × Int)) :
+    0 ≤ pauses.foldl (fun total pause => banked total pause.1 pause.2) 0 := by
+  suffices ∀ start : Int, 0 ≤ start →
+      0 ≤ pauses.foldl (fun total pause => banked total pause.1 pause.2) start from this 0 (by omega)
+  induction pauses with
+  | nil => intro start h; exact h
+  | cons pause rest ih =>
+    intro start h
+    exact ih _ (Int.le_trans h (never_shrinks start pause.1 pause.2))

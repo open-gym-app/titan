@@ -1932,6 +1932,18 @@ private data class TypedInput(
 )
 
 /**
+ * The time paused so far, with the stretch from [pausedAt] to [now] added to [banked]. A stretch the clock was set back
+ * over counts as nothing.
+ *
+ * Proof: `sessions/paused-time-never-shrinks`.
+ */
+internal fun bankedPause(
+    banked: Duration,
+    pausedAt: Long?,
+    now: Long,
+): Duration = banked + (now - (pausedAt ?: now)).coerceAtLeast(0).milliseconds
+
+/**
  * What the user is in the middle of.
  *
  * @param entries the half-typed set of each exercise, keyed by `session_exercise` id.
@@ -2010,7 +2022,7 @@ private data class ScreenState(
     /** The workout running again at [now], with the stretch just served added to the total. */
     fun bankPause(now: Long): ScreenState =
         copy(
-            pausedDuration = pausedDuration + (now - (pausedAt ?: now)).milliseconds,
+            pausedDuration = bankedPause(pausedDuration, pausedAt, now),
             pausedAt = null,
         )
 
