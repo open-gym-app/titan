@@ -32,6 +32,7 @@ import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SuggestionReason
 import com.titan.core.domain.model.WorkoutSet
+import com.titan.core.domain.validation.SetValidator
 import com.titan.core.ui.R
 import com.titan.core.ui.format.formatSet
 import com.titan.core.ui.format.formatWeight
@@ -133,7 +134,12 @@ fun LoadSuggestion.reasonText(): String =
 
         SuggestionReason.ADD_REP -> stringResource(R.string.suggestion_reason_add_rep)
 
-        SuggestionReason.REPEAT -> stringResource(R.string.suggestion_reason_repeat)
+        SuggestionReason.REPEAT ->
+            if (reps < SetValidator.REPS_MAX) {
+                stringResource(R.string.suggestion_reason_repeat)
+            } else {
+                stringResource(R.string.suggestion_reason_repeat_most_reps)
+            }
 
         SuggestionReason.DELOAD -> {
             val step = weightChange?.takeIf { it < 0L }

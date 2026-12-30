@@ -59,6 +59,7 @@
     <string name="suggestion_reason_increase">Atingiu o topo da faixa da última vez — adicione %1$s</string>
     <string name="suggestion_reason_add_rep">Dentro da faixa da última vez — uma repetição a mais</string>
     <string name="suggestion_reason_repeat">Atingiu o topo da faixa uma vez — atinja de novo para ganhar o aumento</string>
+    <string name="suggestion_reason_repeat_most_reps">Atingiu o máximo de repetições de uma série da última vez — faça o mesmo de novo</string>
     <string name="suggestion_reason_deload">Ficou abaixo da última vez — tire %1$s e reconstrua</string>
     <string name="suggestion_reason_deload_bodyweight">Ficou abaixo da última vez — recomece pelo mínimo da faixa</string>
     <string name="set_type_field">Tipo de série, série %1$d, %2$s</string>
