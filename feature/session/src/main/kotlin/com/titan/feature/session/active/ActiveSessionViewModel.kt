@@ -350,7 +350,16 @@ class ActiveSessionViewModel @Inject constructor(
                 if (previous == null || previous == preferences.unitSystem) return@collect
                 setEditWritten.clear()
                 setEditCommitted.clear()
-                screenState.update { it.copy(setEdits = emptyMap(), cardioSet = null) }
+                screenState.update { state ->
+                    state.copy(
+                        entries = state.entries.mapValues { (exerciseId, entry) ->
+                            val converted = entry.inUnits(from = previous, to = preferences.unitSystem)
+                            converted.copy(error = validate(converted, unitsOf(exerciseId)))
+                        },
+                        setEdits = emptyMap(),
+                        cardioSet = null,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -2327,6 +2336,23 @@ private fun ActiveSet.matches(other: ActiveSet): Boolean =
         steps == other.steps &&
         rpe == other.rpe &&
         setType == other.setType
+
+/**
+ * The entry with its weight, distance and climb read in [from] and written in [to]. Text that is no figure is kept.
+ *
+ * Proof: `figures/unit-switch-keeps-the-figure`.
+ */
+internal fun SetEntry.inUnits(
+    from: UnitSystem,
+    to: UnitSystem,
+): SetEntry =
+    copy(
+        weight = parseWeightMilligrams(weight, from)?.let { formatWeightValue(it, to) } ?: weight,
+        distance = parseDistanceCentimetres(distance, from.distanceEntryUnit)
+            ?.let { formatDistanceEntry(it, to.distanceEntryUnit) }
+            ?: distance,
+        elevation = parseElevationCentimetres(elevation, from)?.let { formatElevationValue(it, to) } ?: elevation,
+    )
 
 /** A restored half-typed set as the fields it was typed into. */
 private fun ActiveSet.toEntry(unitSystem: UnitSystem): SetEntry =

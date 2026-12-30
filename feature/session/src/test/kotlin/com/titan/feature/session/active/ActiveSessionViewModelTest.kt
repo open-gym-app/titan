@@ -1112,6 +1112,24 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `a set typed in kilograms and logged after a switch to pounds is the weight that was typed`() =
+        runTest {
+            val settings = FakeUserPreferencesRepository()
+            val store = pushDayStore()
+            val viewModel = viewModel(store = store, settings = settings)
+            viewModel.enter(weight = "100", reps = "5")
+
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+
+            assertEquals(
+                formatWeightValue(100_000_000L, UnitSystem.IMPERIAL),
+                viewModel.uiState.value.rowOf(BENCH_ROW).entry.weight,
+            )
+            viewModel.onEvent(ActiveSessionEvent.SetLogged(BENCH_ROW))
+            assertEquals(100_000_000.0, store.logged.single().weight?.toDouble() ?: 0.0, 2_300.0)
+        }
+
+    @Test
     fun `a correction still being written when the units change is not read back in the new unit`() =
         runTest {
             val settings = FakeUserPreferencesRepository()
