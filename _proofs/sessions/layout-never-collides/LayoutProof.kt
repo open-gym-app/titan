@@ -18,14 +18,16 @@ class LayoutProof : RoomTestBase() {
             repeat(COUNT) { dao.insert(sessionExercise(sessionId, bench, position = it)) }
 
             for (order in permutations((0 until COUNT).toList())) {
-                val stored = dao.getBySession(sessionId).first()
-                val moved = order.mapIndexed { position, from -> stored[from].copy(position = position) }
-                val changed = moved.filterIndexed { position, row -> stored[position].id != row.id }
-                val shift = if (changed.isEmpty()) 0 else order.first() % changed.size
+                for (rotation in 0 until COUNT) {
+                    val stored = dao.getBySession(sessionId).first()
+                    val moved = order.mapIndexed { position, from -> stored[from].copy(position = position) }
+                    val changed = moved.filterIndexed { position, row -> stored[position].id != row.id }
+                    val shift = if (changed.isEmpty()) 0 else rotation % changed.size
 
-                dao.rewriteLayout(changed.drop(shift) + changed.take(shift))
+                    dao.rewriteLayout(changed.drop(shift) + changed.take(shift))
 
-                assertEquals(moved, dao.getBySession(sessionId).first())
+                    assertEquals(moved, dao.getBySession(sessionId).first())
+                }
             }
         }
 

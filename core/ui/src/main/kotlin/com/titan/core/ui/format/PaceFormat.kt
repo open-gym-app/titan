@@ -97,7 +97,7 @@ private fun speedTenths(
 
 /**
  * [value] × [multiplier] / [divisor], rounded half up, for non-negative operands — without the product overflowing for
- * any [value] a `Long` can hold, as long as [multiplier] × [divisor] fits.
+ * any [value] a `Long` can hold, as long as [multiplier] is at most [divisor] and [divisor] × ([multiplier] + 1) fits.
  *
  * Proof: `figures/scaling-does-not-overflow`.
  */

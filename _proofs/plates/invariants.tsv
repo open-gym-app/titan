@@ -1,2 +1,2 @@
 # id	proof	file	function	statement
-loading-is-the-best-that-fits	written	core/domain/src/main/kotlin/com/titan/core/domain/plate/PlateCalculator.kt	solve	A loading stays within the target and the rack, and is the heaviest one while the search table holds.
+loading-is-the-best-that-fits	written	core/domain/src/main/kotlin/com/titan/core/domain/plate/PlateCalculator.kt	solve	A loading stays within the rack and the target plus its tolerance, and is the heaviest one while the search table holds.
