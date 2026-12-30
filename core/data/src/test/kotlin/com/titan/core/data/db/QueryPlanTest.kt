@@ -125,6 +125,24 @@ class QueryPlanTest {
             }
         }
 
+    @Test
+    fun `Home reads the week, the history and the templates from an index`() =
+        runBlocking {
+            val dao = db.workoutSessionDao()
+            dao.getStartedSince(from = 1).first()
+            dao.hasClosedSession().first()
+            dao.getLastStartByTemplate().first()
+
+            val week = planOf("WHERE created_at >= ")
+            val history = planOf("SELECT EXISTS(SELECT 1 FROM workout_session WHERE is_in_progress = 0)")
+            val templates = planOf("AS last_started")
+
+            assertTrue("$week", week.any { it.startsWith("SEARCH ") && "(created_at>?)" in it })
+            assertTrue("$history", history.any { it.searches("workout_session", by = "is_in_progress") })
+            assertTrue("$templates", templates.any { "_template_id" in it })
+            assertTrue("$week $templates", (week + templates).none { "TEMP B-TREE" in it })
+        }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,
