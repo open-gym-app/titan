@@ -350,8 +350,9 @@ class ActiveSessionViewModel @Inject constructor(
                 unitSystem.value = preferences.unitSystem
                 if (previous == null) screenState.update { it.copy(typedUnits = preferences.unitSystem) }
                 if (previous == null || previous == preferences.unitSystem) return@collect
-                setEditWritten.clear()
-                setEditCommitted.clear()
+                setEditCommitted.entries.forEach {
+                    it.setValue(it.value.inUnits(from = previous, to = preferences.unitSystem))
+                }
                 screenState.update { state ->
                     state.copy(
                         typedUnits = preferences.unitSystem,
@@ -359,8 +360,9 @@ class ActiveSessionViewModel @Inject constructor(
                             val converted = entry.inUnits(from = previous, to = preferences.unitSystem)
                             converted.copy(error = validate(converted, unitsOf(exerciseId)))
                         },
-                        setEdits = emptyMap(),
-                        cardioSet = null,
+                        setEdits = state.setEdits.mapValues { (_, edit) ->
+                            edit.inUnits(from = previous, to = preferences.unitSystem)
+                        },
                     )
                 }
             }

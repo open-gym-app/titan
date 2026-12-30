@@ -1104,7 +1104,7 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `switching units re-reads the rows rather than leaving the old numbers on them`() =
+    fun `switching units converts the rows and keeps the corrections typed over them`() =
         runTest {
             val settings = FakeUserPreferencesRepository()
             val viewModel = viewModel(store = benchStore(), settings = settings)
@@ -1116,6 +1116,42 @@ class ActiveSessionViewModelTest {
                 formatWeightValue(60_000_000L, UnitSystem.IMPERIAL),
                 viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight,
             )
+            assertEquals("9", viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.reps)
+        }
+
+    @Test
+    fun `a weight typed over a logged set and written after a switch of units is the weight that was typed`() =
+        runTest {
+            val settings = FakeUserPreferencesRepository()
+            val store = benchStore()
+            val viewModel = viewModel(store = store, settings = settings)
+            viewModel.onEvent(ActiveSessionEvent.SetEditWeightChanged(BENCH_ROW, setId = 1L, text = "100"))
+
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            assertEquals("220.46", viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight)
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+
+            assertEquals(100_000_000L, store.updated.single().weight)
+        }
+
+    @Test
+    fun `the climb sheet stays open over a switch of units, with the climb converted`() =
+        runTest {
+            val settings = FakeUserPreferencesRepository()
+            val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(distance = 500_000L))
+            val viewModel = viewModel(
+                store = store,
+                settings = settings,
+                catalogue = timedCatalogue(ExerciseType.ENDURANCE),
+            )
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("100"))
+
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            assertEquals("328", viewModel.uiState.value.cardioDetails?.elevation)
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsSaved)
+
+            assertEquals(10_000L, store.updated.single().elevationGain)
         }
 
     @Test
@@ -4032,7 +4068,7 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a correction restored after the units changed is not read in the new unit`() =
+    fun `a correction restored after the units changed is converted to the new unit`() =
         runTest {
             val store = benchStore()
             val handle = SavedStateHandle(mapOf("sessionId" to ACTIVE_SESSION_ID))
@@ -4045,12 +4081,9 @@ class ActiveSessionViewModelTest {
                 savedState = handle.afterProcessDeath(),
             )
 
-            assertEquals(
-                formatWeightValue(60_000_000L, UnitSystem.IMPERIAL),
-                restored.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight,
-            )
+            assertEquals("220.46", restored.uiState.value.rowOf(BENCH_ROW).sets[0].entry.weight)
             restored.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
-            assertEquals(emptyList<WorkoutSet>(), store.updated)
+            assertEquals(100_000_000L, store.updated.single().weight)
         }
 
     /** The ViewModel for one workout, with its state already flowing. */
