@@ -7,6 +7,7 @@ import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.BackupRepositoryImpl
 import com.titan.core.data.repository.CollectedItemRepositoryImpl
 import com.titan.core.data.repository.PantryRepositoryImpl
+import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.SessionDeletionRepositoryImpl
 import com.titan.core.data.repository.SessionStateRepositoryImpl
@@ -88,7 +89,7 @@ class HistoryOperationsBenchmark {
         spec: HistorySpec,
     ) = runBlocking(Dispatchers.Default) {
         val history = WorkoutHistoryFixture(db).seed(spec)
-        seedDrops(spec.sessionCount)
+        seedDrops(history.sessionIds)
         val operations = Operations(db, spec, history)
         val report = Report(scale)
         operations.floors(report)
@@ -98,12 +99,12 @@ class HistoryOperationsBenchmark {
     }
 
     /** Three drops per session: two foods, every other one eaten, and a trophy or, every tenth time, an egg. */
-    private fun seedDrops(sessionCount: Int) {
+    private fun seedDrops(sessionIds: List<Long>) {
         val foods = Collectibles.FOOD.map { it.id }
         val sql = db.openHelper.writableDatabase
         sql.beginTransaction()
         try {
-            for (i in 0 until DROPS_PER_SESSION * sessionCount) {
+            for (i in 0 until DROPS_PER_SESSION * sessionIds.size) {
                 val id = i + 1
                 val item = when {
                     i % DROPS_PER_SESSION != 0 -> foods[i % foods.size]
@@ -111,8 +112,9 @@ class HistoryOperationsBenchmark {
                     else -> "chalk_block"
                 }
                 sql.execSQL(
-                    "INSERT INTO collected_item (id, collectible_id, source, acquired_at) VALUES (?, ?, ?, ?)",
-                    arrayOf<Any>(id, item, "session_finished", id * 1_000L),
+                    "INSERT INTO collected_item (id, collectible_id, source, acquired_at, session_id) " +
+                        "VALUES (?, ?, ?, ?, ?)",
+                    arrayOf<Any>(id, item, "session_finished", id * 1_000L, sessionIds[i / DROPS_PER_SESSION]),
                 )
                 if (i % DROPS_PER_SESSION == 1) {
                     sql.execSQL(
@@ -229,26 +231,33 @@ private class Operations(
         }
         report.time("set: delete") { run -> sessions.deleteSet(logged[run]) }
 
+        val egg = CollectedItemRepositoryImpl(db.collectedItemDao()).observeUnhatchedEggs().first().first()
+        PetRepositoryImpl(db.petDao()).hatch(egg.id, speciesId = "iron_cub", hatchedAt = egg.acquiredAt)
         report.time("session: finish cascade") { run ->
-            stack.pipeline(
+            val progression = stack.pipeline(
                 history.sessionIds[spec.sessionCount - 1 - run],
                 Instant.ofEpochMilli(firstFreeDay * DAY_MILLIS),
             )
+            assertTrue("${progression.failures}", progression.failures.isEmpty())
+            assertTrue("the titan did not grow", progression.pet != null)
         }
         deletions(report)
         backup(report)
         import(report)
     }
 
-    /** Every session deleted holds the records detection gives it on an empty table. */
+    /** Times deletes of sessions that each hold a record of every exercise they performed. */
     private suspend fun deletions(report: Report) {
         val detect = PrDetectionUseCase(sessions, stack.exercises, stack.records, preferences)
         val delete = DeleteSessionUseCase(sessions, SessionDeletionRepositoryImpl(db), detect, healthConnectSync = null)
-        db.openHelper.writableDatabase.execSQL("DELETE FROM personal_record")
-        history.sessionIds.take(20).forEach { detect(it) }
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("DELETE FROM personal_record")
+        history.sessionIds.takeLast(20).asReversed().forEach { detect(it) }
         report.time("session: delete the newest", samples = 5) { run ->
             delete(history.sessionIds[spec.sessionCount - 1 - run]).getOrThrow()
         }
+        sql.execSQL("DELETE FROM personal_record")
+        history.sessionIds.take(20).forEach { detect(it) }
         report.time("session: delete the oldest", samples = 5, warmUps = 1) { run ->
             delete(history.sessionIds[run]).getOrThrow()
         }
@@ -280,7 +289,7 @@ private class Operations(
 
     private suspend fun import(report: Report) {
         val bench = ImportedExercise(name = "bench press")
-        report.time("import: $IMPORTED workouts", samples = 3, warmUps = 1) { run ->
+        val histories = List(4) { run ->
             val workouts = List(IMPORTED) { index ->
                 val lines = ImportedWorkoutExercise(
                     bench,
@@ -292,7 +301,10 @@ private class Operations(
                     exercises = listOf(lines),
                 )
             }
-            val outcome = stack.importHistory(ImportedHistory(workouts = workouts)).last()
+            ImportedHistory(workouts = workouts)
+        }
+        report.time("import: $IMPORTED workouts", samples = 3, warmUps = 1) { run ->
+            val outcome = stack.importHistory(histories[run]).last()
             assertTrue("$outcome", outcome is HistoryImportProgress.Complete)
         }
     }
