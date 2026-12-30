@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
 import java.io.IOException
 
 /**
@@ -47,14 +48,17 @@ class BackupWorker @AssistedInject constructor(
             )
         }
 
-    /** Scratch file, stream, rename, prune, record. Throws on any storage failure. */
+    /** Scratch file, stream, sync, rename, prune, record. Throws on any storage failure. */
     private suspend fun writeBackup(startedAt: Long) {
         val destination = files.fileFor(startedAt)
         val scratch = files.scratchFor(destination)
 
         runCatching {
-            scratch.bufferedWriter().use { writer ->
+            FileOutputStream(scratch).use { out ->
+                val writer = out.bufferedWriter()
                 exportBackup(ExportSink { chunk -> writer.write(chunk) }, appVersion()).collect()
+                writer.flush()
+                out.fd.sync()
             }
             if (!scratch.renameTo(destination)) throw IOException("could not move ${scratch.name} into place")
         }.onFailure {

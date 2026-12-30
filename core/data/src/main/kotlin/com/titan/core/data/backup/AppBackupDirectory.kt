@@ -6,6 +6,7 @@ import com.titan.core.domain.backup.BackupDirectory
 import com.titan.core.domain.backup.ExportFormat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -90,7 +91,10 @@ class AppBackupDirectory @Inject constructor(@param:ApplicationContext private v
         if (source.renameTo(target)) return
         val scratch = File(target.path + SCRATCH_SUFFIX)
         runCatching {
-            source.copyTo(scratch, overwrite = true)
+            FileOutputStream(scratch).use { out ->
+                source.inputStream().use { it.copyTo(out) }
+                out.fd.sync()
+            }
             if (!scratch.renameTo(target)) throw IOException("could not move ${scratch.name} into place")
             source.delete()
         }.onFailure { scratch.delete() }

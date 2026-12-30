@@ -448,7 +448,7 @@ The user's settings are `UserPreferences` in `:core:domain`, held in a **Prefere
 **The files** are `titan-auto-<yyyy-MM-dd>.json` beside the manual `titan-backup-<yyyy-MM-dd-HHmm>.json` in [`backups/`](#where-the-backup-files-live):
 
 - A retried run overwrites its own file, because the stamp is to the day.
-- Retention runs only as part of a backup. It keeps three automatic files, the one just written and the latest-dated others, deletes stray `titan-auto-*.json.tmp`, and never touches a manual export.
+- Retention runs only as part of a backup, once the new file is synced and renamed into place. It keeps three automatic files, the one just written and the latest-dated others, deletes stray `titan-auto-<yyyy-MM-dd>.json.tmp`, and never touches a file with any other name.
 - Turning the schedule off keeps the files already written.
 - "Delete all data" empties `backups/` under both roots (`AutoBackupFiles.everyDirectoryToWipe`).
 - An uninstall deletes the directory, and the backup screen says so.
@@ -471,7 +471,7 @@ Every backup file is in one `backups/` directory, which only `BackupDirectory` (
 | 11 and later | `getExternalFilesDir(null)`, or `filesDir` when there is no external volume | The platform scopes the directory to the app, and it stays reachable over USB |
 
 - **Below Android 11 a backup leaves the app only through it**: "Save a copy…" and "Share" (the `FileProvider`, whose `file_paths.xml` declares `backups/` under both roots) act on the export the screen has just written. An automatic backup there cannot be taken off the phone.
-- **Files under the other root are moved on first use**, once per process. The first `resolve()` moves every finished `titan-*.json`, keeps the copy already in place on a name clash, deletes `titan-*.json.tmp`, and removes the old directory if empty. A file larger than `ExportFormat.MAX_DOCUMENT_BYTES` stays where it is. A failed move is retried by the next process and never fails the caller. Across filesystems the move is a copy to a `.tmp` sibling, a rename, then the delete.
+- **Files under the other root are moved on first use**, once per process. The first `resolve()` moves every finished `titan-*.json`, keeps the copy already in place on a name clash, deletes `titan-*.json.tmp`, and removes the old directory if empty. A file larger than `ExportFormat.MAX_DOCUMENT_BYTES` stays where it is. A failed move is retried by the next process and never fails the caller. Across filesystems the move is a copy to a synced `.tmp` sibling, a rename, then the delete.
 
 ## Progress photos
 

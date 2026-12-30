@@ -10,7 +10,7 @@ import javax.inject.Singleton
 
 /**
  * Names, finds and prunes the automatic backups: `titan-auto-<yyyy-MM-dd>.json`, one per day. Retention only looks at
- * this prefix and never deletes a manual export.
+ * names of that form and never deletes any other file.
  */
 @Singleton
 class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDirectory) {
@@ -36,12 +36,12 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
     /** The finished automatic backups, newest first by name. */
     fun existing(): List<File> =
         directory.listFiles().orEmpty()
-            .filter { it.isFile && it.name.startsWith(PREFIX) && it.name.endsWith(SUFFIX) }
+            .filter { it.isFile && FILE_NAME.matches(it.name) }
             .sortedByDescending { it.name }
 
     /**
-     * Deletes every automatic backup but the [keep] most recent, and every `titan-auto-*.json.tmp` a killed run left.
-     * Best-effort. Call it after the run's own write.
+     * Deletes every automatic backup but the [keep] most recent, and every `titan-auto-<yyyy-MM-dd>.json.tmp` a killed
+     * run left. Best-effort. Call it after the run's own write.
      *
      * Proof: `backup/new-backup-survives-pruning`.
      *
@@ -59,7 +59,8 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
 
     private fun scratchFiles(): List<File> =
         directory.listFiles().orEmpty()
-            .filter { it.isFile && it.name.startsWith(PREFIX) && it.name.endsWith(SUFFIX + SCRATCH_SUFFIX) }
+            .filter { it.isFile && it.name.endsWith(SCRATCH_SUFFIX) }
+            .filter { FILE_NAME.matches(it.name.removeSuffix(SCRATCH_SUFFIX)) }
 
     private companion object {
 
@@ -69,5 +70,8 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
         private const val SCRATCH_SUFFIX = ".tmp"
 
         private val FILE_NAME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+        /** What [fileFor] names a file. */
+        private val FILE_NAME = Regex("""titan-auto-\d{4}-\d{2}-\d{2}\.json""")
     }
 }
