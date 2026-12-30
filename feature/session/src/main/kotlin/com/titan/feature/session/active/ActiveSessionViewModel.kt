@@ -505,20 +505,21 @@ class ActiveSessionViewModel @Inject constructor(
         saveDraftSoon()
     }
 
-    /** Why the entry as typed would be refused, or null. */
+    /** Why the entry as typed would be refused, or null. [stored] is the set the entry corrects, if any. */
     private fun validate(
         entry: SetEntry,
         units: EntryUnits,
+        stored: WorkoutSet? = null,
     ): SetEntryError? {
-        val weight = weightField(entry.weight)
+        val weight = weightField(entry.weight, stored?.weight)
         if (weight.isMalformed) return SetEntryError.WeightNotANumber
         val reps = repsField(entry.reps)
         if (reps.isMalformed) return SetEntryError.RepsNotANumber
         val duration = durationField(entry.duration, units)
         if (duration.isMalformed) return SetEntryError.DurationNotATime
-        val distance = distanceField(entry.distance, units)
+        val distance = distanceField(entry.distance, units, stored?.distance)
         if (distance.isMalformed) return SetEntryError.DistanceNotANumber
-        val elevation = elevationField(entry.elevation)
+        val elevation = elevationField(entry.elevation, stored?.elevationGain)
         if (elevation.isMalformed) return SetEntryError.ElevationNotANumber
         val steps = stepsField(entry.steps)
         if (steps.isMalformed) return SetEntryError.StepsNotANumber
@@ -542,12 +543,20 @@ class ActiveSessionViewModel @Inject constructor(
         return SetValidator.validate(candidate).reasonOrNull()?.let(SetEntryError::Refused)
     }
 
-    /** The weight field read as milligrams, in whatever unit the user is typing in. */
-    private fun weightField(text: String): Field<Long> =
-        when {
+    /** The weight field read as milligrams, in the unit the user types in, or [stored] while untouched. */
+    private fun weightField(
+        text: String,
+        stored: Long? = null,
+    ): Field<Long> {
+        val system = unitSystem.value
+        return when {
             text.isBlank() -> Field.absent()
-            else -> Field.of(parseWeightMilligrams(text, unitSystem.value))
+
+            else -> Field.of(
+                editedFigure(text, stored, { formatWeightValue(it, system) }) { parseWeightMilligrams(it, system) },
+            )
         }
+    }
 
     private fun repsField(text: String): Field<Int> =
         when {
@@ -565,12 +574,22 @@ class ActiveSessionViewModel @Inject constructor(
             else -> Field.of(parseClockSeconds(text, units.bareClockNumber))
         }
 
-    /** The elevation field read as centimetres, in the system's elevation unit. */
-    private fun elevationField(text: String): Field<Long> =
-        when {
+    /** The elevation field read as centimetres, in the system's elevation unit, or [stored] while untouched. */
+    private fun elevationField(
+        text: String,
+        stored: Long? = null,
+    ): Field<Long> {
+        val system = unitSystem.value
+        return when {
             text.isBlank() -> Field.absent()
-            else -> Field.of(parseElevationCentimetres(text, unitSystem.value))
+
+            else -> Field.of(
+                editedFigure(text, stored, { formatElevationValue(it, system) }) {
+                    parseElevationCentimetres(it, system)
+                },
+            )
         }
+    }
 
     /** The steps field read as a whole count. */
     private fun stepsField(text: String): Field<Int> =
@@ -579,14 +598,20 @@ class ActiveSessionViewModel @Inject constructor(
             else -> Field.of(text.trim().toIntOrNull())
         }
 
-    /** The distance field read as centimetres, in the unit its exercise is typed in. */
+    /** The distance field read as centimetres, in the unit its exercise is typed in, or [stored] while untouched. */
     private fun distanceField(
         text: String,
         units: EntryUnits,
+        stored: Long? = null,
     ): Field<Long> =
         when {
             text.isBlank() -> Field.absent()
-            else -> Field.of(parseDistanceCentimetres(text, units.distanceUnit))
+
+            else -> Field.of(
+                editedFigure(text, stored, { formatDistanceEntry(it, units.distanceUnit) }) {
+                    parseDistanceCentimetres(it, units.distanceUnit)
+                },
+            )
         }
 
     /**
@@ -776,7 +801,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             val edited = change(state.setEdits[setId] ?: stored.toEntry(unitSystem.value))
             state.copy(
-                setEdits = state.setEdits + (setId to edited.copy(error = validate(edited, units))),
+                setEdits = state.setEdits + (setId to edited.copy(error = validate(edited, units, stored))),
                 message = null,
             )
         }
@@ -848,30 +873,24 @@ class ActiveSessionViewModel @Inject constructor(
         val entry = screenState.value.setEdits[setId] ?: return
         val target = editTarget(sessionExerciseId, setId, entry) ?: return
         val units = unitsOf(sessionExerciseId)
-        val system = unitSystem.value
         val stored = target.stored
         val draft = stored.toActiveSet().copy(
-            weight = editedFigure(entry.weight, stored.weight, { formatWeightValue(it, system) }) {
-                weightField(it).value
-            },
+            weight = weightField(entry.weight, stored.weight).value,
             reps = repsField(entry.reps).value,
             duration = durationField(entry.duration, units).value,
-            distance = editedFigure(entry.distance, stored.distance, { formatDistanceEntry(it, units.distanceUnit) }) {
-                distanceField(it, units).value
-            },
-            elevationGain = editedFigure(entry.elevation, stored.elevationGain, { formatElevationValue(it, system) }) {
-                elevationField(it).value
-            },
+            distance = distanceField(entry.distance, units, stored.distance).value,
+            elevationGain = elevationField(entry.elevation, stored.elevationGain).value,
             steps = stepsField(entry.steps).value,
             rpe = entry.rpe,
             setType = entry.setType,
         )
-        if (draft.matches(stored)) {
+        val isWritten = setEditWritten[setId]?.let(draft::matches)
+        if (draft.matches(stored) && isWritten != false) {
             screenState.update { it.copy(setEdits = it.setEdits - setId) }
             setEditWritten.remove(setId)
             return
         }
-        if (setEditWritten[setId]?.let(draft::matches) == true) return
+        if (isWritten == true) return
 
         screenState.update { it.copy(savingSetIds = it.savingSetIds + setId, message = null) }
 

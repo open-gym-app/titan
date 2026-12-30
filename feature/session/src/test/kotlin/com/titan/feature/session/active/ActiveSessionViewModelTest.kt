@@ -897,6 +897,43 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `correcting the reps in pounds keeps the heaviest weight a set can hold`() =
+        runTest {
+            val heaviest = SetValidator.WEIGHT_MAX_MG
+            val store = pushDayStore(
+                sets = listOf(loggedSet(id = 1L, sessionExerciseId = BENCH_ROW, setNumber = 1, weight = heaviest)),
+            )
+            val viewModel = viewModel(
+                store = store,
+                settings = FakeUserPreferencesRepository(UserPreferences(unitSystem = UnitSystem.IMPERIAL)),
+            )
+
+            viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
+            assertNull(viewModel.uiState.value.rowOf(BENCH_ROW).sets.single().entry.error)
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+
+            assertEquals(heaviest, store.updated.single().weight)
+        }
+
+    @Test
+    fun `a correction taken back before the read catches up is written`() =
+        runTest {
+            val store = benchStore()
+            val viewModel = viewModel(store = store)
+            val read = CompletableDeferred<Unit>()
+            store.beforeSetsRead = { read.await() }
+
+            viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "9"))
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.SetEditRepsChanged(BENCH_ROW, setId = 1L, text = "10"))
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+            read.complete(Unit)
+
+            assertEquals(10, store.stored.first { it.id == 1L }.reps)
+            assertEquals("10", viewModel.uiState.value.rowOf(BENCH_ROW).sets[0].entry.reps)
+        }
+
+    @Test
     fun `a correction that breaks a bound is refused, and the row keeps what was typed`() =
         runTest {
             val store = benchStore()

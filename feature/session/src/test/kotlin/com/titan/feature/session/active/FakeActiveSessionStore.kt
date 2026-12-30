@@ -56,8 +56,12 @@ class FakeActiveSessionStore(
     override fun getSets(sessionExerciseId: Long): Flow<List<WorkoutSet>> =
         sets.map { rows -> rows.filter { it.sessionExerciseId == sessionExerciseId } }
 
+    /** Runs before each result of [getSetsForSession] is delivered. */
+    var beforeSetsRead: (suspend () -> Unit)? = null
+
     override fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>> =
         combine(exercises, sets) { exerciseRows, setRows ->
+            beforeSetsRead?.invoke()
             val ids = exerciseRows.filter { it.sessionId == sessionId }.mapTo(HashSet()) { it.id }
             setRows.filter { it.sessionExerciseId in ids }
         }
