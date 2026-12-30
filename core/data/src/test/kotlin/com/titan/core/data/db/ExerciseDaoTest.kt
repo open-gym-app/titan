@@ -48,6 +48,19 @@ class ExerciseDaoTest : RoomTestBase() {
         }
 
     @Test
+    fun `searchByPartialName takes a wildcard as the character it is`() =
+        runBlocking {
+            listOf("Squat", "Squat 80%", "Squat_pause", """Squat\bench""").forEach { dao.insert(exercise(name = it)) }
+
+            suspend fun hits(query: String) = dao.searchByPartialName(query).first().map { it.name }
+
+            assertEquals(listOf("Squat 80%"), hits("%"))
+            assertEquals(listOf("Squat_pause"), hits("_"))
+            assertEquals(emptyList<String>(), hits("S_uat"))
+            assertEquals(listOf("""Squat\bench"""), hits("""\"""))
+        }
+
+    @Test
     fun `a muscle group link carries the group's icon`() =
         runBlocking {
             val exerciseId = dao.insert(exercise())

@@ -47,7 +47,20 @@ interface ExerciseDao {
     )
     suspend fun getSeededByName(names: Collection<String>): List<SeededExerciseKeyRow>
 
-    @Query("SELECT * FROM exercise WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
+    /**
+     * The exercises whose name contains [query], by name. `%` and `_` stand for themselves.
+     *
+     * Proof: `library/search-is-literal`.
+     */
+    @Query(
+        """
+        SELECT * FROM exercise
+        WHERE name LIKE
+            '%' || REPLACE(REPLACE(REPLACE(:query, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+            ESCAPE '\'
+        ORDER BY name ASC
+        """,
+    )
     fun searchByPartialName(query: String): Flow<List<ExerciseEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
