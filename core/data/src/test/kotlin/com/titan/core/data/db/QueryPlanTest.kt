@@ -89,6 +89,18 @@ class QueryPlanTest {
             }
         }
 
+    @Test
+    fun `the pantry reads the drops of each food in order from an index`() =
+        runBlocking {
+            db.pantryDao().observeStock(listOf("steak", "eggs")).first()
+
+            val plan = planOf("AS newest_id")
+
+            assertTrue("$plan", plan.any { it.searches("ci", by = "collectible_id") })
+            assertTrue("$plan", plan.any { it.searches("latest", by = "collectible_id") })
+            assertTrue("$plan", plan.none { "TEMP B-TREE" in it })
+        }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,
