@@ -42,6 +42,20 @@ class DisabledRowProof {
         assertEquals(0, deleteEveryWay())
         enabled = true
         assertEquals(2, deleteEveryWay())
+        assertEquals(2, disableWhileDragged())
+    }
+
+    private fun disableWhileDragged(): Int {
+        val row = composeTestRule.onNodeWithTag("row")
+        row.performTouchInput {
+            down(centerRight)
+            moveTo(centerLeft)
+        }
+        enabled = false
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+        return deletes
     }
 
     private fun deleteEveryWay(): Int {

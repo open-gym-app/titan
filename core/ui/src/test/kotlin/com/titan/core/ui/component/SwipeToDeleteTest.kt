@@ -2,6 +2,9 @@ package com.titan.core.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -27,6 +30,7 @@ class SwipeToDeleteTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private var rowEnabled by mutableStateOf(true)
     private var deletes = 0
 
     @Test
@@ -108,6 +112,23 @@ class SwipeToDeleteTest {
     }
 
     @Test
+    fun `negative - a row disabled while it is dragged is not deleted`() {
+        swipeToDelete()
+        val row = composeTestRule.onNodeWithTag(ROW)
+
+        row.performTouchInput {
+            down(centerRight)
+            moveTo(centerLeft)
+        }
+        rowEnabled = false
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, deletes)
+    }
+
+    @Test
     fun `the same thing is offered as an action, because TalkBack cannot swipe`() {
         swipeToDelete()
 
@@ -133,13 +154,14 @@ class SwipeToDeleteTest {
     }
 
     private fun swipeToDelete(enabled: Boolean = true) {
+        rowEnabled = enabled
         composeTestRule.setContent {
             TitanTheme {
                 SwipeToDelete(
                     onDelete = { deletes++ },
                     actionLabel = "Delete set 3",
                     modifier = Modifier.testTag(ROW).fillMaxWidth(),
-                    enabled = enabled,
+                    enabled = rowEnabled,
                 ) {
                     Text(text = "80 kg × 5", modifier = Modifier.fillMaxWidth())
                 }

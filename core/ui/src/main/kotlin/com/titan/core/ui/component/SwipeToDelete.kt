@@ -76,7 +76,7 @@ fun SwipeToDelete(
                     orientation = Orientation.Horizontal,
                     enabled = enabled,
                     onDragStopped = {
-                        if (width > 0 && -offset >= width * COMMIT_FRACTION) onDelete()
+                        if (enabled && width > 0 && -offset >= width * COMMIT_FRACTION) onDelete()
                         animate(initialValue = offset, targetValue = 0f) { value, _ ->
                             offset = value
                         }
