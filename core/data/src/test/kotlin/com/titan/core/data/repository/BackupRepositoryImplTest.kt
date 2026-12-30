@@ -79,9 +79,9 @@ class BackupRepositoryImplTest : RoomTestBase() {
         runBlocking {
             db.seedEveryTable()
 
-            val first = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 0, limit = 1)
-            val second = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 1, limit = 1)
-            val past = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 2, limit = 1)
+            val first = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 0, after = null, limit = 1)
+            val second = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 1, after = first.last(), limit = 1)
+            val past = repository.readPage(BackupTable.MUSCLE_GROUP, offset = 2, after = second.last(), limit = 1)
 
             assertEquals(listOf(1L), first.map { (it as MuscleGroupRow).id })
             assertEquals(listOf(2L), second.map { (it as MuscleGroupRow).id })
@@ -93,10 +93,29 @@ class BackupRepositoryImplTest : RoomTestBase() {
         runBlocking {
             db.seedEveryTable()
 
-            val whole = repository.readPage(BackupTable.EXERCISE_MUSCLE_GROUP, offset = 0, limit = 10)
-            val paged = (0 until whole.size).flatMap { repository.readPage(BackupTable.EXERCISE_MUSCLE_GROUP, it, 1) }
+            val whole = repository.readPage(BackupTable.EXERCISE_MUSCLE_GROUP, offset = 0, after = null, limit = 10)
+            val paged = (0 until whole.size).flatMap {
+                repository.readPage(
+                    BackupTable.EXERCISE_MUSCLE_GROUP,
+                    it,
+                    whole.getOrNull(it - 1),
+                    1,
+                )
+            }
 
             assertEquals(whole, paged)
+        }
+
+    @Test
+    fun `every table read a row at a time is the table read whole`() =
+        runBlocking {
+            db.seedEveryTable()
+
+            BackupTable.entries.forEach { table ->
+                val whole = repository.readPage(table, offset = 0, after = null, limit = PAGE)
+                val paged = (0..whole.size).flatMap { repository.readPage(table, it, whole.getOrNull(it - 1), 1) }
+                assertEquals(table.tableName, whole, paged)
+            }
         }
 
     @Test
@@ -105,7 +124,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
             db.seedEveryTable()
 
             BackupTable.entries.forEach { table ->
-                val page = repository.readPage(table, offset = 0, limit = 100)
+                val page = repository.readPage(table, offset = 0, after = null, limit = 100)
                 assertEquals("${table.tableName} did not read back", db.dumpTable(table).size, page.size)
             }
         }
@@ -244,7 +263,7 @@ class BackupRepositoryImplTest : RoomTestBase() {
     private suspend fun documentOfEverythingInTheDatabase(): ExportDocument {
         var document = emptyDocument()
         BackupTable.entries.forEach { table ->
-            val rows = repository.readPage(table, offset = 0, limit = PAGE)
+            val rows = repository.readPage(table, offset = 0, after = null, limit = PAGE)
             document = document.withRows(table, rows)
         }
         return document

@@ -14,7 +14,16 @@ import com.titan.core.data.mapper.toRow
 import com.titan.core.domain.backup.BackupConstraintException
 import com.titan.core.domain.backup.model.BackupRow
 import com.titan.core.domain.backup.model.BackupTable
+import com.titan.core.domain.backup.model.CollectedItemRow
 import com.titan.core.domain.backup.model.ExportDocument
+import com.titan.core.domain.backup.model.PersonalRecordRow
+import com.titan.core.domain.backup.model.PetFeedRow
+import com.titan.core.domain.backup.model.SessionExerciseRow
+import com.titan.core.domain.backup.model.SessionLootClaimRow
+import com.titan.core.domain.backup.model.SessionPetClaimRow
+import com.titan.core.domain.backup.model.SessionXpClaimRow
+import com.titan.core.domain.backup.model.WorkoutSessionRow
+import com.titan.core.domain.backup.model.WorkoutSetRow
 import com.titan.core.domain.repository.BackupRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -45,9 +54,12 @@ class BackupRepositoryImpl @Inject constructor(
     /** Runs [block] in a Room transaction. App writes wait until it returns; reads don't. */
     override suspend fun <T> readConsistently(block: suspend () -> T): T = database.withTransaction { block() }
 
+    /** The tables that grow with the history are paged by key, the others by [offset]. */
+    @Suppress("LongMethod")
     override suspend fun readPage(
         table: BackupTable,
         offset: Int,
+        after: BackupRow?,
         limit: Int,
     ): List<BackupRow> =
         withContext(ioDispatcher) {
@@ -69,24 +81,54 @@ class BackupRepositoryImpl @Inject constructor(
 
                 BackupTable.TEMPLATE_SET -> dao.readTemplateSets(limit, offset).map { it.toRow() }
 
-                BackupTable.WORKOUT_SESSION -> dao.readSessions(limit, offset).map { it.toRow() }
+                BackupTable.WORKOUT_SESSION ->
+                    after.pageFrom(WorkoutSessionRow::id) { dao.readSessions(limit, it) }.map {
+                        it.toRow()
+                    }
 
-                BackupTable.SESSION_EXERCISE -> dao.readSessionExercises(limit, offset).map { it.toRow() }
+                BackupTable.SESSION_EXERCISE -> after.pageFrom(SessionExerciseRow::id) {
+                    dao.readSessionExercises(
+                        limit,
+                        it,
+                    )
+                }.map { it.toRow() }
 
-                BackupTable.WORKOUT_SET -> dao.readSets(limit, offset).map { it.toRow() }
+                BackupTable.WORKOUT_SET -> after.pageFrom(WorkoutSetRow::id) { dao.readSets(limit, it) }.map {
+                    it.toRow()
+                }
 
-                BackupTable.PERSONAL_RECORD -> dao.readPersonalRecords(limit, offset).map { it.toRow() }
+                BackupTable.PERSONAL_RECORD -> after.pageFrom(PersonalRecordRow::id) {
+                    dao.readPersonalRecords(
+                        limit,
+                        it,
+                    )
+                }.map { it.toRow() }
 
                 BackupTable.BODY_MEASUREMENT -> dao.readBodyMeasurements(limit, offset).map { it.toRow() }
 
                 BackupTable.DELETED_HEALTH_CONNECT_SESSION ->
                     dao.readDeletedHealthConnectSessions(limit, offset).map { it.toRow() }
 
-                BackupTable.SESSION_XP_CLAIM -> dao.readXpClaims(limit, offset).map { it.toRow() }
+                BackupTable.SESSION_XP_CLAIM -> after.pageFrom(SessionXpClaimRow::sessionId) {
+                    dao.readXpClaims(
+                        limit,
+                        it,
+                    )
+                }.map { it.toRow() }
 
-                BackupTable.SESSION_LOOT_CLAIM -> dao.readLootClaims(limit, offset).map { it.toRow() }
+                BackupTable.SESSION_LOOT_CLAIM -> after.pageFrom(SessionLootClaimRow::sessionId) {
+                    dao.readLootClaims(
+                        limit,
+                        it,
+                    )
+                }.map { it.toRow() }
 
-                BackupTable.SESSION_PET_CLAIM -> dao.readPetClaims(limit, offset).map { it.toRow() }
+                BackupTable.SESSION_PET_CLAIM -> after.pageFrom(SessionPetClaimRow::sessionId) {
+                    dao.readPetClaims(
+                        limit,
+                        it,
+                    )
+                }.map { it.toRow() }
 
                 BackupTable.USER_PROGRESS -> dao.readUserProgress(limit, offset).map { it.toRow() }
 
@@ -94,7 +136,10 @@ class BackupRepositoryImpl @Inject constructor(
 
                 BackupTable.QUEST_COMPLETION -> dao.readQuestCompletions(limit, offset).map { it.toRow() }
 
-                BackupTable.COLLECTED_ITEM -> dao.readCollectedItems(limit, offset).map { it.toRow() }
+                BackupTable.COLLECTED_ITEM ->
+                    after.pageFrom(CollectedItemRow::id) { dao.readCollectedItems(limit, it) }.map {
+                        it.toRow()
+                    }
 
                 BackupTable.PET -> dao.readPets(limit, offset).map { it.toRow() }
 
@@ -102,7 +147,10 @@ class BackupRepositoryImpl @Inject constructor(
 
                 BackupTable.PET_LOADOUT -> dao.readPetLoadouts(limit, offset).map { it.toRow() }
 
-                BackupTable.PET_FEED -> dao.readPetFeeds(limit, offset).map { it.toRow() }
+                BackupTable.PET_FEED ->
+                    after.pageFrom(PetFeedRow::collectedItemId) { dao.readPetFeeds(limit, it) }.map {
+                        it.toRow()
+                    }
 
                 BackupTable.FOOD_SEEN -> dao.readFoodSeen(limit, offset).map { it.toRow() }
 
@@ -113,6 +161,16 @@ class BackupRepositoryImpl @Inject constructor(
                 BackupTable.UNLOCK_DROP -> dao.readUnlockDrops(limit, offset).map { it.toRow() }
             }
         }
+
+    /** What [read] returns from the first key past this row's, or from the least one without a row. */
+    private inline fun <reified R : BackupRow, E> BackupRow?.pageFrom(
+        key: (R) -> Long,
+        read: (from: Long) -> List<E>,
+    ): List<E> {
+        if (this == null) return read(Long.MIN_VALUE)
+        val last = key(this as R)
+        return if (last == Long.MAX_VALUE) emptyList() else read(last + 1)
+    }
 
     override suspend fun replaceAll(
         document: ExportDocument,

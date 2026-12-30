@@ -243,6 +243,30 @@ class ExportFormatDecodeTest {
         }
 
     @Test
+    fun `the version of an export is read off its first bytes`() =
+        runTest {
+            val text = stream(sampleDocument())
+            var opened = 0
+
+            val decoded = ExportFormat.decode {
+                if (opened++ == 0) FailingStream(text.byteInputStream(), failAfter = 64) else text.byteInputStream()
+            }
+
+            assertEquals(ExportFormat.Decoded.Success(sampleDocument()), decoded)
+        }
+
+    @Test
+    fun `a version that does not come first is still found`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val version = "\"schema_version\":${ExportDocument.SCHEMA_VERSION},"
+            assertTrue(text.startsWith("{$version"))
+            val moved = "{" + text.removePrefix("{$version").dropLast(1) + "," + version.dropLast(1) + "}"
+
+            assertEquals(ExportFormat.Decoded.Success(sampleDocument()), ExportFormat.decode(source(moved)))
+        }
+
+    @Test
     fun `a document at another version is refused without being decoded`() {
         val source = source(documentAtVersion(ExportDocument.SCHEMA_VERSION + 1))
 

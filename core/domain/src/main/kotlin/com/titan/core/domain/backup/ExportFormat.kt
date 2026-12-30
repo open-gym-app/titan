@@ -42,6 +42,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.jsonObject
 import java.io.IOException
+import java.io.InputStream
+import java.io.SequenceInputStream
 
 /**
  * The wire format of an [ExportDocument]: one [Json] configuration, one row encoder, and one decoder that reads the
@@ -193,10 +195,35 @@ object ExportFormat {
             ImportError.UnsupportedSchemaVersion(found = version, supported = ExportDocument.SCHEMA_VERSION),
         )
 
-    /** The version this source's document claims, or null if it does not claim one. */
+    /**
+     * The version this source's document claims, or null if it does not claim one. A document that opens with a version
+     * this build reads, as [ExportWriter] writes it, is read no further.
+     */
     @OptIn(ExperimentalSerializationApi::class)
     private fun ImportSource.readVersion(): Int? =
-        open().use { json.decodeFromStream(VersionEnvelope.serializer(), it) }.schemaVersion
+        open().use { stream ->
+            val opening = stream.readOpening()
+            leadingVersion(opening) ?: json.decodeFromStream(
+                VersionEnvelope.serializer(),
+                SequenceInputStream(opening.inputStream(), stream),
+            ).schemaVersion
+        }
+
+    private fun leadingVersion(opening: ByteArray): Int? =
+        LEADING_VERSION.find(opening.toString(Charsets.ISO_8859_1))?.groupValues?.get(1)?.toInt()
+            ?.takeIf { it == ExportDocument.SCHEMA_VERSION || it in SchemaUpgrade.READABLE_OLDER_VERSIONS }
+
+    /** The first [OPENING_BYTES] of this stream, or all of a shorter one. */
+    private fun InputStream.readOpening(): ByteArray {
+        val opening = ByteArray(OPENING_BYTES)
+        var length = 0
+        while (length < opening.size) {
+            val read = read(opening, length, opening.size - length)
+            if (read < 0) break
+            length += read
+        }
+        return opening.copyOf(length)
+    }
 
     /** The whole document, streamed off a second opening of the same bytes. */
     @OptIn(ExperimentalSerializationApi::class)
@@ -219,4 +246,9 @@ object ExportFormat {
 
     /** The envelope key the version is read from, before anything else in the document is interpreted. */
     private const val VERSION_KEY = "schema_version"
+
+    /** How much of a document [leadingVersion] looks at. */
+    private const val OPENING_BYTES = 64
+
+    private val LEADING_VERSION = Regex("""^\s*\{\s*"$VERSION_KEY"\s*:\s*([1-9]\d{0,3})\s*,""")
 }
