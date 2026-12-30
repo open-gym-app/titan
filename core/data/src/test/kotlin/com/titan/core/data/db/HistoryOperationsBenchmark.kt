@@ -2,6 +2,8 @@ package com.titan.core.data.db
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.BackupRepositoryImpl
@@ -11,7 +13,9 @@ import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.SessionDeletionRepositoryImpl
 import com.titan.core.data.repository.SessionStateRepositoryImpl
+import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ImportSource
+import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.fake.FakeTemplateDraftRepository
@@ -60,6 +64,11 @@ import kotlin.time.measureTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
 class HistoryOperationsBenchmark {
+
+    // Coroutines name the thread at every dispatch while assertions are on, which an app does not do.
+    init {
+        System.setProperty("kotlinx.coroutines.debug", "off")
+    }
 
     private var db: TitanDatabase? = null
 
@@ -364,6 +373,7 @@ private class Operations(
         deletions(report)
         backup(report)
         import(report)
+        floorsOfBulkWrites(report)
     }
 
     /**
@@ -412,7 +422,99 @@ private class Operations(
             val outcome = restore(ImportSource { file.inputStream() }).last()
             assertTrue("$outcome", outcome is ImportProgress.Complete)
         }
+        report.time("floor of restore, parsing the file", samples = 3, warmUps = 1) {
+            assertTrue(ExportFormat.decode(ImportSource { file.inputStream() }) is ExportFormat.Decoded.Success)
+        }
+        val document = file.readText()
+        report.time("floor of export, every row read and the file written", samples = 3, warmUps = 1) {
+            BackupTable.entries.forEach(::readRaw)
+            file.writeText(document)
+        }
         file.delete()
+    }
+
+    /** Reads every column of every row of [table], and keeps none. */
+    private fun readRaw(table: BackupTable) {
+        var last = Long.MIN_VALUE
+        do {
+            val rows = readRaw("SELECT rowid, * FROM `${table.tableName}` WHERE rowid > $last LIMIT $PAGE") {
+                last = it
+            }
+        } while (rows == PAGE)
+    }
+
+    private fun readRaw(
+        sql: String,
+        onKey: (Long) -> Unit = {},
+    ): Int =
+        db.query(sql, emptyArray()).use { cursor ->
+            while (cursor.moveToNext()) {
+                onKey(cursor.getLong(0))
+                for (column in 1 until cursor.columnCount) if (!cursor.isNull(column)) cursor.getString(column)
+            }
+            cursor.count
+        }
+
+    /** Copies the last [IMPORTED] sessions, their exercises and their sets into `latest_` tables. */
+    private fun copyLatest(sql: SupportSQLiteDatabase) {
+        sql.execSQL(
+            "CREATE TEMP TABLE latest_workout_session AS SELECT * FROM workout_session ORDER BY id DESC LIMIT $IMPORTED",
+        )
+        sql.execSQL(
+            "CREATE TEMP TABLE latest_session_exercise AS SELECT * FROM session_exercise " +
+                "WHERE session_id IN (SELECT id FROM latest_workout_session)",
+        )
+        sql.execSQL(
+            "CREATE TEMP TABLE latest_workout_set AS SELECT * FROM workout_set " +
+                "WHERE session_exercise_id IN (SELECT id FROM latest_session_exercise)",
+        )
+    }
+
+    /** Inserts the rows [copyLatest] kept once more, with [shift] added to their ids. */
+    private fun insertLatest(
+        sql: SupportSQLiteDatabase,
+        shift: Long,
+    ) {
+        val keys = mapOf(
+            "workout_session" to listOf("id"),
+            "session_exercise" to listOf("id", "session_id"),
+            "workout_set" to listOf("id", "session_exercise_id"),
+        )
+        keys.forEach { (table, shifted) ->
+            val columns = sql.query("SELECT * FROM latest_$table LIMIT 0").use { it.columnNames.toList() }
+            val values = columns.joinToString { if (it in shifted) "$it + $shift" else it }
+            sql.execSQL("INSERT INTO $table SELECT $values FROM latest_$table")
+        }
+    }
+
+    /** The rows of a restore, of an import and of the sets a deletion replays, moved by SQLite with no code around. */
+    private suspend fun floorsOfBulkWrites(report: Report) {
+        val sql = db.openHelper.writableDatabase
+        val tables = BackupTable.entries.map { it.tableName }
+        tables.forEach { sql.execSQL("CREATE TEMP TABLE `copy_$it` AS SELECT * FROM `$it`") }
+        report.time("floor of restore, every row replaced", samples = 3, warmUps = 1) {
+            db.withTransaction {
+                TrainingRollup.suspend(sql)
+                BackupTable.DELETE_ORDER.forEach { sql.execSQL("DELETE FROM `${it.tableName}`") }
+                tables.forEach { sql.execSQL("INSERT INTO `$it` SELECT * FROM `copy_$it`") }
+                TrainingRollup.install(sql)
+            }
+        }
+        copyLatest(sql)
+        report.time("floor of import, $IMPORTED workouts inserted") { run ->
+            db.withTransaction {
+                TrainingRollup.suspend(sql)
+                insertLatest(sql, shift = (run + 1) * 1_000_000_000L)
+                TrainingRollup.install(sql)
+            }
+        }
+        val exercises = history.exerciseIds.take(EXERCISES_PER_SESSION).joinToString()
+        report.time("floor of delete the oldest, its exercises' sets read", samples = 5) {
+            readRaw(
+                "SELECT ws.id, ws.reps, ws.weight, ws.duration, ws.distance, ws.completed_at FROM session_exercise se " +
+                    "JOIN workout_set ws ON ws.session_exercise_id = se.id WHERE se.exercise_id IN ($exercises)",
+            )
+        }
     }
 
     private suspend fun import(report: Report) {
@@ -440,5 +542,7 @@ private class Operations(
     private companion object {
         const val DAY_MILLIS = 86_400_000L
         const val IMPORTED = 200
+        const val EXERCISES_PER_SESSION = 3
+        const val PAGE = 500
     }
 }
