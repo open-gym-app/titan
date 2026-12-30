@@ -301,6 +301,13 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
 
     /** The session recap's records and the session list's badges. */
     private suspend fun assertSessionRecordQueriesFast(sessionId: Long) {
+        assertUnder("getPreviousSetsForSession", STRESS_BUDGET_MS) {
+            db.workoutSetDao().getPreviousSetsForSession(sessionId).first()
+        }
+        assertUnder("getLastStartByTemplate", STRESS_BUDGET_MS) {
+            db.workoutSessionDao().getLastStartByTemplate().first()
+        }
+        assertUnder("countFinishedIn", STRESS_BUDGET_MS) { db.workoutSessionDao().countFinishedIn(0, 100_000).first() }
         assertUnder("getBySession", STRESS_BUDGET_MS) {
             db.personalRecordDao().getBySession(sessionId).first()
         }

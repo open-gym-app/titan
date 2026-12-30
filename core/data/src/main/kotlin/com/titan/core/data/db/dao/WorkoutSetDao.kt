@@ -87,27 +87,31 @@ interface WorkoutSetDao {
 
     /**
      * The working sets last performed for each exercise of [sessionId], in any other session. The slot is picked per
-     * `session_exercise`, the newest with a qualifying set. `last_slot` is driven by today's exercises.
+     * `session_exercise`, the newest with a qualifying set: among the latest [RECENT_SESSIONS] sessions, then, for an
+     * exercise none of them performed, among all. `last_slot` is driven by today's exercises.
      */
     @Query(
         """
         WITH last_slot AS (
             SELECT
                 today.exercise_id AS exercise_id,
-                (
-                    SELECT prev.id
-                    FROM session_exercise prev
-                    INNER JOIN workout_session s ON s.id = prev.session_id
-                    WHERE prev.exercise_id = today.exercise_id
-                        AND prev.session_id <> :sessionId
-                        AND EXISTS (
-                            SELECT 1 FROM workout_set pws
-                            WHERE pws.session_exercise_id = prev.id
-                                AND pws.is_completed = 1
-                                AND pws.set_type <> 'WARMUP'
-                        )
-                    ORDER BY s.created_at DESC, prev.position DESC, prev.id DESC
-                    LIMIT 1
+                COALESCE(
+                    (
+                        SELECT prev.id FROM $RECENT_SLOTS
+                            AND +prev.exercise_id = today.exercise_id
+                            AND prev.session_id <> :sessionId
+                            AND $HAS_WORKING_SET
+                        $LATEST_SLOT_FIRST
+                        LIMIT 1
+                    ),
+                    (
+                        SELECT prev.id FROM $SLOTS
+                        WHERE prev.exercise_id = today.exercise_id
+                            AND prev.session_id <> :sessionId
+                            AND $HAS_WORKING_SET
+                        $LATEST_SLOT_FIRST
+                        LIMIT 1
+                    )
                 ) AS slot_id
             FROM (
                 SELECT DISTINCT exercise_id FROM session_exercise WHERE session_id = :sessionId
@@ -129,24 +133,30 @@ interface WorkoutSetDao {
      */
     @Query(
         """
+        WITH recent AS (
+            SELECT prev.id AS id FROM $RECENT_SLOTS
+                AND +prev.exercise_id = :exerciseId
+                AND (:sessionId IS NULL OR prev.session_id <> :sessionId)
+                AND $HAS_WORKING_SET
+            $LATEST_SLOT_FIRST
+            LIMIT :limit
+        )
         SELECT ws.*
         FROM workout_set ws
         INNER JOIN session_exercise se ON se.id = ws.session_exercise_id
         INNER JOIN workout_session s ON s.id = se.session_id
         WHERE se.id IN (
-            SELECT prev.id
-            FROM session_exercise prev
-            INNER JOIN workout_session ps ON ps.id = prev.session_id
-            WHERE prev.exercise_id = :exerciseId
-                AND (:sessionId IS NULL OR prev.session_id <> :sessionId)
-                AND EXISTS (
-                    SELECT 1 FROM workout_set pws
-                    WHERE pws.session_exercise_id = prev.id
-                        AND pws.is_completed = 1
-                        AND pws.set_type <> 'WARMUP'
-                )
-            ORDER BY ps.created_at DESC, prev.position DESC, prev.id DESC
-            LIMIT :limit
+            SELECT id FROM recent
+            UNION ALL
+            SELECT id FROM (
+                SELECT prev.id AS id
+                FROM (SELECT 1 WHERE (SELECT COUNT(*) FROM recent) < :limit) CROSS JOIN $SLOTS
+                WHERE prev.exercise_id = :exerciseId
+                    AND (:sessionId IS NULL OR prev.session_id <> :sessionId)
+                    AND $HAS_WORKING_SET
+                $LATEST_SLOT_FIRST
+                LIMIT :limit
+            )
         )
             AND ws.is_completed = 1
             AND ws.set_type <> 'WARMUP'
@@ -423,3 +433,28 @@ interface WorkoutSetDao {
     )
     fun getTrainedExercises(): Flow<List<TrainedExerciseRow>>
 }
+
+/** How many of the latest sessions are searched for an exercise before the whole history is. */
+private const val RECENT_SESSIONS = 200
+
+/** Whether the slot `prev` has a working set completed. The `+` keep its sets from being found any other way. */
+private const val HAS_WORKING_SET = """
+    EXISTS (
+        SELECT 1 FROM workout_set pws
+        WHERE pws.session_exercise_id = prev.id AND +pws.is_completed = 1 AND +pws.set_type <> 'WARMUP'
+    )
+"""
+
+/** Every slot, found from its exercise. */
+private const val SLOTS = "session_exercise prev CROSS JOIN workout_session s ON s.id = prev.session_id"
+
+/** The slots of the sessions started after the one [RECENT_SESSIONS] places below the latest, found from those. */
+private const val RECENT_SLOTS = """
+    workout_session s CROSS JOIN session_exercise prev ON prev.session_id = s.id
+    WHERE s.created_at > COALESCE(
+        (SELECT created_at FROM workout_session ORDER BY created_at DESC LIMIT 1 OFFSET $RECENT_SESSIONS),
+        -9223372036854775808
+    )
+"""
+
+private const val LATEST_SLOT_FIRST = "ORDER BY s.created_at DESC, prev.position DESC, prev.id DESC"

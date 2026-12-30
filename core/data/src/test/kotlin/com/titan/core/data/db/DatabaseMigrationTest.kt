@@ -31,6 +31,7 @@ internal val MIGRATION_FIXTURES: Map<Int, MigrationFixture> = mapOf(
     2 to versionTwoFixture(),
     3 to versionThreeFixture(),
     4 to versionFourFixture(),
+    5 to versionFiveFixture(),
 )
 
 /** Guards the migration contract for [TitanDatabase] without naming any specific version. */

@@ -106,7 +106,7 @@ import com.titan.core.domain.time.Clock
         TrainingWeekEntity::class,
         ExerciseSpanEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @Suppress("TooManyFunctions")
@@ -373,7 +373,35 @@ abstract class TitanDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 6: indexes that find the latest record of a kind and session of a template, and count what finished. */
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_personal_record_exercise_id_achieved_at`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_personal_record_exercise_id_pr_type_achieved_at` " +
+                        "ON `personal_record` (`exercise_id`, `pr_type`, `achieved_at`)",
+                )
+                db.execSQL("DROP INDEX IF EXISTS `index_workout_session_completed_at`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_workout_session_completed_at_is_in_progress_health_connect_id` " +
+                        "ON `workout_session` (`completed_at`, `is_in_progress`, `health_connect_id`)",
+                )
+                db.execSQL("DROP INDEX IF EXISTS `index_workout_session_template_id`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_workout_session_template_id_created_at` " +
+                        "ON `workout_session` (`template_id`, `created_at`)",
+                )
+            }
+        }
+
         /** Every migration. There is no destructive fallback. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+        )
     }
 }

@@ -87,14 +87,14 @@ interface PersonalRecordDao {
         endEpochMillisExclusive: Long,
     ): Flow<RecordTallyRow>
 
-    @Query("SELECT * FROM personal_record WHERE exercise_id = :exerciseId ORDER BY achieved_at DESC")
+    @Query("SELECT * FROM personal_record WHERE exercise_id = :exerciseId ORDER BY achieved_at DESC, id DESC")
     fun getByExercise(exerciseId: Long): Flow<List<PersonalRecordEntity>>
 
     @Query(
         """
         SELECT * FROM personal_record
         WHERE exercise_id = :exerciseId AND pr_type = :prType
-        ORDER BY achieved_at DESC
+        ORDER BY achieved_at DESC, id DESC
         LIMIT 1
         """,
     )
@@ -157,7 +157,7 @@ interface PersonalRecordDao {
                 WHEN session_exercise.session_id IS NOT NULL
                     AND session_exercise.session_id = (
                         SELECT id FROM workout_session
-                        WHERE is_in_progress = 0 AND completed_at IS NOT NULL AND health_connect_id IS NULL
+                        WHERE +is_in_progress = 0 AND completed_at IS NOT NULL AND +health_connect_id IS NULL
                         ORDER BY completed_at DESC
                         LIMIT 1
                     )
@@ -206,18 +206,31 @@ interface PersonalRecordDao {
     )
     fun observeRecordedExerciseNames(): Flow<List<String>>
 
-    /** One record per exercise: the one ranked first by [HEADLINE_RANK], the latest within a kind. */
+    /**
+     * One record per exercise: the one ranked first by [HEADLINE_RANK], the latest within a kind. Steps from one
+     * recorded exercise to the next, and stops at the first kind each has.
+     */
     @Query(
         """
+        WITH RECURSIVE recorded(exercise_id) AS (
+            SELECT MIN(exercise_id) FROM personal_record
+            UNION ALL
+            SELECT (SELECT MIN(exercise_id) FROM personal_record WHERE exercise_id > recorded.exercise_id)
+            FROM recorded WHERE recorded.exercise_id IS NOT NULL
+        )
         SELECT * FROM personal_record
         WHERE id IN (
-            SELECT (
-                SELECT candidate.id FROM personal_record candidate
-                WHERE candidate.exercise_id = present.exercise_id
-                ORDER BY $HEADLINE_RANK ASC, candidate.achieved_at DESC
-                LIMIT 1
+            SELECT COALESCE(
+                $LATEST_OF 'MAX_WEIGHT' $ONE,
+                $LATEST_OF 'MAX_REPS' $ONE,
+                $LATEST_OF 'MAX_DISTANCE' $ONE,
+                $LATEST_OF 'BEST_PACE' $ONE,
+                $LATEST_OF 'MAX_DURATION' $ONE,
+                $LATEST_OF 'MAX_WEIGHTED_HOLD' $ONE,
+                $LATEST_OF 'ESTIMATED_1RM' $ONE,
+                $LATEST_OF 'MAX_VOLUME' $ONE
             )
-            FROM (SELECT DISTINCT exercise_id FROM personal_record) present
+            FROM recorded
         )
         """,
     )
@@ -261,6 +274,13 @@ private const val EXERCISE_TAGS_QUERY = """
     INNER JOIN tag t ON t.id = et.tag_id
     WHERE t.name IN (:tagNames)
 """
+
+/** With [ONE] after a kind, the id of the latest record of that kind of an exercise of `recorded`. */
+private const val LATEST_OF = """
+    (SELECT candidate.id FROM personal_record candidate
+    WHERE candidate.exercise_id = recorded.exercise_id AND candidate.pr_type =
+"""
+private const val ONE = "ORDER BY candidate.achieved_at DESC, candidate.id ASC LIMIT 1)"
 
 /** Sort key for which of an exercise's records is the headline, lower first. `pr_type` is unqualified. */
 private const val HEADLINE_RANK = """

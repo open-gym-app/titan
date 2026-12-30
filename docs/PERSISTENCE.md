@@ -38,6 +38,7 @@ Every exported version is frozen once another migrates from it, or once an insta
 | 3 | `MIGRATION_2_3` | The titan's life simulation, below |
 | 4 | `MIGRATION_3_4` | The titan's evolution: `pet.branch`, `pet.steadfast` and `pet.form_seen` |
 | 5 | `MIGRATION_4_5` | The training rollup (`training_week`, `exercise_span` and their triggers), computed from the history, and the index on `workout_session.completed_at` |
+| 6 | `MIGRATION_5_6` | Three indexes widened: `personal_record(exercise_id, pr_type, achieved_at)`, `workout_session(template_id, created_at)` and `workout_session(completed_at, is_in_progress, health_connect_id)` |
 
 **`MIGRATION_2_3`:**
 
@@ -48,7 +49,7 @@ Every exported version is frozen once another migrates from it, or once an insta
 
 **`MIGRATION_3_4`** marks the juvenile form seen on every pet at level 10 or more. It cannot decide the branch of a pet past level 25, which needs its training history: `SettlePetEvolutionUseCase` does, at launch (`MainViewModel`) and after a restore (`ImportUseCase`).
 
-The backup format has its own version, still 4: version 5 only adds derived tables, which a backup leaves out. `SchemaUpgrade` converts an older file as the migrations convert an install.
+The backup format has its own version, still 4: version 5 only adds derived tables, which a backup leaves out, and version 6 only changes indexes. `SchemaUpgrade` converts an older file as the migrations convert an install.
 
 `DatabaseMigrationTest` reads the current version and the exported schemas at runtime, so a new version needs only a fixture:
 
@@ -345,15 +346,17 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` / `getTrainedExercises` / `countSetsByExercise` | The [training rollup](#the-training-rollup); `workout_session(completed_at)` for the days it does not hold |
 | `WorkoutSetDao.getVolumeIn` | `workout_session(completed_at)`, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
 | `WorkoutSessionDao.getTrainingByWeek` / `getTrainingMillis` | The training rollup, as above |
+| `WorkoutSessionDao.countFinishedBy` / `countFinishedIn` | `workout_session(completed_at, is_in_progress, health_connect_id)`, with no row read. Without the `+` on `health_connect_id` SQLite prefers its own index, which is NULL for nearly every session |
 | `WorkoutSessionDao.hasFinishedSession` | `workout_session(is_in_progress)` |
-| `WorkoutSessionDao.getStartedSince` / `hasClosedSession`, `countClosed` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id)`, then the row of each session a template started |
+| `WorkoutSessionDao.getStartedSince` / `hasClosedSession`, `countClosed` / `getLastStartByTemplate` | `workout_session(created_at)` / `workout_session(is_in_progress)` / `workout_session(template_id, created_at)`, one seek per template |
 | `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |
-| `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, achieved_at)` |
-| `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, achieved_at)`, **and its query shape**, below |
+| `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, pr_type, achieved_at)`, then a sort of the rows returned |
+| `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, pr_type, achieved_at)`, **and its query shape**, below |
+| `WorkoutSetDao.getPreviousSetsForSession` / `getRecentSetsByExercise` | `workout_session(created_at)`, `session_exercise(session_id)`, `workout_set(session_exercise_id)`; `session_exercise(exercise_id)` for an exercise not in the latest 200 sessions |
 | `PersonalRecordDao.getBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `personal_record(workout_set_id)` |
 | `PersonalRecordDao.observeSessionIdsWithRecords` / `WorkoutSetDao.getTotalsBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, and `personal_record(workout_set_id)` for the first; the sessions shown only |
-| `PersonalRecordDao.getRecordsPage` | `personal_record(achieved_at)` for the page, `(exercise_id, achieved_at)` for the improvement, **and its query shape**, below |
-| `PersonalRecordDao.observeRecordedExerciseNames` | `personal_record(exercise_id, achieved_at)`, one lookup per exercise |
+| `PersonalRecordDao.getRecordsPage` | `personal_record(achieved_at)` for the page, `(exercise_id, pr_type, achieved_at)` for the improvement, `workout_session(completed_at)` for the latest session, **and its query shape**, below |
+| `PersonalRecordDao.observeRecordedExerciseNames` | `personal_record(exercise_id, pr_type, achieved_at)`, one lookup per exercise |
 | `ExerciseDao.getAllMuscleGroupLinks` | `exercise_muscle_group(exercise_id, muscle_group_id)` (the composite primary key) |
 | `BodyMeasurementDao.getAll` / `getMeasuredBetween` | `body_measurement(created_at)` |
 | `ProgressPhotoDao.getAll` | `progress_photo(taken_at)`, with the rowid serving the `id DESC` tie-break |
@@ -365,7 +368,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSessionDao.getPerformedExercises` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, the `exercise` primary key |
 | `WorkoutSetDao.getPerformedSetsOfSession` | the same, for one session: read by the Health Connect sync when sets are shared |
 | `WorkoutSetDao.getCardioSetsOfSession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`: read by the Health Connect sync on every write of a finished session |
-| `DeleteSessionUseCase` (several `SessionDeletionDao` queries, one of them reading every set to replay) | `personal_record(exercise_id, achieved_at)` and the `workout_set`, `session_exercise` and `workout_session` primary keys; the later sets through `workout_session(completed_at)`, `session_exercise(session_id)` and `workout_set(session_exercise_id)`. Only exercises the deleted session holds a record of are replayed, each up to its next record of every kind |
+| `DeleteSessionUseCase` (several `SessionDeletionDao` queries, one of them reading every set to replay) | `personal_record(exercise_id, pr_type, achieved_at)` and the `workout_set`, `session_exercise` and `workout_session` primary keys; the later sets through `workout_session(completed_at)`, `session_exercise(session_id)` and `workout_set(session_exercise_id)`. Only exercises the deleted session holds a record of are replayed, each up to its next record of every kind |
 
 `LargeHistoryBenchmarkTest` seeds a power-user history (10k sessions, 30k session exercises, 120k sets, 10k personal records) and holds each of these under 500 ms. The session delete has its own budget (`DELETE_OLDEST_BUDGET_MS`, at 1,000 sessions). The test scales its budgets by a timed piece of SQLite work, so they hold on a slow runner, and gives each query three attempts. It catches a dropped index, not a micro-regression.
 
@@ -375,7 +378,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
 - **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
 - **`getAttemptsByExercise` looks each top set up through its session.** Without the `+` on `cse.exercise_id`, SQLite reads every slot of the exercise once per attempt, which is quadratic: 311 ms against 10 ms over 1,500 attempts. `QueryPlanTest` fails if it does.
-- **`getHeadlineRecords` is driven from `SELECT DISTINCT exercise_id`.** Its sort leads on a `CASE`, which no index serves, so what matters is how often it runs: 6 ms once per exercise against 1,263 ms once per record. Measure again after any rewrite.
+- **`getHeadlineRecords` seeks.** It steps from one recorded exercise to the next and asks for each kind in rank order until one answers: under 0.1 ms, against 3 ms sorting every record of every exercise.
 
 ## The in-progress session draft
 
