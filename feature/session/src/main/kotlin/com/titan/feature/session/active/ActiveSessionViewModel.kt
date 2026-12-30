@@ -1527,7 +1527,7 @@ class ActiveSessionViewModel @Inject constructor(
                         if (paused) {
                             state.bankPause(now).copy(isPausing = false)
                         } else {
-                            state.copy(isPausing = false, pausedAt = now)
+                            state.copy(isPausing = false, pausedAt = pauseStart(now))
                         }
                     }
                     saveDraft()
@@ -1539,6 +1539,9 @@ class ActiveSessionViewModel @Inject constructor(
                 }
         }
     }
+
+    /** When a pause taken at [now] begins: never before the session itself. */
+    private fun pauseStart(now: Long): Long = now.coerceAtLeast(loaded.value?.session?.createdAt ?: now)
 
     /** Puts the question up in front of END — or, over a workout with nothing ticked, skips it. */
     private fun requestFinish() {
@@ -1719,7 +1722,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             when (inDomain) {
                 null -> state.bankPause(clock.nowMillis())
-                else -> state.copy(pausedAt = inDomain.pausedAt)
+                else -> state.copy(pausedAt = pauseStart(inDomain.pausedAt))
             }
         }
         saveDraft()
