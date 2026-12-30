@@ -825,12 +825,13 @@ class ActiveSessionViewModel @Inject constructor(
     }
 
     /**
-     * Lowers the sheet with nothing it typed kept: both figures go back to what the set stores, and a correction typed
-     * into the row's own fields stays exactly as it was.
+     * Lowers the sheet with nothing it typed kept: both figures go back to the last correction written, or to what the
+     * set stores, and a correction typed into the row's own fields stays exactly as it was.
      */
     private fun dismissCardioDetails() {
         val (sessionExerciseId, setId) = screenState.value.cardioSet ?: return
-        val stored = loaded.value?.setById(setId)?.toEntry(unitSystem.value)
+        val stored = setEditWritten[setId]?.toEntry(unitSystem.value)
+            ?: loaded.value?.setById(setId)?.toEntry(unitSystem.value)
         screenState.update { it.copy(cardioSet = null) }
         if (stored != null) typeIntoSet(setId) { it.copy(elevation = stored.elevation, steps = stored.steps) }
         commitSet(sessionExerciseId, setId)

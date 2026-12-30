@@ -785,6 +785,26 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `dismissing the sheet before the read catches up keeps the climb just saved`() =
+        runTest {
+            val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(elevationGain = 5_000L))
+            val viewModel = viewModel(store = store, catalogue = timedCatalogue(ExerciseType.ENDURANCE))
+            val read = CompletableDeferred<Unit>()
+            store.beforeSetsRead = { read.await() }
+
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("120"))
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsSaved)
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("900"))
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsDismissed)
+            read.complete(Unit)
+
+            assertEquals(12_000L, store.stored.single().elevationGain)
+            assertEquals("120", viewModel.uiState.value.rowOf(BENCH_ROW).sets.single().entry.elevation)
+        }
+
+    @Test
     fun `a recorded climb is on the row it belongs to, for the line under it`() =
         runTest {
             val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(steps = 8_400))
