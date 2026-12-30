@@ -49,7 +49,11 @@ interface SessionExerciseDao {
         position: Int,
     )
 
-    /** Rewrites the positions of [rows] in one transaction. Each row is parked at `-(position + 1)` first. */
+    /**
+     * Rewrites the positions of [rows] in one transaction. Each row is parked at `-(position + 1)` first.
+     *
+     * Proof: `sessions/layout-never-collides`.
+     */
     @Transaction
     suspend fun rewriteLayout(rows: List<SessionExerciseEntity>) {
         rows.forEach { row -> park(id = row.id, position = -(row.position + 1)) }

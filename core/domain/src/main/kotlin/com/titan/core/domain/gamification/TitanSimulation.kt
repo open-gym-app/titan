@@ -26,6 +26,8 @@ object TitanSimulation {
     /**
      * The titan as of [now].
      *
+     * Proof: `gamification/life-does-not-depend-on-the-checkpoint`.
+     *
      * @param seed what the titan's picks are drawn from; the pet id.
      * @param from where to start.
      * @param meals the feeds since [from], in any order.

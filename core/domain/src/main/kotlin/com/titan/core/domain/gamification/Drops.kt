@@ -22,7 +22,11 @@ object Drops {
     /** Every droppable, in catalogue order: what is not owned from hatch. */
     val DROPPABLE: List<Unlockable> = Unlocks.ALL.filter { it.condition is UnlockCondition.Drop }
 
-    /** What [event] drops when [owned] is held, or null for nothing. */
+    /**
+     * What [event] drops when [owned] is held, or null for nothing.
+     *
+     * Proof: `gamification/drops-are-new-and-repeatable`.
+     */
     fun roll(
         event: DropEvent,
         owned: Set<String>,

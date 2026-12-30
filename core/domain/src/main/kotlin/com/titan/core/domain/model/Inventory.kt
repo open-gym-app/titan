@@ -34,7 +34,11 @@ sealed interface ItemOrigin {
 
     companion object {
 
-        /** The origin a stored [DropEvent.key] names; [Earned] for none or one this build cannot read. */
+        /**
+         * The origin a stored [DropEvent.key] names; [Earned] for none or one this build cannot read.
+         *
+         * Proof: `gamification/drops-are-new-and-repeatable`.
+         */
         fun of(eventKey: String?): ItemOrigin =
             when {
                 eventKey == null -> Earned

@@ -110,7 +110,11 @@ class CsvTable(
     val rows: List<List<String>>,
 )
 
-/** A record's fields held as one string and the offsets where each ends. */
+/**
+ * A record's fields held as one string and the offsets where each ends.
+ *
+ * Proof: `importer/packed-record-is-its-fields`.
+ */
 internal class PackedRecord(fields: List<String>) :
     AbstractList<String>(),
     RandomAccess {

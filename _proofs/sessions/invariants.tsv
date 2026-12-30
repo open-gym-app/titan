@@ -5,3 +5,5 @@ finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/do
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/RestoreSetUseCase.kt	RestoreSetUseCase	No set of a session is written after the finish that counted it.
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/MarkSetCompletedUseCase.kt	MarkSetCompletedUseCase	No set of a session is written after the finish that counted it.
 paused-time-never-shrinks	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/ActiveSessionViewModel.kt	bankedPause	Resuming never lowers the time a session has been paused, whatever the clock did, so it is never negative.
+layout-never-collides	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/SessionExerciseDao.kt	rewriteLayout	A reorder never puts two exercises of a session on one position, not even halfway.
+set-numbers-are-contiguous	lean	core/domain/src/main/kotlin/com/titan/core/domain/usecase/SetNumbering.kt	renumber	Renumbered sets count up by one, and only the rows that moved are rewritten.

@@ -49,7 +49,11 @@ sealed interface RestTimerSnapshot {
     @SerialName("finished")
     data object Finished : RestTimerSnapshot
 
-    /** The state to hand [RestTimerController.restore] when the draft is read back at [nowMillis], epoch millis UTC. */
+    /**
+     * The state to hand [RestTimerController.restore] when the draft is read back at [nowMillis], epoch millis UTC.
+     *
+     * Proof: `timers/rest-survives-a-restart`.
+     */
     fun toStateAt(nowMillis: Long): RestTimerState =
         when (this) {
             Idle -> RestTimerState.Idle

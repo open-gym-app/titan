@@ -9,6 +9,8 @@ object PlateCalculator {
     /**
      * The loading for [target] on a [barWeight] bar, out of [inventory].
      *
+     * Proof: `plates/loading-is-the-best-that-fits`.
+     *
      * @param target the weight the user wants on the bar, in milligrams.
      * @throws IllegalArgumentException if [barWeight] is not positive.
      */

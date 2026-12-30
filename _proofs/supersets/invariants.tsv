@@ -1,0 +1,5 @@
+# id	proof	file	function	statement
+grouping-stays-valid	written	core/domain/src/main/kotlin/com/titan/core/domain/superset/Supersets.kt	normalize	Normalising twice is normalising once.
+grouping-stays-valid	written	core/domain/src/main/kotlin/com/titan/core/domain/superset/Supersets.kt	tear	Every group of a torn grouping is a run of at least two exercises.
+grouping-stays-valid	written	core/domain/src/main/kotlin/com/titan/core/domain/superset/Supersets.kt	form	A superset is formed only into a valid grouping.
+grouping-stays-valid	written	core/domain/src/main/kotlin/com/titan/core/domain/superset/Supersets.kt	split	Splitting a valid grouping leaves a valid one.

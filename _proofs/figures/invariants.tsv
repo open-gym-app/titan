@@ -7,3 +7,6 @@ untouched-figure-is-kept	lean	feature/progression/src/main/kotlin/com/titan/feat
 untouched-figure-is-kept	lean	feature/settings/src/main/kotlin/com/titan/feature/settings/component/BarWeightDialog.kt	BarWeightDialog	Confirming the dialog untouched keeps the bar weight.
 untouched-figure-is-kept	lean	feature/settings/src/main/kotlin/com/titan/feature/settings/component/TrainingGoalDialog.kt	TrainingGoalDialog	Confirming the dialog untouched keeps the custom weight step.
 unit-switch-keeps-the-figure	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/ActiveSessionViewModel.kt	inUnits	A set typed before the unit system changes is logged as what was typed, and reads within half the last digit shown of it.
+lean-mass-is-exact	lean	core/domain/src/main/kotlin/com/titan/core/domain/model/BodyMeasurement.kt	leanMass	Lean mass is the exact share of the weight, truncated, for every weight a `Long` holds.
+pace-rounds-to-nearest	lean	core/domain/src/main/kotlin/com/titan/core/domain/model/Pace.kt	paceOf	A pace is the exact quotient rounded half up, at least 1, and never overflows.
+scaling-does-not-overflow	lean	core/ui/src/main/kotlin/com/titan/core/ui/format/PaceFormat.kt	multiplyDivideRounded	A pace is scaled exactly and rounded half up, for every value a `Long` holds.

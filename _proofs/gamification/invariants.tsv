@@ -1,0 +1,10 @@
+# id	proof	file	function	statement
+level-inverts-the-curve	lean	core/domain/src/main/kotlin/com/titan/core/domain/gamification/XpCalculator.kt	levelForTotalXp	The level of a total is the highest one it pays for, and never falls as points are added.
+every-roll-has-its-share	lean	core/domain/src/main/kotlin/com/titan/core/domain/gamification/HatchRates.kt	rarityFor	Every hatch roll gives a rarity, each as often as its weight.
+every-roll-has-its-share	lean	core/domain/src/main/kotlin/com/titan/core/domain/gamification/DropTableEvaluator.kt	rollRarity	Every rarity drops as often as its weight.
+life-does-not-depend-on-the-checkpoint	written	core/domain/src/main/kotlin/com/titan/core/domain/gamification/TitanSimulation.kt	live	A titan's life reads the same from any checkpoint, with its fuel between 0 and 100.
+streak-only-counts-forward	written	core/domain/src/main/kotlin/com/titan/core/domain/gamification/StreakCalculator.kt	advance	A session moves the streak by at most one week, and one already counted changes nothing.
+drops-are-new-and-repeatable	written	core/domain/src/main/kotlin/com/titan/core/domain/gamification/Drops.kt	roll	An event drops nothing or an item not owned yet, the same every time.
+drops-are-new-and-repeatable	written	core/domain/src/main/kotlin/com/titan/core/domain/model/Inventory.kt	of	A stored event key reads back as the event that wrote it.
+catalogue-is-complete	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/HatchEggUseCase.kt	rollSpecies	Every rarity an egg can hatch into has a species.
+catalogue-is-complete	written	core/domain/src/main/kotlin/com/titan/core/domain/gamification/Collectibles.kt	FOOD	Every food has fuel to give.

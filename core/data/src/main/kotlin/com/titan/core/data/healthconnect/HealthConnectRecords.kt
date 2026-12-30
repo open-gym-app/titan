@@ -35,6 +35,8 @@ import kotlin.math.roundToLong
 /**
  * The client record id a Titan session is written under, which Health Connect upserts on. Keyed by id and start:
  * "delete all data" and a restore hand ids out again.
+ *
+ * Proof: `healthconnect/record-ids-are-distinct`.
  */
 internal fun clientRecordIdFor(
     sessionId: Long,
@@ -329,7 +331,11 @@ internal fun setFigureClientRecordIdFor(
     setId: Long,
 ): String = setFigurePrefixFor(metric, sessionId, sessionStartedAt) + setId
 
-/** The set id in an id [setFigureClientRecordIdFor] built for this [metric] and session, or null for anything else. */
+/**
+ * The set id in an id [setFigureClientRecordIdFor] built for this [metric] and session, or null for anything else.
+ *
+ * Proof: `healthconnect/record-ids-are-distinct`.
+ */
 internal fun setIdOf(
     clientRecordId: String?,
     metric: HealthConnectSetMetric,

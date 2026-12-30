@@ -64,7 +64,11 @@ class RestTimerController(
         countDownFrom(remaining = paused.remaining, total = paused.total)
     }
 
-    /** Moves the countdown by [delta] — forward for a positive one, back for a negative — without restarting it. */
+    /**
+     * Moves the countdown by [delta] — forward for a positive one, back for a negative — without restarting it.
+     *
+     * Proof: `timers/adjusted-rest-fits-its-total`.
+     */
     fun adjust(delta: Duration) {
         when (val current = _state.value) {
             is RestTimerState.Running -> {

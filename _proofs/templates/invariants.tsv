@@ -1,0 +1,2 @@
+# id	proof	file	function	statement
+estimate-is-not-negative	lean	core/domain/src/main/kotlin/com/titan/core/domain/template/TemplateDuration.kt	breakdown	No exercise of a template is estimated at a negative time.

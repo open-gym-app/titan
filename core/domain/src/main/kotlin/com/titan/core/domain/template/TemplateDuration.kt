@@ -49,6 +49,8 @@ object TemplateDuration {
 
     /**
      * [estimate], exercise by exercise: one [ExerciseTime] per exercise that plans at least one set, in position order.
+     *
+     * Proof: `templates/estimate-is-not-negative`.
      */
     fun breakdown(
         exercises: List<PlannedExercise>,

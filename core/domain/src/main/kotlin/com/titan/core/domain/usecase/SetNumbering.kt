@@ -13,6 +13,8 @@ internal object SetNumbering {
     /**
      * [sets] renumbered from [FIRST] in the order given, keeping only the rows that moved.
      *
+     * Proof: `sessions/set-numbers-are-contiguous`.
+     *
      * @param sets the exercise's sets in the order they are performed.
      * @param now stamped as `updatedAt` on the rows that moved.
      * @param from the number the first of [sets] takes.

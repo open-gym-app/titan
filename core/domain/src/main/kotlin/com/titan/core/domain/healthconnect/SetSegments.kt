@@ -48,6 +48,8 @@ object SetSegments {
     private const val MILLIS_PER_SECOND = 1_000L
 
     /**
+     * Proof: `healthconnect/segments-do-not-overlap`.
+     *
      * @param sets the session's sets, in any order; those not completed are left out.
      * @return the segments, earliest first.
      */

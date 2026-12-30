@@ -51,7 +51,11 @@ object Collectibles {
     val BANANA = food("banana", fuel = 10)
     val BERRIES = food("berries", fuel = 8)
 
-    /** Every food, most filling first: the pantry's order. */
+    /**
+     * Every food, most filling first: the pantry's order.
+     *
+     * Proof: `gamification/catalogue-is-complete`.
+     */
     val FOOD: List<Collectible> = listOf(STEAK, RICE, SHAKE, EGGS, OATS, HONEY, BANANA, BERRIES)
 
     /** What the trophy roll draws from: the trophies and the egg, commonest band first. */

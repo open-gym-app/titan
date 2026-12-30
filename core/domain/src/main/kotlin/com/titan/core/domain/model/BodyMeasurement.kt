@@ -53,7 +53,11 @@ data class BodyMeasurement(
     val fromHealthConnect: Boolean = false,
 ) {
 
-    /** Lean mass in milligrams, truncated, or null when either [weight] or [bodyFat] is missing. */
+    /**
+     * Lean mass in milligrams, truncated, or null when either [weight] or [bodyFat] is missing.
+     *
+     * Proof: `figures/lean-mass-is-exact`.
+     */
     val leanMass: Long?
         get() {
             val weight = weight ?: return null

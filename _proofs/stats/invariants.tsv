@@ -1,0 +1,6 @@
+# id	proof	file	function	statement
+saturating-sum-is-clamped	lean	core/domain/src/main/kotlin/com/titan/core/domain/stats/SaturatingSum.kt	sumOfSaturating	A total of figures is the true one, or the largest `Long` when it exceeds it, in any order.
+weeks-open-on-monday	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/WorkoutSessionDao.kt	getTrainingByWeek	The database and the domain put every day in the same week.
+weeks-open-on-monday	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/WorkoutSetDao.kt	getVolumeByWeek	The database and the domain put every day in the same week.
+periods-tile	lean	core/domain/src/main/kotlin/com/titan/core/domain/stats/TrainingWeek.kt	preceding	The period compared against is as long and ends the day before.
+periods-tile	lean	core/domain/src/main/kotlin/com/titan/core/domain/stats/TrainingWeek.kt	trailing	A trailing window spans the weeks asked for and holds its last day.
