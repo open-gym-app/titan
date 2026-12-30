@@ -5,11 +5,16 @@ import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.time.Clock
 
-/** Puts a deleted set back, where it was. */
+/**
+ * Puts a deleted set back, where it was.
+ *
+ * Proof: `sessions/finished-session-is-frozen`.
+ */
 class RestoreSetUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val clock: Clock = Clock.SYSTEM,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -19,6 +24,11 @@ class RestoreSetUseCase(
      * @return the set as it was written, carrying the id the store assigned and the number it ended up with.
      */
     suspend operator fun invoke(
+        sessionExerciseId: Long,
+        set: WorkoutSet,
+    ): Result<WorkoutSet> = lock.withTransition { write(sessionExerciseId, set) }
+
+    private suspend fun write(
         sessionExerciseId: Long,
         set: WorkoutSet,
     ): Result<WorkoutSet> {

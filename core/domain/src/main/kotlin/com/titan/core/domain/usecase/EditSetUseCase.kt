@@ -10,11 +10,16 @@ import com.titan.core.domain.time.Clock
 import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 
-/** Corrects a set that has already been logged. */
+/**
+ * Corrects a set that has already been logged.
+ *
+ * Proof: `sessions/finished-session-is-frozen`.
+ */
 class EditSetUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val clock: Clock = Clock.SYSTEM,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -31,6 +36,13 @@ class EditSetUseCase(
         setId: Long,
         draft: ActiveSet,
         exerciseType: ExerciseType? = null,
+    ): Result<WorkoutSet> = lock.withTransition { write(sessionExerciseId, setId, draft, exerciseType) }
+
+    private suspend fun write(
+        sessionExerciseId: Long,
+        setId: Long,
+        draft: ActiveSet,
+        exerciseType: ExerciseType?,
     ): Result<WorkoutSet> {
         val stored = loggedSetOf(
             sessions = sessionRepository,
