@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -287,6 +290,54 @@ class ReorderableItemTest {
         assertFalse(held != null)
     }
 
+    @Test
+    fun `an item held in a scrolled list moves past its neighbour, not to the top`() {
+        val names = List(SCROLLED_ROWS) { "Exercise $it" }
+        composeTestRule.setContent {
+            TitanTheme {
+                LazyReorderableList(names)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Exercise 18").performTouchInput {
+            down(center)
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset(0f, ROW_HEIGHT.toPx() * 1.1f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(18 to 19), moves)
+    }
+
+    /** Rows in a lazy list scrolled to its middle, so the first ones are not measured. */
+    @Composable
+    private fun LazyReorderableList(names: List<String>) {
+        var items by remember { mutableStateOf(names) }
+        val state = rememberReorderState(
+            itemCount = items.size,
+            onMove = { from, to ->
+                moves += from to to
+                items = items.toMutableList().apply { add(to, removeAt(from)) }
+            },
+            onCommit = { commits++ },
+        )
+
+        LazyColumn(
+            state = rememberLazyListState(initialFirstVisibleItemIndex = SCROLLED_TO),
+            modifier = Modifier.reorderable(state),
+        ) {
+            itemsIndexed(items, key = { _, name -> name }) { index, name ->
+                ReorderableItem(state = state, key = name, index = index) {
+                    Box(modifier = Modifier.fillMaxWidth().height(ROW_HEIGHT)) {
+                        Text(text = name, modifier = Modifier.align(Alignment.Center))
+                    }
+                }
+            }
+        }
+    }
+
     /** Three rows of a fixed height, with the list hoisted the way a caller's is. */
     private fun setList(enabled: Boolean = true) {
         composeTestRule.setContent {
@@ -364,6 +415,8 @@ class ReorderableItemTest {
     private companion object {
         val EXERCISES = listOf("Bench press", "Incline dumbbell press", "Cable fly")
         val ROW_HEIGHT = 64.dp
+        const val SCROLLED_ROWS = 40
+        const val SCROLLED_TO = 14
 
         /** Past the hold, with room for the frame the timeout lands on. */
         const val HELD_LONG_ENOUGH = 1_400L

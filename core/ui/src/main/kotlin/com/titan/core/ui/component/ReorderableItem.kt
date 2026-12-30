@@ -213,7 +213,11 @@ class ReorderState internal constructor(
         moved = false
     }
 
-    /** Moves the finger, changing places with a neighbour once it has passed the middle of one. */
+    /**
+     * Moves the finger, changing places with a neighbour once it has passed the middle of one.
+     *
+     * Proof: `lists/drag-lands-where-it-is-held`.
+     */
     internal fun dragTo(pointerWindowY: Float) {
         pointerY = pointerWindowY
         grabbed = true
@@ -226,11 +230,12 @@ class ReorderState internal constructor(
         val target = virtualY
         val goingDown = target > slot.centre
 
-        val to = placements
+        val passed = placements
             .filterKeys { it != held }
             .count { (_, placement) ->
                 if (goingDown) placement.centre <= target else placement.centre < target
             }
+        val to = (placements.values.minOf { it.index } + passed)
             .coerceIn(0, lastIndex.coerceAtLeast(0))
 
         if (to != from) {
