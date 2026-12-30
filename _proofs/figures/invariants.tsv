@@ -3,3 +3,5 @@ untouched-figure-is-kept	lean	core/ui/src/main/kotlin/com/titan/core/ui/format/E
 untouched-figure-is-kept	lean	feature/history/src/main/kotlin/com/titan/feature/history/template/TemplateEditorViewModel.kt	plannedWeight	Saving a template keeps every planned weight whose box still reads as it was shown.
 untouched-figure-is-kept	lean	feature/history/src/main/kotlin/com/titan/feature/history/template/TemplateEditorViewModel.kt	plannedDistance	Saving a template keeps every planned distance whose box still reads as it was shown.
 untouched-figure-is-kept	lean	feature/progression/src/main/kotlin/com/titan/feature/progression/body/component/MeasurementFormSheet.kt	MeasurementForm	Saving the form keeps the weight and every circumference whose box still reads as it was shown.
+untouched-figure-is-kept	lean	feature/settings/src/main/kotlin/com/titan/feature/settings/component/BarWeightDialog.kt	BarWeightDialog	Confirming the dialog untouched keeps the bar weight.
+untouched-figure-is-kept	lean	feature/settings/src/main/kotlin/com/titan/feature/settings/component/TrainingGoalDialog.kt	TrainingGoalDialog	Confirming the dialog untouched keeps the custom weight step.

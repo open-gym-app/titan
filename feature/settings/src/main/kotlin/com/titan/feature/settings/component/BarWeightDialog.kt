@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatWeight
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
@@ -36,6 +37,8 @@ private val IMPERIAL_BARS = listOf(45.0, 35.0, 25.0)
 /**
  * The bar weight the plate calculator works up from: three common bars, and a field for anything else.
  *
+ * Proof: `figures/untouched-figure-is-kept`.
+ *
  * @param onConfirm the new bar weight, in milligrams.
  */
 @Composable
@@ -50,7 +53,9 @@ fun BarWeightDialog(
         mutableStateOf(formatWeightValue(barWeight, unitSystem))
     }
 
-    val milligrams = parseWeightMilligrams(text, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
+    val milligrams = editedFigure(text, barWeight, { formatWeightValue(it, unitSystem) }) {
+        parseWeightMilligrams(it, unitSystem)
+    }?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
     val isValid = milligrams != null
 
     AlertDialog(

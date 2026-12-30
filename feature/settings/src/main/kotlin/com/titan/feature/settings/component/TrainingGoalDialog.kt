@@ -28,6 +28,7 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.ui.component.detail
 import com.titan.core.ui.component.label
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatWeight
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
@@ -37,6 +38,8 @@ import com.titan.feature.settings.R
 
 /**
  * The training goal, and — under CUSTOM — the rep range and weight step it runs on.
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
  *
  * @param customIncrement the step to seed the field with, in milligrams.
  * @param onConfirm the goal, and under CUSTOM the range and the step in milligrams; null for both under any other goal.
@@ -59,7 +62,9 @@ fun TrainingGoalDialog(
     }
 
     val range = repRangeOrNull(minText, maxText)
-    val step = parseWeightMilligrams(stepText, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
+    val step = editedFigure(stepText, customIncrement, { formatWeightValue(it, unitSystem) }) {
+        parseWeightMilligrams(it, unitSystem)
+    }?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
     val isCustom = selected == TrainingGoal.CUSTOM
     val isValid = !isCustom || (range != null && step != null)
 

@@ -256,6 +256,43 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `saving the bar weight dialog untouched in pounds leaves the bar as it was`() {
+        setContent(
+            UserPreferences(unitSystem = UnitSystem.IMPERIAL, barWeight = 20_000_000),
+            dialog = SettingsDialog.BAR_WEIGHT,
+        )
+
+        composeTestRule.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(SettingsEvent.BarWeightSelected(20_000_000)), events)
+    }
+
+    @Test
+    fun `saving the training goal dialog untouched in pounds leaves the custom step as it was`() {
+        setContent(
+            UserPreferences(
+                unitSystem = UnitSystem.IMPERIAL,
+                trainingGoal = TrainingGoal.CUSTOM,
+                customIncrement = 2_500_000,
+            ),
+            dialog = SettingsDialog.TRAINING_GOAL,
+        )
+
+        composeTestRule.onNodeWithText("Save").performClick()
+
+        assertEquals(
+            listOf(
+                SettingsEvent.TrainingGoalSelected(
+                    TrainingGoal.CUSTOM,
+                    customRepRange = RepRange.DEFAULT_CUSTOM,
+                    customIncrement = 2_500_000,
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
     fun `the dialog opens usable in a locale whose digits are not ASCII`() {
         withLocale(Locale.forLanguageTag("fa")) {
             setContent(
