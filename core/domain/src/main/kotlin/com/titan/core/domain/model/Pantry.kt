@@ -5,7 +5,7 @@ package com.titan.core.domain.model
  *
  * @property food the catalogue entry.
  * @property count how many are in stock: dropped and not yet eaten.
- * @property isNew whether one dropped.
+ * @property isNew whether one in stock dropped since the user last looked at this food.
  * @property newestFrom the session the newest one in stock came from, if it is known.
  */
 data class PantryEntry(
