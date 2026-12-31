@@ -45,7 +45,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.titan.core.ui.component.DeleteSessionDialog
 import com.titan.core.ui.component.EmptyState
 import com.titan.core.ui.component.Eyebrow
@@ -116,8 +118,9 @@ fun SessionSummaryScreen(
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(state.isDeleted) {
-        if (state.isDeleted) onExit()
+        if (state.isDeleted) lifecycleOwner.lifecycle.withResumed(onExit)
     }
 
     val header = state.header

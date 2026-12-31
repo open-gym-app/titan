@@ -160,6 +160,21 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
+    fun `an editor that is closing after a save opens no dialog`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(TemplateEditorEvent.SetAdded(KEY_BENCH))
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+            assertTrue(viewModel.uiState.value.isSaved)
+            viewModel.onEvent(TemplateEditorEvent.BackRequested)
+            viewModel.onEvent(TemplateEditorEvent.NameEditRequested)
+
+            assertFalse(viewModel.uiState.value.confirmingDiscard)
+            assertNull(viewModel.uiState.value.naming)
+        }
+
+    @Test
     fun `a new template cannot be saved until it has both a name and an exercise`() =
         runTest {
             val viewModel = viewModel(templateId = NEW_TEMPLATE)

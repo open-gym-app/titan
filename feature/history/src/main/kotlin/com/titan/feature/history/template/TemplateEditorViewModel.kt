@@ -261,10 +261,12 @@ class TemplateEditorViewModel @Inject constructor(
         when (event) {
             TemplateEditorEvent.SaveRequested -> save()
 
-            TemplateEditorEvent.BackRequested ->
-                if (build(editorState.value, screenState.value).isDirty && !editorState.value.isSaving) {
+            TemplateEditorEvent.BackRequested -> {
+                val state = build(editorState.value, screenState.value)
+                if (state.isDirty && !state.isSaving && !state.isSaved) {
                     screenState.update { it.copy(confirmingDiscard = true) }
                 }
+            }
 
             TemplateEditorEvent.DiscardConfirmed -> {
                 screenState.update { it.copy(confirmingDiscard = false) }
@@ -367,7 +369,7 @@ class TemplateEditorViewModel @Inject constructor(
             TemplateEditorEvent.NameEditRequested -> {
                 val editor = editorState.value
                 val draft = editor.draft
-                if (draft != null && !editor.isSaving) {
+                if (draft != null && !editor.isSaving && !editor.isSaved) {
                     screenState.update {
                         it.copy(naming = TemplateNamingDraft(name = draft.name, category = draft.category))
                     }

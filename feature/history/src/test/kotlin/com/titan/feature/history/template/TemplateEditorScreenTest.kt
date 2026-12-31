@@ -1,5 +1,6 @@
 package com.titan.feature.history.template
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -20,11 +21,23 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.titan.core.domain.fake.FakeExerciseRepository
+import com.titan.core.domain.fake.FakeTemplateDraftRepository
+import com.titan.core.domain.fake.FakeTemplateRepository
+import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.TemplateCategory
+import com.titan.core.domain.usecase.CreateTemplateUseCase
+import com.titan.core.domain.usecase.UpdateTemplateUseCase
 import com.titan.core.ui.theme.TitanTheme
+import com.titan.feature.history.navigation.NEW_TEMPLATE
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +69,41 @@ class TemplateEditorScreenTest {
         composeTestRule.onNodeWithText("Bench press").assertIsDisplayed()
         scrollTo(hasText("Cable fly")).assertIsDisplayed()
         scrollTo(hasText("Tricep pushdown")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an editor that is done before its screen has resumed closes once it has`() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        screen.lifecycle.currentState = Lifecycle.State.STARTED
+        val templates = FakeTemplateRepository()
+        val viewModel = TemplateEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("templateId" to NEW_TEMPLATE)),
+            templateRepository = templates,
+            exerciseRepository = FakeExerciseRepository(),
+            userPreferencesRepository = FakeUserPreferencesRepository(),
+            createTemplate = CreateTemplateUseCase(templates),
+            updateTemplate = UpdateTemplateUseCase(templates),
+            templateDrafts = FakeTemplateDraftRepository(),
+        )
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                TitanTheme {
+                    TemplateEditorRoute(
+                        onExit = { if (screen.lifecycle.currentState == Lifecycle.State.RESUMED) exited++ },
+                        onPickExercises = {},
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+
+        composeTestRule.runOnIdle { viewModel.onEvent(TemplateEditorEvent.DiscardConfirmed) }
+        composeTestRule.runOnIdle { assertEquals(0, exited) }
+        composeTestRule.runOnIdle { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+
+        composeTestRule.runOnIdle { assertEquals(1, exited) }
     }
 
     @Test

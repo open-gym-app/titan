@@ -1,5 +1,6 @@
 package com.titan.feature.session.summary
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +17,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.titan.core.domain.fake.aRecord
 import com.titan.core.domain.model.PaceStyle
 import com.titan.core.domain.model.PrType
@@ -569,6 +574,30 @@ class SessionSummaryScreenTest {
 
         composeTestRule.waitForIdle()
         assertEquals(1, exits)
+    }
+
+    @Test
+    fun `a session deleted while the screen is paused leaves once it resumes`() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        screen.lifecycle.currentState = Lifecycle.State.STARTED
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                TitanTheme {
+                    SessionSummaryScreen(
+                        state = previewState().copy(isDeleted = true),
+                        onEvent = events::add,
+                        onExit = { exits++ },
+                    )
+                }
+            }
+        }
+        composeTestRule.runOnIdle { assertEquals(0, exits) }
+
+        composeTestRule.runOnIdle { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+
+        composeTestRule.runOnIdle { assertEquals(1, exits) }
     }
 
     private fun setContent(state: SessionSummaryUiState) {

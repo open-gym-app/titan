@@ -43,7 +43,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.titan.core.domain.model.DifficultyLevel
 import com.titan.core.domain.model.Discipline
 import com.titan.core.domain.model.EquipmentType
@@ -135,8 +137,9 @@ fun ExerciseDetailScreen(
             }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(state.isDeleted) {
-        if (state.isDeleted) onBack()
+        if (state.isDeleted) lifecycleOwner.lifecycle.withResumed(onBack)
     }
 
     Scaffold(
