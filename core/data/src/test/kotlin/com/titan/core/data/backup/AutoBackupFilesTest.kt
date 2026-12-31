@@ -92,6 +92,24 @@ class AutoBackupFilesTest {
     }
 
     @Test
+    fun `a backup dated after the new one makes room for those before it`() {
+        val names = listOf(
+            "titan-auto-2026-04-12.json",
+            "titan-auto-2026-04-19.json",
+            "titan-auto-2026-04-26.json",
+            "titan-auto-2031-01-01.json",
+            "titan-auto-2031-01-08.json",
+        )
+        names.forEach(::write)
+
+        assertEquals(1, files.prune(keep = 4, written = files.fileFor(SUNDAY)))
+        assertEquals(names - "titan-auto-2031-01-01.json", files.existing().map { it.name }.sorted())
+
+        assertEquals(1, files.prune(keep = 3, written = files.fileFor(SUNDAY)))
+        assertEquals(names.take(3), files.existing().map { it.name }.sorted())
+    }
+
+    @Test
     fun `pruning leaves a manual export alone`() {
         write("titan-backup-2026-01-01-0900.json")
         write("titan-auto-2026-04-26.json")

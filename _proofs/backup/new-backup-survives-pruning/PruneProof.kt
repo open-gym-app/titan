@@ -17,7 +17,7 @@ class PruneProof {
     private val files = AutoBackupFiles(AppBackupDirectory(ApplicationProvider.getApplicationContext<Context>()))
 
     @Test
-    fun `the new backup and the newest others are kept`() {
+    fun `the new backup is kept, then the newest before it, then those after it`() {
         val names = (1..6).map { "titan-auto-2026-0$it-01.json" }
         for (mask in 1 until (1 shl names.size)) {
             val present = names.filterIndexed { index, _ -> mask shr index and 1 == 1 }
@@ -29,7 +29,8 @@ class PruneProof {
 
                     val deleted = files.prune(keep, files.directory.resolve(written))
 
-                    val expected = (listOf(written) + (present - written).sortedDescending()).take(keep)
+                    val (later, others) = present.sortedDescending().partition { it > written }
+                    val expected = (others + later).take(keep)
                     assertEquals(expected.toSet(), files.existing().map { it.name }.toSet())
                     assertEquals(present.size - expected.size, deleted)
                 }
