@@ -4,6 +4,7 @@ import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.model.WorkoutSet
 import com.titan.core.domain.repository.SessionDeletionRepository
 import kotlinx.coroutines.flow.first
 
@@ -89,8 +90,24 @@ class FakeSessionDeletionRepository(
                     .filter { it.isCompleted && it.setType != SetType.WARMUP }
                     .groupBy { exerciseBySlot.getValue(it.sessionExerciseId) }
                     .filterKeys { it in exerciseIds }
-                    .map { (exerciseId, sets) -> PerformedExercise(exerciseId, sets) }
+                    .map { (exerciseId, sets) -> PerformedExercise(exerciseId, sets.map(::replayed)) }
             }
+
+    /** [set] with only what [getPerformedBetween] promises. */
+    private fun replayed(set: WorkoutSet): WorkoutSet =
+        WorkoutSet(
+            id = set.id,
+            sessionExerciseId = 0,
+            setNumber = 0,
+            reps = set.reps,
+            weight = set.weight,
+            duration = set.duration,
+            distance = set.distance,
+            completedAt = set.completedAt,
+            isCompleted = true,
+            createdAt = 0,
+            updatedAt = 0,
+        )
 
     private suspend fun finishedBetween(
         finishedFrom: Long,

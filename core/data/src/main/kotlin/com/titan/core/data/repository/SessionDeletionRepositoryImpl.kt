@@ -73,7 +73,7 @@ class SessionDeletionRepositoryImpl(
         }
     }
 
-    /** Read [sessionsPerRead] sessions at a time: a cursor that outgrows its window runs its query again. */
+    /** Reads [sessionsPerRead] sessions at a time. */
     override suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
