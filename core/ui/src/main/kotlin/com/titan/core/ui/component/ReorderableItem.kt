@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -185,6 +186,10 @@ class ReorderState internal constructor(
     /** The move that has been reported and not yet drawn. */
     private var awaiting: Int? = null
 
+    /** Whether the finger came up and the held item waits for its last move to be drawn. */
+    internal var isReleasing by mutableStateOf(false)
+        private set
+
     /** The index the held item was picked up from. */
     private var liftedFrom: Int? = null
 
@@ -215,6 +220,7 @@ class ReorderState internal constructor(
         key: Any,
         pointerWindowY: Float,
     ) {
+        isReleasing = false
         heldKey = key
         pointerY = pointerWindowY
         grab = pointerWindowY - (placements[key]?.centre ?: pointerWindowY)
@@ -264,14 +270,22 @@ class ReorderState internal constructor(
         }
     }
 
+    /** Saves the order at once and lets go of the item, one frame later when the list is lazy. */
     internal fun drop() {
         val worthSaving = movedTo != liftedFrom
-        heldKey = null
+        if (listState == null) heldKey = null else isReleasing = true
         awaiting = null
         liftedFrom = null
         movedTo = null
         grabbed = false
         if (worthSaving) onCommit()
+    }
+
+    /** Lets go of the item of a lazy list, unless another one was picked up since the drop. */
+    internal fun release() {
+        if (!isReleasing) return
+        isReleasing = false
+        heldKey = null
     }
 
     /**
@@ -349,6 +363,11 @@ fun rememberReorderState(
         isEnabled = enabled,
         itemCount = itemCount,
     )
+    LaunchedEffect(state, state.isReleasing) {
+        if (!state.isReleasing) return@LaunchedEffect
+        withFrameNanos { }
+        state.release()
+    }
     return state
 }
 

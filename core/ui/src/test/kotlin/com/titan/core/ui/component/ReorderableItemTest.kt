@@ -410,6 +410,35 @@ class ReorderableItemTest {
     }
 
     @Test
+    fun `an item moved and let go in the same frame leaves the list where it is`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                CollapsingList()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(Offset(centerX, (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL).toPx() + 1f))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset.Zero)
+        }
+        composeTestRule.waitForIdle()
+        val firstTop = topOf("Exercise $SCROLLED_TO")
+
+        list.performTouchInput {
+            moveBy(Offset(0f, ROW_HEIGHT.toPx() * 1.1f), delayMillis = 0)
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(null, held)
+        assertEquals(1, commits)
+        assertEquals(firstTop, topOf("Exercise $SCROLLED_TO"), 1f)
+    }
+
+    @Test
     fun `a list that goes away during a drag lets go of the item and saves the order`() {
         var isShown by mutableStateOf(true)
         composeTestRule.setContent {
