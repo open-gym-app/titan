@@ -276,7 +276,7 @@ private const val LATEST_OF = """
     (SELECT candidate.id FROM personal_record candidate
     WHERE candidate.exercise_id = recorded.exercise_id AND candidate.pr_type =
 """
-private const val ONE = "ORDER BY candidate.achieved_at DESC, candidate.id ASC LIMIT 1)"
+private const val ONE = "ORDER BY candidate.achieved_at DESC, candidate.id DESC LIMIT 1)"
 
 /** Sort key for which of an exercise's records is the headline, lower first. `pr_type` is unqualified. */
 private const val HEADLINE_RANK = """

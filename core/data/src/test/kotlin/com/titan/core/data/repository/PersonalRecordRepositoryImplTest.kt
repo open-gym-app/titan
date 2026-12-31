@@ -160,6 +160,16 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `two records of a kind at the same instant are headlined by the one added last`() =
+        runBlocking {
+            val (exerciseId, setId) = seedSet("Pull-Up")
+            record(exerciseId, setId, PrType.MAX_REPS, achievedAt = 500, reps = 12)
+            record(exerciseId, setId, PrType.MAX_REPS, achievedAt = 500, reps = 14)
+
+            assertEquals(14, repository.getHeadlineRecords().first().getValue(exerciseId).reps)
+        }
+
+    @Test
     fun `a run is headlined by its distance and a hold by its time`() =
         runBlocking {
             val (run, runSet) = seedSet("Running, Outdoor")

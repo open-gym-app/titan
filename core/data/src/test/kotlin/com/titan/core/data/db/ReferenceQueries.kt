@@ -236,7 +236,8 @@ object ReferenceQueries {
                     WHEN 'MAX_DURATION' THEN 4
                     WHEN 'MAX_WEIGHTED_HOLD' THEN 5
                     WHEN 'ESTIMATED_1RM' THEN 6
-                    WHEN 'MAX_VOLUME' THEN 7 ELSE 8 END ASC, candidate.achieved_at DESC
+                    WHEN 'MAX_VOLUME' THEN 7 ELSE 8 END ASC, candidate.achieved_at DESC,
+                    candidate.id DESC
                 LIMIT 1
             )
             FROM (SELECT DISTINCT exercise_id FROM personal_record) present

@@ -79,7 +79,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> =
         records.map { rows ->
             rows.groupBy(PersonalRecord::exerciseId).mapValues { (_, group) ->
-                group.maxBy(PersonalRecord::achievedAt)
+                group.maxWith(compareBy(PersonalRecord::achievedAt, PersonalRecord::id))
             }
         }
 
