@@ -35,10 +35,11 @@ class LoggableSuggestionProof {
     }
 
     private fun Random.weight(): Long? =
-        when (nextInt(4)) {
+        when (nextInt(5)) {
             0 -> null
-            1 -> SetValidator.WEIGHT_MAX_MG - nextLong(3) * 1_250_000
-            2 -> nextLong(1, 5_000_000)
+            1 -> SetValidator.WEIGHT_MIN_MG
+            2 -> SetValidator.WEIGHT_MAX_MG - nextLong(3) * 1_250_000
+            3 -> nextLong(1, 5_000_000)
             else -> nextLong(1, 300) * 1_250_000
         }
 
