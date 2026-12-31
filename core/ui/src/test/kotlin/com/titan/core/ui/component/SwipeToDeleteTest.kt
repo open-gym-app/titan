@@ -2,17 +2,21 @@ package com.titan.core.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.LayoutDirection
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -122,6 +126,9 @@ class SwipeToDeleteTest {
         }
         rowEnabled = false
         composeTestRule.waitForIdle()
+
+        assertEquals(0f, contentLeft(), 0.5f)
+
         row.performTouchInput { up() }
         composeTestRule.waitForIdle()
 
@@ -153,17 +160,65 @@ class SwipeToDeleteTest {
         assertTrue(config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.isEmpty())
     }
 
-    private fun swipeToDelete(enabled: Boolean = true) {
+    @Test
+    fun `the row follows the finger in a right-to-left layout`() {
+        swipeToDelete(layoutDirection = LayoutDirection.Rtl)
+
+        composeTestRule.onNodeWithTag(ROW).performTouchInput {
+            down(centerRight)
+            moveTo(center)
+        }
+
+        assertTrue(contentLeft() < 0f)
+    }
+
+    @Test
+    fun `a row caught on its way back stays under the finger`() {
+        swipeToDelete()
+        val row = composeTestRule.onNodeWithTag(ROW)
+        composeTestRule.mainClock.autoAdvance = false
+
+        row.performTouchInput {
+            down(centerRight)
+            moveTo(centerRight - Offset(width * 0.3f, 0f))
+            up()
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        row.performTouchInput {
+            down(center)
+            moveTo(center - Offset(width * 0.2f, 0f))
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        val held = contentLeft()
+        composeTestRule.mainClock.advanceTimeBy(SETTLED_MS)
+
+        assertTrue(held < 0f)
+        assertEquals(held, contentLeft(), 0.5f)
+
+        row.performTouchInput { up() }
+        composeTestRule.mainClock.advanceTimeBy(SETTLED_MS)
+
+        assertEquals(0f, contentLeft(), 0.5f)
+    }
+
+    private fun contentLeft(): Float = composeTestRule.onNodeWithText(CONTENT).fetchSemanticsNode().positionInRoot.x
+
+    private fun swipeToDelete(
+        enabled: Boolean = true,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         rowEnabled = enabled
         composeTestRule.setContent {
-            TitanTheme {
-                SwipeToDelete(
-                    onDelete = { deletes++ },
-                    actionLabel = "Delete set 3",
-                    modifier = Modifier.testTag(ROW).fillMaxWidth(),
-                    enabled = rowEnabled,
-                ) {
-                    Text(text = "80 kg × 5", modifier = Modifier.fillMaxWidth())
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                TitanTheme {
+                    SwipeToDelete(
+                        onDelete = { deletes++ },
+                        actionLabel = "Delete set 3",
+                        modifier = Modifier.testTag(ROW).fillMaxWidth(),
+                        enabled = rowEnabled,
+                    ) {
+                        Text(text = CONTENT, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
@@ -171,5 +226,9 @@ class SwipeToDeleteTest {
 
     private companion object {
         const val ROW = "row"
+        const val CONTENT = "80 kg × 5"
+
+        /** Longer than the row takes to spring back. */
+        const val SETTLED_MS = 2_000L
     }
 }

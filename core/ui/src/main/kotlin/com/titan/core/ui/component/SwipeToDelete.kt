@@ -6,7 +6,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -16,9 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -27,6 +28,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.titan.core.ui.theme.TitanTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -50,6 +53,7 @@ fun SwipeToDelete(
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(0) }
+    var springBack by remember { mutableStateOf<Job?>(null) }
 
     val isCommitted = width > 0 && -offset >= width * COMMIT_FRACTION
 
@@ -67,7 +71,7 @@ fun SwipeToDelete(
 
         Box(
             modifier = Modifier
-                .offset { IntOffset(offset.roundToInt(), 0) }
+                .absoluteOffset { IntOffset(offset.roundToInt(), 0) }
                 .background(rowBackground)
                 .draggable(
                     state = rememberDraggableState { delta ->
@@ -75,10 +79,13 @@ fun SwipeToDelete(
                     },
                     orientation = Orientation.Horizontal,
                     enabled = enabled,
+                    onDragStarted = { springBack?.cancel() },
                     onDragStopped = {
                         if (enabled && width > 0 && -offset >= width * COMMIT_FRACTION) onDelete()
-                        animate(initialValue = offset, targetValue = 0f) { value, _ ->
-                            offset = value
+                        springBack = launch {
+                            animate(initialValue = offset, targetValue = 0f) { value, _ ->
+                                offset = value
+                            }
                         }
                     },
                 ),
@@ -99,7 +106,7 @@ private fun DeleteTrack(
         modifier = modifier
             .background(if (isCommitted) scheme.error else scheme.errorContainer)
             .padding(horizontal = TitanTheme.spacing.xxl),
-        contentAlignment = Alignment.CenterEnd,
+        contentAlignment = AbsoluteAlignment.CenterRight,
     ) {
         Icon(
             imageVector = Icons.Outlined.Delete,
