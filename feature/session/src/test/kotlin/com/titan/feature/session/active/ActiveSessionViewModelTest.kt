@@ -1250,6 +1250,59 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `a save queued behind another write when the units change stores the climb as it was typed`() =
+        runTest {
+            val settings = FakeUserPreferencesRepository()
+            val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(elevationGain = 5_000L))
+            val viewModel = viewModel(
+                store = store,
+                settings = settings,
+                catalogue = timedCatalogue(ExerciseType.ENDURANCE),
+            )
+            val write = CompletableDeferred<Unit>()
+            store.beforeUpdate = { write.await() }
+
+            viewModel.onEvent(ActiveSessionEvent.SetEditDurationChanged(BENCH_ROW, setId = 1L, text = "29:00"))
+            viewModel.onEvent(ActiveSessionEvent.SetEditCommitted(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("120"))
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsSaved)
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("900"))
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            write.complete(Unit)
+
+            assertEquals(12_000L, store.stored.single().elevationGain)
+            assertEquals("2953", viewModel.uiState.value.cardioDetails?.elevation)
+        }
+
+    @Test
+    fun `dismissing the sheet after the units change under a pending save keeps the climb just saved`() =
+        runTest {
+            val settings = FakeUserPreferencesRepository()
+            val store = runStore(timedSet(id = 1L, setNumber = 1, duration = 1_800L).copy(elevationGain = 5_000L))
+            val viewModel = viewModel(
+                store = store,
+                settings = settings,
+                catalogue = timedCatalogue(ExerciseType.ENDURANCE),
+            )
+            val write = CompletableDeferred<Unit>()
+            store.beforeUpdate = { write.await() }
+
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("120"))
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsSaved)
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsRequested(BENCH_ROW, setId = 1L))
+            viewModel.onEvent(ActiveSessionEvent.CardioElevationChanged("900"))
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            viewModel.onEvent(ActiveSessionEvent.CardioDetailsDismissed)
+            write.complete(Unit)
+
+            assertEquals(12_000L, store.stored.single().elevationGain)
+            assertEquals("394", viewModel.uiState.value.rowOf(BENCH_ROW).sets.single().entry.elevation)
+        }
+
+    @Test
     fun `a paused workout takes no correction`() =
         runTest {
             val store = benchStore()
