@@ -296,6 +296,21 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             assertEquals(untouched, db.sessionDeletionDao().getBySessionOnce(afterThat))
         }
 
+    @Test
+    fun `a session derived again is compared with the records derived just before it`() =
+        runBlocking {
+            val deleted = finishedSession(1_000L, 2_000L, bench to 100_000_000L)
+            val next = finishedSession(3_000L, 4_000L, bench to 90_000_000L)
+            val lighter = finishedSession(5_000L, 6_000L, bench to 80_000_000L)
+            val equal = finishedSession(7_000L, 8_000L, bench to 90_000_000L)
+            val heavier = finishedSession(9_000L, 10_000L, bench to 95_000_000L)
+            listOf(deleted, next, lighter, equal, heavier).forEach { detect(it) }
+
+            deleteSession(deleted).getOrThrow()
+
+            assertEquals(listOf(90_000_000L, 95_000_000L), maxWeights(bench))
+        }
+
     /** The session and exercise of each entry read for sessions finished in `[8000, 9000]`. */
     private suspend fun performedBetween(exerciseIds: Set<Long>): List<Pair<Long, Long>> =
         deletions.getPerformedBetween(exerciseIds, 8_000L, 9_000L).map { performed ->
