@@ -6,16 +6,20 @@
 
 ## Assumptions
 
-- The measured rows are consecutive, as a `LazyColumn` lays them out: their indices are `first` to `last`, the held one among them.
-- They are drawn in the order of their indices, so their centres increase with the index.
+- The rows next to the held one are measured up to where it is held, as a `LazyColumn` lays them out. Rows measured out of sight, such as a pinned one, may leave gaps in the indices.
+- The measured rows are drawn in the order of their indices, so their centres increase with the index.
 
 ## Proof
 
-Take the measured rows without the held one, in order. Their centres increase, so the ones above `target` on screen come first, and `passed` is their number. Placing the held row after them puts it at position `passed` among the measured rows. The first measured row has index `first`, the least of the measured indices, and the list has `first` rows before it. So the slot in the whole list is `first + passed`, which is what `dragTo` computes.
+Let `from` be the index of the held row and `target` its middle under the finger.
 
-`passed` is between 0 and `last - first`, so the slot is one of the measured ones and the final `coerceIn` does not change it.
+When `target` is below the middle of its slot, `dragTo` counts the rows after `from` whose centre is at or above `target`. Centres increase with the index, so these are the `n` rows right after the held one, and the row lands after them, at `from + n`. Every row before `from` has a centre above the slot's, so none of them changes places.
 
-A centre equal to `target` counts as passed on the way down and not on the way up, so in both directions a row changes places once its neighbour's middle is reached. When `target` stays short of both neighbours' middles, `passed` counts exactly the rows before the held one, the slot is its own, and nothing is reported. ∎
+Otherwise it counts the rows before `from` whose centre is at or below `target`. These are the `n` rows right before the held one, and the row lands before them, at `from - n`. No row after `from` changes places.
+
+Each counted row has its own index in the list, so the slot is one of the list's and the final `coerceIn` does not change it. Rows that are not measured, or lie past `target`, are not counted.
+
+A centre equal to `target` counts in both directions, so a row changes places once its neighbour's middle is reached. When `target` stays short of both neighbours' middles, `n` is 0 and nothing is reported. ∎
 
 ## Check
 

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -31,15 +32,17 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.titan.core.ui.R
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -79,7 +82,7 @@ fun ReorderableItem(
         }
     }
 
-    DisposableEffect(key) {
+    DisposableEffect(state, key) {
         onDispose { state.forget(key) }
     }
 
@@ -87,7 +90,7 @@ fun ReorderableItem(
         modifier = modifier
             .zIndex(if (isHeld) 1f else 0f)
             .onGloballyPositioned {
-                state.place(key = key, index = index, bounds = it.boundsInWindow())
+                state.place(key = key, index = index, bounds = Rect(it.positionInWindow(), it.size.toSize()))
             }
             .semantics {
                 customActions = buildList {
@@ -131,7 +134,8 @@ fun Modifier.reorderable(state: ReorderState): Modifier =
  * @param onMove the item at `from` should now be at `to`.
  * @param onCommit the finger came up on an order that is not the one it went down on.
  * @param isEnabled false makes the list inert: nothing can be picked up, and the move actions go with it.
- * @param listState the scroll of a lazy list, kept where it is while a drag moves items.
+ * @param listState the scroll of a lazy list, kept where it is while a drag moves items. While an item is held, the
+ * list must hold only the reorderable items.
  */
 @Stable
 class ReorderState internal constructor(
@@ -181,8 +185,11 @@ class ReorderState internal constructor(
     /** The move that has been reported and not yet drawn. */
     private var awaiting: Int? = null
 
-    /** Whether this gesture has changed the order. */
-    private var moved = false
+    /** The index the held item was picked up from. */
+    private var liftedFrom: Int? = null
+
+    /** The index the held item was last moved to. */
+    private var movedTo: Int? = null
 
     /** The last index in the list, which is not the last one measured. */
     internal val lastIndex: Int get() = itemCount - 1
@@ -194,7 +201,7 @@ class ReorderState internal constructor(
     internal fun place(
         key: Any,
         index: Int,
-        bounds: androidx.compose.ui.geometry.Rect,
+        bounds: Rect,
     ) {
         val placement = Placement(index = index, top = bounds.top, bottom = bounds.bottom)
         placements[key] = placement
@@ -213,7 +220,18 @@ class ReorderState internal constructor(
         grab = pointerWindowY - (placements[key]?.centre ?: pointerWindowY)
         grabbed = false
         awaiting = null
-        moved = false
+        liftedFrom = placements[key]?.index
+        movedTo = liftedFrom
+        placements[key]?.let(::keepInSight)
+    }
+
+    /** Scrolls a lazy list so that the row at [placement] keeps its top where it is, or at the first visible place. */
+    private fun keepInSight(placement: Placement) {
+        val list = listState ?: return
+        val listTop = container?.takeIf { it.isAttached }?.positionInWindow()?.y ?: return
+        val contentTop = listTop - list.layoutInfo.viewportStartOffset
+        val top = (placement.top - contentTop).coerceAtLeast(0f)
+        list.requestScrollToItem(placement.index, -top.roundToInt())
     }
 
     /**
@@ -231,29 +249,27 @@ class ReorderState internal constructor(
         val from = slot.index
 
         val target = virtualY
-        val goingDown = target > slot.centre
-
-        val passed = placements
-            .filterKeys { it != held }
-            .count { (_, placement) ->
-                if (goingDown) placement.centre <= target else placement.centre < target
-            }
-        val to = (placements.values.minOf { it.index } + passed)
-            .coerceIn(0, lastIndex.coerceAtLeast(0))
+        val shift = if (target > slot.centre) {
+            placements.values.count { it.index > from && it.centre <= target }
+        } else {
+            -placements.values.count { it.index < from && it.centre >= target }
+        }
+        val to = (from + shift).coerceIn(0, lastIndex.coerceAtLeast(0))
 
         if (to != from) {
             awaiting = to
-            moved = true
+            movedTo = to
             onMove(from, to)
             listState?.let { it.requestScrollToItem(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset) }
         }
     }
 
     internal fun drop() {
-        val worthSaving = moved
+        val worthSaving = movedTo != liftedFrom
         heldKey = null
         awaiting = null
-        moved = false
+        liftedFrom = null
+        movedTo = null
         grabbed = false
         if (worthSaving) onCommit()
     }
@@ -296,7 +312,7 @@ class ReorderState internal constructor(
         this.itemCount = itemCount
     }
 
-    /** Where one item is, in window coordinates. */
+    /** Where one item is, in window coordinates, including any part scrolled out of sight. */
     private data class Placement(
         val index: Int,
         val top: Float,
@@ -312,7 +328,8 @@ class ReorderState internal constructor(
  * @param itemCount how many items the list holds.
  * @param enabled false makes the whole list inert.
  * @param holdDuration how long the finger has to stay still before the item lifts.
- * @param listState the state of the lazy list holding the items, or null when the list is not lazy.
+ * @param listState the state of the lazy list holding the items, or null when the list is not lazy. While an item is
+ * held, the list must hold only the reorderable items.
  */
 @Composable
 fun rememberReorderState(
