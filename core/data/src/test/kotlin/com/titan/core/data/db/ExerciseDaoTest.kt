@@ -73,6 +73,19 @@ class ExerciseDaoTest : RoomTestBase() {
         }
 
     @Test
+    fun `searchByPartialName finds an accented letter written as one character or two`() =
+        runBlocking {
+            dao.insert(exercise(name = "D\u00E9velopp\u00E9"))
+            dao.insert(exercise(name = "De\u0301veloppe\u0301 inclin\u00E9"))
+
+            suspend fun hits(query: String) = dao.searchByPartialName(query).first().size
+
+            assertEquals(2, hits("d\u00E9velopp\u00E9"))
+            assertEquals(2, hits("DE\u0301VELOPPE\u0301"))
+            assertEquals(0, hits("developpe"))
+        }
+
+    @Test
     fun `searchByPartialName finds nothing for a text longer than any name`() =
         runBlocking {
             dao.insert(exercise(name = "Squat"))
