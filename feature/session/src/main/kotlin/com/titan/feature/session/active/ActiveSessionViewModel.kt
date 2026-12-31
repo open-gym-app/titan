@@ -209,6 +209,9 @@ class ActiveSessionViewModel @Inject constructor(
     /** The correction being written for each row. */
     private val setEditWrites = mutableMapOf<Long, Job>()
 
+    /** What each row said when its correction in [setEditWrites] was committed. */
+    private val setEditCommitted = mutableMapOf<Long, SetEntry>()
+
     /** What the last correction to each row actually wrote, for as long as the read is behind it. */
     private val setEditWritten = mutableMapOf<Long, ActiveSet>()
 
@@ -346,6 +349,7 @@ class ActiveSessionViewModel @Inject constructor(
                 unitSystem.value = preferences.unitSystem
                 if (previous == null || previous == preferences.unitSystem) return@collect
                 setEditWritten.clear()
+                setEditCommitted.clear()
                 screenState.update { it.copy(setEdits = emptyMap(), cardioSet = null) }
             }
         }
@@ -825,12 +829,13 @@ class ActiveSessionViewModel @Inject constructor(
     }
 
     /**
-     * Lowers the sheet with nothing it typed kept: both figures go back to the last correction written, or to what the
-     * set stores, and a correction typed into the row's own fields stays exactly as it was.
+     * Lowers the sheet with nothing it typed kept: both figures go back to the last correction committed, or to what
+     * the set stores, and a correction typed into the row's own fields stays exactly as it was.
      */
     private fun dismissCardioDetails() {
         val (sessionExerciseId, setId) = screenState.value.cardioSet ?: return
-        val stored = setEditWritten[setId]?.toEntry(unitSystem.value)
+        val stored = setEditCommitted[setId]
+            ?: setEditWritten[setId]?.toEntry(unitSystem.value)
             ?: loaded.value?.setById(setId)?.toEntry(unitSystem.value)
         screenState.update { it.copy(cardioSet = null) }
         if (stored != null) typeIntoSet(setId) { it.copy(elevation = stored.elevation, steps = stored.steps) }
@@ -859,19 +864,26 @@ class ActiveSessionViewModel @Inject constructor(
                 previous?.join()
                 writeSetEdit(sessionExerciseId, setId)
             } finally {
-                setEditWrites.remove(setId, coroutineContext.job)
+                if (setEditWrites.remove(setId, coroutineContext.job)) setEditCommitted.remove(setId)
             }
         }
         setEditWrites[setId] = job
+        screenState.value.setEdits[setId]?.let { setEditCommitted[setId] = it }
         job.start()
     }
 
-    /** Writes what the row says now over the set it was read from, if there is anything to write. */
+    /**
+     * Writes what the row says now over the set it was read from, if there is anything to write. While the
+     * climb-and-steps sheet is open over the row, writes what the row said when it was committed.
+     */
     private suspend fun writeSetEdit(
         sessionExerciseId: Long,
         setId: Long,
     ) {
-        val entry = screenState.value.setEdits[setId] ?: return
+        val state = screenState.value
+        val typed = state.setEdits[setId] ?: return
+        val committed = setEditCommitted[setId].takeIf { state.cardioSet?.second == setId }
+        val entry = committed ?: typed
         val target = editTarget(sessionExerciseId, setId, entry) ?: return
         val units = unitsOf(sessionExerciseId)
         val stored = target.stored
@@ -887,7 +899,7 @@ class ActiveSessionViewModel @Inject constructor(
         )
         val isWritten = setEditWritten[setId]?.let(draft::matches)
         if (draft.matches(stored) && isWritten != false) {
-            screenState.update { it.copy(setEdits = it.setEdits - setId) }
+            if (typed == entry) screenState.update { it.copy(setEdits = it.setEdits - setId) }
             setEditWritten.remove(setId)
             return
         }
