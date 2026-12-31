@@ -121,10 +121,12 @@ class BackupRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             var deviceFailure: SQLiteException? = null
             try {
-                database.withRollupDeferred {
+                database.withTransaction {
                     try {
-                        deleteEverything()
-                        insertEverything(document, Insertion(onTableWritten))
+                        database.withRollupDeferred {
+                            deleteEverything()
+                            insertEverything(document, Insertion(onTableWritten))
+                        }
                     } catch (failure: SQLiteException) {
                         if (failure.isDeviceFailure()) deviceFailure = failure
                         throw failure
