@@ -1,13 +1,11 @@
 package com.titan.core.domain.model
 
-import kotlin.math.abs
-
 /**
  * One row of the records list: a record, what it is called, and what it beat.
  *
  * @property record the record itself.
  * @property exerciseName what it was set on, or null when the exercise has since been removed from the catalogue.
- * @property previousValue the figure this record beat, as [rankedFigure] reads it — the kind's own unit, or nanoseconds
+ * @property previousValue the best figure before this record, as [rankedFigure] reads it — the kind's own unit, or nanoseconds
  *   per centimetre for [PrType.BEST_PACE].
  * @property isRecent whether this was set in the most recently finished session — what the `NEW` badge marks.
  */
@@ -19,20 +17,23 @@ data class PersonalRecordEntry(
 ) {
 
     /**
-     * How much better this record is than the one it replaced, in the record's own unit, or null when there was none —
-     * and null for a kind whose difference is not a figure of that kind.
+     * How much better this record is than the best before it, in the record's own unit, or null when there was none or
+     * it was better — and null for a kind whose difference is not a figure of that kind.
      */
     val improvement: Long?
         get() {
             val previous = previousValue ?: return null
             val current = record.rankedFigure ?: return null
             val difference = runCatching { Math.subtractExact(current, previous) }.getOrNull() ?: return null
-            return abs(difference).takeIf { it >= 0 && record.withValue(it) != null }
+            return difference.takeIf { it >= 0 && record.withValue(it) != null }
         }
 
-    /** The pace this [PrType.BEST_PACE] record beat, in nanoseconds per centimetre. */
+    /** The pace this [PrType.BEST_PACE] record beat, in nanoseconds per centimetre, or null if it was faster. */
     val previousPace: Long?
-        get() = previousValue.takeIf { record.type == PrType.BEST_PACE }
+        get() {
+            val pace = record.pace.takeIf { record.type == PrType.BEST_PACE } ?: return null
+            return previousValue?.takeIf { it >= pace }
+        }
 }
 
 /**
@@ -61,8 +62,16 @@ fun PersonalRecord.withValue(value: Long): PersonalRecord? =
     }
 
 /**
- * The best record of each kind held in this list, keyed by kind. Every caller reads `getRecordsForExercise`, whose
- * contract is newest first.
+ * The best of these records, all of one kind: the newest of equals, and one with no [rankedFigure] last. Null when there
+ * are none.
  */
+fun List<PersonalRecord>.best(): PersonalRecord? =
+    maxWithOrNull(
+        compareBy<PersonalRecord, Long?>(nullsFirst()) { record ->
+            record.rankedFigure?.let { if (record.type.higherIsBetter) it else -it }
+        }.thenBy(PersonalRecord::achievedAt).thenBy(PersonalRecord::id),
+    )
+
+/** The best record of each kind held in this list, keyed by kind. */
 fun List<PersonalRecord>.bestByType(): Map<PrType, PersonalRecord> =
-    groupBy(PersonalRecord::type).mapValues { (_, ofType) -> ofType.first() }
+    groupBy(PersonalRecord::type).mapValues { (_, ofType) -> checkNotNull(ofType.best()) }

@@ -49,8 +49,8 @@ interface PersonalRecordRepository {
     fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally>
 
     /**
-     * Writes [record] as [exerciseId]'s new record of [type], but only if it beats what is already on file — and
-     * returns it (with its id) if so, or null if it did not.
+     * Writes [record] as [exerciseId]'s new record of [type], but only if [isBetter] says it beats the best one
+     * already on file — and returns it (with its id) if so, or null if it did not.
      */
     suspend fun insertIfBetter(
         exerciseId: Long,

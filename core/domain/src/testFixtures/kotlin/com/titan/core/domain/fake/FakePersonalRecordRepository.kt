@@ -4,6 +4,7 @@ import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.RecordTally
+import com.titan.core.domain.model.best
 import com.titan.core.domain.model.rankedFigure
 import com.titan.core.domain.repository.PersonalRecordRepository
 import kotlinx.coroutines.flow.Flow
@@ -92,7 +93,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         insertFailure?.let { throw it }
         val current = records.value
             .filter { it.exerciseId == exerciseId && it.type == type }
-            .maxByOrNull(PersonalRecord::achievedAt)
+            .best()
         if (!isBetter(current)) return null
         if (records.value.size == refuseWriteAfter) error("the records table is not writable")
         val stored = record.copy(id = nextId++)
@@ -138,7 +139,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     }
 
     /**
-     * The figure [record] beat: the previous row of its exercise and type, read through the same [rankedFigure] the
+     * The figure [record] beat: the best earlier row of its exercise and type, read through the same [rankedFigure] the
      * engine compares on.
      */
     private fun previousValueOf(record: PersonalRecord): Long? =
@@ -148,7 +149,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
                     it.type == record.type &&
                     oldestFirst.compare(it, record) < 0
             }
-            .maxWithOrNull(oldestFirst)
+            .best()
             ?.rankedFigure
 }
 

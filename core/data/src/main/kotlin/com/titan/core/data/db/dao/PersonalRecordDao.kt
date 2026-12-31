@@ -32,8 +32,8 @@ interface PersonalRecordDao {
     suspend fun deleteForSessionsFinishedFrom(finishedAt: Long): Int
 
     /**
-     * Writes [record] only if [isBetter] accepts the current row for its exercise and type, in one transaction. Returns
-     * the new row's id, or null if rejected.
+     * Writes [record] only if [isBetter] accepts the best row for its exercise and type, in one transaction. Returns the
+     * new row's id, or null if rejected.
      */
     @Transaction
     suspend fun insertIfBetter(
@@ -42,7 +42,7 @@ interface PersonalRecordDao {
         record: PersonalRecordEntity,
         isBetter: (current: PersonalRecordEntity?) -> Boolean,
     ): Long? {
-        val current = getLatestByTypeOnce(exerciseId, prType)
+        val current = getBestByTypeOnce(exerciseId, prType)
         if (!isBetter(current)) return null
         return insert(record)
     }
@@ -53,14 +53,11 @@ interface PersonalRecordDao {
         candidates: List<PersonalRecordEntity>,
         isBetter: (candidate: PersonalRecordEntity, current: PersonalRecordEntity?) -> Boolean,
     ) {
-        val latest = HashMap<Pair<Long, String>, PersonalRecordEntity?>()
+        val best = HashMap<Pair<Long, String>, PersonalRecordEntity?>()
         val accepted = candidates.filter { candidate ->
             val kind = candidate.exerciseId to candidate.prType
-            val current = if (kind in latest) latest[kind] else getLatestByTypeOnce(kind.first, kind.second)
-            isBetter(candidate, current).also { better ->
-                latest[kind] = candidate.takeIf { better && (current == null || it.achievedAt >= current.achievedAt) }
-                    ?: current
-            }
+            val current = if (kind in best) best[kind] else getBestByTypeOnce(kind.first, kind.second)
+            isBetter(candidate, current).also { better -> best[kind] = if (better) candidate else current }
         }
         insertAll(accepted)
     }
@@ -90,22 +87,22 @@ interface PersonalRecordDao {
     @Query("SELECT * FROM personal_record WHERE exercise_id = :exerciseId ORDER BY achieved_at DESC, id DESC")
     fun getByExercise(exerciseId: Long): Flow<List<PersonalRecordEntity>>
 
+    /** The best [prType] record of [exerciseId], the newest of equals, or null when it has none. */
     @Query(
         """
-        SELECT * FROM personal_record
-        WHERE exercise_id = :exerciseId AND pr_type = :prType
-        ORDER BY achieved_at DESC, id DESC
+        SELECT * FROM personal_record AS candidate
+        WHERE candidate.exercise_id = :exerciseId AND candidate.pr_type = :prType
+        ORDER BY $BEST_FIRST
         LIMIT 1
         """,
     )
-    suspend fun getLatestByTypeOnce(
+    suspend fun getBestByTypeOnce(
         exerciseId: Long,
         prType: String,
     ): PersonalRecordEntity?
 
     /**
-     * One window of every record, newest first, with what each one beat and where it was set. `previous_value` must
-     * pick the same figure per kind as `PersonalRecord.rankedFigure`, with paces rounded as `paceOf` does. See
+     * One window of every record, newest first, with the best figure before each one and where it was set. See
      * PERSISTENCE.md before changing the shape.
      *
      * @param type the kind to list, or null for all of them.
@@ -126,30 +123,16 @@ interface PersonalRecordDao {
             record.estimated_1rm AS estimated_1rm,
             record.achieved_at AS achieved_at,
             (
-                SELECT
-                    CASE previous.pr_type
-                        WHEN 'MAX_WEIGHT' THEN previous.weight
-                        WHEN 'MAX_VOLUME' THEN previous.weight
-                        WHEN 'MAX_REPS' THEN previous.reps
-                        WHEN 'ESTIMATED_1RM' THEN previous.estimated_1rm
-                        WHEN 'MAX_WEIGHTED_HOLD' THEN previous.weight
-                        WHEN 'MAX_DISTANCE' THEN previous.distance
-                        WHEN 'MAX_DURATION' THEN previous.duration
-                        WHEN 'BEST_PACE' THEN CASE
-                            WHEN previous.duration BETWEEN 1 AND ${SetValidator.DURATION_MAX_SECONDS}
-                                AND previous.distance BETWEEN 1 AND ${SetValidator.DISTANCE_MAX_CM}
-                            THEN (previous.duration * 1000000000 + previous.distance / 2) / previous.distance
-                        END
-                    END
-                FROM personal_record AS previous
-                WHERE previous.exercise_id = record.exercise_id
-                    AND previous.pr_type = record.pr_type
-                    AND previous.achieved_at <= record.achieved_at
+                SELECT $FIGURE
+                FROM personal_record AS candidate
+                WHERE candidate.exercise_id = record.exercise_id
+                    AND candidate.pr_type = record.pr_type
+                    AND candidate.achieved_at <= record.achieved_at
                     AND (
-                        previous.achieved_at < record.achieved_at
-                        OR previous.id < record.id
+                        candidate.achieved_at < record.achieved_at
+                        OR candidate.id < record.id
                     )
-                ORDER BY previous.achieved_at DESC, previous.id DESC
+                ORDER BY $BEST_FIRST
                 LIMIT 1
             ) AS previous_value,
             exercise.name AS exercise_name,
@@ -195,7 +178,7 @@ interface PersonalRecordDao {
     fun observeRecordedExerciseNames(): Flow<List<String>>
 
     /**
-     * One record per exercise: the one ranked first by [HEADLINE_RANK], the latest within a kind. Steps from one
+     * One record per exercise: the one ranked first by [HEADLINE_RANK], the best within a kind. Steps from one
      * recorded exercise to the next, and stops at the first kind each has.
      */
     @Query(
@@ -209,14 +192,14 @@ interface PersonalRecordDao {
         SELECT * FROM personal_record
         WHERE id IN (
             SELECT COALESCE(
-                $LATEST_OF 'MAX_WEIGHT' $ONE,
-                $LATEST_OF 'MAX_REPS' $ONE,
-                $LATEST_OF 'MAX_DISTANCE' $ONE,
-                $LATEST_OF 'BEST_PACE' $ONE,
-                $LATEST_OF 'MAX_DURATION' $ONE,
-                $LATEST_OF 'MAX_WEIGHTED_HOLD' $ONE,
-                $LATEST_OF 'ESTIMATED_1RM' $ONE,
-                $LATEST_OF 'MAX_VOLUME' $ONE
+                $BEST_OF 'MAX_WEIGHT' $ONE,
+                $BEST_OF 'MAX_REPS' $ONE,
+                $BEST_OF 'MAX_DISTANCE' $ONE,
+                $BEST_OF 'BEST_PACE' $ONE,
+                $BEST_OF 'MAX_DURATION' $ONE,
+                $BEST_OF 'MAX_WEIGHTED_HOLD' $ONE,
+                $BEST_OF 'ESTIMATED_1RM' $ONE,
+                $BEST_OF 'MAX_VOLUME' $ONE
             )
             FROM recorded
         )
@@ -271,12 +254,38 @@ private const val EXERCISE_TAGS_QUERY = """
     WHERE t.name IN (:tagNames)
 """
 
-/** With [ONE] after a kind, the id of the latest record of that kind of an exercise of `recorded`. */
-private const val LATEST_OF = """
+/**
+ * The figure `candidate` is compared on, as `PersonalRecord.rankedFigure` picks it, with paces rounded as `paceOf` does.
+ */
+private const val FIGURE = """
+    CASE candidate.pr_type
+        WHEN 'MAX_WEIGHT' THEN candidate.weight
+        WHEN 'MAX_VOLUME' THEN candidate.weight
+        WHEN 'MAX_REPS' THEN candidate.reps
+        WHEN 'ESTIMATED_1RM' THEN candidate.estimated_1rm
+        WHEN 'MAX_WEIGHTED_HOLD' THEN candidate.weight
+        WHEN 'MAX_DISTANCE' THEN candidate.distance
+        WHEN 'MAX_DURATION' THEN candidate.duration
+        WHEN 'BEST_PACE' THEN CASE
+            WHEN candidate.duration BETWEEN 1 AND ${SetValidator.DURATION_MAX_SECONDS}
+                AND candidate.distance BETWEEN 1 AND ${SetValidator.DISTANCE_MAX_CM}
+            THEN (candidate.duration * 1000000000 + candidate.distance / 2) / candidate.distance
+        END
+    END
+"""
+
+/** Orders the `candidate` records of one kind best first: a pace is better lower, and one with no figure comes last. */
+private const val BEST_FIRST = """
+    ($FIGURE) * CASE candidate.pr_type WHEN 'BEST_PACE' THEN -1 ELSE 1 END DESC,
+    candidate.achieved_at DESC, candidate.id DESC
+"""
+
+/** With [ONE] after a kind, the id of the best record of that kind of an exercise of `recorded`. */
+private const val BEST_OF = """
     (SELECT candidate.id FROM personal_record candidate
     WHERE candidate.exercise_id = recorded.exercise_id AND candidate.pr_type =
 """
-private const val ONE = "ORDER BY candidate.achieved_at DESC, candidate.id DESC LIMIT 1)"
+private const val ONE = "ORDER BY $BEST_FIRST LIMIT 1)"
 
 /** Sort key for which of an exercise's records is the headline, lower first. `pr_type` is unqualified. */
 private const val HEADLINE_RANK = """

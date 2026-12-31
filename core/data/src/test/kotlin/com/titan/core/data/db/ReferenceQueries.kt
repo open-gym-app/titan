@@ -236,7 +236,15 @@ object ReferenceQueries {
                     WHEN 'MAX_DURATION' THEN 4
                     WHEN 'MAX_WEIGHTED_HOLD' THEN 5
                     WHEN 'ESTIMATED_1RM' THEN 6
-                    WHEN 'MAX_VOLUME' THEN 7 ELSE 8 END ASC, candidate.achieved_at DESC,
+                    WHEN 'MAX_VOLUME' THEN 7 ELSE 8 END ASC,
+                    CASE pr_type
+                        WHEN 'MAX_REPS' THEN reps
+                        WHEN 'ESTIMATED_1RM' THEN estimated_1rm
+                        WHEN 'MAX_DISTANCE' THEN distance
+                        WHEN 'MAX_DURATION' THEN duration
+                        WHEN 'BEST_PACE' THEN -((duration * 1000000000 + distance / 2) / distance)
+                        ELSE weight END DESC,
+                    candidate.achieved_at DESC,
                     candidate.id DESC
                 LIMIT 1
             )

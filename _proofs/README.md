@@ -41,7 +41,6 @@ Run `make proofs-kotlin`. When the behavior the proof describes changed, adapt t
 
 - Plate racks whose sizes share too small a step for the search table (over 65536 cells): the loading fits the rack and the target, but may not be the heaviest one. The settings only offer sizes that fit the table.
 - `OneRepMaxCalculator`: under Brzycki the estimate falls from 36 to 37 reps, where it changes formula, so more reps do not always mean a higher estimate.
-- `PersonalRecordDao.insertIfBetter` compares with the latest record, not the best one. They differ when sets are judged out of the order they were done in.
 - Exports have no size limit, imports do (`ExportFormat.MAX_DOCUMENT_BYTES`), so a large enough export cannot be restored.
 - Migrations, backup and mapper round trips, and enum names: covered by the module tests on real data, not proven for every input.
 - The order `BackupLock` and `SessionLifecycleLock` are taken in: nothing here checks it for every caller.
