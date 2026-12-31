@@ -267,7 +267,7 @@ private class Operations(
         val weeks = progression.getWeeklyVolume(everything).first().size
         floorOfRead(report, "volume trend, all time", weeks, 2)
         floorOfRead(report, "consistency, all time", progression.getWeeklyTraining(everything).first().size, 3)
-        floorOfRead(report, "muscles, all time", progression.getMuscleTraining(everything).first().size, 5)
+        floorOfRead(report, "muscles, all time", progression.getMuscleTraining(everything).first().size, 6)
         floorOfRead(report, "attempts, all time", attempts, 9)
         floorOfRead(report, "trained exercises", progression.getTrainedExercises().first().size, 4)
         val previous = sessions.getPreviousSets(last).first().values.sumOf { it.size }
