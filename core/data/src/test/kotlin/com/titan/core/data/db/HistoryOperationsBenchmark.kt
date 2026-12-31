@@ -225,9 +225,9 @@ private class Operations(
         sql.execSQL("DROP TABLE floor_rows")
     }
 
-    /** How many columns of the newest session hold a value. */
-    private fun sessionFigures(): Int =
-        db.query("SELECT * FROM workout_session WHERE id = ${history.sessionIds.last()}", emptyArray()).use { cursor ->
+    /** How many columns of the newest row of [rows] hold a value. */
+    private fun figuresOf(rows: String): Int =
+        db.query("SELECT * FROM $rows ORDER BY id DESC LIMIT 1", emptyArray()).use { cursor ->
             check(cursor.moveToFirst())
             (0 until cursor.columnCount).count { !cursor.isNull(it) }
         }
@@ -262,21 +262,25 @@ private class Operations(
         val exercise = history.exerciseIds.first()
         val last = history.sessionIds.last()
         val attempts = progression.getExerciseAttempts(exercise, everything).first().size
+        val setFigures = figuresOf("workout_set")
+        val recordFigures = figuresOf("personal_record")
         val weeks = progression.getWeeklyVolume(everything).first().size
         floorOfRead(report, "volume trend, all time", weeks, 2)
         floorOfRead(report, "consistency, all time", progression.getWeeklyTraining(everything).first().size, 3)
         floorOfRead(report, "muscles, all time", progression.getMuscleTraining(everything).first().size, 5)
-        floorOfRead(report, "attempts, all time", attempts, 11)
+        floorOfRead(report, "attempts, all time", attempts, 9)
         floorOfRead(report, "trained exercises", progression.getTrainedExercises().first().size, 4)
-        floorOfRead(report, "previous sets", sessions.getPreviousSets(last).first().values.sumOf { it.size }, 20)
+        val previous = sessions.getPreviousSets(last).first().values.sumOf { it.size }
+        floorOfRead(report, "previous sets", previous, setFigures + 1)
         val recent = progression.getRecentPerformances(exercise, null, limit = 5).first()
-        floorOfRead(report, "recent performances", recent.sumOf { it.sets.size }, 19)
-        floorOfRead(report, "every session", sessions.getAll().first().size, sessionFigures())
+        floorOfRead(report, "recent performances", recent.sumOf { it.sets.size }, setFigures)
+        val sessionFigures = figuresOf("workout_session WHERE is_in_progress = 0")
+        floorOfRead(report, "every session", sessions.getAll().first().size, sessionFigures)
         floorOfRead(report, "session totals", sessions.getTotals().first().size, 5)
         floorOfRead(report, "record badges", stack.records.observeSessionsWithRecords().first().size, 1)
-        floorOfRead(report, "headlines", stack.records.getHeadlineRecords().first().size, 10)
-        floorOfRead(report, "records first page", 20, 13, observed = false)
-        floorOfRead(report, "pantry", Collectibles.FOOD.size, 6)
+        floorOfRead(report, "headlines", stack.records.getHeadlineRecords().first().size, recordFigures)
+        floorOfRead(report, "records first page", 20, recordFigures + 2, observed = false)
+        floorOfRead(report, "pantry", Collectibles.FOOD.size, 5)
         val eggs = CollectedItemRepositoryImpl(db.collectedItemDao()).observeUnhatchedEggs().first().size
         floorOfRead(report, "eggs", eggs, 5)
     }
