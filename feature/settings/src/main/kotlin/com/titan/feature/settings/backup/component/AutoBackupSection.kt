@@ -27,7 +27,8 @@ import com.titan.feature.settings.backup.statusLine
 /**
  * The weekly automatic backup: the switch, what it last did, and what it does not protect.
  *
- * @param schedule what the store holds: the flag, when a run last wrote a file, and whether the last one gave up.
+ * @param schedule what the store holds: the flag, when a run last wrote a file, whether a restore can read it, and
+ *   whether the last run gave up.
  * @param saveFailed whether the last flip could not be stored.
  * @param onToggle reports the value the switch moved to.
  */
@@ -147,6 +148,15 @@ private fun AutoBackupSectionCatalogue() {
                 enabled = true,
                 lastSuccessAt = SAMPLE_LAST_BACKUP_AT,
                 lastFailureAt = SAMPLE_LAST_FAILURE_AT,
+            ),
+            saveFailed = false,
+            onToggle = {},
+        )
+        AutoBackupSection(
+            schedule = AutoBackupSchedule(
+                enabled = true,
+                lastSuccessAt = SAMPLE_LAST_BACKUP_AT,
+                isLastRestorable = false,
             ),
             saveFailed = false,
             onToggle = {},

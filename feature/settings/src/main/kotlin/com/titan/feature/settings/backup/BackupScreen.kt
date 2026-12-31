@@ -577,6 +577,29 @@ fun BackupScreenExportedPreview() {
     }
 }
 
+@Preview(name = "Backup - exported, too large to restore", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Composable
+fun BackupScreenExportedTooLargePreview() {
+    TitanTheme {
+        BackupScreen(
+            appVersion = PREVIEW_APP_VERSION,
+            state = BackupUiState(
+                footprint = SAMPLE_FOOTPRINT,
+                lastExport = ExportOutcome.Succeeded(
+                    fileName = "titan-backup-2026-09-06-1432.json",
+                    rowsWritten = 252_180,
+                    isRestorable = false,
+                ),
+            ),
+            onEvent = {},
+            onBack = {},
+            onPickFile = {},
+            onSaveCopy = {},
+            onShare = {},
+        )
+    }
+}
+
 /** The copy in flight: an indeterminate bar, and the card's own buttons inert behind it. */
 @Preview(name = "Backup - saving a copy", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
 @Composable

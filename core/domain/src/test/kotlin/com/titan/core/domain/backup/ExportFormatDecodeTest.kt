@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -367,6 +368,12 @@ class ExportFormatDecodeTest {
 
             assertEquals(sampleDocument(), (decoded as ExportFormat.Decoded.Success).document)
         }
+
+    @Test
+    fun `a file is restorable up to the size limit and not past it`() {
+        assertTrue(ExportFormat.isRestorable(ExportFormat.MAX_DOCUMENT_BYTES))
+        assertFalse(ExportFormat.isRestorable(ExportFormat.MAX_DOCUMENT_BYTES + 1))
+    }
 
     @Test
     fun `a stream that never ends is refused at the real limit`() {

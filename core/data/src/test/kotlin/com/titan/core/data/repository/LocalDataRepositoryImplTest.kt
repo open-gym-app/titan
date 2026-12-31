@@ -527,7 +527,7 @@ class LocalDataRepositoryImplTest {
     fun `deleteAll forgets past automatic backups and keeps the toggle`() =
         runBlocking {
             autoBackupRepository.setEnabled(true)
-            autoBackupRepository.recordSuccess(at = NOW, isRestorable = true)
+            autoBackupRepository.recordSuccess(at = NOW, isRestorable = false)
             autoBackupRepository.recordFailure(at = NOW + 1)
 
             repository.deleteAll()

@@ -150,13 +150,14 @@ class AutoBackupRepositoryImplTest {
     fun `the store is keyed by the names the format documents`() =
         withRawStore { repository, store ->
             repository.setEnabled(true)
-            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = false)
             repository.recordFailure(LAST_FAILURE_AT)
 
             val stored = store.data.first()
             assertEquals(true, stored[booleanPreferencesKey("auto_backup_enabled")])
             assertEquals(LAST_SUCCESS_AT, stored[longPreferencesKey("auto_backup_last_success_at")])
             assertEquals(LAST_FAILURE_AT, stored[longPreferencesKey("auto_backup_last_failure_at")])
+            assertEquals(false, stored[booleanPreferencesKey("auto_backup_last_restorable")])
         }
 
     private fun withStore(block: suspend CoroutineScope.(AutoBackupRepositoryImpl) -> Unit) =
