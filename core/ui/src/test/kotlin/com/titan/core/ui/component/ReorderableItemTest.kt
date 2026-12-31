@@ -326,7 +326,7 @@ class ReorderableItemTest {
 
     @Test
     fun `an item dragged up to the first visible place of a scrolled list stays under the finger`() {
-        dragInScrolledList(row = 1, rows = -1.1f)
+        dragInScrolledList(row = 1, rows = -1f)
 
         assertEquals(listOf(SCROLLED_TO + 1 to SCROLLED_TO), moves)
         composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
@@ -336,7 +336,54 @@ class ReorderableItemTest {
     fun `an item dragged up onto a partly hidden one takes its place`() {
         dragInScrolledList(row = 1, rows = -1.1f, hidden = 0.75f)
 
-        assertEquals(listOf(SCROLLED_TO + 1 to SCROLLED_TO), moves)
+        assertEquals(SCROLLED_TO + 1 to SCROLLED_TO, moves.first())
+    }
+
+    @Test
+    fun `an item held at the bottom edge scrolls the list and goes to its end`() {
+        dragInScrolledList(row = 1, rows = 40f)
+
+        assertEquals(SCROLLED_ROWS - 1, moves.last().second)
+        assertEquals(moves.map { it.second }.dropLast(1), moves.map { it.first }.drop(1))
+        composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item held at the top edge scrolls the list and goes to its start`() {
+        dragInScrolledList(row = 1, rows = -10f)
+
+        assertEquals(0, moves.last().second)
+        composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tall item held near its bottom shrinks to a row under the finger`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                CollapsingList()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        val finger = with(composeTestRule.density) { (TOP_PADDING + CARD_HEIGHT * 2 - CARD_SCROLL).toPx() - 1f }
+        list.performTouchInput {
+            down(Offset(centerX, finger))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset(0f, 1f))
+            moveBy(Offset(0f, -1f))
+        }
+        composeTestRule.waitForIdle()
+
+        val top = topOf("Exercise ${SCROLLED_TO + 1}")
+        assertTrue(
+            "$finger is not on the row at $top",
+            finger in top..top + with(composeTestRule.density) { ROW_HEIGHT.toPx() },
+        )
+        list.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertTrue(moves.isEmpty())
     }
 
     @Test
@@ -394,11 +441,13 @@ class ReorderableItemTest {
         composeTestRule.waitForIdle()
 
         assertEquals("Exercise ${SCROLLED_TO + 1}", held)
-        val (cardTop, rowHeight) = with(composeTestRule.density) {
-            (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL).toPx() to ROW_HEIGHT.toPx()
+        val (rowTop, rowHeight) = with(composeTestRule.density) {
+            val finger = CARD_HEIGHT * 1.5f - CARD_SCROLL
+            val intoCard = (finger - (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL)) / CARD_HEIGHT
+            (finger - ROW_HEIGHT * intoCard).toPx() to ROW_HEIGHT.toPx()
         }
-        assertEquals(cardTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
-        assertEquals(cardTop + rowHeight, topOf("Exercise ${SCROLLED_TO + 2}"), 1f)
+        assertEquals(rowTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
+        assertEquals(rowTop + rowHeight, topOf("Exercise ${SCROLLED_TO + 2}"), 1f)
 
         list.performTouchInput {
             moveBy(Offset(0f, ROW_HEIGHT.toPx() * 1.1f))

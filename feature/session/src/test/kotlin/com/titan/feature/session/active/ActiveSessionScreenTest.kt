@@ -1553,9 +1553,13 @@ class ActiveSessionScreenTest {
         return composeTestRule.onNode(matcher).performScrollTo()
     }
 
+    /** How far down the screen the finger holding an exercise is. */
+    private var finger = 0f
+
     /** Presses an exercise and keeps holding it. */
     private fun hold(exercise: String) {
         val target = composeTestRule.onNodeWithText(exercise).fetchSemanticsNode().boundsInRoot
+        finger = target.center.y
         composeTestRule.onRoot().performTouchInput {
             down(target.center)
             advanceEventTime(HELD_LONG_ENOUGH)
@@ -1564,16 +1568,13 @@ class ActiveSessionScreenTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Drags the held exercise down by [rows] collapsed rows, one row at a time. */
+    /** Drags the first exercise, held, to [rows] collapsed rows below its own place. */
     private fun drag(rows: Float) {
-        val step = collapsedRowHeight()
-        var travelled = 0f
-        while (travelled < rows) {
-            val next = minOf(1f, rows - travelled)
-            composeTestRule.onRoot().performTouchInput { moveBy(Offset(0f, step * next)) }
-            composeTestRule.waitForIdle()
-            travelled += next
-        }
+        val place = reorderableItems().map { it.fetchSemanticsNode() }.minBy { it.positionInRoot.y }
+        val target = place.positionInRoot.y + place.size.height * (rows + 0.5f)
+        composeTestRule.onRoot().performTouchInput { moveBy(Offset(0f, target - finger)) }
+        composeTestRule.waitForIdle()
+        finger = target
     }
 
     private fun release() {
@@ -1591,9 +1592,6 @@ class ActiveSessionScreenTest {
         val count = composeTestRule.onAllNodes(matcher).fetchSemanticsNodes().size
         return (0 until count).map { composeTestRule.onAllNodes(matcher)[it] }
     }
-
-    /** How tall a collapsed row. */
-    private fun collapsedRowHeight(): Float = reorderableItems().first().fetchSemanticsNode().size.height.toFloat()
 
     /** Fails unless nothing on the screen matches. */
     private fun assertMissing(matcher: SemanticsMatcher) {
