@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.repository.UserPreferencesRepository
+import com.titan.core.domain.usecase.CatchUpRewardsUseCase
 import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,11 +21,13 @@ class MainViewModel @Inject constructor(
     userPreferencesRepository: UserPreferencesRepository,
     reminderScheduler: ReminderScheduler,
     settlePetEvolution: SettlePetEvolutionUseCase,
+    catchUpRewards: CatchUpRewardsUseCase,
 ) : ViewModel() {
 
     init {
         viewModelScope.launch { runCatching { reminderScheduler.sync() } }
         viewModelScope.launch { runCatching { settlePetEvolution() } }
+        viewModelScope.launch { runCatching { catchUpRewards() } }
     }
 
     val uiState: StateFlow<MainUiState> = userPreferencesRepository.observe()

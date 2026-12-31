@@ -6,6 +6,7 @@ import com.titan.core.domain.repository.BodyMeasurementRepository
 import com.titan.core.domain.repository.DefaultTemplateCatalogue
 import com.titan.core.domain.repository.ExerciseRepository
 import com.titan.core.domain.repository.InProgressSessionRepository
+import com.titan.core.domain.repository.PendingRewardsRepository
 import com.titan.core.domain.repository.SessionDeletionRepository
 import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.SessionStateRepository
@@ -15,6 +16,7 @@ import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AddPlannedSetsUseCase
 import com.titan.core.domain.usecase.AddSessionExercisesUseCase
 import com.titan.core.domain.usecase.ApplyTemplateUseCase
+import com.titan.core.domain.usecase.CatchUpRewardsUseCase
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteSetUseCase
@@ -115,6 +117,7 @@ object SessionUseCaseModule {
         userPreferencesRepository: UserPreferencesRepository,
         bodyMeasurementRepository: BodyMeasurementRepository,
         healthConnectSync: HealthConnectSyncScheduler,
+        pendingRewards: PendingRewardsRepository,
         clock: Clock,
     ): FinishSessionUseCase =
         FinishSessionUseCase(
@@ -132,6 +135,24 @@ object SessionUseCaseModule {
                 bodyMeasurementRepository = bodyMeasurementRepository,
             ),
             healthConnectSync = healthConnectSync,
+            pendingRewards = pendingRewards,
+        )
+
+    @Provides
+    fun provideCatchUpRewardsUseCase(
+        pendingRewards: PendingRewardsRepository,
+        sessionRepository: SessionRepository,
+        completeSession: SessionCompletionPipeline,
+        announceProgression: ProgressionAnnouncer,
+        healthConnectSync: HealthConnectSyncScheduler,
+    ): CatchUpRewardsUseCase =
+        CatchUpRewardsUseCase(
+            pendingRewards = pendingRewards,
+            sessionRepository = sessionRepository,
+            completeSession = completeSession,
+            announce = announceProgression,
+            healthConnectSync = healthConnectSync,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     @Provides

@@ -13,6 +13,7 @@ import com.titan.core.data.repository.InProgressSessionRepositoryImpl
 import com.titan.core.data.repository.LoadoutRepositoryImpl
 import com.titan.core.data.repository.LocalDataRepositoryImpl
 import com.titan.core.data.repository.PantryRepositoryImpl
+import com.titan.core.data.repository.PendingRewardsRepositoryImpl
 import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressPhotoRepositoryImpl
@@ -40,6 +41,7 @@ import com.titan.core.domain.repository.InProgressSessionRepository
 import com.titan.core.domain.repository.LoadoutRepository
 import com.titan.core.domain.repository.LocalDataRepository
 import com.titan.core.domain.repository.PantryRepository
+import com.titan.core.domain.repository.PendingRewardsRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.PetRepository
 import com.titan.core.domain.repository.ProgressPhotoRepository
@@ -119,6 +121,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindPantryRepository(impl: PantryRepositoryImpl): PantryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingRewardsRepository(impl: PendingRewardsRepositoryImpl): PendingRewardsRepository
 
     @Binds
     @Singleton

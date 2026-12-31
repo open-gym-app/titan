@@ -46,6 +46,7 @@ import com.titan.core.domain.model.ActiveExercise
 import com.titan.core.domain.model.ActiveSession
 import com.titan.core.domain.model.ActiveSet
 import com.titan.core.domain.model.DataFootprint
+import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UnitSystem
@@ -103,6 +104,7 @@ class LocalDataRepositoryImplTest {
 
     private lateinit var userPreferencesRepository: UserPreferencesRepositoryImpl
     private lateinit var inProgressSessionRepository: InProgressSessionRepositoryImpl
+    private lateinit var pendingRewardsRepository: PendingRewardsRepositoryImpl
     private lateinit var templateDraftRepository: TemplateDraftRepositoryImpl
     private lateinit var sessionStateRepository: SessionStateRepositoryImpl
 
@@ -142,6 +144,7 @@ class LocalDataRepositoryImplTest {
         }
         autoBackupRepository = AutoBackupRepositoryImpl(autoBackupStore)
         inProgressSessionRepository = InProgressSessionRepositoryImpl(context, Dispatchers.IO)
+        pendingRewardsRepository = PendingRewardsRepositoryImpl(context, Dispatchers.IO)
         templateDraftRepository = TemplateDraftRepositoryImpl(context, Dispatchers.IO)
         sessionStateRepository = SessionStateRepositoryImpl()
         reminderScheduler = RecordingReminderScheduler()
@@ -153,6 +156,7 @@ class LocalDataRepositoryImplTest {
             database = db,
             userPreferencesRepository = userPreferencesRepository,
             inProgressSessionRepository = inProgressSessionRepository,
+            pendingRewardsRepository = pendingRewardsRepository,
             templateDraftRepository = templateDraftRepository,
             sessionStateRepository = sessionStateRepository,
             backgroundRestTimer = restTimer,
@@ -309,11 +313,13 @@ class LocalDataRepositoryImplTest {
     fun `deleteAll discards the in-progress draft and returns the session state to Idle`() =
         runBlocking {
             inProgressSessionRepository.save(draft())
+            pendingRewardsRepository.save(SessionRef(sessionId = 7, createdAt = 1_000))
             sessionStateRepository.update(SessionState.Active(sessionId = 7, startedAt = 1_000))
 
             repository.deleteAll()
 
             assertNull(inProgressSessionRepository.load())
+            assertNull(pendingRewardsRepository.load())
             assertEquals(SessionState.Idle, sessionStateRepository.observe().first())
         }
 

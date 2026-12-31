@@ -6,6 +6,7 @@ import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ReminderScheduler
+import com.titan.core.domain.usecase.CatchUpRewardsUseCase
 import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import com.titan.core.testing.MainDispatcherRule
 import io.mockk.coEvery
@@ -36,6 +37,7 @@ class MainViewModelTest {
                 FakeUserPreferencesRepository(UserPreferences()),
                 RecordingReminderScheduler(),
                 noEvolution,
+                noRewards,
             )
             collectState(viewModel)
 
@@ -49,6 +51,7 @@ class MainViewModelTest {
                 FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
                 RecordingReminderScheduler(),
                 noEvolution,
+                noRewards,
             )
             collectState(viewModel)
 
@@ -59,7 +62,7 @@ class MainViewModelTest {
     fun `completing onboarding does not change where this launch started`() =
         runTest {
             val store = FakeUserPreferencesRepository(UserPreferences())
-            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution)
+            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution, noRewards)
             collectState(viewModel)
 
             store.setOnboardingCompleted(true)
@@ -72,7 +75,7 @@ class MainViewModelTest {
     fun `a preference change is published`() =
         runTest {
             val store = FakeUserPreferencesRepository(UserPreferences())
-            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution)
+            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution, noRewards)
             collectState(viewModel)
 
             store.setTheme(ThemePreference.DARK)
@@ -88,6 +91,7 @@ class MainViewModelTest {
                 FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
                 scheduler,
                 noEvolution,
+                noRewards,
             )
 
             assertEquals(1, scheduler.syncs)
@@ -100,7 +104,12 @@ class MainViewModelTest {
 
                 override fun isExact(): Boolean = false
             }
-            val viewModel = MainViewModel(FakeUserPreferencesRepository(UserPreferences()), failing, noEvolution)
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                failing,
+                noEvolution,
+                noRewards,
+            )
             collectState(viewModel)
 
             assertTrue(ready(viewModel).startsOnOnboarding)
@@ -115,12 +124,33 @@ class MainViewModelTest {
                 FakeUserPreferencesRepository(UserPreferences()),
                 RecordingReminderScheduler(),
                 settle,
+                noRewards,
             )
             collectState(viewModel)
 
             coVerify(exactly = 1) { settle() }
             assertTrue(ready(viewModel).startsOnOnboarding)
         }
+
+    @Test
+    fun `rewards missed by the last run are caught up at launch, and a failure does not take it down`() =
+        runTest {
+            val catchUp = mockk<CatchUpRewardsUseCase>()
+            coEvery { catchUp() } throws IllegalStateException("history unreadable")
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                RecordingReminderScheduler(),
+                noEvolution,
+                catchUp,
+            )
+            collectState(viewModel)
+
+            coVerify(exactly = 1) { catchUp() }
+            assertTrue(ready(viewModel).startsOnOnboarding)
+        }
+
+    /** For the tests that do not look at rewards: none missed. */
+    private val noRewards: CatchUpRewardsUseCase = mockk { coEvery { this@mockk() } returns null }
 
     /** For the tests that do not look at titans: nothing to settle. */
     private val noEvolution: SettlePetEvolutionUseCase = mockk { coEvery { this@mockk() } returns 0 }

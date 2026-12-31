@@ -17,6 +17,7 @@ import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.repository.AutoBackupRepository
 import com.titan.core.domain.repository.InProgressSessionRepository
 import com.titan.core.domain.repository.LocalDataRepository
+import com.titan.core.domain.repository.PendingRewardsRepository
 import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.repository.TemplateDraftRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
@@ -52,6 +53,7 @@ class LocalDataRepositoryImpl @Inject constructor(
     private val database: TitanDatabase,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val inProgressSessionRepository: InProgressSessionRepository,
+    private val pendingRewardsRepository: PendingRewardsRepository,
     private val templateDraftRepository: TemplateDraftRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val backgroundRestTimer: BackgroundRestTimer,
@@ -120,6 +122,7 @@ class LocalDataRepositoryImpl @Inject constructor(
         backgroundRestTimer.set(null)
         idleSessionMonitor.disarm()
         inProgressSessionRepository.clear()
+        pendingRewardsRepository.clear()
         templateDraftRepository.clear()
         database.withRollupDeferred { localDataDao.deleteHistory() }
         database.clearAllTables()
