@@ -78,6 +78,8 @@ class BackupTestBackend {
                 )
             }
 
+        override suspend fun finishInterruptedDelete() = Unit
+
         override suspend fun deleteAll() {
             stored.value = EMPTY_DOCUMENT
         }

@@ -169,8 +169,11 @@ class LocalDataRepositoryImplTest {
         )
     }
 
+    private val wipeUnderWay = File(context.noBackupFilesDir, LocalDataRepositoryImpl.WIPE_UNDER_WAY)
+
     @After
     fun tearDown() {
+        wipeUnderWay.delete()
         db.close()
         storeScope.cancel()
         backupFiles.directory.deleteRecursively()
@@ -404,6 +407,40 @@ class LocalDataRepositoryImplTest {
 
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
             assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
+        }
+
+    @Test
+    fun `a wipe the process died in is run again, once`() =
+        runBlocking {
+            seedUserData()
+            userPreferencesRepository.setTheme(ThemePreference.DARK)
+            wipeUnderWay.writeText("")
+
+            repository.finishInterruptedDelete()
+
+            assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
+            assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
+            assertFalse(wipeUnderWay.exists())
+
+            seedUserData()
+            val before = repository.observeFootprint().first()
+            repository.finishInterruptedDelete()
+            assertEquals(before, repository.observeFootprint().first())
+        }
+
+    @Test
+    fun `the wipe is marked as under way until its end, whether it succeeds or fails`() =
+        runBlocking {
+            val marked = mutableListOf<Boolean>()
+            reminderScheduler.onSync = { marked += wipeUnderWay.exists() }
+
+            repository.deleteAll()
+            assertFalse(wipeUnderWay.exists())
+
+            reminderScheduler.failure = IOException("the alarms are gone")
+            assertTrue(runCatching { repository.deleteAll() }.isFailure)
+            assertFalse(wipeUnderWay.exists())
+            assertEquals(listOf(true, true), marked)
         }
 
     @Test

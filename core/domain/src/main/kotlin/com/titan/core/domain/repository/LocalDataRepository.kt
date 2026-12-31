@@ -11,4 +11,7 @@ interface LocalDataRepository {
 
     /** Erases every trace of the user from this device and leaves the app as a fresh install. */
     suspend fun deleteAll()
+
+    /** Runs [deleteAll] again if the process died during the last one, and does nothing otherwise. */
+    suspend fun finishInterruptedDelete()
 }

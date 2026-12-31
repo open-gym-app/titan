@@ -479,7 +479,7 @@ The user's settings are `UserPreferences` in `:core:domain`, held in a **Prefere
 - A retried run overwrites its own file, because the stamp is to the day.
 - Retention runs only as part of a backup, once the new file is synced and renamed into place. It keeps three automatic files, the one just written and the latest-dated others, where a date after the new file's, left by a wrong clock, counts as the oldest. When all three are too large to restore, it also keeps the newest one that is not. It deletes stray `titan-auto-<yyyy-MM-dd>.json.tmp`, and never touches a file with any other name.
 - Turning the schedule off keeps the files already written.
-- "Delete all data" empties `backups/` under both roots (`AutoBackupFiles.everyDirectoryToWipe`).
+- "Delete all data" empties `backups/` under both roots (`AutoBackupFiles.everyDirectoryToWipe`). It spans several stores, so it marks itself as under way: if the process dies during it, `MainViewModel` runs it again at the next launch, before showing anything (`LocalDataRepository.finishInterruptedDelete`).
 - An uninstall deletes the directory, and the backup screen says so.
 
 ## The Health Connect version store
@@ -532,6 +532,7 @@ A progress photo is an image file and a `progress_photo` row naming it.
 | Progress photos | `files/photos/` | the directory is excluded |
 | The auto-backup schedule, the Health Connect versions | `no_backup/datastore/` | none needed: the platform exempts `no_backup/` |
 | The session whose rewards are unpaid | `no_backup/pending-rewards` | none needed |
+| The mark of a "Delete all data" under way | `no_backup/wipe-under-way` | none needed |
 | When the next reminder is due | `no_backup/armed-reminder` | none needed |
 
 - **Anything new the app persists goes in both files.** Nothing fails the build if it is missing from them. Add its path to `BackupRulesTest`, which asserts that the two lists are identical and cover the paths the code writes, read from the production constants.
