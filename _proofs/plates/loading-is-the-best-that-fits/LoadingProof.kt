@@ -16,13 +16,15 @@ class LoadingProof {
             val unit = listOf(250_000L, 1_250_000L, 1_133_981L).random(random)
             val stock = List(random.nextInt(1, 5)) { PlateStock(unit * random.nextLong(1, 41), random.nextInt(0, 4)) }
             val inventory = PlateInventory.of(stock)
-            val target = BAR + random.nextLong(-5_000_000, 400_000_000)
+            val choices = choices(inventory.available)
+            val target = BAR +
+                if (random.nextBoolean()) 2 * choices.random(random).first + random.nextLong(-1_500, 1_500) else random.nextLong(-5_000_000, 400_000_000)
 
             val solution = PlateCalculator.solve(target, BAR, inventory)
             if (target < BAR - PlateSolution.WEIGHT_TOLERANCE) return@repeat assertTrue(solution is PlateSolution.BelowBar)
 
             val loaded = solution as PlateSolution.Loaded
-            val best = choices(inventory.available)
+            val best = choices
                 .filter { it.first <= capacity(target) }
                 .maxWith(compareBy<Pair<Long, Int>> { it.first }.thenByDescending { it.second })
             assertStocked(loaded, inventory)

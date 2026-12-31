@@ -17,7 +17,7 @@ class RestSnapshotProof {
             val total = random.nextLong(1, 3_600_000)
             val remaining = random.nextLong(1, total + 1)
             val now = random.nextLong(4_102_444_800_000)
-            val away = random.nextLong(-60_000, 3_600_000)
+            val away = if (it % 4 == 0) remaining + random.nextLong(-1, 2) else random.nextLong(-60_000, 3_600_000)
             val running = RestTimerState.Running(remaining.milliseconds, total.milliseconds)
 
             val back = RestTimerSnapshot.of(running, now).toStateAt(now + away)

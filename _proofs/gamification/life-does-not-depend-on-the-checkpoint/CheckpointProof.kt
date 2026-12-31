@@ -17,11 +17,11 @@ class CheckpointProof {
         val random = Random(1)
         repeat(1_500) { seed ->
             val origin = TitanCheckpoint(fuel = random.nextInt(-5, 110), at = START + random.nextLong(DAY))
-            val meals = List(random.nextInt(12)) { TitanMeal(origin.at + random.nextLong(9 * DAY), random.nextInt(1, 60)) }
+            val meals = List(random.nextInt(12)) { TitanMeal(random.after(origin.at, 9 * DAY), random.nextInt(1, 60)) }
             var checkpoint = origin
             var now = origin.at
             repeat(12) {
-                now += if (random.nextBoolean()) random.nextLong(TitanSimulation.SLOT_MILLIS * 3) else random.nextLong(2 * DAY)
+                now = random.after(now, if (random.nextBoolean()) TitanSimulation.SLOT_MILLIS * 3 else 2 * DAY)
                 val whole = TitanSimulation.live(seed.toLong(), origin, meals, now)
                 val resumed = TitanSimulation.live(seed.toLong(), checkpoint, meals, now)
                 assertEquals(whole, resumed)
@@ -29,6 +29,12 @@ class CheckpointProof {
                 checkpoint = resumed.checkpoint
             }
         }
+    }
+
+    /** A moment less than [span] after [from], one in four on a slot boundary or [from] itself. */
+    private fun Random.after(from: Long, span: Long): Long {
+        val at = from + nextLong(span)
+        return if (nextInt(4) == 0) (at - at % TitanSimulation.SLOT_MILLIS).coerceAtLeast(from) else at
     }
 
     private companion object {

@@ -102,7 +102,7 @@ def check_lean() -> list[str]:
     def check(file: Path) -> str | None:
         run = subprocess.run([lean, "-DwarningAsError=true", file], capture_output=True, text=True, check=False)
         if run.returncode or UNFINISHED.search(file.read_text()):
-            return f"{file.relative_to(ROOT)}: {run.stdout}{run.stderr or 'unfinished proof'}"
+            return f"{file.relative_to(ROOT)}: {run.stdout + run.stderr or 'unfinished proof'}"
         return None
 
     files = sorted(PROOFS.glob("[a-z]*/*/Proof.lean"))

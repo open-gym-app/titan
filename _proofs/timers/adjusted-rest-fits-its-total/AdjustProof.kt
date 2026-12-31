@@ -28,7 +28,8 @@ class AdjustProof {
                     1 -> timer.resume()
                     else -> {
                         val before = timer.state.value
-                        val delta = random.nextLong(-60_000, 60_000).milliseconds
+                        val all = (before as? RestTimerState.Paused)?.remaining?.takeIf { random.nextInt(4) == 0 }
+                        val delta = all?.unaryMinus() ?: random.nextLong(-60_000, 60_000).milliseconds
                         timer.adjust(delta)
                         if (before is RestTimerState.Paused) assertPausedMovedBy(before, delta, timer.state.value)
                     }

@@ -24,7 +24,7 @@ class StreakProof {
             var at = START
             val goal = random.nextInt(1, 8)
             repeat(80) {
-                at += random.nextLong(-DAY / 2, DAY * random.nextInt(1, 12))
+                at += if (random.nextInt(8) == 0) 0 else random.nextLong(-DAY / 2, DAY * random.nextInt(1, 12))
                 val finished = Instant.ofEpochMilli(at)
                 val anchor = state.lastCountedAt
                 val update = StreakCalculator.advance(state, finished, goal)
