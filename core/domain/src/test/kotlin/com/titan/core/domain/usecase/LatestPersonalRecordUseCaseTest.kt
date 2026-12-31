@@ -70,6 +70,18 @@ class LatestPersonalRecordUseCaseTest {
         }
 
     @Test
+    fun `of two records set at the same moment, the last one written is the newest and beat the other`() =
+        runTest {
+            records.seed(record(weight = 135_000_000, achievedAt = LATER))
+            records.seed(record(weight = 142_000_000, achievedAt = LATER))
+
+            val entry = requireNotNull(latest().first())
+
+            assertEquals(142_000_000L, entry.record.weight)
+            assertEquals(135_000_000L, entry.previousValue)
+        }
+
+    @Test
     fun `a record replaced by another in one write is seen, though the count is the same`() =
         runTest {
             records.seed(record(weight = 135_000_000, achievedAt = EARLIER))

@@ -108,7 +108,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     ): List<PersonalRecordEntry> =
         records.value
             .filter { type == null || it.type == type }
-            .sortedByDescending(PersonalRecord::achievedAt)
+            .sortedWith(oldestFirst.reversed())
             .drop(offset)
             .take(limit)
             .map { record ->
@@ -139,11 +139,14 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
             .filter {
                 it.exerciseId == record.exerciseId &&
                     it.type == record.type &&
-                    it.achievedAt < record.achievedAt
+                    oldestFirst.compare(it, record) < 0
             }
-            .maxByOrNull(PersonalRecord::achievedAt)
+            .maxWithOrNull(oldestFirst)
             ?.rankedFigure
 }
+
+/** By date, then by id for records of the same date. */
+private val oldestFirst = compareBy(PersonalRecord::achievedAt, PersonalRecord::id)
 
 /** What a day is, in the milliseconds a record's `achievedAt` is stored in. */
 private const val MILLIS_PER_DAY = 86_400_000L
