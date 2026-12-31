@@ -220,8 +220,10 @@ private class Operations(
 
     /** The least any read can take: reads of nothing. */
     suspend fun floors(report: Report) {
-        report.time("floor: observed read of an empty table") { db.tagDao().getAll().first() }
-        report.time("floor: one-shot read of an empty table") { db.achievementDao().getAllIdsOnce() }
+        report.time("floor: observed read of an empty table", warmUps = FIRST_WARM_UPS) { db.tagDao().getAll().first() }
+        report.time("floor: one-shot read of an empty table", warmUps = FIRST_WARM_UPS) {
+            db.achievementDao().getAllIdsOnce()
+        }
     }
 
     /** The least a write can take: a commit of one figure to a table with no index, trigger or observer. */
@@ -541,5 +543,8 @@ private class Operations(
         const val DAY_MILLIS = 86_400_000L
         const val IMPORTED = 200
         const val PAGE = 500
+
+        /** The untimed runs of what is timed first on a database just seeded. */
+        const val FIRST_WARM_UPS = 100
     }
 }
