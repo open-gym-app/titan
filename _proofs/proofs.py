@@ -15,6 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 PROOFS = ROOT / "_proofs"
@@ -100,6 +101,13 @@ def check_lean() -> list[str]:
     return failures
 
 
+def ran(module: str, task: str, name: str) -> bool:
+    """Return whether the last ``task`` of ``module`` ran a test of the class ``name``."""
+    reports = (ROOT / module / "build/test-results" / task).glob(f"TEST-*.{name}.xml")
+    suites = [ElementTree.parse(report).getroot() for report in reports]
+    return any(int(suite.get("tests", 0)) > int(suite.get("skipped", 0)) for suite in suites)
+
+
 def check_kotlin(directories: list[str]) -> list[str]:
     """Run the Kotlin checks under ``directories`` in the module each one names."""
     selected = [Path(directory).resolve() for directory in directories] or [PROOFS]
@@ -118,6 +126,7 @@ def check_kotlin(directories: list[str]) -> list[str]:
 
     copies = [ROOT / module / "build/proof-checks" for module in modules]
     arguments = []
+    checks = []
     try:
         for (module, files), copy in zip(modules.items(), copies):
             shutil.rmtree(copy, ignore_errors=True)
@@ -130,9 +139,12 @@ def check_kotlin(directories: list[str]) -> list[str]:
             arguments.append(f":{module.replace('/', ':')}:{task}")
             for file in files:
                 arguments += ["--tests", f"*.{file.stem}"]
+                checks.append((module, task, file.stem))
         command = [ROOT / "gradlew", "-I", PROOFS / "checks.init.gradle", *arguments]
         extra = os.environ.get("PROOF_GRADLE_ARGS", "").split()
-        return ["Kotlin checks"] if subprocess.run([*command, *extra], cwd=ROOT, check=False).returncode else []
+        if subprocess.run([*command, *extra], cwd=ROOT, check=False).returncode:
+            return ["Kotlin checks"]
+        return [f"{module}: {name} ran no test" for module, task, name in checks if not ran(module, task, name)]
     finally:
         for copy in copies:
             shutil.rmtree(copy, ignore_errors=True)
