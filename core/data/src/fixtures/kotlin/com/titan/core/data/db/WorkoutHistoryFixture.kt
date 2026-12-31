@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Shape of the history [WorkoutHistoryFixture] seeds: [sessionCount] sessions, each with [exercisesPerSession]
- * exercises drawn from a catalogue of [exerciseCount], each with [setsPerExercise] completed sets -.
+ * exercises drawn from a catalogue of [exerciseCount], each with [setsPerExercise] completed sets.
  */
 data class HistorySpec(
     val sessionCount: Int,
@@ -151,7 +151,7 @@ class WorkoutHistoryFixture(private val db: TitanDatabase) {
     }
 
     companion object {
-        /** A representative slice of the seeded taxonomy -. */
+        /** A representative slice of the seeded taxonomy. */
         val MUSCLE_GROUPS =
             listOf("CHEST", "LATS", "SHOULDERS", "BICEPS", "TRICEPS", "QUADRICEPS", "ABDOMINALS")
 

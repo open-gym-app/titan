@@ -246,7 +246,10 @@ private class Operations(
         import(report)
     }
 
-    /** Times deletes of sessions that each hold a record of every exercise they performed. */
+    /**
+     * Times deletes of sessions that each hold a record of every exercise they performed. Leaves the history without
+     * most of its records.
+     */
     private suspend fun deletions(report: Report) {
         val detect = PrDetectionUseCase(sessions, stack.exercises, stack.records, preferences)
         val delete = DeleteSessionUseCase(sessions, SessionDeletionRepositoryImpl(db), detect, healthConnectSync = null)

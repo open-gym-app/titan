@@ -39,7 +39,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
     private companion object {
         /**
          * The two scales, from [HistoryScales] in the shared `src/fixtures` source directory that `:benchmark` also
-         * compiles -.
+         * compiles.
          */
         val TARGET_SCALE = HistoryScales.TARGET
         val STRESS_SCALE = HistoryScales.STRESS
