@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.titan.core.data.backup.AutoBackupFiles
 import com.titan.core.data.di.IoDispatcher
+import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.repository.AutoBackupRepository
 import com.titan.core.domain.time.Clock
@@ -66,7 +67,7 @@ class BackupWorker @AssistedInject constructor(
         }.getOrThrow()
 
         files.prune(KEPT_BACKUPS, written = destination)
-        autoBackupRepository.recordSuccess(startedAt)
+        autoBackupRepository.recordSuccess(startedAt, isRestorable = ExportFormat.isRestorable(destination.length()))
     }
 
     /**

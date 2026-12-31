@@ -15,18 +15,21 @@ import com.titan.core.data.db.dumpTable
 import com.titan.core.data.db.seedEveryTable
 import com.titan.core.data.repository.BackupRepositoryImpl
 import com.titan.core.data.repository.SessionStateRepositoryImpl
+import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ImportProgress
 import com.titan.core.domain.backup.toPayload
 import com.titan.core.domain.fake.FakeAutoBackupRepository
+import com.titan.core.domain.fake.FakeBackupRepository
 import com.titan.core.domain.fake.FakeInProgressSessionRepository
 import com.titan.core.domain.fake.FakeTemplateDraftRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.RecordingBackgroundRestTimer
 import com.titan.core.domain.fake.RecordingIdleSessionMonitor
 import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.fake.oversizedDocument
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.ExportUseCase
 import com.titan.core.domain.usecase.ImportUseCase
@@ -112,6 +115,18 @@ class BackupWorkerTest : RoomTestBase() {
             assertEquals(listOf("titan-auto-2026-04-26.json"), files.existing().map { it.name })
             assertEquals(FIRST_SUNDAY, autoBackup.current.lastSuccessAt)
             assertNull(autoBackup.current.lastFailureAt)
+        }
+
+    @Test
+    fun `a run records whether a restore can read its file`() =
+        runBlocking {
+            run()
+            assertTrue(autoBackup.current.isLastRestorable)
+
+            worker(export = ExportUseCase(FakeBackupRepository(oversizedDocument()), preferences)).doWork()
+
+            assertTrue(backupFile().length() > ExportFormat.MAX_DOCUMENT_BYTES)
+            assertFalse(autoBackup.current.isLastRestorable)
         }
 
     @Test
@@ -258,7 +273,10 @@ class BackupWorkerTest : RoomTestBase() {
 
     private suspend fun run(runAttemptCount: Int = 0): ListenableWorker.Result = worker(runAttemptCount).doWork()
 
-    private fun worker(runAttemptCount: Int): BackupWorker =
+    private fun worker(
+        runAttemptCount: Int = 0,
+        export: ExportUseCase = this.export,
+    ): BackupWorker =
         TestListenableWorkerBuilder<BackupWorker>(context)
             .setRunAttemptCount(runAttemptCount)
             .setWorkerFactory(

@@ -57,7 +57,7 @@ class AutoBackupRepositoryImplTest {
 
     @Test
     fun `a run recorded in one process is read back in the next`() {
-        withStore { repository -> repository.recordSuccess(LAST_SUCCESS_AT) }
+        withStore { repository -> repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true) }
 
         withStore { repository ->
             assertEquals(LAST_SUCCESS_AT, repository.observe().first().lastSuccessAt)
@@ -67,7 +67,7 @@ class AutoBackupRepositoryImplTest {
     @Test
     fun `a failure keeps the last success beside it`() =
         withStore { repository ->
-            repository.recordSuccess(LAST_SUCCESS_AT)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
             repository.recordFailure(LAST_FAILURE_AT)
 
             val schedule = repository.observe().first()
@@ -80,7 +80,7 @@ class AutoBackupRepositoryImplTest {
     fun `a success clears the failure before it`() =
         withStore { repository ->
             repository.recordFailure(LAST_FAILURE_AT)
-            repository.recordSuccess(LAST_SUCCESS_AT)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
 
             val schedule = repository.observe().first()
             assertNull(schedule.lastFailureAt)
@@ -89,9 +89,21 @@ class AutoBackupRepositoryImplTest {
         }
 
     @Test
+    fun `a backup too large to restore is remembered until the next one`() =
+        withStore { repository ->
+            assertTrue(repository.observe().first().isLastRestorable)
+
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = false)
+            assertFalse(repository.observe().first().isLastRestorable)
+
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
+            assertTrue(repository.observe().first().isLastRestorable)
+        }
+
+    @Test
     fun `the flag and the timestamps are independent`() =
         withStore { repository ->
-            repository.recordSuccess(LAST_SUCCESS_AT)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
             assertFalse(repository.observe().first().enabled)
 
             repository.setEnabled(true)
@@ -103,7 +115,7 @@ class AutoBackupRepositoryImplTest {
     fun `the strict read returns what the flow shows`() =
         withStore { repository ->
             repository.setEnabled(true)
-            repository.recordSuccess(LAST_SUCCESS_AT)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
 
             assertEquals(repository.observe().first(), repository.read())
         }
@@ -138,7 +150,7 @@ class AutoBackupRepositoryImplTest {
     fun `the store is keyed by the names the format documents`() =
         withRawStore { repository, store ->
             repository.setEnabled(true)
-            repository.recordSuccess(LAST_SUCCESS_AT)
+            repository.recordSuccess(LAST_SUCCESS_AT, isRestorable = true)
             repository.recordFailure(LAST_FAILURE_AT)
 
             val stored = store.data.first()

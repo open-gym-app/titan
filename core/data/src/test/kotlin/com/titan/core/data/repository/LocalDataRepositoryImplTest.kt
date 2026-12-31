@@ -498,7 +498,7 @@ class LocalDataRepositoryImplTest {
             check(locked.setWritable(false)) { "could not make $locked read-only" }
             userPreferencesRepository.setUnitSystem(UnitSystem.IMPERIAL)
             userPreferencesRepository.setNotificationEnabled(NotificationKind.REMINDERS, enabled = true)
-            autoBackupRepository.recordSuccess(at = NOW)
+            autoBackupRepository.recordSuccess(at = NOW, isRestorable = true)
             try {
                 val failure = runCatching { repository.deleteAll() }.exceptionOrNull()
 
@@ -527,7 +527,7 @@ class LocalDataRepositoryImplTest {
     fun `deleteAll forgets past automatic backups and keeps the toggle`() =
         runBlocking {
             autoBackupRepository.setEnabled(true)
-            autoBackupRepository.recordSuccess(at = NOW)
+            autoBackupRepository.recordSuccess(at = NOW, isRestorable = true)
             autoBackupRepository.recordFailure(at = NOW + 1)
 
             repository.deleteAll()

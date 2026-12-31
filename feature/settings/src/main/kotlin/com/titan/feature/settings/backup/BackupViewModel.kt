@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.titan.core.domain.backup.BackupDirectory
+import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.ImportSource
 import com.titan.core.domain.backup.model.ImportError
@@ -155,7 +156,11 @@ class BackupViewModel @Inject constructor(
                     out.fd.sync()
                 }
                 if (!scratch.renameTo(destination)) throw IOException("could not move ${scratch.name} into place")
-                ExportOutcome.Succeeded(fileName = destination.name, rowsWritten = rowsWritten)
+                ExportOutcome.Succeeded(
+                    fileName = destination.name,
+                    rowsWritten = rowsWritten,
+                    isRestorable = ExportFormat.isRestorable(destination.length()),
+                )
             }.onFailure {
                 scratch.delete()
             }.getOrThrow()

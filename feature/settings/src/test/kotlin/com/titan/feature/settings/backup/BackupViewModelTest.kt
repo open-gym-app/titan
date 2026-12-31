@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -148,6 +149,20 @@ class BackupViewModelTest {
             val outcome = viewModel.uiState.first { it.lastExport != null }.lastExport
 
             assertTrue((outcome as ExportOutcome.Succeeded).rowsWritten > 0)
+            assertTrue(outcome.isRestorable)
+        }
+
+    @Test
+    fun `an export too large to restore says so`() =
+        runTest {
+            backend.seedTooMuchToRestore()
+            val viewModel = viewModel()
+            collect(viewModel)
+
+            viewModel.onEvent(BackupEvent.ExportRequested(APP_VERSION))
+            val outcome = viewModel.uiState.first { it.lastExport != null }.lastExport
+
+            assertFalse((outcome as ExportOutcome.Succeeded).isRestorable)
         }
 
     @Test
@@ -592,7 +607,7 @@ class BackupViewModelTest {
             val viewModel = viewModel()
             collect(viewModel)
 
-            backend.autoBackup.recordSuccess(LAST_BACKUP_AT)
+            backend.autoBackup.recordSuccess(LAST_BACKUP_AT, isRestorable = true)
 
             assertEquals(
                 LAST_BACKUP_AT,

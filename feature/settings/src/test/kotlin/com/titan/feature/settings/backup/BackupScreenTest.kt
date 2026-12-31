@@ -1,5 +1,8 @@
 package com.titan.feature.settings.backup
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -303,7 +306,7 @@ class BackupScreenTest {
         setContent(lastRestore = RestoreOutcome.Failed(ImportError.DocumentTooLarge(limitBytes = 64L * 1024 * 1024)))
 
         composeTestRule.onNodeWithText(
-            "Too large to be a Titan backup",
+            "more than Titan can restore",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("MB", substring = true).assertIsDisplayed()
@@ -418,6 +421,43 @@ class BackupScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Last backup Apr 26").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an automatic backup too large to restore is reported beside its date`() {
+        setContent(
+            autoBackup = AutoBackupSchedule(enabled = true, lastSuccessAt = LAST_BACKUP_AT, isLastRestorable = false),
+        )
+
+        composeTestRule.onNodeWithText("The last automatic backup is over", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Last backup Apr 26").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an export warns only when it is too large to restore`() {
+        var outcome by mutableStateOf(EXPORTED)
+        composeTestRule.setContent {
+            TitanTheme {
+                BackupScreen(
+                    appVersion = "1.0",
+                    state = BackupUiState(lastExport = outcome),
+                    onEvent = {},
+                    onBack = {},
+                    onPickFile = {},
+                    onSaveCopy = {},
+                    onShare = {},
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("more than Titan can restore", substring = true).assertDoesNotExist()
+
+        outcome = EXPORTED.copy(isRestorable = false)
+
+        composeTestRule.onNodeWithText("more than Titan can restore", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

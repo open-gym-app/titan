@@ -27,9 +27,13 @@ interface AutoBackupRepository {
     /**
      * Records that a run wrote a backup at [at], and clears any earlier failure.
      *
+     * @param isRestorable whether that backup is small enough for a restore to read.
      * @throws IOException if the store cannot be written.
      */
-    suspend fun recordSuccess(at: Long)
+    suspend fun recordSuccess(
+        at: Long,
+        isRestorable: Boolean,
+    )
 
     /**
      * Records that a run gave up at [at], leaving the last success where it is.

@@ -463,8 +463,9 @@ The user's settings are `UserPreferences` in `:core:domain`, held in a **Prefere
 | `auto_backup_enabled` | bool | `false` |
 | `auto_backup_last_success_at` | int64 epoch millis UTC | absent: never run |
 | `auto_backup_last_failure_at` | int64 epoch millis UTC | absent: the last run did not fail |
+| `auto_backup_last_restorable` | bool | absent: a restore can read the last file |
 
-- **It describes this device, so it is in neither the export nor Android's own backup.** Restored elsewhere, it would show a toggle that is on with no work enqueued. "Delete all data" keeps the toggle and the work, and forgets the two timestamps (`AutoBackupRepository.forgetRuns`).
+- **It describes this device, so it is in neither the export nor Android's own backup.** Restored elsewhere, it would show a toggle that is on with no work enqueued. "Delete all data" keeps the toggle and the work, and forgets the rest (`AutoBackupRepository.forgetRuns`).
 - **A success clears the failure; a failure keeps the success**, and the screen shows both.
 - **The worker calls `read()`, never `observe()`.** `observe()` falls back to "off" when the store is unreadable, which the worker would take for a week correctly skipped. `read()` throws `IOException`, so the run is retried. Screens must not call it.
 - A timestamp at or before the epoch reads as "never".

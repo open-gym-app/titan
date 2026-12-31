@@ -288,6 +288,8 @@ up-converter.
 - **A file is not trusted to be small.** Both reads stop at `ExportFormat.MAX_DOCUMENT_BYTES`,
   64 MiB, some 200,000 sets. A larger file is refused before it is decoded, whether or not
   its stream reports a size.
+- **An export has no limit.** The backup screen says so when a file it wrote, or the last automatic
+  one, is too large to restore.
   The decoded document takes about twice the file's size in heap.
   `ExportFormatDecodeTest` fails if the target-scale history (about 15 MB) stops fitting four times
   over.

@@ -21,6 +21,7 @@ import com.titan.core.domain.backup.AutoBackupSchedule
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
+import com.titan.feature.settings.backup.restoreLimit
 import com.titan.feature.settings.backup.statusLine
 
 /**
@@ -80,6 +81,14 @@ internal fun AutoBackupSection(
         if (schedule.enabled && schedule.hasFailed) {
             Text(
                 text = stringResource(R.string.backup_auto_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        if (schedule.lastSuccessAt != null && !schedule.isLastRestorable) {
+            Text(
+                text = stringResource(R.string.backup_auto_too_large, restoreLimit()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )

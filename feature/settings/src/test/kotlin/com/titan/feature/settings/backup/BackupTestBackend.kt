@@ -12,6 +12,7 @@ import com.titan.core.domain.fake.FakeTemplateDraftRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.fake.RecordingAutoBackupScheduler
 import com.titan.core.domain.fake.RecordingReminderScheduler
+import com.titan.core.domain.fake.oversizedDocument
 import com.titan.core.domain.model.DataFootprint
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.repository.BackupRepository
@@ -99,6 +100,11 @@ class BackupTestBackend {
                 ),
             )
         }
+    }
+
+    /** Puts more in the store than a restore reads. */
+    fun seedTooMuchToRestore() {
+        stored.value = oversizedDocument()
     }
 
     /** Empties the store, standing in for the device an exported file is restored onto. */

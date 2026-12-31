@@ -156,6 +156,9 @@ object ExportFormat {
      */
     fun decode(source: ImportSource): Decoded = decode(source, MAX_DOCUMENT_BYTES)
 
+    /** Whether [decode] reads a document of [bytes]. */
+    fun isRestorable(bytes: Long): Boolean = bytes <= MAX_DOCUMENT_BYTES
+
     /** [decode] with the size limit as a parameter. */
     internal fun decode(
         source: ImportSource,
