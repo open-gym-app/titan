@@ -249,7 +249,11 @@ class ExportFormatDecodeTest {
             var opened = 0
 
             val decoded = ExportFormat.decode {
-                if (opened++ == 0) FailingStream(text.byteInputStream(), failAfter = 64) else text.byteInputStream()
+                if (opened++ == 0) {
+                    FailingStream(text.byteInputStream(), failAfter = 64, reported = REPORTED_FILE_BYTES)
+                } else {
+                    text.byteInputStream()
+                }
             }
 
             assertEquals(ExportFormat.Decoded.Success(sampleDocument()), decoded)
@@ -336,6 +340,25 @@ class ExportFormatDecodeTest {
         }
 
     @Test
+    fun `a document past the limit that reports no size is refused without being decoded`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val bytes = text.toByteArray().size
+            var opened = 0
+
+            val decoded = ExportFormat.decode(
+                {
+                    opened++
+                    FailingStream(text.byteInputStream(), failAfter = bytes)
+                },
+                maxBytes = bytes - 1L,
+            )
+
+            assertEquals(refusal(ImportError.DocumentTooLarge(limitBytes = bytes - 1L)), decoded)
+            assertEquals(1, opened)
+        }
+
+    @Test
     fun `a document exactly at the size limit decodes`() =
         runTest {
             val text = stream(sampleDocument())
@@ -414,12 +437,15 @@ class ExportFormatDecodeTest {
         }
     }
 
-    /** A stream that stops being readable partway through, the way a removed card does. */
+    /** A stream reporting [reported] bytes available that fails after [failAfter], the way a removed card does. */
     private class FailingStream(
         private val delegate: InputStream,
         private val failAfter: Int,
+        private val reported: Int = 0,
     ) : InputStream() {
         private var read = 0
+
+        override fun available(): Int = reported
 
         override fun read(): Int {
             if (read++ >= failAfter) throw IOException(CARD_REMOVED)
@@ -523,6 +549,9 @@ class ExportFormatDecodeTest {
     }
 
     private companion object {
+
+        /** The size a stream over a large file reports. */
+        const val REPORTED_FILE_BYTES = 2 * 1024 * 1024
 
         /** The set count of `LargeHistoryBenchmarkTest.TARGET_SCALE`: the size a real history reaches. */
         const val TARGET_SET_COUNT = 50_000

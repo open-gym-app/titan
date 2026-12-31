@@ -196,17 +196,18 @@ object ExportFormat {
         )
 
     /**
-     * The version this source's document claims, or null if it does not claim one. A document that opens with a version
-     * this build reads, as [ExportWriter] writes it, is read no further.
+     * The version this source's document claims, or null if it does not claim one. A stream that reports over
+     * [PIPE_BYTES] available and opens with a version this build reads, as [ExportWriter] writes it, is read no further.
      *
      * @throws SourceTooLargeException when the stream reports more than [maxBytes] available, or runs past them.
      */
     @OptIn(ExperimentalSerializationApi::class)
     private fun ImportSource.readVersion(maxBytes: Long): Int? =
         open().use { stream ->
-            if (stream.available() > maxBytes) throw SourceTooLargeException(maxBytes)
+            val reported = stream.available()
+            if (reported > maxBytes) throw SourceTooLargeException(maxBytes)
             val opening = stream.readOpening()
-            leadingVersion(opening) ?: json.decodeFromStream(
+            leadingVersion(opening).takeIf { reported > PIPE_BYTES } ?: json.decodeFromStream(
                 VersionEnvelope.serializer(),
                 SequenceInputStream(opening.inputStream(), stream),
             ).schemaVersion
@@ -252,6 +253,9 @@ object ExportFormat {
 
     /** How much of a document [leadingVersion] looks at. */
     private const val OPENING_BYTES = 64
+
+    /** The most a pipe reports available, whatever the size of the document behind it: 1 MiB. */
+    private const val PIPE_BYTES = 1024 * 1024
 
     private val LEADING_VERSION = Regex("""^\s*\{\s*"$VERSION_KEY"\s*:\s*([1-9]\d{0,3})\s*,""")
 }
