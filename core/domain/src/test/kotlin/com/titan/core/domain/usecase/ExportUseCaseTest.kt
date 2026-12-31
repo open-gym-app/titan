@@ -21,6 +21,7 @@ import com.titan.core.domain.repository.BackupRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -272,6 +274,28 @@ class ExportUseCaseTest {
             assertEquals(DISK_FULL, failure?.message)
             assertEquals("the document may not be closed after the failure", lastPage, chunks)
             assertTrue(emissions.none { it is ExportProgress.Complete })
+        }
+
+    @Test
+    fun `a sink that times out on any page ends the export with its error`() =
+        runTest {
+            var chunks = 0
+            exporter(pageSize = 1).invoke(ExportSink { chunks++ }, APP_VERSION).toList()
+            val written = chunks
+
+            for (failing in 1..written) {
+                chunks = 0
+                val emissions = mutableListOf<ExportProgress>()
+                val sink = ExportSink { if (++chunks == failing) withTimeout(1) { awaitCancellation() } }
+
+                val failure = runCatching {
+                    exporter(pageSize = 1).invoke(sink, APP_VERSION).collect { emissions += it }
+                }.exceptionOrNull()
+
+                assertTrue("chunk $failing: got $failure", failure is TimeoutCancellationException)
+                assertEquals("nothing may be written after the failure", failing, chunks)
+                assertTrue(emissions.none { it is ExportProgress.Complete })
+            }
         }
 
     @Test

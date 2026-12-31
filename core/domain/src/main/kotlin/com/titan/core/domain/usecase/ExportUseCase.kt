@@ -13,14 +13,14 @@ import com.titan.core.domain.repository.BackupRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 /**
  * Writes the whole device — every table, plus the user's settings — into an [ExportSink] as one versioned JSON
@@ -82,7 +82,7 @@ class ExportUseCase(
 
         var rowsRead = 0L
         coroutineScope {
-            var writing: Job? = null
+            var writing: Deferred<Unit>? = null
             for (table in BackupTable.entries) {
                 var offset = 0
                 var last: BackupRow? = null
@@ -92,13 +92,14 @@ class ExportUseCase(
                     last = page.lastOrNull()
                     rowsRead += page.size
                     val progress = ExportProgress.Writing(table = table, rowsWritten = rowsRead, rowsTotal = rowsTotal)
-                    writing?.join()
-                    writing = launch(encoder) {
+                    writing?.await()
+                    writing = async(encoder) {
                         writer.writeRows(table, page)
                         send(progress)
                     }
                 } while (page.size == pageSize)
             }
+            writing?.await()
         }
 
         writer.finish()
