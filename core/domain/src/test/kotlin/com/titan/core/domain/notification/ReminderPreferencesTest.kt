@@ -17,6 +17,27 @@ import java.time.ZoneId
 class ReminderPreferencesTest {
 
     @Test
+    fun `a reminder is still due from its time to the end of its day`() {
+        val zone = ZoneId.of("Europe/Paris")
+        val monday = LocalDate.of(2026, 4, 27)
+        val reminders = ReminderPreferences(days = setOf(DayOfWeek.MONDAY), timeOfDay = LocalTime.of(18, 0))
+        fun at(
+            date: LocalDate,
+            hour: Int,
+            minute: Int = 0,
+        ) = date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+        val due = at(monday, 18)
+
+        assertFalse(reminders.isStillDue(due, at(monday, 17, 59), zone))
+        assertTrue(reminders.isStillDue(due, due, zone))
+        assertTrue(reminders.isStillDue(due, at(monday, 23, 59), zone))
+        assertTrue(reminders.isStillDue(at(monday.minusWeeks(1), 18), at(monday, 20), zone))
+        assertFalse(reminders.isStillDue(due, at(monday.plusDays(1), 0), zone))
+        assertFalse(reminders.isStillDue(due + 1, at(monday, 20), zone))
+        assertFalse(reminders.copy(days = setOf(DayOfWeek.TUESDAY)).isStillDue(due, at(monday, 20), zone))
+    }
+
+    @Test
     fun `a day later this week is this week`() {
         val next = MWF_AT_SIX.nextOccurrence(DayOfWeek.WEDNESDAY, at(MONDAY, 9, 0), PARIS)
 

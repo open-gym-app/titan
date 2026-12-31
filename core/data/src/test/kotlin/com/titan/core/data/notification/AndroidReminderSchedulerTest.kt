@@ -3,16 +3,20 @@ package com.titan.core.data.notification
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.fake.FakeGamificationRepository
+import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.ReminderPreferences
 import com.titan.core.domain.time.Clock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,7 +41,22 @@ class AndroidReminderSchedulerTest {
     private val alarms: AlarmManager = context.getSystemService(AlarmManager::class.java)
     private val preferences = FakeUserPreferencesRepository(ON_MWF_AT_SIX)
 
-    private val scheduler = AndroidReminderScheduler(context, preferences, Clock { MONDAY_MORNING })
+    private var now = MONDAY_MORNING
+    private val clock = Clock { now }
+    private val notifier = RecordingNotifier()
+    private val sessions = FakeSessionRepository()
+
+    private val scheduler = scheduler()
+
+    /** A scheduler as a new process builds it. */
+    private fun scheduler() =
+        AndroidReminderScheduler(
+            context,
+            preferences,
+            clock,
+            ArmedReminder(context, Dispatchers.Unconfined),
+            ReminderNotice(context, sessions, FakeGamificationRepository(), notifier, clock),
+        )
 
     private var systemZone: TimeZone = TimeZone.getDefault()
 
@@ -136,6 +155,68 @@ class AndroidReminderSchedulerTest {
                 ),
                 scheduledAlarms().map { it.triggerAtMs }.sorted(),
             )
+        }
+
+    @Test
+    fun `a reminder the phone was off for is shown once, when it is back on the same day`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY, 20, 30)
+
+            scheduler().sync()
+            assertEquals("Time to train", notifier.showing?.title)
+            assertEquals(at(MONDAY.plusDays(2), 18, 0), scheduledAlarms().minOf { it.triggerAtMs })
+
+            notifier.cancel(NotificationKind.REMINDERS)
+            scheduler().sync()
+            assertNull(notifier.showing)
+        }
+
+    @Test
+    fun `a reminder missed on an earlier day is not shown`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY.plusDays(1), 0, 5)
+
+            scheduler().sync()
+
+            assertNull(notifier.showing)
+        }
+
+    @Test
+    fun `today's reminder is shown late even when an earlier day's was missed too`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY.plusDays(2), 19, 0)
+
+            scheduler().sync()
+
+            assertEquals("Time to train", notifier.showing?.title)
+        }
+
+    @Test
+    fun `a reminder set to a time that has passed today is not a missed one`() =
+        runTest {
+            scheduler.sync()
+
+            preferences.setReminderTime(LocalTime.of(7, 0))
+            scheduler.sync()
+
+            assertNull(notifier.showing)
+        }
+
+    @Test
+    fun `turning the reminder off forgets the one that was missed`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY, 20, 30)
+
+            preferences.setNotificationEnabled(NotificationKind.REMINDERS, enabled = false)
+            scheduler.sync()
+            preferences.setNotificationEnabled(NotificationKind.REMINDERS, enabled = true)
+            scheduler.sync()
+
+            assertNull(notifier.showing)
         }
 
     @Test

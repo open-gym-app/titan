@@ -11,6 +11,8 @@ import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.DayOfWeek
 import java.time.ZoneId
 import javax.inject.Inject
@@ -18,21 +20,29 @@ import javax.inject.Singleton
 
 /**
  * The workout reminder, as one wall-clock alarm per weekday. Each alarm re-arms the week through [ReminderBroadcasts].
- * Without the exact-alarm permission the alarms are inexact.
+ * Without the exact-alarm permission the alarms are inexact. A reminder that fell due earlier today and was never
+ * delivered, as on a phone that was off, is posted by the next [sync].
  */
 @Singleton
 class AndroidReminderScheduler @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val clock: Clock,
+    private val armed: ArmedReminder,
+    private val notice: ReminderNotice,
 ) : ReminderScheduler {
 
-    override suspend fun sync() {
+    private val syncing = Mutex()
+
+    override suspend fun sync() = syncing.withLock { rearm() }
+
+    private suspend fun rearm() {
         val preferences = userPreferencesRepository.observe().first()
-        val wanted = when {
-            NotificationKind.REMINDERS !in preferences.notifications -> emptyMap()
-            else -> preferences.reminders.nextOccurrences(clock.nowMillis(), ZoneId.systemDefault())
-        }
+        val now = clock.nowMillis()
+        val zone = ZoneId.systemDefault()
+        val isOn = NotificationKind.REMINDERS in preferences.notifications
+        val wanted = if (isOn) preferences.reminders.nextOccurrences(now, zone) else emptyMap()
+        val isMissed = isOn && armed.get()?.let { preferences.reminders.isStillDue(it, now, zone) } == true
 
         val exact = isExact()
 
@@ -42,6 +52,9 @@ class AndroidReminderScheduler @Inject constructor(
                 else -> schedule(day, at, exact)
             }
         }
+
+        runCatching { armed.set(wanted.values.minOrNull()) }
+        if (isMissed) runCatching { notice.post() }
     }
 
     override fun isExact(): Boolean {

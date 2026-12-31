@@ -532,6 +532,7 @@ A progress photo is an image file and a `progress_photo` row naming it.
 | Progress photos | `files/photos/` | the directory is excluded |
 | The auto-backup schedule, the Health Connect versions | `no_backup/datastore/` | none needed: the platform exempts `no_backup/` |
 | The session whose rewards are unpaid | `no_backup/pending-rewards` | none needed |
+| When the next reminder is due | `no_backup/armed-reminder` | none needed |
 
 - **Anything new the app persists goes in both files.** Nothing fails the build if it is missing from them. Add its path to `BackupRulesTest`, which asserts that the two lists are identical and cover the paths the code writes, read from the production constants.
 - **A platform restore cannot be declined**: it lands before first launch, with no prompt.
