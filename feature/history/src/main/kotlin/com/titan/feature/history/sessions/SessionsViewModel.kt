@@ -77,7 +77,10 @@ class SessionsViewModel @Inject constructor(
                 atLeast = screen.sessionsWanted,
                 dateFilter = screen.dateFilter,
             ),
-            month = YearMonth.from(today).plusMonths(screen.monthOffset),
+            month = MonthRequest(
+                month = YearMonth.from(today).plusMonths(screen.monthOffset),
+                offset = screen.monthOffset,
+            ),
         )
     }.shareIn(
         scope = viewModelScope,
@@ -90,7 +93,9 @@ class SessionsViewModel @Inject constructor(
     private val slice: Flow<HistorySlice> = reader.observe(asked.map { it.list }.distinctUntilChanged())
 
     private val calendarMonth: Flow<CalendarMonth> = asked.map { it.month }.distinctUntilChanged()
-        .flatMapLatest { month -> reader.observeMonth(month).map { sessions -> CalendarMonth(month, sessions) } }
+        .flatMapLatest { request ->
+            reader.observeMonth(request.month).map { sessions -> CalendarMonth(request, sessions) }
+        }
 
     /** The session reads, as one value, or null until they come back. */
     private val history: StateFlow<History?> = combine(closedCount, slice, calendarMonth, ::History)
@@ -439,10 +444,7 @@ class SessionsViewModel @Inject constructor(
             templateAction = screen.templateAction,
             sessionDeletion = screen.sessionDeletion,
             message = screen.message,
-            calendar = history?.calendar.toPage(
-                shown = YearMonth.from(today).plusMonths(screen.monthOffset),
-                today = today,
-            ),
+            calendar = history?.calendar.toPage(offset = screen.monthOffset, today = today),
             isLoading = history == null,
             isLoadingTemplates = templates == null,
         )
@@ -471,7 +473,7 @@ class SessionsViewModel @Inject constructor(
 
     private data class Asked(
         val list: HistoryRequest,
-        val month: YearMonth,
+        val month: MonthRequest,
     )
 
     /** The observed session reads, as one value. */
@@ -490,8 +492,18 @@ class SessionsViewModel @Inject constructor(
     }
 }
 
-private data class CalendarMonth(
+/**
+ * Which month the calendar shows.
+ *
+ * @param offset how many months from the current one [month] was resolved from.
+ */
+private data class MonthRequest(
     val month: YearMonth,
+    val offset: Long,
+)
+
+private data class CalendarMonth(
+    val request: MonthRequest,
     val sessions: List<LoggedSession>,
 )
 
@@ -527,12 +539,13 @@ private fun List<LoggedSession>.groupIntoMonths(today: LocalDate): List<SessionM
     groupBy { YearMonth.from(it.startedOn) }
         .map { (month, sessions) -> SessionMonth(month = month, sessions = sessions.map { it.toRow(today) }) }
 
-/** The heatmap for [shown], loading until its sessions are read. */
+/** The heatmap for the month [offset] months from the current one, loading until its sessions are read. */
 private fun CalendarMonth?.toPage(
-    shown: YearMonth,
+    offset: Long,
     today: LocalDate,
 ): CalendarPage {
-    val read = this?.takeIf { it.month == shown }
+    val read = this?.takeIf { it.request.offset == offset }
+    val shown = read?.request?.month ?: YearMonth.from(today).plusMonths(offset)
     val inMonth = read?.sessions.orEmpty()
     val byDay = inMonth.groupBy { it.startedOn.dayOfMonth }
     val volumeByDay = byDay.mapValues { (_, sessions) -> sessions.sumOfSaturating { it.totals?.totalVolume ?: 0 } }

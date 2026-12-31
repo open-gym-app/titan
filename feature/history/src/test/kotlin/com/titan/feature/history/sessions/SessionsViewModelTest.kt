@@ -402,6 +402,26 @@ class SessionsViewModelTest {
         }
 
     @Test
+    fun `the calendar keeps the month it read when a new month starts without an event`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28)))
+            val clock = MutableClock(middayOn(TODAY))
+            val viewModel = viewModel(clock = clock)
+
+            clock.advance(31.days.inWholeMilliseconds)
+            sessions.setTotals(sessionId = 1, sets = 12, volume = 4_000_000_000)
+
+            val calendar = viewModel.uiState.value.calendar
+            assertFalse(calendar.isLoading)
+            assertEquals(YearMonth.of(2026, 4), calendar.month)
+            assertEquals(4_000_000_000, calendar.totalVolume)
+
+            viewModel.onEvent(SessionsEvent.TabSelected(SessionsTab.CALENDAR))
+            assertEquals(YearMonth.of(2026, 5), viewModel.uiState.value.calendar.month)
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
+        }
+
+    @Test
     fun `the calendar opens on this month and marks the days that were trained`() =
         runTest {
             sessions.setSessions(listOf(loggedSession(1, APRIL_28), loggedSession(2, APRIL_10)))
