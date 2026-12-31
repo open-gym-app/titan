@@ -37,6 +37,19 @@ class QueryPlanTest {
     fun closeDatabase() = db.close()
 
     @Test
+    fun `the exercises holding a record are found by one index lookup each`() =
+        runBlocking {
+            db.personalRecordDao().observeRecordedExerciseNames().first()
+
+            val plan = planOf("SELECT name FROM exercise")
+            val records = plan.filter { "personal_record" in it }
+
+            assertTrue("$plan", records.size == 1 && records.single().searches("personal_record", by = "exercise_id"))
+            assertTrue("$plan", "COVERING INDEX index_personal_record_exercise_id" in records.single())
+            assertTrue("$plan", plan.none { "TEMP B-TREE" in it })
+        }
+
+    @Test
     fun `each attempt's top set is looked up through its session`() =
         runBlocking {
             db.workoutSetDao().getAttemptsByExercise(exerciseId = 1, startEpochDay = 0, endEpochDayExclusive = 1).first()
