@@ -4,6 +4,7 @@ import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionRepository
+import com.titan.core.domain.text.composed
 import com.titan.core.ui.format.localDateOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -19,14 +20,16 @@ import java.time.YearMonth
 /**
  * Which part of the history the list shows.
  *
- * @param query what a name or a note has to contain; empty for every session.
+ * @param query what a name or a note has to contain, in any case and accent encoding; empty for every session.
  * @param window the days a session may have started on, or null for any.
  * @param atLeast how many sessions to show, rounded up to whole months.
+ * @param dateFilter what [window] was resolved from.
  */
 internal data class HistoryRequest(
     val query: String,
     val window: ClosedRange<LocalDate>?,
     val atLeast: Int,
+    val dateFilter: DateFilter = DateFilter.All,
 )
 
 /** A closed session with what it added up to. */
@@ -40,10 +43,12 @@ internal data class LoggedSession(
 /**
  * The sessions shown.
  *
+ * @param request what they answer.
  * @param matchCount how many match in all, or null when nothing narrows the history.
  * @param hasMore whether older ones match too.
  */
 internal data class HistorySlice(
+    val request: HistoryRequest,
     val sessions: List<LoggedSession>,
     val matchCount: Int?,
     val hasMore: Boolean,
@@ -67,6 +72,7 @@ internal class SessionHistory(
             val ids = selection.shown.map { it.heading.id }
             combine(sessions.getTotals(ids), records.observeSessionsWithRecords(ids)) { totals, withRecords ->
                 HistorySlice(
+                    request = selection.request,
                     sessions = selection.shown.map { session ->
                         session.copy(
                             totals = totals[session.heading.id],
@@ -133,9 +139,22 @@ private sealed interface Reach {
 private data class Headings(
     val sessions: List<LoggedSession>,
     val hasOlder: Boolean,
-)
+) {
+    /** The composed name and notes of each of [sessions]. */
+    private val texts: List<List<String>> by lazy {
+        sessions.map { listOfNotNull(it.heading.name, it.heading.notes).map(String::composed) }
+    }
+
+    /** The sessions whose name or notes contain [query]. */
+    fun matching(query: String): List<LoggedSession> {
+        if (query.isEmpty()) return sessions
+        val text = query.composed()
+        return sessions.filterIndexed { index, _ -> texts[index].any { it.contains(text, ignoreCase = true) } }
+    }
+}
 
 private data class Selection(
+    val request: HistoryRequest,
     val shown: List<LoggedSession>,
     val matchCount: Int?,
     val hasMore: Boolean,
@@ -150,11 +169,16 @@ private fun HistoryRequest.reach(): Reach =
 
 private fun HistoryRequest.select(found: Headings): Selection {
     if (reach() is Reach.Latest) {
-        return Selection(shown = found.sessions, matchCount = null, hasMore = found.hasOlder)
+        return Selection(request = this, shown = found.sessions, matchCount = null, hasMore = found.hasOlder)
     }
-    val matches = found.sessions.filter { it.heading.matches(query) }
+    val matches = found.matching(query)
     val shown = matches.wholeMonths(atLeast)
-    return Selection(shown = shown, matchCount = matches.size, hasMore = shown.size < matches.size)
+    return Selection(
+        request = this,
+        shown = shown,
+        matchCount = matches.size,
+        hasMore = shown.size < matches.size,
+    )
 }
 
 /** The first [atLeast] of these, and the rest of the month the last of them is in. */
@@ -163,11 +187,6 @@ private fun List<LoggedSession>.wholeMonths(atLeast: Int): List<LoggedSession> {
     val oldest = YearMonth.from(last.startedOn)
     return filter { YearMonth.from(it.startedOn) >= oldest }
 }
-
-private fun SessionHeading.matches(query: String): Boolean =
-    query.isEmpty() ||
-        name?.contains(query, ignoreCase = true) == true ||
-        notes?.contains(query, ignoreCase = true) == true
 
 /** An instant before [day] starts in every time zone. */
 private fun startOfDayBefore(day: LocalDate): Long = (day.boundedEpochDay() - MARGIN_DAYS) * DAY_MILLIS

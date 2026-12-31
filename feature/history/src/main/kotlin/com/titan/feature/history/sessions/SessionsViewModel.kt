@@ -75,6 +75,7 @@ class SessionsViewModel @Inject constructor(
                 query = screen.query.trim(),
                 window = screen.dateFilter.resolve(today),
                 atLeast = screen.sessionsWanted,
+                dateFilter = screen.dateFilter,
             ),
             month = YearMonth.from(today).plusMonths(screen.monthOffset),
         )
@@ -445,8 +446,10 @@ class SessionsViewModel @Inject constructor(
             isLoading = history == null,
             isLoadingTemplates = templates == null,
         )
-        val awaitsSlice = state.months.isEmpty() && !state.hasFilters && sessionCount > 0
-        return if (awaitsSlice) state.copy(isLoading = true) else state
+        val answered = history?.slice?.request
+        val isAnswered = answered?.query == screen.query.trim() && answered.dateFilter == screen.dateFilter
+        val awaitsSlice = !isAnswered || (!state.hasFilters && sessionCount > 0)
+        return if (state.months.isEmpty() && awaitsSlice) state.copy(isLoading = true) else state
     }
 
     /** What the screen shows and what the stores do not know about. */

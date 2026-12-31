@@ -332,6 +332,44 @@ class SessionsViewModelTest {
         }
 
     @Test
+    fun `a search finds an accented letter however it is encoded, in a name or a note`() =
+        runTest {
+            sessions.setSessions(
+                listOf(
+                    loggedSession(1, APRIL_28, name = "S\u00e9ance"),
+                    loggedSession(2, APRIL_28, name = "Se\u0301ance"),
+                    loggedSession(3, APRIL_28, name = "Push", notes = "bonne se\u0301ance"),
+                    loggedSession(4, APRIL_28, name = "Seance"),
+                ),
+            )
+            val viewModel = viewModel()
+
+            listOf("s\u00e9ance", "se\u0301ance", "S\u00c9ANCE", "SE\u0301ANCE").forEach { query ->
+                viewModel.onEvent(SessionsEvent.QueryChanged(query))
+                val found = viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id }
+                assertEquals(query, setOf(1L, 2L, 3L), found.toSet())
+            }
+        }
+
+    @Test
+    fun `changing a filter nothing matched loads, rather than reading as no results`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, TODAY.minusDays(20), name = "Push")))
+            val viewModel = viewModel()
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(7)))
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(0, viewModel.uiState.value.matchCount)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(30)))
+            assertTrue(viewModel.uiState.value.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(1, viewModel.uiState.value.matchCount)
+        }
+
+    @Test
     fun `a month paged to loads until its sessions are read`() =
         runTest {
             sessions.setSessions(listOf(loggedSession(1, MARCH_30)))

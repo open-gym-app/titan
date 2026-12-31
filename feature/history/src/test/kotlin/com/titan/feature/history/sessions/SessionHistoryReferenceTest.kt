@@ -2,6 +2,7 @@ package com.titan.feature.history.sessions
 
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.WorkoutSession
+import com.titan.core.domain.text.composed
 import com.titan.core.ui.format.localDateOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -54,7 +55,7 @@ class SessionHistoryReferenceTest {
         }
 
     private suspend fun assertSliceMatches(history: RandomSessions) {
-        val query = listOf("", "", "PUSH", "ß", "é", "%", "zz").random(random)
+        val query = listOf("", "", "PUSH", "ß", "é", "e\u0301", "%", "zz").random(random)
         val window = randomWindow().takeIf { random.nextBoolean() }
         val atLeast = random.nextInt(1, 50)
         val expected = history.expected(query, window)
@@ -81,7 +82,7 @@ class SessionHistoryReferenceTest {
             loggedSession(
                 id = index + 1L,
                 date = LocalDate.EPOCH,
-                name = listOf(null, "Push day", "STRASSE ß", "Élan", "100%").random(random),
+                name = listOf(null, "Push day", "STRASSE ß", "Élan", "E\u0301lan", "100%").random(random),
                 notes = listOf(null, null, "a push", "zzz").random(random),
                 isInProgress = random.nextInt(12) == 0,
             ).copy(createdAt = startedAt, completedAt = startedAt + 60_000, lastActiveAt = startedAt + 30_000)
@@ -113,8 +114,9 @@ class SessionHistoryReferenceTest {
             sessions.sortedByDescending(WorkoutSession::id).filterNot(WorkoutSession::isInProgress)
                 .sortedByDescending(WorkoutSession::createdAt)
                 .filter { session ->
-                    query.isEmpty() || session.name?.contains(query, ignoreCase = true) == true ||
-                        session.notes?.contains(query, ignoreCase = true) == true
+                    val text = query.composed()
+                    query.isEmpty() || session.name?.composed()?.contains(text, ignoreCase = true) == true ||
+                        session.notes?.composed()?.contains(text, ignoreCase = true) == true
                 }
                 .map { session ->
                     LoggedSession(
