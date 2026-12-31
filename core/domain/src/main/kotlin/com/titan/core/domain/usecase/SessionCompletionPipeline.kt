@@ -48,14 +48,15 @@ class SessionCompletionPipeline(
 ) {
 
     /**
-     * Runs every step for [sessionId] and returns what each one moved. Never throws for a step that failed.
+     * Runs every step for [sessionId] and returns what each one moved. Throws for a step that failed only if
+     * [inTransaction].
      *
      * @param sessionId the session that has just been closed out.
      * @param finishedAt when that session finished.
      * @param growsPet false for a workout trained in another app, which spends its pet claim and grows nothing and pays
      *   the titan no food.
-     * @param inTransaction whether the caller already holds a transaction, which the steps then join. A step that
-     *   failed has doomed it, so the caller must throw.
+     * @param inTransaction whether the caller already holds a transaction, which the steps then join. The first
+     *   step to fail ends the cascade with an exception, which the caller must let roll the transaction back.
      *
      * Proof: `sessions/cascade-survives-a-failed-step`.
      */
@@ -82,7 +83,6 @@ class SessionCompletionPipeline(
             withContext(NonCancellable) {
                 transaction.run {
                     runSteps(sessionId, finishedAt, growsPet, inTransaction = true)
-                        .also { if (it.failures.isNotEmpty()) throw StepFailed() }
                 }
             }
         }
@@ -90,13 +90,14 @@ class SessionCompletionPipeline(
         return outcome.getOrNull()
     }
 
+    /** Every step in order. If [inTransaction], the first to fail is thrown as a [StepFailed]. */
     private suspend fun runSteps(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean,
         inTransaction: Boolean,
     ): SessionProgression {
-        val failures = mutableListOf<SessionProgressionFailure>()
+        val failures = Failures(sessionId, thrown = inTransaction)
 
         val records = mutableListOf<PersonalRecord>()
         val beaten = mutableListOf<PersonalRecord>()
@@ -150,7 +151,7 @@ class SessionCompletionPipeline(
             foodDropped = looted.filter { it.kind == CollectibleKind.FOOD },
             pet = petGrowth,
             unlocked = unlocked,
-            failures = failures,
+            failures = failures.recorded,
         )
     }
 
@@ -191,19 +192,42 @@ class SessionCompletionPipeline(
         )
     }
 
-    /** Runs one step, returning its value, or null having recorded why it could not. */
+    /** Runs one step, returning its value, or null having handed [failures] why it could not. */
     private suspend fun <T> runStep(
         step: SessionProgressionStep,
-        failures: MutableList<SessionProgressionFailure>,
+        failures: Failures,
         block: suspend () -> T,
     ): T? {
         val outcome = runCatching { block() }
         val cause = outcome.exceptionOrNull() ?: return outcome.getOrNull()
         if (cause is CancellationException) throw cause
-        failures += SessionProgressionFailure(step, cause)
+        failures.add(step, cause)
         return null
     }
 
-    /** Rolls the transaction back, for the steps to run on their own. */
-    private class StepFailed : Exception()
+    /** The failed steps of [sessionId]'s cascade: [recorded], or [thrown] at the first. */
+    private class Failures(
+        private val sessionId: Long,
+        private val thrown: Boolean,
+    ) {
+        val recorded = mutableListOf<SessionProgressionFailure>()
+
+        fun add(
+            step: SessionProgressionStep,
+            cause: Throwable,
+        ) {
+            if (thrown) throw StepFailed(sessionId, step, cause)
+            recorded += SessionProgressionFailure(step, cause)
+        }
+    }
+
+    /** Rolls back the transaction the steps of a cascade share. */
+    private class StepFailed(
+        sessionId: Long,
+        step: SessionProgressionStep,
+        cause: Throwable,
+    ) : IllegalStateException(
+        "session $sessionId failed at $step: ${cause.message ?: cause::class.java.simpleName}",
+        cause,
+    )
 }

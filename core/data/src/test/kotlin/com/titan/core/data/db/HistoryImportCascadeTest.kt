@@ -148,6 +148,18 @@ class HistoryImportCascadeTest : RoomTestBase() {
         }
 
     @Test
+    fun `an import whose transaction is rolled back under it writes nothing after`() =
+        runBlocking {
+            rollBackOnFirstRecord(db)
+
+            val outcome = import(ImportedHistory(workouts = listOf(benchWorkout(day = 1, weight = KG_100)))).last()
+
+            assertTrue("$outcome", outcome is HistoryImportProgress.Failed)
+            assertEquals(0, countRows("workout_session"))
+            assertEquals(null, db.userProgressDao().getOnce())
+        }
+
+    @Test
     fun `importing the same history twice writes it once and pays once`() =
         runBlocking {
             val history = ImportedHistory(

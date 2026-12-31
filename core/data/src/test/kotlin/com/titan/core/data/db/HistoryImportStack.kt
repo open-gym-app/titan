@@ -193,3 +193,10 @@ internal suspend fun refuseCombinedAwards(db: TitanDatabase) {
             "BEGIN SELECT RAISE(ABORT, 'refused'); END",
     )
 }
+
+/** Makes [db] refuse the first record, and roll the whole transaction back with it as a full disk does. */
+internal fun rollBackOnFirstRecord(db: TitanDatabase) =
+    db.openHelper.writableDatabase.execSQL(
+        "CREATE TRIGGER roll_back BEFORE INSERT ON personal_record " +
+            "BEGIN SELECT RAISE(ROLLBACK, 'disk full'); END",
+    )

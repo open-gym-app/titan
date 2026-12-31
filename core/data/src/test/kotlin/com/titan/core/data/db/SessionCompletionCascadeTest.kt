@@ -26,6 +26,7 @@ import com.titan.core.domain.model.Collectible
 import com.titan.core.domain.model.DropSource
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.Rarity
+import com.titan.core.domain.model.SessionProgressionStep
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
@@ -304,6 +305,21 @@ class SessionCompletionCascadeTest : RoomTestBase() {
             assertEquals(CLEAN_RUN_XP, db.userProgressDao().getOnce()?.totalXp)
             assertEquals(RECORDS_BROKEN, db.personalRecordDao().count())
             assertEquals(UNLOCKED_AS_STORED, storedAchievementIds())
+        }
+
+    @Test
+    fun `a failure that rolls the transaction back leaves no reward paid and unreported`() =
+        runBlocking {
+            val sessionId = seedFinishedSession()
+            rollBackOnFirstRecord(db)
+
+            val progression = pipeline(sessionId, FINISHED_AT)
+
+            assertEquals(listOf(SessionProgressionStep.PR_DETECTION), progression.failures.map { it.step })
+            assertTrue(progression.xpAwarded > 0)
+            assertEquals(progression.xpAwarded.toLong(), db.userProgressDao().getOnce()?.totalXp)
+            val reported = progression.achievementsUnlocked.map { it.achievement.id }
+            assertEquals(reported.toSet(), storedAchievementIds().toSet())
         }
 
     @Test

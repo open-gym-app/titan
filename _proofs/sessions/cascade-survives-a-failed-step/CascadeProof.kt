@@ -33,7 +33,8 @@ class CascadeProof {
     @Test
     fun `one transaction leaves the store and the progression the steps leave on their own`() {
         val failedSteps = mutableSetOf<String>()
-        (listOf(null) + REFUSALS).forEachIndexed { seed, refusal ->
+        val refusals = REFUSALS.flatMap { listOf(it to "ABORT", it to "ROLLBACK") }
+        (listOf(null) + refusals).forEachIndexed { seed, refusal ->
             val together = finishAll(seed, refusal, inOneTransaction = true)
             val apart = finishAll(seed, refusal, inOneTransaction = false)
 
@@ -81,7 +82,7 @@ class CascadeProof {
     /** The progression of each session of the history [seed] draws, with its failed steps, and every table after. */
     private fun finishAll(
         seed: Int,
-        refusal: String?,
+        refusal: Pair<String, String>?,
         inOneTransaction: Boolean,
     ): Pair<List<Pair<SessionProgression, List<String>>>, Map<String, List<List<String?>>>> =
         withDatabase { db ->
@@ -96,7 +97,7 @@ class CascadeProof {
                     "ORDER BY completed_at, id",
             )
             val progressions = finished.mapIndexed { index, (id, at) ->
-                if (index == finished.size / 3 && refusal != null) refuse(db, refusal)
+                if (index == finished.size / 3 && refusal != null) refuse(db, refusal.first, raise = refusal.second)
                 if (index == finished.size * 2 / 3) db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS refuse")
                 val progression = pipeline(checkNotNull(id).toLong(), Instant.ofEpochMilli(checkNotNull(at).toLong()))
                 progression.copy(failures = emptyList()) to progression.failures.map { it.step.name }
@@ -111,8 +112,9 @@ class CascadeProof {
         db: TitanDatabase,
         write: String,
         condition: String = "",
+        raise: String = "ABORT",
     ) = db.openHelper.writableDatabase.execSQL(
-        "CREATE TRIGGER refuse BEFORE $write $condition BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        "CREATE TRIGGER refuse BEFORE $write $condition BEGIN SELECT RAISE($raise, 'refused'); END",
     )
 
     private fun stack(
