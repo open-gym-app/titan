@@ -173,7 +173,11 @@ internal fun Int.toWorkoutActivity(): WorkoutActivity =
 
 private const val CLIENT_RECORD_PREFIX = "titan-session-"
 
-/** The client record id a Titan session's calories are written under: the session's id and start. */
+/**
+ * The client record id a Titan session's calories are written under: the session's id and start.
+ *
+ * Proof: `healthconnect/record-ids-are-distinct`.
+ */
 internal fun caloriesClientRecordIdFor(
     sessionId: Long,
     startedAt: Long,
@@ -236,7 +240,11 @@ internal fun heartRateOf(
 ): HealthConnectHeartRate? =
     if (averageBpm == null || maxBpm == null) null else HealthConnectHeartRate(averageBpm = averageBpm, maxBpm = maxBpm)
 
-/** The client record id one figure of a body measurement is written under, keyed as [clientRecordIdFor] is. */
+/**
+ * The client record id one figure of a body measurement is written under, keyed as [clientRecordIdFor] is.
+ *
+ * Proof: `healthconnect/record-ids-are-distinct`.
+ */
 internal fun bodyClientRecordIdFor(
     metric: HealthConnectBodyMetric,
     measurementId: Long,
@@ -323,6 +331,8 @@ private const val TENTHS_PER_PERCENT = 10.0
 /**
  * The client record id one figure of one cardio set is written under. Starts with the session's key, which [setIdOf]
  * matches on.
+ *
+ * Proof: `healthconnect/record-ids-are-distinct`.
  */
 internal fun setFigureClientRecordIdFor(
     metric: HealthConnectSetMetric,

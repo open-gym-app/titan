@@ -2,7 +2,7 @@
 
 ## Statement
 
-`clientRecordIdFor`, `caloriesClientRecordIdFor` and `bodyClientRecordIdFor` give different ids for different ids or start times, and no id of one is an id of another. `setIdOf` reads back the set of an id written for the same metric and session, and refuses one written for another.
+`clientRecordIdFor`, `caloriesClientRecordIdFor`, `bodyClientRecordIdFor` and `setFigureClientRecordIdFor` give different ids for different row ids or times, and no id of one is an id of another. `setIdOf` reads back the set of an id written for the same metric and session, and refuses one written for another.
 
 ## Assumptions
 

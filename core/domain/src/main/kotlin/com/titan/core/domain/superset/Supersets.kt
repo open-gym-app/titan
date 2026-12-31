@@ -110,7 +110,11 @@ object Supersets {
         }
     }
 
-    /** [grouping] with the exercises at [index] and `index + 1` performed back to back. */
+    /**
+     * [grouping] with the exercises at [index] and `index + 1` performed back to back.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
+     */
     fun join(
         grouping: List<Int?>,
         index: Int,

@@ -1,4 +1,4 @@
-# A streak moves one week at a time and never counts a session twice
+# A streak grows one week at a time and never counts a session twice
 
 ## Statement
 

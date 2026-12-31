@@ -1,4 +1,4 @@
 # id	proof	file	function	statement
 suggestion-is-loggable	lean	core/domain/src/main/kotlin/com/titan/core/domain/load/NextLoadEngine.kt	suggest	Every suggestion is a set SetValidator accepts, so the user can log what they are asked for.
-scaled-weight-is-lighter	lean	core/domain/src/main/kotlin/com/titan/core/domain/plate/Rack.kt	scale	A weight scaled down is positive and no heavier than it was.
+scaled-weight-is-lighter	lean	core/domain/src/main/kotlin/com/titan/core/domain/plate/Rack.kt	scale	A positive weight scaled down stays positive and is no heavier than it was.
 ramp-is-ascending	lean	core/domain/src/main/kotlin/com/titan/core/domain/warmup/WarmupPlanner.kt	rampUpSets	Each warm-up set is heavier than the one before and lighter than the working weight.

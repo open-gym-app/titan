@@ -2,4 +2,7 @@
 segments-do-not-overlap	lean	core/domain/src/main/kotlin/com/titan/core/domain/healthconnect/SetSegments.kt	of	The segments of a session follow one another inside it.
 versions-increase	lean	core/data/src/main/kotlin/com/titan/core/data/healthconnect/DataStoreHealthConnectVersions.kt	next	Every version is higher than the last, whatever the clock did.
 record-ids-are-distinct	written	core/data/src/main/kotlin/com/titan/core/data/healthconnect/HealthConnectRecords.kt	clientRecordIdFor	No two sessions share a record.
+record-ids-are-distinct	written	core/data/src/main/kotlin/com/titan/core/data/healthconnect/HealthConnectRecords.kt	caloriesClientRecordIdFor	No two sessions share a calories record.
+record-ids-are-distinct	written	core/data/src/main/kotlin/com/titan/core/data/healthconnect/HealthConnectRecords.kt	bodyClientRecordIdFor	No two measurements share a record, nor two figures of one.
+record-ids-are-distinct	written	core/data/src/main/kotlin/com/titan/core/data/healthconnect/HealthConnectRecords.kt	setFigureClientRecordIdFor	No two sets share a record, nor two figures of one.
 record-ids-are-distinct	written	core/data/src/main/kotlin/com/titan/core/data/healthconnect/HealthConnectRecords.kt	setIdOf	A set is read back only from an id of its own metric and session.

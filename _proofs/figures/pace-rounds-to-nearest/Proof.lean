@@ -8,9 +8,10 @@ Model: natural numbers. The bounds are 864000 s and 1000000000 cm.
 def paceOf (seconds centimetres : Nat) : Nat :=
   (seconds * 1000000000 + centimetres / 2) / centimetres
 
+/-- Within half of `centimetres` either way, the exact half going up. -/
 theorem is_nearest (seconds centimetres : Nat) (moved : 0 < centimetres) :
     2 * (paceOf seconds centimetres * centimetres) ≤ 2 * (seconds * 1000000000) + centimetres ∧
-      2 * (seconds * 1000000000) < 2 * (paceOf seconds centimetres * centimetres) + centimetres + 2 := by
+      2 * (seconds * 1000000000) < 2 * (paceOf seconds centimetres * centimetres) + centimetres := by
   unfold paceOf
   have split := Nat.div_add_mod (seconds * 1000000000 + centimetres / 2) centimetres
   have rest := Nat.mod_lt (seconds * 1000000000 + centimetres / 2) moved
