@@ -8,12 +8,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Modifier
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** The document a session that has only just started encodes to, written out in full. */
 private const val GOLDEN_DOCUMENT =
     """{"version":1,"session":{"sessionId":1,"startedAt":1700000000000,"pausedDuration":"PT0S",""" +
-        """"pausedAt":null,"exercises":[],"currentExerciseIndex":null,"restTimer":{"type":"idle"},""" +
+        """"clockSetBack":"PT0S","pausedAt":null,"exercises":[],"currentExerciseIndex":null,"restTimer":{"type":"idle"},""" +
         """"stopwatch":null}}"""
 
 /**
@@ -28,7 +29,7 @@ private const val PRE_NULLABLE_INDEX_DOCUMENT =
 /** The same, for a draft with every field populated. */
 private const val GOLDEN_MAXIMAL_DOCUMENT =
     """{"version":1,"session":{"sessionId":7,"startedAt":1700000000000,"pausedDuration":"PT1M35S",""" +
-        """"pausedAt":1700000600000,"exercises":[{"exerciseId":12,"sessionExerciseId":34,""" +
+        """"clockSetBack":"PT5M","pausedAt":1700000600000,"exercises":[{"exerciseId":12,"sessionExerciseId":34,""" +
         """"supersetGroup":0,"notes":"belt on from set 3","sets":[{"id":56,"reps":5,"weight":102500000,"duration":45,""" +
         """"distance":20000,"heartRateAvg":132,"heartRateMax":168,"elevationGain":3500,"steps":420,""" +
         """"restAfter":90,"rpe":85,""" +
@@ -212,6 +213,7 @@ class ActiveSessionSerializationTest {
         val expected = maximalSession().let { session ->
             session.copy(
                 stopwatch = null,
+                clockSetBack = Duration.ZERO,
                 exercises = session.exercises.map { exercise ->
                     exercise.copy(sets = exercise.sets.map { it.copy(elevationGain = null, steps = null) })
                 },

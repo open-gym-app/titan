@@ -16,13 +16,17 @@ class BankedPauseProof {
         val random = Random(1)
         repeat(20_000) {
             var total = Duration.ZERO
+            var back = Duration.ZERO
             repeat(random.nextInt(1, 8)) {
                 val pausedAt = random.nextLong(4_102_444_800_000)
                 val now = pausedAt + random.nextLong(-86_400_000, 86_400_000)
                 val next = bankedPause(total, pausedAt, now)
                 assertTrue(next >= total)
+                val nextBack = bankedSetBack(back, pausedAt, now)
+                assertEquals(pausedAt.milliseconds - total + back, now.milliseconds - next + nextBack)
                 if (now >= pausedAt) assertEquals(total + (now - pausedAt).milliseconds, next)
                 total = next
+                back = nextBack
             }
             assertEquals(total, bankedPause(total, pausedAt = null, now = random.nextLong(4_102_444_800_000)))
         }

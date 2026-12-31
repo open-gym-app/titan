@@ -1999,7 +1999,7 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
-    fun `a clock set back during a pause leaves the draft running and no time owed`() =
+    fun `a clock set back during a pause leaves the draft running, no time owed and none lost`() =
         runTest {
             val viewModel = viewModel()
             clock.advance(10.minutes.inWholeMilliseconds)
@@ -2010,6 +2010,14 @@ class ActiveSessionViewModelTest {
 
             assertEquals(false, drafts.draft?.isPaused)
             assertEquals(Duration.ZERO, drafts.draft?.pausedDuration)
+            assertEquals(5.minutes, drafts.draft?.clockSetBack)
+            assertEquals(10.minutes, viewModel.clocks.value.elapsed)
+
+            val restored = viewModel(
+                state = FakeSessionStateRepository(),
+                drafts = FakeInProgressSessionRepository(drafts.draft),
+            )
+            assertEquals(10.minutes, restored.clocks.value.elapsed)
         }
 
     @Test

@@ -14,6 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @property sessionId the `workout_session` row this draft belongs to.
  * @property startedAt when the session was created, i.e. [SessionState.Active.startedAt].
  * @property pausedDuration how long the session has spent suspended across all of its finished pauses.
+ * @property clockSetBack how far the clock was set back during those pauses.
  * @property pausedAt when the pause currently in flight began, or null when the session is running.
  * @property exercises the exercises of the session in the order they are shown, each with its sets.
  * @property currentExerciseIndex which of [exercises] the user was on, or null when the draft names none.
@@ -25,6 +26,7 @@ data class ActiveSession(
     val sessionId: Long,
     val startedAt: Long,
     val pausedDuration: Duration = Duration.ZERO,
+    val clockSetBack: Duration = Duration.ZERO,
     val pausedAt: Long? = null,
     val exercises: List<ActiveExercise> = emptyList(),
     val currentExerciseIndex: Int? = null,
@@ -34,6 +36,7 @@ data class ActiveSession(
     init {
         require(sessionId > 0) { "a draft belongs to a session row, was $sessionId" }
         require(pausedDuration >= Duration.ZERO) { "a session cannot owe paused time, was $pausedDuration" }
+        require(clockSetBack >= Duration.ZERO) { "a clock cannot be set back by $clockSetBack" }
         require(pausedAt == null || pausedAt >= startedAt) {
             "a session cannot be paused ($pausedAt) before it started ($startedAt)"
         }
@@ -68,7 +71,7 @@ data class ActiveSession(
     /** How long the user has actually been working out as of [nowMillis], epoch millis UTC. */
     fun elapsedAt(nowMillis: Long): Duration {
         val until = pausedAt ?: nowMillis
-        return ((until - startedAt).milliseconds - pausedDuration).coerceAtLeast(Duration.ZERO)
+        return ((until - startedAt).milliseconds - pausedDuration + clockSetBack).coerceAtLeast(Duration.ZERO)
     }
 
     /**
