@@ -136,6 +136,37 @@ class SwipeToDeleteTest {
     }
 
     @Test
+    fun `negative - a drag across the row that is cancelled deletes nothing`() {
+        swipeToDelete()
+
+        composeTestRule.onNodeWithTag(ROW).performTouchInput {
+            down(centerRight)
+            moveTo(centerLeft)
+            cancel()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, deletes)
+        assertEquals(0f, contentLeft(), 0.5f)
+    }
+
+    @Test
+    fun `a drag taken over by a second finger deletes the row once both are lifted`() {
+        swipeToDelete()
+
+        composeTestRule.onNodeWithTag(ROW).performTouchInput {
+            down(0, centerRight)
+            moveTo(0, centerLeft)
+            down(1, center)
+            up(0)
+            up(1)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, deletes)
+    }
+
+    @Test
     fun `the same thing is offered as an action, because TalkBack cannot swipe`() {
         swipeToDelete()
 

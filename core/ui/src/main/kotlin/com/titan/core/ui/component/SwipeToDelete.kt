@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -54,6 +57,7 @@ fun SwipeToDelete(
     var offset by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(0) }
     var springBack by remember { mutableStateOf<Job?>(null) }
+    var isReleased by remember { mutableStateOf(false) }
 
     val isCommitted = width > 0 && -offset >= width * COMMIT_FRACTION
 
@@ -73,6 +77,7 @@ fun SwipeToDelete(
             modifier = Modifier
                 .absoluteOffset { IntOffset(offset.roundToInt(), 0) }
                 .background(rowBackground)
+                .onRelease { isReleased = it }
                 .draggable(
                     state = rememberDraggableState { delta ->
                         offset = (offset + delta).coerceIn(-width.toFloat(), 0f)
@@ -81,7 +86,8 @@ fun SwipeToDelete(
                     enabled = enabled,
                     onDragStarted = { springBack?.cancel() },
                     onDragStopped = {
-                        if (enabled && width > 0 && -offset >= width * COMMIT_FRACTION) onDelete()
+                        val isThrown = isReleased && width > 0 && -offset >= width * COMMIT_FRACTION
+                        if (enabled && isThrown) onDelete()
                         springBack = launch {
                             animate(initialValue = offset, targetValue = 0f) { value, _ ->
                                 offset = value
@@ -93,6 +99,17 @@ fun SwipeToDelete(
         )
     }
 }
+
+/** Tells [onChange], at every touch event, whether it lifted the last finger. A cancelled gesture lifts none. */
+private fun Modifier.onRelease(onChange: (Boolean) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                onChange(changes.none { it.pressed } && changes.any { it.changedToUp() })
+            }
+        }
+    }
 
 /** What is under the row while it is being dragged: the error tone, and what will happen. */
 @Composable
