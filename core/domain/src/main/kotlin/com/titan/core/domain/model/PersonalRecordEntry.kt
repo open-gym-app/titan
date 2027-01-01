@@ -1,12 +1,12 @@
 package com.titan.core.domain.model
 
 /**
- * One row of the records list: a record, what it is called, and what it beat.
+ * One row of the records list: a record, what it is called, and the best before it.
  *
  * @property record the record itself.
  * @property exerciseName what it was set on, or null when the exercise has since been removed from the catalogue.
- * @property previousValue the best figure before this record, as [rankedFigure] reads it — the kind's own unit, or nanoseconds
- *   per centimetre for [PrType.BEST_PACE].
+ * @property previousValue the best figure before this record, as [rankedFigure] reads it — the kind's own unit, or
+ *   nanoseconds per centimetre for [PrType.BEST_PACE].
  * @property isRecent whether this was set in the most recently finished session — what the `NEW` badge marks.
  */
 data class PersonalRecordEntry(
@@ -18,14 +18,14 @@ data class PersonalRecordEntry(
 
     /**
      * How much better this record is than the best before it, in the record's own unit, or null when there was none or
-     * it was better — and null for a kind whose difference is not a figure of that kind.
+     * it was as good — and null for a kind whose difference is not a figure of that kind.
      */
     val improvement: Long?
         get() {
             val previous = previousValue ?: return null
             val current = record.rankedFigure ?: return null
             val difference = runCatching { Math.subtractExact(current, previous) }.getOrNull() ?: return null
-            return difference.takeIf { it >= 0 && record.withValue(it) != null }
+            return difference.takeIf { it > 0 && record.withValue(it) != null }
         }
 
     /** The pace this [PrType.BEST_PACE] record beat, in nanoseconds per centimetre, or null if it was faster. */

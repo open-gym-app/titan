@@ -66,17 +66,25 @@ interface SessionDeletionDao {
     suspend fun getBySessionOnce(sessionId: Long): List<PersonalRecordEntity>
 
     /**
-     * When the first finished session to finish strictly after [after] that holds a [prType] record of [exerciseId]
-     * finished, or null when none has.
+     * When the first session to finish strictly after [after] with a [prType] record of [exerciseId] that beats all those
+     * of the sessions finished by then finished, or null when there is none.
      */
     @Query(
         """
-        SELECT MIN(s.completed_at) FROM personal_record pr
-        JOIN workout_set ws ON ws.id = pr.workout_set_id
+        SELECT MIN(s.completed_at) FROM personal_record candidate
+        JOIN workout_set ws ON ws.id = candidate.workout_set_id
         JOIN session_exercise se ON se.id = ws.session_exercise_id
         JOIN workout_session s ON s.id = se.session_id
-        WHERE pr.exercise_id = :exerciseId AND pr.pr_type = :prType
+        WHERE candidate.exercise_id = :exerciseId AND candidate.pr_type = :prType
             AND s.is_in_progress = 0 AND s.completed_at > :after
+            AND $RECORD_RANK > (
+                SELECT MAX($RECORD_RANK) FROM personal_record candidate
+                JOIN workout_set ws ON ws.id = candidate.workout_set_id
+                JOIN session_exercise se ON se.id = ws.session_exercise_id
+                JOIN workout_session s ON s.id = se.session_id
+                WHERE candidate.exercise_id = :exerciseId AND candidate.pr_type = :prType
+                    AND s.is_in_progress = 0 AND s.completed_at <= :after
+            )
         """,
     )
     suspend fun getFirstFinishWithRecordAfter(

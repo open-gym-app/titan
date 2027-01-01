@@ -24,8 +24,8 @@ interface SessionDeletionRepository {
     suspend fun getRecordTypes(sessionId: Long): Map<Long, Set<PrType>>
 
     /**
-     * When the first session to finish strictly after [after] that holds a [type] record of [exerciseId] finished, or
-     * null when none has.
+     * When the first session to finish strictly after [after] with a [type] record of [exerciseId] that beats all those
+     * of the sessions finished by then finished, or null when there is none.
      */
     suspend fun getNextRecordFinish(
         exerciseId: Long,

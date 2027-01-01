@@ -29,8 +29,8 @@ interface PersonalRecordRepository {
     suspend fun count(atMost: Int): Int
 
     /**
-     * One window of the records list: every record across every exercise, newest first, with the figure each one beat
-     * and the name it was set on.
+     * One window of the records list: every record across every exercise, newest first, with the best figure before
+     * each one and the name it was set on.
      *
      * @param type the kind to list, or null for all of them.
      * @param offset how many rows to skip.

@@ -19,6 +19,18 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
 
     private val records = MutableStateFlow(records)
     private val names = mutableMapOf<Long, String>()
+
+    /** The kinds, the one preferred as the headline first. */
+    private val headlineOrder = listOf(
+        PrType.MAX_WEIGHT,
+        PrType.MAX_REPS,
+        PrType.MAX_DISTANCE,
+        PrType.BEST_PACE,
+        PrType.MAX_DURATION,
+        PrType.MAX_WEIGHTED_HOLD,
+        PrType.ESTIMATED_1RM,
+        PrType.MAX_VOLUME,
+    )
     private var nextId = (records.maxOfOrNull(PersonalRecord::id) ?: 0L) + 1L
 
     /** Records achieved at or after this count as recent — the `NEW` badge's condition. */
@@ -80,7 +92,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> =
         records.map { rows ->
             rows.groupBy(PersonalRecord::exerciseId).mapValues { (_, group) ->
-                group.maxWith(compareBy(PersonalRecord::achievedAt, PersonalRecord::id))
+                checkNotNull(headlineOrder.firstNotNullOfOrNull { type -> group.filter { it.type == type }.best() })
             }
         }
 
@@ -108,7 +120,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         insertIfBetter(candidate.exerciseId, candidate.type, candidate) { current -> isBetter(candidate, current) }
     }
 
-    /** One window of the records list: every record newest first, with the figure it beat and the name it was set on. */
+    /** One window of the records list: every record newest first, the best before it and the name it was set on. */
     override suspend fun getRecordsPage(
         type: PrType?,
         offset: Int,
@@ -139,7 +151,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     }
 
     /**
-     * The figure [record] beat: the best earlier row of its exercise and type, read through the same [rankedFigure] the
+     * The best figure before [record]: the best earlier row of its exercise and type, read through the same [rankedFigure] the
      * engine compares on.
      */
     private fun previousValueOf(record: PersonalRecord): Long? =

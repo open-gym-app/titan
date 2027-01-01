@@ -188,6 +188,16 @@ class QueryPlanTest {
         }
 
     @Test
+    fun `the best record of a kind is sought by exercise and kind`() =
+        runBlocking {
+            db.personalRecordDao().getBestByTypeOnce(exerciseId = 1, prType = "MAX_WEIGHT")
+
+            val plan = planOf("WHERE candidate.exercise_id = ? AND candidate.pr_type = ?")
+
+            assertTrue("$plan", plan.any { it.startsWith("SEARCH ") && "(exercise_id=? AND pr_type=?)" in it })
+        }
+
+    @Test
     fun `the last sets of an exercise are sought in the latest sessions, then through the exercise`() =
         runBlocking {
             val dao = db.workoutSetDao()

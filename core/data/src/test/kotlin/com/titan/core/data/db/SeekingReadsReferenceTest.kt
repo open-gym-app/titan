@@ -1,6 +1,11 @@
 package com.titan.core.data.db
 
+import com.titan.core.data.db.entity.PersonalRecordEntity
+import com.titan.core.data.mapper.PersonalRecordMapper
+import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
+import com.titan.core.domain.model.best
+import com.titan.core.domain.model.rankedFigure
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -61,19 +66,41 @@ class SeekingReadsReferenceTest : RoomTestBase() {
             assertHeadlinesMatch()
             val sets = db.rowsOf("SELECT id FROM workout_set").flatten()
             repeat(200) {
-                db.personalRecordDao().insert(
-                    personalRecord(
-                        exerciseId = history.exerciseIds.random(random),
-                        workoutSetId = sets.random(random)!!.toLong(),
-                        achievedAt = random.nextLong(4),
-                    ).copy(prType = PrType.entries.random(random).name),
-                )
+                db.personalRecordDao().insert(randomRecord(sets.random(random)!!.toLong()))
                 if (random.nextInt(3) == 0) {
                     db.openHelper.writableDatabase.execSQL(
                         "DELETE FROM personal_record WHERE id % 7 = ${random.nextInt(7)}",
                     )
                 }
                 assertHeadlinesMatch()
+            }
+        }
+
+    @Test
+    fun `the best record SQL picks is the one Kotlin picks, for every kind`() =
+        runBlocking {
+            history.seed(sessions = 30)
+            val dao = db.personalRecordDao()
+            val mapper = PersonalRecordMapper()
+            val set = db.rowsOf("SELECT id FROM workout_set LIMIT 1").single().single()!!.toLong()
+            repeat(600) { dao.insert(randomRecord(set)) }
+
+            history.exerciseIds.forEach { exercise ->
+                val records = dao.getByExercise(exercise).first().mapNotNull(mapper::toDomainOrNull)
+                PrType.entries.forEach { type ->
+                    assertEquals(
+                        records.filter { it.type == type }.best()?.id,
+                        dao.getBestByTypeOnce(exercise, type.name)?.id,
+                    )
+                }
+            }
+            val all = history.exerciseIds.flatMap { dao.getByExercise(it).first() }.mapNotNull(mapper::toDomainOrNull)
+            dao.getRecordsPage(type = null, limit = 2_000, offset = 0).forEach { row ->
+                val before = all
+                    .filter { it.exerciseId == row.record.exerciseId && it.type.name == row.record.prType }
+                    .sortedWith(compareBy(PersonalRecord::achievedAt, PersonalRecord::id))
+                    .takeWhile { it.id != row.record.id }
+                assertEquals(before.best()?.rankedFigure, row.previousValue)
             }
         }
 
@@ -93,6 +120,23 @@ class SeekingReadsReferenceTest : RoomTestBase() {
                 )
             }
         }
+
+    /** A record of any kind on [set], with few enough figures to tie and one in four missing. */
+    private fun randomRecord(set: Long): PersonalRecordEntity {
+        fun figure() = random.nextLong(1, 5).takeIf { random.nextInt(4) > 0 }
+        return personalRecord(
+            exerciseId = history.exerciseIds.random(random),
+            workoutSetId = set,
+            prType = PrType.entries.random(random).name,
+            achievedAt = random.nextLong(4),
+        ).copy(
+            weight = figure(),
+            reps = figure()?.toInt(),
+            distance = figure(),
+            duration = figure(),
+            estimated1Rm = figure(),
+        )
+    }
 
     private suspend fun assertHeadlinesMatch() =
         assertEquals(

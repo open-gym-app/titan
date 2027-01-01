@@ -6,8 +6,8 @@ import androidx.room.Embedded
 /**
  * One row of the records list.
  *
- * @property previousValue the figure the record beat, in the kind's own unit — whole nanoseconds per centimetre for a
- *   `BEST_PACE`, see `paceOf` — or **null** when it is the first of its kind for that exercise.
+ * @property previousValue the best figure before the record, in the kind's own unit — whole nanoseconds per centimetre for a
+ *   `BEST_PACE`, see `paceOf` — or **null** when none before it has one.
  * @property exerciseName the exercise's name, or **null** when it has been removed from the catalogue since.
  * @property isRecent whether the record was set in the most recently finished session, as `1` or `0` — SQLite has no
  *   boolean and Room maps the integer for us.

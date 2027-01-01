@@ -274,11 +274,11 @@ private const val FIGURE = """
     END
 """
 
-/** Orders the `candidate` records of one kind best first: a pace is better lower, and one with no figure comes last. */
-private const val BEST_FIRST = """
-    ($FIGURE) * CASE candidate.pr_type WHEN 'BEST_PACE' THEN -1 ELSE 1 END DESC,
-    candidate.achieved_at DESC, candidate.id DESC
-"""
+/** [FIGURE] signed so that greater is better, as a pace is better lower. */
+internal const val RECORD_RANK = "(($FIGURE) * CASE candidate.pr_type WHEN 'BEST_PACE' THEN -1 ELSE 1 END)"
+
+/** Orders the `candidate` records of one kind best first, one with no figure last. */
+private const val BEST_FIRST = "$RECORD_RANK DESC, candidate.achieved_at DESC, candidate.id DESC"
 
 /** With [ONE] after a kind, the id of the best record of that kind of an exercise of `recorded`. */
 private const val BEST_OF = """
