@@ -87,7 +87,7 @@ internal fun AutoBackupSection(
             )
         }
 
-        if (schedule.lastSuccessAt != null && !schedule.isLastRestorable) {
+        if (schedule.enabled && schedule.lastSuccessAt != null && !schedule.isLastRestorable) {
             Text(
                 text = stringResource(R.string.backup_auto_too_large, restoreLimit()),
                 style = MaterialTheme.typography.bodySmall,

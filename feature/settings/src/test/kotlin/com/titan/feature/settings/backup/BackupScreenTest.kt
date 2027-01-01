@@ -471,6 +471,15 @@ class BackupScreenTest {
     }
 
     @Test
+    fun `a backup too large to restore is not reported once the schedule is off`() {
+        setContent(
+            autoBackup = AutoBackupSchedule(enabled = false, lastSuccessAt = LAST_BACKUP_AT, isLastRestorable = false),
+        )
+
+        composeTestRule.onNodeWithText("The last automatic backup is over", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `the screen says automatic backups go with the app and with delete all data`() {
         setContent()
 
