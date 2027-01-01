@@ -3,6 +3,7 @@ package com.titan.core.data.notification
 import android.content.Context
 import android.content.Intent
 import com.titan.core.domain.notification.ReminderScheduler
+import com.titan.core.domain.time.Clock
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -30,19 +31,20 @@ internal interface ReminderEntryPoint {
     fun reminderBroadcasts(): ReminderBroadcasts
 }
 
-/** Posts the reminder and re-arms the week: [ReminderScheduler.sync] re-arms every day. */
+/** Posts the reminder, unless a sync already has, and re-arms the week: [ReminderScheduler.sync] re-arms every day. */
 @Singleton
 class ReminderBroadcasts @Inject constructor(
     private val notice: ReminderNotice,
     private val armed: ArmedReminder,
     private val scheduler: ReminderScheduler,
+    private val clock: Clock,
 ) {
 
     suspend fun handle(intent: Intent) {
         reminderDayOf(intent) ?: return
 
-        runCatching { armed.set(null) }
-        runCatching { notice.post() }
+        val isUnclaimed = runCatching { armed.claim(clock.nowMillis()) }.getOrDefault(true)
+        if (isUnclaimed) runCatching { notice.post() }
 
         runCatching { scheduler.sync() }
     }

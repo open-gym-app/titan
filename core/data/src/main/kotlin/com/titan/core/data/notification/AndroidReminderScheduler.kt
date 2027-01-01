@@ -10,9 +10,9 @@ import com.titan.core.domain.notification.ReminderScheduler
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.ZoneId
 import javax.inject.Inject
@@ -32,9 +32,7 @@ class AndroidReminderScheduler @Inject constructor(
     private val notice: ReminderNotice,
 ) : ReminderScheduler {
 
-    private val syncing = Mutex()
-
-    override suspend fun sync() = syncing.withLock { rearm() }
+    override suspend fun sync() = armed.exclusively { rearm() }
 
     private suspend fun rearm() {
         val preferences = userPreferencesRepository.observe().first()
@@ -53,8 +51,15 @@ class AndroidReminderScheduler @Inject constructor(
             }
         }
 
-        runCatching { armed.set(wanted.values.minOrNull()) }
-        if (isMissed) runCatching { notice.post() }
+        withContext(NonCancellable) {
+            remember(wanted.values.minOrNull())
+            if (isMissed) runCatching { notice.post() }
+        }
+    }
+
+    /** Stores [at] as the next reminder due, or nothing when it can't be written. */
+    private suspend fun remember(at: Long?) {
+        runCatching { armed.set(at) }.onFailure { runCatching { armed.set(null) } }
     }
 
     override fun isExact(): Boolean {

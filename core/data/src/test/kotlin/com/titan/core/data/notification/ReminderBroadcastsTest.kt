@@ -46,6 +46,7 @@ class ReminderBroadcastsTest {
         notice = ReminderNotice(context, sessions, gamification, notifier, Clock { NOW }),
         armed = armed,
         scheduler = scheduler,
+        clock = Clock { NOW },
     )
 
     @Test
@@ -180,6 +181,18 @@ class ReminderBroadcastsTest {
             broadcasts.handle(due())
 
             assertNull(armed.get())
+        }
+
+    @Test
+    fun `a reminder a sync has already shown is not shown again when its alarm arrives`() =
+        runTest {
+            given()
+            armed.set(NOW + 1)
+
+            broadcasts.handle(due())
+
+            assertNull(notifier.showing)
+            assertEquals(1, scheduler.syncs)
         }
 
     @Test

@@ -3,6 +3,7 @@ package com.titan.core.data.notification
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.data.file.AtomicDocument
 import com.titan.core.domain.fake.FakeGamificationRepository
 import com.titan.core.domain.fake.FakeSessionRepository
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
@@ -10,9 +11,14 @@ import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.NotificationKind
 import com.titan.core.domain.notification.NotificationPreferences
 import com.titan.core.domain.notification.ReminderPreferences
+import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
+import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -49,7 +56,7 @@ class AndroidReminderSchedulerTest {
     private val scheduler = scheduler()
 
     /** A scheduler as a new process builds it. */
-    private fun scheduler() =
+    private fun scheduler(sessions: SessionRepository = this.sessions) =
         AndroidReminderScheduler(
             context,
             preferences,
@@ -170,6 +177,42 @@ class AndroidReminderSchedulerTest {
             notifier.cancel(NotificationKind.REMINDERS)
             scheduler().sync()
             assertNull(notifier.showing)
+        }
+
+    @Test
+    fun `a missed reminder is shown once even when the next one can't be stored`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY, 20, 30)
+            // A directory where the scratch file goes makes every write fail.
+            val scratch = File(context.noBackupFilesDir, ArmedReminder.DOCUMENT_NAME + AtomicDocument.SCRATCH_SUFFIX)
+            assertTrue(File(scratch, "blocked").mkdirs())
+
+            scheduler().sync()
+            scheduler().sync()
+
+            assertEquals(1, notifier.posted.size)
+        }
+
+    @Test
+    fun `a missed reminder is shown even when the caller is cancelled meanwhile`() =
+        runTest {
+            scheduler.sync()
+            now = at(MONDAY, 20, 30)
+            lateinit var caller: Job
+            val cancelling = object : SessionRepository by sessions {
+                override fun getActive() =
+                    sessions.getActive().onStart {
+                        caller.cancel()
+                        yield()
+                    }
+            }
+
+            caller = launch { scheduler(cancelling).sync() }
+            caller.join()
+
+            assertTrue(caller.isCancelled)
+            assertEquals("Time to train", notifier.showing?.title)
         }
 
     @Test
