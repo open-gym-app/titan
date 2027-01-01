@@ -1554,7 +1554,7 @@ class ActiveSessionViewModel @Inject constructor(
                         if (paused) {
                             state.bankPause(now).copy(isPausing = false)
                         } else {
-                            state.copy(isPausing = false, pausedAt = pauseStart(now))
+                            state.pauseFrom(now).copy(isPausing = false)
                         }
                     }
                     saveDraft()
@@ -1567,8 +1567,9 @@ class ActiveSessionViewModel @Inject constructor(
         }
     }
 
-    /** When a pause taken at [now] begins: never before the session itself. */
-    private fun pauseStart(now: Long): Long = now.coerceAtLeast(loaded.value?.session?.createdAt ?: now)
+    /** The running workout paused at [now]. */
+    private fun ScreenState.pauseFrom(now: Long): ScreenState =
+        pause(now, startedAt = loaded.value?.session?.createdAt ?: now)
 
     /** Puts the question up in front of END — or, over a workout with nothing ticked, skips it. */
     private fun requestFinish() {
@@ -1750,7 +1751,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             when (inDomain) {
                 null -> state.bankPause(clock.nowMillis())
-                else -> state.copy(pausedAt = pauseStart(inDomain.pausedAt))
+                else -> state.pauseFrom(inDomain.pausedAt)
             }
         }
         saveDraft()
@@ -2044,6 +2045,16 @@ private data class ScreenState(
 
     /** What is typed against one exercise, which for an untouched one is an empty row. */
     fun entryFor(sessionExerciseId: Long): SetEntry = entries[sessionExerciseId] ?: SetEntry()
+
+    /** The running workout paused at [now], or at [startedAt] when the clock is behind it. */
+    fun pause(
+        now: Long,
+        startedAt: Long,
+    ): ScreenState =
+        copy(
+            pausedDuration = pausedBeforePause(pausedDuration, clockSetBack, elapsedAt(now, startedAt)),
+            pausedAt = now.coerceAtLeast(startedAt),
+        )
 
     /** The workout running again at [now], with the stretch just served added to the total. */
     fun bankPause(now: Long): ScreenState =

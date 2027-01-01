@@ -2021,6 +2021,24 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `a second pause with the clock set back behind the session's start keeps the elapsed time`() =
+        runTest {
+            val viewModel = viewModel()
+            clock.advance(10.minutes.inWholeMilliseconds)
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            clock.advance(-60.minutes.inWholeMilliseconds)
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            clock.advance(5.minutes.inWholeMilliseconds)
+
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            assertEquals(15.minutes, viewModel.clocks.value.elapsed)
+
+            clock.advance(1.minutes.inWholeMilliseconds)
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            assertEquals(15.minutes, viewModel.clocks.value.elapsed)
+        }
+
+    @Test
     fun `a pause taken with the clock behind the session's start counts from that start`() =
         runTest {
             val viewModel = viewModel()

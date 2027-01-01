@@ -31,4 +31,20 @@ class BankedPauseProof {
             assertEquals(total, bankedPause(total, pausedAt = null, now = random.nextLong(4_102_444_800_000)))
         }
     }
+
+    @Test
+    fun `a pause leaves the elapsed time where it was`() {
+        val random = Random(2)
+        repeat(20_000) {
+            val startedAt = random.nextLong(4_102_444_800_000)
+            val now = startedAt + random.nextLong(-86_400_000, 86_400_000)
+            val total = random.nextLong(86_400_000).milliseconds
+            val back = random.nextLong(172_800_000).milliseconds
+            val elapsed = ((now - startedAt).milliseconds - total + back).coerceAtLeast(Duration.ZERO)
+            val next = pausedBeforePause(total, back, elapsed)
+            assertTrue(next >= total)
+            val pausedAt = maxOf(now, startedAt)
+            if (elapsed > Duration.ZERO) assertEquals(elapsed, (pausedAt - startedAt).milliseconds - next + back)
+        }
+    }
 }

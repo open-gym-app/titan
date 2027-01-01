@@ -25,3 +25,15 @@ internal fun bankedSetBack(
     pausedAt: Long?,
     now: Long,
 ): Duration = banked + ((pausedAt ?: now) - now).coerceAtLeast(0).milliseconds
+
+/**
+ * The time paused so far as a new pause begins, raised from [banked] when the pause is dated later than the clock reads,
+ * so that the workout still shows [elapsed]. [setBack] is the total of [bankedSetBack].
+ *
+ * Proof: `sessions/paused-time-never-shrinks`.
+ */
+internal fun pausedBeforePause(
+    banked: Duration,
+    setBack: Duration,
+    elapsed: Duration,
+): Duration = maxOf(banked, setBack - elapsed)

@@ -6,6 +6,7 @@ finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/do
 finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/MarkSetCompletedUseCase.kt	MarkSetCompletedUseCase	No set of a session is written after the finish that counted it.
 paused-time-never-shrinks	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/PausedTime.kt	bankedPause	Resuming never lowers the time a session has been paused, whatever the clock did, so it is never negative.
 paused-time-never-shrinks	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/PausedTime.kt	bankedSetBack	Resuming leaves the elapsed time where the pause left it, whatever the clock did.
+paused-time-never-shrinks	lean	feature/session/src/main/kotlin/com/titan/feature/session/active/PausedTime.kt	pausedBeforePause	Pausing leaves the elapsed time where it was, even with the clock behind the session's start.
 layout-never-collides	lean	core/data/src/main/kotlin/com/titan/core/data/db/dao/SessionExerciseDao.kt	rewriteLayout	A reorder never puts two exercises of a session on one position, not even halfway.
 set-numbers-are-contiguous	lean	core/domain/src/main/kotlin/com/titan/core/domain/usecase/SetNumbering.kt	renumber	Renumbered sets count up by one, and only the rows that moved are rewritten.
 cascade-survives-a-failed-step	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/SessionCompletionPipeline.kt	invoke	The cascade in one transaction writes what its steps write on their own, whichever of them fails.
