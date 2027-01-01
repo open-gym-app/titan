@@ -178,11 +178,15 @@ class MainViewModelTest {
             collectState(viewModel)
             assertEquals(MainUiState.Loading, viewModel.uiState.value)
             assertEquals(0, scheduler.syncs)
+            coVerify(exactly = 0) { noEvolution() }
+            coVerify(exactly = 0) { noRewards() }
 
             deleting.completeExceptionally(IllegalStateException("the disk is gone"))
 
             assertTrue(ready(viewModel).startsOnOnboarding)
             assertEquals(1, scheduler.syncs)
+            coVerify(exactly = 1) { noEvolution() }
+            coVerify(exactly = 1) { noRewards() }
         }
 
     /** For the tests that do not look at deletions: none was interrupted. */

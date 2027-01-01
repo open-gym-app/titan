@@ -47,6 +47,9 @@ class AtomicDocument(
             }
         }
 
+    /** Whether there is a document, readable or not. */
+    suspend fun exists(): Boolean = withContext(ioDispatcher) { document.exists() }
+
     /** Removes the document, and the scratch file with it. */
     suspend fun delete() {
         withContext(ioDispatcher) {

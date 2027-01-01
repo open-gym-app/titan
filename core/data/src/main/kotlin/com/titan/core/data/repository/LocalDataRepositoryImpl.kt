@@ -112,23 +112,30 @@ class LocalDataRepositoryImpl @Inject constructor(
             .flowOn(ioDispatcher)
 
     /** Waiting for the locks can be cancelled; the wipe itself can't. */
-    override suspend fun deleteAll() {
+    override suspend fun deleteAll() = lockedForWipe { markedWipe() }
+
+    /** Waits for a wipe running in this process, and does not repeat it. */
+    override suspend fun finishInterruptedDelete() {
+        if (!wipeUnderWay.exists()) return
+        lockedForWipe { if (wipeUnderWay.exists()) markedWipe() }
+    }
+
+    private suspend fun lockedForWipe(block: suspend () -> Unit) {
         backupLock.exclusively {
             sessionLock.withTransition {
-                withContext(ioDispatcher + NonCancellable) {
-                    runCatching { wipeUnderWay.write { "" } }
-                    try {
-                        wipe()
-                    } finally {
-                        wipeUnderWay.delete()
-                    }
-                }
+                withContext(ioDispatcher + NonCancellable) { block() }
             }
         }
     }
 
-    override suspend fun finishInterruptedDelete() {
-        if (wipeUnderWay.read() != null) deleteAll()
+    /** [wipe], marked as under way until it succeeds or fails. */
+    private suspend fun markedWipe() {
+        runCatching { wipeUnderWay.write { "" } }
+        try {
+            wipe()
+        } finally {
+            wipeUnderWay.delete()
+        }
     }
 
     /** The wipe itself. Also resets the `AUTOINCREMENT` counters. */
