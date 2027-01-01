@@ -15,7 +15,11 @@ class FakePendingRewardsRepository(var pending: SessionRef? = null) : PendingRew
     /** Thrown by [clear]. */
     var clearFailure: Throwable? = null
 
+    /** Run by [save] and by [clear], before either changes anything. */
+    var beforeChange: () -> Unit = {}
+
     override suspend fun save(session: SessionRef) {
+        beforeChange()
         saveFailure?.let { throw it }
         saves += session
         pending = session
@@ -24,6 +28,7 @@ class FakePendingRewardsRepository(var pending: SessionRef? = null) : PendingRew
     override suspend fun load(): SessionRef? = pending
 
     override suspend fun clear() {
+        beforeChange()
         clearFailure?.let { throw it }
         pending = null
     }

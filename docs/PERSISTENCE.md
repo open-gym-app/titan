@@ -398,7 +398,7 @@ A rest that ran out while the process was dead is restored as `Finished` without
 
 ## The unpaid session
 
-Closing a workout out and paying its rewards are two transactions. `FinishSessionUseCase` stores the session's id and `created_at` through `PendingRewardsRepository` before the first and clears them after the second. `MainViewModel` runs `CatchUpRewardsUseCase` at every launch: it pays a session still stored there, as of its own `completed_at`. The claim tables keep a session from being paid twice.
+Closing a workout out and paying its rewards are two transactions. `FinishSessionUseCase` stores the session's id and `created_at` through `PendingRewardsRepository` before the first, and clears them once the second is done and the session is queued for Health Connect. `MainViewModel` runs `CatchUpRewardsUseCase` at every launch: it pays a session still stored there, as of its own `completed_at`. The claim tables keep a session from being paid twice.
 
 ## The half-built template draft
 

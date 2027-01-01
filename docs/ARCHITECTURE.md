@@ -344,14 +344,14 @@ Choices that bind new code, one line each.
 - **`:benchmark` has a convention plugin of its own**: a run that is debuggable, below API 29 or in the app's process gives figures that mean nothing.
 - **Wiring**: use cases are provided with `@Provides` from `:core:data`, because `:core:domain` has no Hilt. Pass `SessionLifecycleLock.SHARED` and `BackupLock.SHARED` explicitly; Dagger ignores Kotlin defaults.
 - **DataStore**: one Preferences store per concern, each a `@Singleton`, because two live instances over one file throw. Preferences rather than Proto, so an unreadable value costs one key.
-- **Per-device state**: the auto-backup schedule and the Health Connect versions live under `no_backup/`, because they describe this phone.
+- **Per-device state**: the auto-backup schedule, the Health Connect versions and the session whose rewards are unpaid live under `no_backup/`, because they describe this phone.
 - **Drafts**: the in-progress workout and the template draft are files, not tables, so an unreadable one can't stop the app from starting.
 - **Catalogues**: achievements, quests and collectibles are Kotlin data. Their ids are persisted, and an id this build doesn't know survives a restore.
 - **Default templates**: written from Kotlin, not seed SQL, because their names are localised.
 - **Migrations**: there is no destructive fallback. A missing migration throws at startup.
 - **Sums**: use `TOTAL`, not `SUM`, which throws on an integer overflow that a restored backup can reach.
 - **Restore**: one `DELETE` per table inside the import transaction, because `clearAllTables` can't run in one.
-- **Claims**: each non-idempotent step of the completion cascade writes a claim row first. Closing a session out and its cascade run in `NonCancellable`, the cascade in one transaction. If a step fails it is rolled back and the steps run on their own.
+- **Claims**: each non-idempotent step of the completion cascade writes a claim row first. Closing a session out and its cascade run in `NonCancellable`, the cascade in one transaction. If a step fails it is rolled back and the steps run on their own. If the process dies, the next launch runs it (`CatchUpRewardsUseCase`).
 - **Cancellation**: a use case that wraps its work in `runCatching` rethrows `CancellationException`.
 - **Background work**: WorkManager where late is fine (backup, Health Connect), exact alarms where it isn't (rest timer, reminders). Only the history import runs in the foreground, because it is a single transaction.
 - **Broadcast receivers**: they hold no logic and hand over to a `*Broadcasts` class.

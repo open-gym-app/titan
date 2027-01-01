@@ -27,7 +27,6 @@ class CatchUpRewardsUseCase(
     /** Returns what the cascade moved, or null when no session was waiting. */
     suspend operator fun invoke(): SessionProgression? {
         val progression = lock.withTransition { withContext(NonCancellable) { payPending() } } ?: return null
-        runCatching { healthConnectSync.requestSync(progression.sessionId) }
         announce.announce(progression, FinishOrigin.NOTIFICATION_ACTION)
         return progression
     }
@@ -38,6 +37,7 @@ class CatchUpRewardsUseCase(
             ?.takeIf { pending.matches(it) && !it.isInProgress }
             ?.completedAt
         val progression = finishedAt?.let { completeSession(pending.sessionId, Instant.ofEpochMilli(it)) }
+        if (progression != null) runCatching { healthConnectSync.requestSync(progression.sessionId) }
         pendingRewards.clear()
         return progression
     }

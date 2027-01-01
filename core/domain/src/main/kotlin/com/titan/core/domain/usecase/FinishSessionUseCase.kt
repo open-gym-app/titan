@@ -32,8 +32,8 @@ import java.time.Instant
  * @param announce what says the payoff out loud, or null to close sessions out silently.
  * @param estimateCalories what prices the workout in kilocalories, or null to leave the calories as they are.
  * @param healthConnectSync what queues the finished session's write to Health Connect, or null to queue nothing.
- * @param pendingRewards where the session is stored until the cascade has run, for [CatchUpRewardsUseCase], or null to
- *   store nothing.
+ * @param pendingRewards where the session is stored until it is paid and queued, for [CatchUpRewardsUseCase], or null
+ *   to store nothing.
  */
 class FinishSessionUseCase(
     private val sessionRepository: SessionRepository,
@@ -57,10 +57,6 @@ class FinishSessionUseCase(
         expected: SessionRef? = null,
     ): Result<FinishedSession> {
         val outcome = closeOutUnderLock(expected)
-
-        outcome.getOrNull()?.let { finished ->
-            runCatching { healthConnectSync?.requestSync(finished.summary.sessionId) }
-        }
 
         outcome.getOrNull()?.progression?.let { progression ->
             val failure = runCatching { announce?.announce(progression, origin) }.exceptionOrNull()
@@ -101,7 +97,7 @@ class FinishSessionUseCase(
         return withContext(NonCancellable) { store(session, performed, now, estimate) }
     }
 
-    /** Writes the close-out at [now] and runs the cascade. */
+    /** Writes the close-out at [now], runs the cascade and queues the session for Health Connect. */
     private suspend fun store(
         session: WorkoutSession,
         performed: List<WorkoutSet>,
@@ -136,6 +132,7 @@ class FinishSessionUseCase(
         runCatching { inProgressSessionRepository.clear() }
 
         val progression = completeSession?.invoke(session.id, Instant.ofEpochMilli(now))
+        runCatching { healthConnectSync?.requestSync(session.id) }
         runCatching { pendingRewards?.clear() }
         return FinishedSession(state = finished, progression = progression)
     }

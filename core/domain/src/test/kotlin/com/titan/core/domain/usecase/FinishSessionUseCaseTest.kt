@@ -295,6 +295,45 @@ class FinishSessionUseCaseTest {
         }
 
     @Test
+    fun `a finish stores its session before closing it, and forgets it once paid and queued for Health Connect`() =
+        runTest {
+            val sessionId = startWithSets()
+            val seen = mutableListOf<Triple<Boolean, Boolean, List<Long>>>()
+            pendingRewards.beforeChange = {
+                val isOpen = sessions.stored(sessionId)?.isInProgress == true
+                seen += Triple(isOpen, gamification.totalXp > 0, healthConnectSync.requested.toList())
+            }
+            val finish = FinishSessionUseCase(
+                sessions,
+                state,
+                drafts,
+                clock,
+                completeSession = cascade,
+                healthConnectSync = healthConnectSync,
+                pendingRewards = pendingRewards,
+            )
+
+            finish().getOrThrow()
+
+            assertEquals(listOf(Triple(true, false, emptyList()), Triple(false, true, listOf(sessionId))), seen)
+        }
+
+    @Test
+    fun `a session caught up on is forgotten once paid and queued for Health Connect`() =
+        runTest {
+            val sessionId = startWithSets()
+            finishKilledBeforeTheCascade()
+            val seen = mutableListOf<Pair<Boolean, List<Long>>>()
+            pendingRewards.beforeChange = {
+                seen += (gamification.totalXp > 0) to healthConnectSync.requested.toList()
+            }
+
+            catchUp()()
+
+            assertEquals(listOf(true to listOf(sessionId)), seen)
+        }
+
+    @Test
     fun `a store that refuses the session does not stop the finish or its cascade`() =
         runTest {
             startWithSets()
