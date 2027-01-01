@@ -21,8 +21,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 /**
- * The weekly automatic backup: one export, written to `backups/` and pruned to three. Silent: outcomes are recorded in
- * [AutoBackupRepository].
+ * The weekly automatic backup: one export, written to `backups/`, then [AutoBackupFiles.prune]. Silent: outcomes are
+ * recorded in [AutoBackupRepository].
  */
 @HiltWorker
 class BackupWorker @AssistedInject constructor(
