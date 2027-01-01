@@ -3,6 +3,7 @@ package com.titan.core.ui.component
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragIndicator
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.titan.core.ui.R
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -172,7 +174,7 @@ class ReorderState internal constructor(
     /** How far below its middle the held row was pressed, as a fraction of its height. */
     private var pressedAt = 0f
 
-    /** Whether [grab] has been fixed, which happens the first time the finger actually moves. */
+    /** Whether the finger has moved since it picked the item up. */
     private var grabbed by mutableStateOf(false)
 
     /** The height of the held row that its place under the finger was last worked out for. */
@@ -198,6 +200,9 @@ class ReorderState internal constructor(
     internal var isReleasing by mutableStateOf(false)
         private set
 
+    /** The item of a lazy list just let go, as it was laid out while held. */
+    private var released: LazyListItemInfo? = null
+
     /** The index the held item was picked up from. */
     private var liftedFrom: Int? = null
 
@@ -221,14 +226,14 @@ class ReorderState internal constructor(
         if (key != heldKey) return
 
         if (index == awaiting) awaiting = null
-        if (!grabbed && !isReleasing) fit(placement)
+        if (!isReleasing) fit(placement)
     }
 
     /** Keeps the finger on the same part of the held row, and scrolls the row's slot under it when the row changed height. */
     private fun fit(placement: Placement) {
-        grab = pressedAt * placement.height
         if (placement.height == fittedHeight) return
         fittedHeight = placement.height
+        grab = pressedAt * placement.height
         scrollTo(placement.index, top = pointerY - grab - placement.height / 2f)
     }
 
@@ -266,8 +271,8 @@ class ReorderState internal constructor(
         container?.takeIf { it.isAttached }?.let { it.positionInWindow().y - list.layoutInfo.viewportStartOffset }
 
     /**
-     * How hard a drag pulls a lazy list past its edge, from -1 for up to 1 for down. 0 away from the edges, and at the
-     * end of the list.
+     * How hard a drag pulls a lazy list past its nearer edge, from -1 for up to 1 for down. 0 away from the edges, and
+     * at the end of the list.
      *
      * @param edge how far from the edge the pull starts.
      */
@@ -278,8 +283,8 @@ class ReorderState internal constructor(
         val up = (top + edge - pointerY) / edge
         val down = (pointerY - bottom + edge) / edge
         return when {
-            up > 0f && list.canScrollBackward -> -up.coerceAtMost(1f)
-            down > 0f && list.canScrollForward -> down.coerceAtMost(1f)
+            up > 0f && up >= down && list.canScrollBackward -> -up.coerceAtMost(1f)
+            down > 0f && down > up && list.canScrollForward -> down.coerceAtMost(1f)
             else -> 0f
         }
     }
@@ -292,12 +297,13 @@ class ReorderState internal constructor(
         var last = withFrameNanos { it }
         while (pull(edge) != 0f) {
             val now = withFrameNanos { it }
-            listState?.dispatchRawDelta(pull(edge) * pixelsPerSecond * (now - last) / NANOS_PER_SECOND)
+            val elapsed = (now - last).coerceAtMost(LONGEST_FRAME_NANOS)
+            listState?.dispatchRawDelta(pull(edge) * pixelsPerSecond * elapsed / NANOS_PER_SECOND)
             last = now
-            if (isActive) dragTo(pointerY)
+            if (grabbed) dragTo(pointerY)
         }
         withFrameNanos { }
-        if (isActive) dragTo(pointerY)
+        if (grabbed) dragTo(pointerY)
     }
 
     /**
@@ -345,8 +351,26 @@ class ReorderState internal constructor(
     /** Lets go of the item of a lazy list, unless another one was picked up since the drop. */
     internal fun release() {
         if (!isReleasing) return
+        val index = placements[heldKey]?.index
+        released = listState?.layoutInfo?.visibleItemsInfo?.firstOrNull { it.index == index }
         isReleasing = false
         heldKey = null
+    }
+
+    /** Scrolls a lazy list back to the item just let go, when less of it than its held row is left in sight. */
+    internal fun showReleased() {
+        val item = released ?: return
+        released = null
+        val list = listState?.takeIf { !isActive } ?: return
+        fun shown() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.key }
+        val bottom = list.layoutInfo.viewportEndOffset - list.layoutInfo.afterContentPadding
+        if (shown()?.let { it.offset + item.size <= bottom } == true) return
+
+        while (shown() == null && list.canScrollForward) {
+            val viewport = list.layoutInfo.viewportEndOffset - list.layoutInfo.viewportStartOffset
+            if (list.dispatchRawDelta(viewport.toFloat()) == 0f) break
+        }
+        shown()?.let { list.dispatchRawDelta((it.offset - item.offset).toFloat()) }
     }
 
     /**
@@ -430,12 +454,18 @@ fun rememberReorderState(
         withFrameNanos { }
         state.release()
     }
+    LaunchedEffect(state, state.isActive) {
+        if (state.isActive) return@LaunchedEffect
+        withFrameNanos { }
+        state.showReleased()
+    }
     val density = LocalDensity.current
     LaunchedEffect(state, density) {
         val edge = with(density) { SCROLL_EDGE.toPx() }
         val pixelsPerSecond = with(density) { SCROLL_PER_SECOND.toPx() }
-        snapshotFlow { state.pull(edge) != 0f }.collect { isPulled ->
-            if (isPulled) state.scrollWhilePulled(edge, pixelsPerSecond)
+        while (true) {
+            snapshotFlow { state.pull(edge) }.first { it != 0f }
+            state.scrollWhilePulled(edge, pixelsPerSecond)
         }
     }
     return state
@@ -451,6 +481,9 @@ private val SCROLL_EDGE = 24.dp
 private val SCROLL_PER_SECOND = 800.dp
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
+
+/** The longest frame time a drag scrolls the list for. */
+private const val LONGEST_FRAME_NANOS = 50_000_000L
 
 /** Follows the held item, once the finger has moved away from [down], until it comes up. */
 private suspend fun AwaitPointerEventScope.dragHeld(
