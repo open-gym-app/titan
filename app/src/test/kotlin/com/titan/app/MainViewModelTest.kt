@@ -178,6 +178,7 @@ class MainViewModelTest {
             collectState(viewModel)
             assertEquals(MainUiState.Loading, viewModel.uiState.value)
             assertEquals(0, scheduler.syncs)
+            assertFalse(viewModel.hasDeletionFailed.value)
             coVerify(exactly = 0) { noEvolution() }
             coVerify(exactly = 0) { noRewards() }
 
@@ -187,6 +188,26 @@ class MainViewModelTest {
             assertEquals(1, scheduler.syncs)
             coVerify(exactly = 1) { noEvolution() }
             coVerify(exactly = 1) { noRewards() }
+            assertTrue(viewModel.hasDeletionFailed.value)
+
+            viewModel.onDeletionFailureSeen()
+            assertFalse(viewModel.hasDeletionFailed.value)
+        }
+
+    @Test
+    fun `a launch with nothing left to delete reports no failure`() =
+        runTest {
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                localData,
+                RecordingReminderScheduler(),
+                noEvolution,
+                noRewards,
+            )
+            collectState(viewModel)
+
+            ready(viewModel)
+            assertFalse(viewModel.hasDeletionFailed.value)
         }
 
     /** For the tests that do not look at deletions: none was interrupted. */

@@ -14,4 +14,9 @@
     <string name="nav_titan">Titan</string>
 
     <string name="action_settings">Settings</string>
+
+    <!-- Shown at launch, when finishing an interrupted "Delete all data" failed. -->
+    <string name="deletion_failed_title">Could not delete everything</string>
+    <string name="deletion_failed_body">“Delete all data” was interrupted, and finishing it failed. Some data may remain. You can run it again from the settings.</string>
+    <string name="deletion_failed_dismiss">OK</string>
 </resources>

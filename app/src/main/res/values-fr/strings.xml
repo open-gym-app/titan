@@ -10,4 +10,8 @@
     <string name="nav_titan">Titan</string>
 
     <string name="action_settings">Paramètres</string>
+
+    <string name="deletion_failed_title">Impossible de tout supprimer</string>
+    <string name="deletion_failed_body">« Supprimer toutes les données » a été interrompu et n’a pas pu être terminé. Certaines données subsistent peut-être. Vous pouvez relancer la suppression depuis les paramètres.</string>
+    <string name="deletion_failed_dismiss">OK</string>
 </resources>
