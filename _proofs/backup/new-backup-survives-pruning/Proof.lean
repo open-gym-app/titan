@@ -1,7 +1,8 @@
 /-!
-Pruning to `keep ≥ 1` backups never deletes the one the run wrote, leaves
-that many of them, deletes the ones dated after it first, and among the others
-deletes the oldest first.
+Pruning to `keep ≥ 1` backups never deletes the one the run wrote, keeps that
+many of them, lets go of the ones dated after it first, and among the others of
+the oldest first. Past those it keeps at most one more, and never deletes the
+first one a restore can read.
 
 Model: a backup is its name, a number that grows with its date. `existing` is
 the directory listing, newest first, without duplicates. Assumes nothing else
@@ -60,3 +61,39 @@ theorem later_ones_go_first (existing : List Nat) (written keep : Nat)
   unfold kept ordered at isKept
   rw [List.take_append_of_le_length full] at isKept
   simpa using (List.mem_filter.mp (List.mem_of_mem_take isKept)).2
+
+/-- What is left on disk: those kept, and when `restorable` holds for none of them, the next one it holds for. -/
+def survivors (restorable : Nat → Bool) (existing : List Nat) (written keep : Nat) : List Nat :=
+  kept existing written keep ++
+    if (kept existing written keep).any restorable then []
+    else (((ordered existing written).drop keep).find? restorable).toList
+
+theorem kept_survive (restorable : Nat → Bool) (existing : List Nat) (written keep : Nat) :
+    ∀ backup ∈ kept existing written keep, backup ∈ survivors restorable existing written keep :=
+  fun _ isKept => List.mem_append_left _ isKept
+
+theorem at_most_one_more (restorable : Nat → Bool) (existing : List Nat) (written keep : Nat) :
+    (survivors restorable existing written keep).length ≤ (kept existing written keep).length + 1 := by
+  unfold survivors
+  split
+  · simp
+  · cases ((ordered existing written).drop keep).find? restorable <;> simp
+
+theorem first_restorable_survives (restorable : Nat → Bool) (existing : List Nat) (written keep backup : Nat)
+    (first : (ordered existing written).find? restorable = some backup) :
+    backup ∈ survivors restorable existing written keep := by
+  rw [← List.take_append_drop keep (ordered existing written), List.find?_append] at first
+  unfold survivors
+  cases inside : (kept existing written keep).find? restorable with
+  | some found =>
+    have same : found = backup := by
+      have : ((ordered existing written).take keep).find? restorable = some found := inside
+      simpa [this] using first
+    exact List.mem_append_left _ (same ▸ List.mem_of_find?_eq_some inside)
+  | none =>
+    have outside : ((ordered existing written).take keep).find? restorable = none := inside
+    have noneKept : (kept existing written keep).any restorable = false := by
+      simpa [List.find?_eq_none] using inside
+    rw [outside] at first
+    have next : ((ordered existing written).drop keep).find? restorable = some backup := by simpa using first
+    simp [noneKept, next]

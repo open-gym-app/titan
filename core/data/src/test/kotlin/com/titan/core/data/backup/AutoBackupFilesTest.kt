@@ -2,6 +2,7 @@ package com.titan.core.data.backup
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.backup.ExportFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.RandomAccessFile
 
 /** Naming and retention: the two rules that decide what a user is left holding three weeks in. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,12 +114,32 @@ class AutoBackupFilesTest {
     @Test
     fun `pruning leaves a manual export alone`() {
         write("titan-backup-2026-01-01-0900.json")
+        write("titan-auto-2026-04-19.json")
         write("titan-auto-2026-04-26.json")
 
-        files.prune(keep = 0)
+        files.prune(keep = 1)
 
         assertTrue(File(files.directory, "titan-backup-2026-01-01-0900.json").exists())
-        assertEquals(emptyList<String>(), files.existing().map { it.name })
+        assertEquals(listOf("titan-auto-2026-04-26.json"), files.existing().map { it.name })
+    }
+
+    @Test
+    fun `the newest backup a restore can read outlives those too large for one`() {
+        write("titan-auto-2026-03-29.json")
+        write("titan-auto-2026-04-05.json")
+        val tooLarge = listOf(
+            "titan-auto-2026-04-12.json",
+            "titan-auto-2026-04-19.json",
+            "titan-auto-2026-04-26.json",
+        ).onEach(::writeTooLarge)
+
+        assertEquals(1, files.prune(keep = 3, written = files.fileFor(SUNDAY)))
+        assertEquals(listOf("titan-auto-2026-04-05.json") + tooLarge, files.existing().map { it.name }.sorted())
+
+        write("titan-auto-2026-04-26.json")
+
+        assertEquals(1, files.prune(keep = 3, written = files.fileFor(SUNDAY)))
+        assertEquals(tooLarge, files.existing().map { it.name }.sorted())
     }
 
     @Test
@@ -163,6 +185,12 @@ class AutoBackupFilesTest {
 
         files.directory.deleteRecursively()
         assertEquals(0, files.prune(keep = 3))
+    }
+
+    /** A sparse file one byte past what a restore reads. */
+    private fun writeTooLarge(name: String) {
+        write(name)
+        RandomAccessFile(File(files.directory, name), "rw").use { it.setLength(ExportFormat.MAX_DOCUMENT_BYTES + 1) }
     }
 
     private fun write(name: String) {

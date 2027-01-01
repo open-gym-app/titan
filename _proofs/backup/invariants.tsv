@@ -1,2 +1,2 @@
 # id	proof	file	function	statement
-new-backup-survives-pruning	lean	core/data/src/main/kotlin/com/titan/core/data/backup/AutoBackupFiles.kt	prune	Pruning to at least one backup keeps the one just written and as many as it was asked to, and deletes those dated after it first.
+new-backup-survives-pruning	lean	core/data/src/main/kotlin/com/titan/core/data/backup/AutoBackupFiles.kt	prune	Pruning to at least one backup keeps the one just written, as many as it was asked to and the first one a restore can read, and deletes those dated after it first.

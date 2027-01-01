@@ -1,6 +1,7 @@
 package com.titan.core.data.backup
 
 import com.titan.core.domain.backup.BackupDirectory
+import com.titan.core.domain.backup.ExportFormat
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -40,8 +41,9 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
             .sortedByDescending { it.name }
 
     /**
-     * Deletes every automatic backup but [keep], and every `titan-auto-<yyyy-MM-dd>.json.tmp` a killed
-     * run left. Best-effort. Call it after the run's own write.
+     * Deletes every automatic backup but [keep] and, when a restore can read none of those, the next one it can read.
+     * Also deletes every `titan-auto-<yyyy-MM-dd>.json.tmp` a killed run left. Best-effort. Call it after the run's own
+     * write.
      *
      * Proof: `backup/new-backup-survives-pruning`.
      *
@@ -54,9 +56,13 @@ class AutoBackupFiles @Inject constructor(private val backupDirectory: BackupDir
         written: File? = null,
     ): Int {
         val (later, others) = existing().partition { written != null && it.name > written.name }
-        val stale = (others + later).drop(keep.coerceAtLeast(0)) + scratchFiles()
-        return stale.count { it.delete() }
+        val kept = (others + later).take(keep.coerceAtLeast(0))
+        val older = (others + later).drop(kept.size)
+        val restorable = if (kept.none(::isRestorable)) older.firstOrNull(::isRestorable) else null
+        return (older - setOfNotNull(restorable) + scratchFiles()).count { it.delete() }
     }
+
+    private fun isRestorable(backup: File): Boolean = ExportFormat.isRestorable(backup.length())
 
     private fun scratchFiles(): List<File> =
         directory.listFiles().orEmpty()
