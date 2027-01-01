@@ -538,6 +538,27 @@ class NextLoadEngineTest {
     }
 
     @Test
+    fun `an intermediate at the top is asked for one more rep when nothing heavier can be loaded`() {
+        val intermediate = METRIC.copy(
+            fitnessLevel = FitnessLevel.INTERMEDIATE,
+            plateInventory = PlateInventory(listOf(PlateStock(weight = kg(20.0), pairs = 2))),
+        )
+
+        assertSuggestion(
+            NextLoadEngine.suggest(listOf(performance(kg(100.0) to 6)), intermediate, BENCH_PRESS),
+            weight = kg(100.0),
+            reps = 7,
+            reason = SuggestionReason.ADD_REP,
+        )
+        assertSuggestion(
+            NextLoadEngine.suggest(listOf(performance(SetValidator.WEIGHT_MAX_MG to 6)), intermediate, DUMBBELL_PRESS),
+            weight = SetValidator.WEIGHT_MAX_MG,
+            reps = 7,
+            reason = SuggestionReason.ADD_REP,
+        )
+    }
+
+    @Test
     fun `a rack with no plates cannot add to a bar, so the bar gets one more rep`() {
         val barOnly = METRIC.copy(
             plateInventory = PlateInventory(listOf(PlateStock(weight = kg(20.0), pairs = 0))),

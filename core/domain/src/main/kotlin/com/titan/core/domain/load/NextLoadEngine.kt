@@ -44,16 +44,18 @@ object NextLoadEngine {
 
             Verdict.WITHIN -> addRep(latest)
 
-            Verdict.TOP -> when {
-                latest.weight == null -> addRep(latest)
+            Verdict.TOP -> {
+                val heavier = latest.weight
+                    ?.let(rack::increase)
+                    ?.takeIf { it <= SetValidator.WEIGHT_MAX_MG }
+                when {
+                    heavier == null -> addRep(latest)
 
-                increaseEarned(preferences.fitnessLevel, latest, history.getOrNull(1)?.judge(range)) ->
-                    rack.increase(latest.weight)
-                        ?.takeIf { it <= SetValidator.WEIGHT_MAX_MG }
-                        ?.let { heavier -> latest.suggest(heavier, range.min, SuggestionReason.INCREASE) }
-                        ?: addRep(latest)
+                    increaseEarned(preferences.fitnessLevel, latest, history.getOrNull(1)?.judge(range)) ->
+                        latest.suggest(heavier, range.min, SuggestionReason.INCREASE)
 
-                else -> latest.suggest(latest.weight, range.max, SuggestionReason.REPEAT)
+                    else -> latest.suggest(latest.weight, range.max, SuggestionReason.REPEAT)
+                }
             }
         }
     }
