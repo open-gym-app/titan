@@ -1,6 +1,6 @@
 # Política de privacidade do Titan
 
-*Em vigor desde 7 de dezembro de 2026. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
+*Em vigor desde 1º de janeiro de 2027. Também disponível em [English](PRIVACY.md), [français](PRIVACY.fr.md) e [español](PRIVACY.es.md). Em caso de divergência, prevalece a versão em inglês.*
 
 O Titan é um diário de treino para Android. Ele é gratuito, de código aberto e feito por
 voluntários. Esta política cobre o app Titan (`app.titan.gym`) como publicado no Google
@@ -34,8 +34,9 @@ que o Android não deixa nenhum outro app ler.
 Se você ativar o **Backup automático semanal** (Configurações › Backup e restauração), o app
 também grava, uma vez por semana, um arquivo de backup na própria pasta de backups dele, a
 mesma em que **Exportar um backup** grava. Ele mantém os três mais recentes e exclui os mais
-antigos. No Android 11 e versões posteriores, que impedem o acesso de outros apps a essa
-pasta, ela fica no armazenamento compartilhado do aparelho
+antigos. Quando esses três são grandes demais para restaurar, ele também mantém o mais recente
+que pode ser restaurado. No Android 11 e versões posteriores, que impedem o acesso de outros
+apps a essa pasta, ela fica no armazenamento compartilhado do aparelho
 (`Android/data/app.titan.gym/files/backups`). No Android 8 a 10, onde outros apps com acesso ao
 armazenamento poderiam ler esse local, a pasta fica no armazenamento interno privado do app, e
 um backup só sai dela quando você usa **Compartilhar** ou **Salvar uma cópia…** em
