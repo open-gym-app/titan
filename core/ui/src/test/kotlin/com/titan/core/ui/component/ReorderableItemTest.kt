@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,8 +34,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.titan.core.ui.theme.TitanTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -326,7 +332,7 @@ class ReorderableItemTest {
 
     @Test
     fun `an item dragged up to the first visible place of a scrolled list stays under the finger`() {
-        dragInScrolledList(row = 1, rows = -1.1f)
+        dragInScrolledList(row = 1, rows = -1f)
 
         assertEquals(listOf(SCROLLED_TO + 1 to SCROLLED_TO), moves)
         composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
@@ -336,7 +342,106 @@ class ReorderableItemTest {
     fun `an item dragged up onto a partly hidden one takes its place`() {
         dragInScrolledList(row = 1, rows = -1.1f, hidden = 0.75f)
 
-        assertEquals(listOf(SCROLLED_TO + 1 to SCROLLED_TO), moves)
+        assertEquals(SCROLLED_TO + 1 to SCROLLED_TO, moves.first())
+    }
+
+    @Test
+    fun `an item held at the bottom edge scrolls the list and goes to its end`() {
+        dragInScrolledList(row = 1, rows = 40f)
+
+        assertEquals(SCROLLED_ROWS - 1, moves.last().second)
+        assertEquals(moves.map { it.second }.dropLast(1), moves.map { it.first }.drop(1))
+        composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item held at the top edge scrolls the list and goes to its start`() {
+        dragInScrolledList(row = 1, rows = -10f)
+
+        assertEquals(0, moves.last().second)
+        composeTestRule.onNodeWithText("Exercise ${SCROLLED_TO + 1}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item that leaves the edge for one frame keeps scrolling the list`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                LazyReorderableList(List(SCROLLED_ROWS) { "Exercise $it" })
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(Offset(centerX, ROW_HEIGHT.toPx() * 1.5f))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset.Zero)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+        list.performTouchInput { moveTo(Offset(centerX, height - 1f), delayMillis = 0) }
+        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
+        list.performTouchInput { moveTo(center, delayMillis = 0) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        list.performTouchInput { moveTo(Offset(centerX, height - 1f), delayMillis = 0) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertEquals(SCROLLED_ROWS - 1, moves.last().second)
+    }
+
+    @Test
+    fun `a tall item held near its bottom shrinks to a row under the finger`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                CollapsingList()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        val finger = with(composeTestRule.density) { (TOP_PADDING + CARD_HEIGHT * 2 - CARD_SCROLL).toPx() - 1f }
+        list.performTouchInput {
+            down(Offset(centerX, finger))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset(0f, 1f))
+            moveBy(Offset(0f, -1f))
+        }
+        composeTestRule.waitForIdle()
+
+        val top = topOf("Exercise ${SCROLLED_TO + 1}")
+        assertTrue(
+            "$finger is not on the row at $top",
+            finger in top..top + with(composeTestRule.density) { ROW_HEIGHT.toPx() },
+        )
+        list.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertTrue(moves.isEmpty())
+    }
+
+    @Test
+    fun `a tall item held low and let go without moving is still in sight`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                CollapsingList()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(Offset(centerX, (TOP_PADDING + CARD_HEIGHT * 2 - CARD_SCROLL).toPx() - 1f))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset.Zero)
+        }
+        composeTestRule.waitForIdle()
+        val rowTop = topOf("Exercise ${SCROLLED_TO + 1}")
+        list.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(null, held)
+        assertEquals(rowTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
     }
 
     @Test
@@ -394,11 +499,13 @@ class ReorderableItemTest {
         composeTestRule.waitForIdle()
 
         assertEquals("Exercise ${SCROLLED_TO + 1}", held)
-        val (cardTop, rowHeight) = with(composeTestRule.density) {
-            (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL).toPx() to ROW_HEIGHT.toPx()
+        val (rowTop, rowHeight) = with(composeTestRule.density) {
+            val finger = CARD_HEIGHT * 1.5f - CARD_SCROLL
+            val intoCard = (finger - (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL)) / CARD_HEIGHT
+            (finger - ROW_HEIGHT * intoCard).toPx() to ROW_HEIGHT.toPx()
         }
-        assertEquals(cardTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
-        assertEquals(cardTop + rowHeight, topOf("Exercise ${SCROLLED_TO + 2}"), 1f)
+        assertEquals(rowTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
+        assertEquals(rowTop + rowHeight, topOf("Exercise ${SCROLLED_TO + 2}"), 1f)
 
         list.performTouchInput {
             moveBy(Offset(0f, ROW_HEIGHT.toPx() * 1.1f))
@@ -490,12 +597,164 @@ class ReorderableItemTest {
         assertEquals(null, state.keyAt(lastRow))
     }
 
+    @Test
+    fun `an item dragged before the rows collapse shrinks under the finger`() {
+        val state = ReorderState(DEFAULT_HOLD, { _, _ -> }, {}, itemCount = 3)
+        fun place(height: Float) =
+            repeat(3) { state.place(key = it, index = it, bounds = Rect(0f, it * height, 1f, (it + 1) * height)) }
+
+        place(height = 400f)
+        state.lift(1, 780f)
+        state.dragTo(790f)
+        place(height = 300f)
+
+        assertEquals(790f - 0.45f * 300f - 450f, state.translation, 0.5f)
+    }
+
+    @Test
+    fun `a long frame scrolls no further than a short one may`() {
+        val (state, listState) = setStateList()
+        val clock = BroadcastFrameClock()
+
+        composeTestRule.runOnIdle {
+            state.lift("Exercise ${SCROLLED_TO + 1}", ROW_PX * 1.5f)
+            state.dragTo(LIST_PX)
+            val scroll = CoroutineScope(Dispatchers.Unconfined + clock).launch {
+                state.scrollWhilePulled(EDGE_PX, pixelsPerSecond = 1_000f)
+            }
+            val before = listState.scrolled()
+            clock.sendFrame(0L)
+            clock.sendFrame(2_000_000_000L)
+            val travelled = listState.scrolled() - before
+            scroll.cancel()
+
+            assertTrue("$travelled", travelled in 1f..ROW_PX)
+        }
+    }
+
+    @Test
+    fun `a list shorter than its two edges is pulled towards the nearer one only`() {
+        val (state, _) = setStateList(first = 0)
+
+        composeTestRule.runOnIdle {
+            state.lift("Exercise 1", ROW_PX * 1.5f)
+            state.dragTo(LIST_PX / 4)
+            assertEquals(0f, state.pull(LIST_PX), 0f)
+
+            state.dragTo(LIST_PX * 3 / 4)
+            assertTrue(state.pull(LIST_PX) > 0f)
+        }
+    }
+
+    @Test
+    fun `a dropped item of a lazy list moves no further`() {
+        val (state, _) = setStateList()
+
+        composeTestRule.runOnIdle {
+            state.lift("Exercise $SCROLLED_TO", ROW_PX / 2)
+            state.dragTo(ROW_PX / 2 + 1f)
+            state.drop()
+            state.dragTo(ROW_PX * 3)
+
+            assertTrue(state.isReleasing)
+            assertEquals(0f, state.pull(EDGE_PX), 0f)
+            assertTrue(moves.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a dropped item whose row changes height does not scroll the list`() {
+        val (state, listState) = setStateList()
+
+        composeTestRule.runOnIdle {
+            val before = listState.scrolled()
+            val key = "Exercise ${SCROLLED_TO + 1}"
+            state.lift(key, ROW_PX * 1.9f)
+            state.drop()
+            state.place(key, SCROLLED_TO + 1, Rect(0f, ROW_PX, 1f, ROW_PX * 1.5f))
+
+            assertEquals(before, listState.scrolled(), 1f)
+        }
+    }
+
+    @Test
+    fun `an item picked up as a scroll ends is not dragged by it`() {
+        val (state, _) = setStateList()
+        val clock = BroadcastFrameClock()
+
+        composeTestRule.runOnIdle {
+            state.lift("Exercise ${SCROLLED_TO + 1}", ROW_PX * 1.5f)
+            state.dragTo(LIST_PX)
+            val scroll = CoroutineScope(Dispatchers.Unconfined + clock).launch {
+                state.scrollWhilePulled(EDGE_PX, pixelsPerSecond = 1_000f)
+            }
+            clock.sendFrame(0L)
+            state.drop()
+            state.lift("Exercise ${SCROLLED_TO + 2}", LIST_PX - 1f)
+            clock.sendFrame(16_000_000L)
+            clock.sendFrame(32_000_000L)
+            scroll.cancel()
+
+            assertEquals(0f, state.pull(EDGE_PX), 0f)
+        }
+    }
+
+    @Test
+    fun `a tall item let go with only a sliver left in sight is brought back`() {
+        composeTestRule.setContent {
+            TitanTheme {
+                CollapsingList(height = CARD_HEIGHT + TOP_PADDING)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val list = composeTestRule.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(Offset(centerX, (TOP_PADDING + CARD_HEIGHT - CARD_SCROLL).toPx() + 1f))
+            advanceEventTime(HELD_LONG_ENOUGH)
+            moveBy(Offset.Zero)
+        }
+        composeTestRule.waitForIdle()
+        val rowTop = topOf("Exercise ${SCROLLED_TO + 1}")
+        list.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(rowTop, topOf("Exercise ${SCROLLED_TO + 1}"), 1f)
+    }
+
+    /** A lazy list of rows driven by its state alone, with no gesture and no effect, [first] being its first visible row. */
+    private fun setStateList(first: Int = SCROLLED_TO): Pair<ReorderState, LazyListState> {
+        val listState = LazyListState(firstVisibleItemIndex = first)
+        val state = ReorderState(
+            holdDuration = DEFAULT_HOLD,
+            onMove = { from, to -> moves += from to to },
+            onCommit = { commits++ },
+            itemCount = SCROLLED_ROWS,
+            listState = listState,
+        )
+        composeTestRule.setContent {
+            val (row, height) = with(LocalDensity.current) { ROW_PX.toDp() to LIST_PX.toDp() }
+            LazyColumn(state = listState, modifier = Modifier.height(height).reorderable(state)) {
+                items(SCROLLED_ROWS, key = { "Exercise $it" }) { index ->
+                    ReorderableItem(state = state, key = "Exercise $index", index = index) {
+                        Box(modifier = Modifier.fillMaxWidth().height(row))
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        return state to listState
+    }
+
+    /** How far a list of rows of [ROW_PX] is scrolled. */
+    private fun LazyListState.scrolled(): Float = firstVisibleItemIndex * ROW_PX + firstVisibleItemScrollOffset
+
     /** The top of the row tagged [tag], from the top of the screen. */
     private fun topOf(tag: String): Float = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
 
     /** Tall cards under a header, which become short rows alone in the list while one is held. */
     @Composable
-    private fun CollapsingList() {
+    private fun CollapsingList(height: Dp = Dp.Unspecified) {
         var items by remember { mutableStateOf(List(SCROLLED_ROWS) { "Exercise $it" }) }
         val listState = rememberLazyListState(
             initialFirstVisibleItemIndex = SCROLLED_TO + 1,
@@ -514,7 +773,7 @@ class ReorderableItemTest {
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.testTag(LIST).reorderable(state),
+            modifier = Modifier.height(height).testTag(LIST).reorderable(state),
             contentPadding = PaddingValues(top = TOP_PADDING),
         ) {
             if (!state.isActive) item(key = "header") { Text(text = "Header") }
@@ -682,6 +941,9 @@ class ReorderableItemTest {
         val CARD_SCROLL = 350.dp
         val TOP_PADDING = 24.dp
         const val LIST = "list"
+        const val ROW_PX = 64f
+        const val LIST_PX = 640f
+        const val EDGE_PX = 24f
         const val SCROLLED_ROWS = 40
         const val SCROLLED_TO = 14
 
