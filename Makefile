@@ -25,6 +25,7 @@ A11Y_SETTINGS := ADB="$(ADB)" bash tools/a11y/settings.sh
 .PHONY: help seed seed-update seed-rehash seed-check seed-test seed-deps seed-clean translations-check issue-refs-check \
 	issue-refs-test comment-length-check comment-length-test release-gate-check workflows-check test journeys screenshots screenshots-verify lint \
 	demo-data store-screenshots \
+	proofs proofs-kotlin proofs-lean \
 	benchmark baseline-profile a11y-scan a11y-talkback a11y-font-scale a11y-reset a11y-record a11y-settings-test
 
 help: ## List the available targets
@@ -80,6 +81,16 @@ workflows-check: ## Lint the GitHub Actions workflows with actionlint (needs Go)
 
 test: ## Run the JVM unit tests and verify the screenshot references
 	./gradlew test verifyRoborazziDebug
+
+proofs: proofs-lean proofs-kotlin ## Check the invariant proofs: see _proofs/README.md
+
+proofs-lean: ## Check the references to the proofs and the Lean proofs, downloading Lean on first use
+	$(PYTHON) _proofs/proofs.py refs
+	_proofs/tools.sh
+	$(PYTHON) _proofs/proofs.py lean
+
+proofs-kotlin: ## Run the Kotlin checks of the proofs
+	$(PYTHON) _proofs/proofs.py kotlin
 
 journeys: ## Run only the end-to-end journey suite (#29)
 	./gradlew :app:testDebugUnitTest --tests "com.titan.app.ui.EndToEndJourneyTest"

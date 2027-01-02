@@ -1,0 +1,13 @@
+// Adds the Kotlin checks that proofs.py copied into a module's build directory to its test sources.
+allprojects { project ->
+    def checks = project.file("build/proof-checks")
+    if (!checks.isDirectory()) return
+    project.plugins.withId("org.jetbrains.kotlin.jvm") {
+        project.kotlin.sourceSets.getByName("test").kotlin.srcDir(checks)
+    }
+    ["com.android.library", "com.android.application"].each { plugin ->
+        project.plugins.withId(plugin) {
+            project.android.sourceSets.getByName("test").kotlin.srcDir(checks)
+        }
+    }
+}
