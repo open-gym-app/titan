@@ -43,6 +43,8 @@ data class TemplateDraftExercise(
  * @param distance the distance box of an endurance exercise, in kilometres or miles, on the same terms.
  * @param storedWeight the weight [weight] was filled in from, in milligrams, or null when there was none.
  * @param storedDistance the distance [distance] was filled in from, in centimetres, or null when there was none.
+ * @param shownWeight the text [weight] was filled in with for [storedWeight], or null when it is not known.
+ * @param shownDistance the text [distance] was filled in with for [storedDistance], or null when it is not known.
  */
 @Serializable
 data class TemplateDraftSet(
@@ -54,4 +56,6 @@ data class TemplateDraftSet(
     val distance: String = "",
     val storedWeight: Long? = null,
     val storedDistance: Long? = null,
+    val shownWeight: String? = null,
+    val shownDistance: String? = null,
 )

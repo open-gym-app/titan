@@ -147,22 +147,20 @@ class TemplateEditorViewModel @Inject constructor(
                     key = exercise.id,
                     exerciseId = exercise.exerciseId,
                     sets = exercise.sets.map { planned ->
+                        val shownWeight = planned.weight?.let { formatWeightValue(it, unitSystem) }
+                        val shownDistance = planned.distance
+                            ?.let { formatDistanceEntry(it, unitSystem.distanceEntryUnit) }
                         TemplateDraftSet(
                             key = nextSetKey++,
                             setType = planned.setType,
-                            weight = planned.weight
-                                ?.let { formatWeightValue(it, unitSystem) }
-                                .orEmpty(),
+                            weight = shownWeight.orEmpty(),
                             reps = planned.reps?.toString().orEmpty(),
                             duration = planned.duration?.let(::formatClockValue).orEmpty(),
-                            distance = planned.distance?.let {
-                                formatDistanceEntry(
-                                    it,
-                                    unitSystem.distanceEntryUnit,
-                                )
-                            }.orEmpty(),
+                            distance = shownDistance.orEmpty(),
                             storedWeight = planned.weight,
                             storedDistance = planned.distance,
+                            shownWeight = shownWeight,
+                            shownDistance = shownDistance,
                         )
                     },
                     supersetGroup = exercise.supersetGroup,
@@ -702,7 +700,9 @@ private fun TemplateDraftExercise.withSetAdded(key: Long): TemplateDraftExercise
  * Proof: `figures/untouched-figure-is-kept`.
  */
 private fun TemplateDraftSet.plannedWeight(unitSystem: UnitSystem): Long? =
-    editedFigure(weight, storedWeight, { formatWeightValue(it, unitSystem) }) { parseWeightMilligrams(it, unitSystem) }
+    editedFigure(weight, storedWeight, { shownWeight ?: formatWeightValue(it, unitSystem) }) {
+        parseWeightMilligrams(it, unitSystem)
+    }
 
 /**
  * The distance box in centimetres, on the terms of [plannedWeight].
@@ -710,7 +710,9 @@ private fun TemplateDraftSet.plannedWeight(unitSystem: UnitSystem): Long? =
  * Proof: `figures/untouched-figure-is-kept`.
  */
 private fun TemplateDraftSet.plannedDistance(unit: DistanceUnit): Long? =
-    editedFigure(distance, storedDistance, { formatDistanceEntry(it, unit) }) { parseDistanceCentimetres(it, unit) }
+    editedFigure(distance, storedDistance, { shownDistance ?: formatDistanceEntry(it, unit) }) {
+        parseDistanceCentimetres(it, unit)
+    }
 
 /** Which of this set's figures cannot be stored. */
 private fun TemplateDraftSet.errors(
@@ -812,7 +814,7 @@ private fun TemplateDraft.mapSet(
         row.copy(sets = row.sets.map { if (it.key == setKey) change(it) else it })
     }
 
-/** The draft with the stored figures its sets lack taken from the same sets of [seed]. */
+/** The draft with the stored figures and shown texts its sets lack taken from the same sets of [seed]. */
 private fun TemplateDraft.withStoredFiguresOf(seed: TemplateDraft): TemplateDraft {
     val seeded = seed.exercises.associate { row -> row.key to row.sets.associateBy(TemplateDraftSet::key) }
     return copy(
@@ -823,6 +825,8 @@ private fun TemplateDraft.withStoredFiguresOf(seed: TemplateDraft): TemplateDraf
                     set.copy(
                         storedWeight = set.storedWeight ?: source?.storedWeight,
                         storedDistance = set.storedDistance ?: source?.storedDistance,
+                        shownWeight = set.shownWeight ?: source?.shownWeight,
+                        shownDistance = set.shownDistance ?: source?.shownDistance,
                     )
                 },
             )

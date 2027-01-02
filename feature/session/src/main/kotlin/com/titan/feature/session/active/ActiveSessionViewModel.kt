@@ -70,6 +70,7 @@ import com.titan.core.ui.component.PreviousSet
 import com.titan.core.ui.component.SessionProgress
 import com.titan.core.ui.component.supersetGroupNames
 import com.titan.core.ui.component.supersetLabels
+import com.titan.core.ui.format.DistanceUnit
 import com.titan.core.ui.format.EntryUnits
 import com.titan.core.ui.format.distanceEntryUnit
 import com.titan.core.ui.format.editedFigure
@@ -183,6 +184,7 @@ class ActiveSessionViewModel @Inject constructor(
     /** What the user is in the middle of, which no store has an opinion about. */
     private val screenState = MutableStateFlow(
         ScreenState(
+            typedUnits = typedInput.value.typedUnits,
             nameDraft = typedInput.value.nameDraft,
             setEdits = typedInput.value.setEdits,
             collapsedMobility = typedInput.value.collapsedMobility,
@@ -194,6 +196,7 @@ class ActiveSessionViewModel @Inject constructor(
         viewModelScope.launch {
             screenState.collect {
                 typedInput.value = TypedInput(
+                    typedUnits = it.typedUnits,
                     nameDraft = it.nameDraft,
                     setEdits = it.setEdits,
                     collapsedMobility = it.collapsedMobility,
@@ -339,18 +342,29 @@ class ActiveSessionViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            var seen: UnitSystem? = null
             userPreferencesRepository.observe().collect { preferences ->
                 defaultRest = preferences.defaultRestDuration
                 restNotificationsOn = NotificationKind.REST_TIMER in preferences.notifications
                 autoOpenRestTimer = preferences.autoOpenRestTimer
-                val previous = seen
-                seen = preferences.unitSystem
+                val previous = screenState.value.typedUnits
                 unitSystem.value = preferences.unitSystem
+                if (previous == null) screenState.update { it.copy(typedUnits = preferences.unitSystem) }
                 if (previous == null || previous == preferences.unitSystem) return@collect
-                setEditWritten.clear()
-                setEditCommitted.clear()
-                screenState.update { it.copy(setEdits = emptyMap(), cardioSet = null) }
+                setEditCommitted.entries.forEach {
+                    it.setValue(it.value.inUnits(from = previous, to = preferences.unitSystem))
+                }
+                screenState.update { state ->
+                    state.copy(
+                        typedUnits = preferences.unitSystem,
+                        entries = state.entries.mapValues { (exerciseId, entry) ->
+                            val converted = entry.inUnits(from = previous, to = preferences.unitSystem)
+                            converted.copy(error = validate(converted, unitsOf(exerciseId)))
+                        },
+                        setEdits = state.setEdits.mapValues { (_, edit) ->
+                            edit.inUnits(from = previous, to = preferences.unitSystem)
+                        },
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -477,10 +491,10 @@ class ActiveSessionViewModel @Inject constructor(
     private fun fillTarget(sessionExerciseId: Long) {
         val exercise = exerciseRow(sessionExerciseId) ?: return
         val target = targets.value[exercise.exerciseId] ?: return
-        val weight = target.weight?.let { formatWeightValue(it, unitSystem.value) }.orEmpty()
+        val weight = target.weight?.let { shownWeight(it, unitSystem.value) }
         editEntry(sessionExerciseId) {
-            it.copy(
-                weight = it.weight.ifBlank { weight },
+            val filled = if (it.weight.isBlank()) it.copy(weight = weight?.text.orEmpty(), shownWeight = weight) else it
+            filled.copy(
                 reps = it.reps.ifBlank { target.reps.toString() },
             )
         }
@@ -509,21 +523,20 @@ class ActiveSessionViewModel @Inject constructor(
         saveDraftSoon()
     }
 
-    /** Why the entry as typed would be refused, or null. [stored] is the set the entry corrects, if any. */
+    /** Why the entry as typed would be refused, or null. */
     private fun validate(
         entry: SetEntry,
         units: EntryUnits,
-        stored: WorkoutSet? = null,
     ): SetEntryError? {
-        val weight = weightField(entry.weight, stored?.weight)
+        val weight = weightField(entry)
         if (weight.isMalformed) return SetEntryError.WeightNotANumber
         val reps = repsField(entry.reps)
         if (reps.isMalformed) return SetEntryError.RepsNotANumber
         val duration = durationField(entry.duration, units)
         if (duration.isMalformed) return SetEntryError.DurationNotATime
-        val distance = distanceField(entry.distance, units, stored?.distance)
+        val distance = distanceField(entry, units)
         if (distance.isMalformed) return SetEntryError.DistanceNotANumber
-        val elevation = elevationField(entry.elevation, stored?.elevationGain)
+        val elevation = elevationField(entry)
         if (elevation.isMalformed) return SetEntryError.ElevationNotANumber
         val steps = stepsField(entry.steps)
         if (steps.isMalformed) return SetEntryError.StepsNotANumber
@@ -547,20 +560,12 @@ class ActiveSessionViewModel @Inject constructor(
         return SetValidator.validate(candidate).reasonOrNull()?.let(SetEntryError::Refused)
     }
 
-    /** The weight field read as milligrams, in the unit the user types in, or [stored] while untouched. */
-    private fun weightField(
-        text: String,
-        stored: Long? = null,
-    ): Field<Long> {
-        val system = unitSystem.value
-        return when {
-            text.isBlank() -> Field.absent()
-
-            else -> Field.of(
-                editedFigure(text, stored, { formatWeightValue(it, system) }) { parseWeightMilligrams(it, system) },
-            )
+    /** The weight field read as milligrams, in the unit the user types in. */
+    private fun weightField(entry: SetEntry): Field<Long> =
+        when {
+            entry.weight.isBlank() -> Field.absent()
+            else -> Field.of(entry.weightIn(unitSystem.value))
         }
-    }
 
     private fun repsField(text: String): Field<Int> =
         when {
@@ -578,22 +583,12 @@ class ActiveSessionViewModel @Inject constructor(
             else -> Field.of(parseClockSeconds(text, units.bareClockNumber))
         }
 
-    /** The elevation field read as centimetres, in the system's elevation unit, or [stored] while untouched. */
-    private fun elevationField(
-        text: String,
-        stored: Long? = null,
-    ): Field<Long> {
-        val system = unitSystem.value
-        return when {
-            text.isBlank() -> Field.absent()
-
-            else -> Field.of(
-                editedFigure(text, stored, { formatElevationValue(it, system) }) {
-                    parseElevationCentimetres(it, system)
-                },
-            )
+    /** The elevation field read as centimetres, in the system's elevation unit. */
+    private fun elevationField(entry: SetEntry): Field<Long> =
+        when {
+            entry.elevation.isBlank() -> Field.absent()
+            else -> Field.of(entry.elevationIn(unitSystem.value))
         }
-    }
 
     /** The steps field read as a whole count. */
     private fun stepsField(text: String): Field<Int> =
@@ -602,20 +597,14 @@ class ActiveSessionViewModel @Inject constructor(
             else -> Field.of(text.trim().toIntOrNull())
         }
 
-    /** The distance field read as centimetres, in the unit its exercise is typed in, or [stored] while untouched. */
+    /** The distance field read as centimetres, in the unit its exercise is typed in. */
     private fun distanceField(
-        text: String,
+        entry: SetEntry,
         units: EntryUnits,
-        stored: Long? = null,
     ): Field<Long> =
         when {
-            text.isBlank() -> Field.absent()
-
-            else -> Field.of(
-                editedFigure(text, stored, { formatDistanceEntry(it, units.distanceUnit) }) {
-                    parseDistanceCentimetres(it, units.distanceUnit)
-                },
-            )
+            entry.distance.isBlank() -> Field.absent()
+            else -> Field.of(entry.distanceIn(units.distanceUnit))
         }
 
     /**
@@ -642,9 +631,9 @@ class ActiveSessionViewModel @Inject constructor(
             val units = unitsOf(sessionExerciseId)
             val draft = ActiveSet(
                 reps = repsField(entry.reps).value,
-                weight = weightField(entry.weight).value,
+                weight = weightField(entry).value,
                 duration = durationField(entry.duration, units).value,
-                distance = distanceField(entry.distance, units).value,
+                distance = distanceField(entry, units).value,
                 rpe = entry.rpe,
                 setType = entry.setType,
                 notes = entry.notes?.trim()?.ifEmpty { null },
@@ -805,7 +794,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             val edited = change(state.setEdits[setId] ?: stored.toEntry(unitSystem.value))
             state.copy(
-                setEdits = state.setEdits + (setId to edited.copy(error = validate(edited, units, stored))),
+                setEdits = state.setEdits + (setId to edited.copy(error = validate(edited, units))),
                 message = null,
             )
         }
@@ -838,7 +827,15 @@ class ActiveSessionViewModel @Inject constructor(
             ?: setEditWritten[setId]?.toEntry(unitSystem.value)
             ?: loaded.value?.setById(setId)?.toEntry(unitSystem.value)
         screenState.update { it.copy(cardioSet = null) }
-        if (stored != null) typeIntoSet(setId) { it.copy(elevation = stored.elevation, steps = stored.steps) }
+        if (stored != null) {
+            typeIntoSet(setId) {
+                it.copy(
+                    elevation = stored.elevation,
+                    shownElevation = stored.shownElevation,
+                    steps = stored.steps,
+                )
+            }
+        }
         commitSet(sessionExerciseId, setId)
     }
 
@@ -888,11 +885,11 @@ class ActiveSessionViewModel @Inject constructor(
         val units = unitsOf(sessionExerciseId)
         val stored = target.stored
         val draft = stored.toActiveSet().copy(
-            weight = weightField(entry.weight, stored.weight).value,
+            weight = weightField(entry).value,
             reps = repsField(entry.reps).value,
             duration = durationField(entry.duration, units).value,
-            distance = distanceField(entry.distance, units, stored.distance).value,
-            elevationGain = elevationField(entry.elevation, stored.elevationGain).value,
+            distance = distanceField(entry, units).value,
+            elevationGain = elevationField(entry).value,
             steps = stepsField(entry.steps).value,
             rpe = entry.rpe,
             setType = entry.setType,
@@ -1957,6 +1954,8 @@ private fun ScreenState.toBaseUiState(): ActiveSessionUiState =
 /** The part of [ScreenState] that outlives the process in saved instance state. */
 @Serializable
 private data class TypedInput(
+    /** The unit system [setEdits] is typed in. */
+    val typedUnits: UnitSystem? = null,
     val nameDraft: String? = null,
     val setEdits: Map<Long, SetEntry> = emptyMap(),
     /** Which suggestion cards are folded shut and which have been sent away. */
@@ -1980,6 +1979,7 @@ internal fun bankedPause(
  * What the user is in the middle of.
  *
  * @param entries the half-typed set of each exercise, keyed by `session_exercise` id.
+ * @param typedUnits the unit system [entries] and [setEdits] are typed in, or null before the settings are read.
  * @param setEdits what has been typed over a set that is already logged, keyed by `workout_set` id.
  * @param savingSetIds the sets whose correction is being written.
  * @param deletedSet the set behind the offer to undo, held until the offer is taken or lapses.
@@ -1989,6 +1989,7 @@ internal fun bankedPause(
  * @param isRestSheetOpen whether the sheet has been raised and not since swiped away.
  */
 private data class ScreenState(
+    val typedUnits: UnitSystem? = null,
     val entries: Map<Long, SetEntry> = emptyMap(),
     val setEdits: Map<Long, SetEntry> = emptyMap(),
     val savingSetIds: Set<Long> = emptySet(),
@@ -2268,10 +2269,10 @@ private fun SetEntry.toActiveSets(
     unitSystem: UnitSystem,
     units: EntryUnits,
 ): List<ActiveSet> {
-    val weightValue = weight.takeIf { it.isNotBlank() }?.let { parseWeightMilligrams(it, unitSystem) }
+    val weightValue = weightIn(unitSystem)
     val repsValue = reps.takeIf { it.isNotBlank() }?.trim()?.toIntOrNull()
     val durationValue = duration.takeIf { it.isNotBlank() }?.let { parseClockSeconds(it, units.bareClockNumber) }
-    val distanceValue = distance.takeIf { it.isNotBlank() }?.let { parseDistanceCentimetres(it, units.distanceUnit) }
+    val distanceValue = distanceIn(units.distanceUnit)
     val note = notes?.trim()?.ifEmpty { null }
 
     if (listOfNotNull(weightValue, repsValue, durationValue, distanceValue, rpe, note).isEmpty()) return emptyList()
@@ -2296,15 +2297,12 @@ private fun SetEntry.toActiveSets(
  */
 private fun WorkoutSet.toEntry(unitSystem: UnitSystem): SetEntry =
     SetEntry(
-        weight = weight?.let { formatWeightValue(it, unitSystem) }.orEmpty(),
         reps = reps?.toString().orEmpty(),
         duration = duration?.let(::formatClockValue).orEmpty(),
-        distance = distance?.let { formatDistanceEntry(it, unitSystem.distanceEntryUnit) }.orEmpty(),
         rpe = rpe,
         setType = setType,
-        elevation = elevationGain?.let { formatElevationValue(it, unitSystem) }.orEmpty(),
         steps = steps?.toString().orEmpty(),
-    )
+    ).showing(weight, distance, elevationGain, unitSystem)
 
 /** Whether this correction says the same thing as the set it was read from. */
 private fun ActiveSet.matches(stored: WorkoutSet): Boolean =
@@ -2328,19 +2326,94 @@ private fun ActiveSet.matches(other: ActiveSet): Boolean =
         rpe == other.rpe &&
         setType == other.setType
 
+/** [milligrams] as a weight field in [unitSystem] shows it. */
+private fun shownWeight(
+    milligrams: Long,
+    unitSystem: UnitSystem,
+): ShownFigure = ShownFigure(milligrams, formatWeightValue(milligrams, unitSystem))
+
+/** [centimetres] as a distance field in [unit] shows it. */
+private fun shownDistance(
+    centimetres: Long,
+    unit: DistanceUnit,
+): ShownFigure = ShownFigure(centimetres, formatDistanceEntry(centimetres, unit))
+
+/** [centimetres] as a climb field in [unitSystem] shows it. */
+private fun shownElevation(
+    centimetres: Long,
+    unitSystem: UnitSystem,
+): ShownFigure = ShownFigure(centimetres, formatElevationValue(centimetres, unitSystem))
+
+/** The figure [text] says: the shown one while the text is untouched, and what [parse] reads otherwise. */
+private inline fun ShownFigure?.readFrom(
+    text: String,
+    parse: (String) -> Long?,
+): Long? = editedFigure(text, this, ShownFigure::text) { parse(it)?.let { value -> ShownFigure(value, it) } }?.value
+
+/** The weight field in milligrams, typed in [unitSystem]. */
+internal fun SetEntry.weightIn(unitSystem: UnitSystem): Long? =
+    shownWeight.readFrom(weight) { parseWeightMilligrams(it, unitSystem) }
+
+/** The distance field in centimetres, typed in [unit]. */
+internal fun SetEntry.distanceIn(unit: DistanceUnit): Long? =
+    shownDistance.readFrom(distance) { parseDistanceCentimetres(it, unit) }
+
+/** The climb field in centimetres, typed in [unitSystem]. */
+internal fun SetEntry.elevationIn(unitSystem: UnitSystem): Long? =
+    shownElevation.readFrom(elevation) { parseElevationCentimetres(it, unitSystem) }
+
+/**
+ * The entry with its weight, distance and climb read in [from] and written in [to]. Text that is no figure is kept.
+ *
+ * Proof: `figures/unit-switch-keeps-the-figure`.
+ */
+internal fun SetEntry.inUnits(
+    from: UnitSystem,
+    to: UnitSystem,
+): SetEntry {
+    val newWeight = weightIn(from)?.let { shownWeight(it, to) }
+    val newDistance = distanceIn(from.distanceEntryUnit)?.let { shownDistance(it, to.distanceEntryUnit) }
+    val newElevation = elevationIn(from)?.let { shownElevation(it, to) }
+    return copy(
+        weight = newWeight?.text ?: weight,
+        distance = newDistance?.text ?: distance,
+        elevation = newElevation?.text ?: elevation,
+        shownWeight = newWeight,
+        shownDistance = newDistance,
+        shownElevation = newElevation,
+    )
+}
+
 /** A restored half-typed set as the fields it was typed into. */
 private fun ActiveSet.toEntry(unitSystem: UnitSystem): SetEntry =
     SetEntry(
-        weight = weight?.let { formatWeightValue(it, unitSystem) }.orEmpty(),
         reps = reps?.toString().orEmpty(),
         duration = duration?.let(::formatClockValue).orEmpty(),
-        distance = distance?.let { formatDistanceEntry(it, unitSystem.distanceEntryUnit) }.orEmpty(),
         rpe = rpe,
         setType = setType,
         notes = notes,
-        elevation = elevationGain?.let { formatElevationValue(it, unitSystem) }.orEmpty(),
         steps = steps?.toString().orEmpty(),
+    ).showing(weight, distance, elevationGain, unitSystem)
+
+/** The entry with its weight, distance and climb filled in, in [unitSystem]. A null figure leaves a blank field. */
+private fun SetEntry.showing(
+    milligrams: Long?,
+    centimetres: Long?,
+    climb: Long?,
+    unitSystem: UnitSystem,
+): SetEntry {
+    val newWeight = milligrams?.let { shownWeight(it, unitSystem) }
+    val newDistance = centimetres?.let { shownDistance(it, unitSystem.distanceEntryUnit) }
+    val newElevation = climb?.let { shownElevation(it, unitSystem) }
+    return copy(
+        weight = newWeight?.text.orEmpty(),
+        distance = newDistance?.text.orEmpty(),
+        elevation = newElevation?.text.orEmpty(),
+        shownWeight = newWeight,
+        shownDistance = newDistance,
+        shownElevation = newElevation,
     )
+}
 
 /** A set from an earlier session as the reference the `PREV` column draws. */
 private fun WorkoutSet.toPreviousSet(): PreviousSet =

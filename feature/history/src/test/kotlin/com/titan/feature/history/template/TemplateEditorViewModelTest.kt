@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.Locale
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,6 +51,11 @@ class TemplateEditorViewModelTest {
     private val preferences = FakeUserPreferencesRepository(
         UserPreferences(unitSystem = UnitSystem.METRIC, defaultRestDuration = 90.seconds),
     )
+
+    private val deviceLocale = Locale.getDefault()
+
+    @After
+    fun restoreLocale() = Locale.setDefault(deviceLocale)
 
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
@@ -1099,13 +1106,30 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
+    fun `a draft restored after a language change keeps the figures it did not touch`() =
+        runTest {
+            Locale.setDefault(Locale.FRANCE)
+            val plan = PlannedSet(weight = 60_123_456, reps = 8, distance = 512_345)
+            val templates = templateStore(pushDayBody().map { it.copy(sets = listOf(plan)) })
+            viewModel(templates = templates).setReps(exercise = 0, set = 0, text = "10")
+
+            Locale.setDefault(Locale.US)
+            val restored = viewModel(templates = templates)
+            assertEquals("60,12", restored.uiState.value.exercises.first().sets.single().weight)
+            restored.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertEquals(listOf(plan.copy(reps = 10)), templates.storedExercises(1).first().sets)
+        }
+
+    @Test
     fun `a draft written without its stored figures takes them from the template`() =
         runTest {
             preferences.setUnitSystem(UnitSystem.IMPERIAL)
             val templates = templateStore()
             viewModel(templates = templates).setReps(exercise = 0, set = 0, text = "10")
-            val withoutFigures = checkNotNull(drafts.stored).replace(Regex(""","stored(Weight|Distance)":[^,}]+"""), "")
-            assertFalse("stored" in withoutFigures)
+            val figures = Regex(""","(stored|shown)(Weight|Distance)":[^,}]+""")
+            val withoutFigures = checkNotNull(drafts.stored).replace(figures, "")
+            assertFalse("stored" in withoutFigures || "shown" in withoutFigures)
 
             drafts.corrupt(withoutFigures)
             val reverted = viewModel(templates = templates)

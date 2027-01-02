@@ -92,6 +92,8 @@ class TemplateDraftFormatTest {
                             distance = "3.107",
                             storedWeight = 83_914_589,
                             storedDistance = 500_000,
+                            shownWeight = "185",
+                            shownDistance = "3.107",
                         ),
                     ),
                     supersetGroup = 0,

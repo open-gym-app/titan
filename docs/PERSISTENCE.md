@@ -378,7 +378,7 @@ A rest that ran out while the process was dead is restored as `Finished` without
 
 - **Until SAVE, the plan exists nowhere else**: `UpdateTemplateUseCase` writes a template whole. The plan lives here and not in saved state, which a swipe out of Recents loses. The editor's dialogs and picker request are in its `SavedStateHandle`.
 - **It is one slot.** `TemplateDraft.templateId` says which template (`0` for a new one), and an editor opened on another takes the slot. It is cleared when the editor is clean, by a wipe and by an import.
-- **Figures are the typed text, with their unit**: `TemplateDraftSet.weight` is a `String` and `TemplateDraft.unitSystem` travels with it. Parsing happens on SAVE.
+- **Figures are the typed text, with their unit**: `TemplateDraftSet.weight` is a `String` and `TemplateDraft.unitSystem` travels with it. Parsing happens on SAVE, except for a figure whose text still equals `shownWeight` or `shownDistance`, which is saved as `storedWeight` or `storedDistance`.
 - **Keys are saved too.** Unsaved lines have negative keys counting down from -1, and sets count up from 1. Restoring moves both counters past what the draft holds.
 
 ## Saved instance state, and where it stops
