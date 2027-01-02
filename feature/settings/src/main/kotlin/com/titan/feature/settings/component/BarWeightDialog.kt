@@ -21,7 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.format.formatWeightLimit
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.core.ui.format.weightSuffix
@@ -36,6 +38,8 @@ private val IMPERIAL_BARS = listOf(45.0, 35.0, 25.0)
 /**
  * The bar weight the plate calculator works up from: three common bars, and a field for anything else.
  *
+ * Proof: `figures/untouched-figure-is-kept`.
+ *
  * @param onConfirm the new bar weight, in milligrams.
  */
 @Composable
@@ -46,11 +50,14 @@ fun BarWeightDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var text by rememberSaveable(barWeight, unitSystem) {
-        mutableStateOf(formatWeightValue(barWeight, unitSystem))
-    }
+    val shownText = rememberSaveable(barWeight, unitSystem) { formatWeightValue(barWeight, unitSystem) }
+    var text by rememberSaveable(barWeight, unitSystem) { mutableStateOf(shownText) }
+    var pickedPreset by rememberSaveable(barWeight, unitSystem) { mutableStateOf<Long?>(null) }
 
-    val milligrams = parseWeightMilligrams(text, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
+    val entered = pickedPreset ?: editedFigure(text, barWeight, { shownText }) {
+        parseWeightMilligrams(it, unitSystem)
+    }
+    val milligrams = entered?.takeIf { it in 1..UserPreferences.MAX_BAR_WEIGHT }
     val isValid = milligrams != null
 
     AlertDialog(
@@ -74,7 +81,10 @@ fun BarWeightDialog(
                         val presetText = formatWeightValue(presetMilligrams, unitSystem)
                         FilterChip(
                             selected = milligrams == presetMilligrams,
-                            onClick = { text = presetText },
+                            onClick = {
+                                text = presetText
+                                pickedPreset = presetMilligrams
+                            },
                             label = { Text(text = formatWeight(presetMilligrams, unitSystem)) },
                         )
                     }
@@ -82,7 +92,10 @@ fun BarWeightDialog(
 
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    onValueChange = {
+                        text = it
+                        pickedPreset = null
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     isError = text.isNotBlank() && !isValid,
@@ -99,7 +112,7 @@ fun BarWeightDialog(
                             Text(
                                 text = stringResource(
                                     R.string.settings_bar_weight_invalid,
-                                    formatWeight(UserPreferences.MAX_BAR_WEIGHT, unitSystem),
+                                    formatWeightLimit(UserPreferences.MAX_BAR_WEIGHT, unitSystem),
                                 ),
                             )
                         }

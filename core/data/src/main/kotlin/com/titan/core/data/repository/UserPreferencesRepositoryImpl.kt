@@ -1,6 +1,7 @@
 package com.titan.core.data.repository
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -118,22 +119,30 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[UserPreferencesKeys.TRAINING_GOAL] = trainingGoal.name }
     }
 
+    override suspend fun setTrainingGoal(
+        trainingGoal: TrainingGoal,
+        customRepRange: RepRange?,
+        customIncrement: Long?,
+    ) {
+        requireCustomIncrement(customIncrement)
+        dataStore.edit { preferences ->
+            preferences[UserPreferencesKeys.TRAINING_GOAL] = trainingGoal.name
+            customRepRange?.let { preferences.putCustomRepRange(it) }
+            customIncrement?.let { preferences[UserPreferencesKeys.CUSTOM_INCREMENT] = it }
+        }
+    }
+
     override suspend fun setFitnessLevel(fitnessLevel: FitnessLevel) {
         dataStore.edit { it[UserPreferencesKeys.FITNESS_LEVEL] = fitnessLevel.name }
     }
 
     /** Stores both ends of the range in one `edit`. */
     override suspend fun setCustomRepRange(range: RepRange) {
-        dataStore.edit {
-            it[UserPreferencesKeys.CUSTOM_REP_RANGE_MIN] = range.min
-            it[UserPreferencesKeys.CUSTOM_REP_RANGE_MAX] = range.max
-        }
+        dataStore.edit { it.putCustomRepRange(range) }
     }
 
     override suspend fun setCustomIncrement(milligrams: Long?) {
-        require(milligrams == null || milligrams in 1..UserPreferences.MAX_CUSTOM_INCREMENT) {
-            "the custom increment must be in 1..${UserPreferences.MAX_CUSTOM_INCREMENT} mg or absent, was $milligrams"
-        }
+        requireCustomIncrement(milligrams)
         dataStore.edit {
             if (milligrams == null) {
                 it.remove(UserPreferencesKeys.CUSTOM_INCREMENT)
@@ -240,6 +249,18 @@ private object UserPreferencesKeys {
             NotificationKind.SESSION -> booleanPreferencesKey("notifications_session")
             NotificationKind.PROGRESSION -> booleanPreferencesKey("notifications_progression")
         }
+}
+
+/** Refuses a custom step outside its bounds. */
+private fun requireCustomIncrement(milligrams: Long?) =
+    require(milligrams == null || milligrams in 1..UserPreferences.MAX_CUSTOM_INCREMENT) {
+        "the custom increment must be in 1..${UserPreferences.MAX_CUSTOM_INCREMENT} mg or absent, was $milligrams"
+    }
+
+/** Puts both ends of [range]. */
+private fun MutablePreferences.putCustomRepRange(range: RepRange) {
+    this[UserPreferencesKeys.CUSTOM_REP_RANGE_MIN] = range.min
+    this[UserPreferencesKeys.CUSTOM_REP_RANGE_MAX] = range.max
 }
 
 /**

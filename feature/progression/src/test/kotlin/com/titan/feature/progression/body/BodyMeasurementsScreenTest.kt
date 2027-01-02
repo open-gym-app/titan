@@ -32,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
+import java.util.Locale
 
 /** The body screen, driven from hand-built state. */
 @RunWith(RobolectricTestRunner::class)
@@ -297,6 +298,30 @@ class BodyMeasurementsScreenTest {
 
         composeTestRule.onNodeWithText("77.9").assertIsDisplayed()
         composeTestRule.onNodeWithText("102").assertIsDisplayed()
+    }
+
+    @Test
+    fun `untouched figures survive a language change while the form is open`() {
+        val entry = blankEntry().copy(id = 1, weight = 80_000_000, chest = 1_023)
+        val restoration = StateRestorationTester(composeTestRule)
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.FRANCE)
+            restoration.setContent {
+                TitanTheme(unitSystem = UnitSystem.IMPERIAL) {
+                    MeasurementForm(entry = entry, onSave = { saved += it }, onCancel = {})
+                }
+            }
+            composeTestRule.onNodeWithText("176,37").assertIsDisplayed()
+
+            Locale.setDefault(Locale.US)
+            restoration.emulateSavedInstanceStateRestore()
+            formButton("Save").performClick()
+        } finally {
+            Locale.setDefault(previous)
+        }
+
+        assertEquals(entry, saved.single())
     }
 
     /** The form's own footer buttons, scrolled into view first. */

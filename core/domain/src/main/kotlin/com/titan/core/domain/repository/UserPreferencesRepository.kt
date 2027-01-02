@@ -84,6 +84,20 @@ interface UserPreferencesRepository {
     suspend fun setTrainingGoal(trainingGoal: TrainingGoal)
 
     /**
+     * Sets the training goal with the CUSTOM rep range and step, in milligrams, in one write. A null range or step
+     * leaves the stored one.
+     *
+     * @throws IllegalArgumentException if [customIncrement] is zero or negative, or is more than
+     *   [com.titan.core.domain.model.UserPreferences.MAX_CUSTOM_INCREMENT].
+     * @throws IOException if the settings cannot be written.
+     */
+    suspend fun setTrainingGoal(
+        trainingGoal: TrainingGoal,
+        customRepRange: RepRange?,
+        customIncrement: Long?,
+    )
+
+    /**
      * Sets the fitness level.
      *
      * @throws IOException if the settings cannot be written.

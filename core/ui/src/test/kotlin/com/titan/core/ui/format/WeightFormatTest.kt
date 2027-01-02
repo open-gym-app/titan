@@ -42,6 +42,13 @@ class WeightFormatTest {
         }
 
     @Test
+    fun `a limit reads as a weight within it`() =
+        withLocale(Locale.UK) {
+            assertEquals("10000 kg", formatWeightLimit(SetValidator.WEIGHT_MAX_MG, UnitSystem.METRIC))
+            assertEquals("22046.22 lb", formatWeightLimit(SetValidator.WEIGHT_MAX_MG, UnitSystem.IMPERIAL))
+        }
+
+    @Test
     fun `a projection is rounded to the whole unit`() =
         withLocale(Locale.UK) {
             assertEquals("22.75", formatWeightValue(22_750_000, UnitSystem.METRIC))

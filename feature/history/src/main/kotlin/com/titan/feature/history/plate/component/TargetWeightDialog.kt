@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import com.titan.core.ui.format.editedFigure
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.core.ui.format.weightSuffix
@@ -23,6 +24,8 @@ import com.titan.feature.history.R
 
 /**
  * The target, typed.
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
  *
  * @param onConfirm the new target, in milligrams.
  */
@@ -35,11 +38,12 @@ fun TargetWeightDialog(
 ) {
     val unitSystem = LocalUnitSystem.current
 
-    var text by rememberSaveable(target, unitSystem) {
-        mutableStateOf(formatWeightValue(target, unitSystem))
-    }
+    val shownText = rememberSaveable(target, unitSystem) { formatWeightValue(target, unitSystem) }
+    var text by rememberSaveable(target, unitSystem) { mutableStateOf(shownText) }
 
-    val milligrams = parseWeightMilligrams(text, unitSystem)?.takeIf { it > 0 }
+    val milligrams = editedFigure(text, target, { shownText }) {
+        parseWeightMilligrams(it, unitSystem)
+    }?.takeIf { it > 0 }
 
     AlertDialog(
         modifier = modifier,

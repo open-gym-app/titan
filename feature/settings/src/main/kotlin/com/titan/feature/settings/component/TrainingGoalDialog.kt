@@ -28,7 +28,8 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.ui.component.detail
 import com.titan.core.ui.component.label
-import com.titan.core.ui.format.formatWeight
+import com.titan.core.ui.format.editedFigure
+import com.titan.core.ui.format.formatWeightLimit
 import com.titan.core.ui.format.formatWeightValue
 import com.titan.core.ui.format.parseWeightMilligrams
 import com.titan.core.ui.format.weightSuffix
@@ -37,6 +38,8 @@ import com.titan.feature.settings.R
 
 /**
  * The training goal, and — under CUSTOM — the rep range and weight step it runs on.
+ *
+ * Proof: `figures/untouched-figure-is-kept`.
  *
  * @param customIncrement the step to seed the field with, in milligrams.
  * @param onConfirm the goal, and under CUSTOM the range and the step in milligrams; null for both under any other goal.
@@ -54,12 +57,13 @@ fun TrainingGoalDialog(
     var selected by rememberSaveable(goal) { mutableStateOf(goal) }
     var minText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.min.toString()) }
     var maxText by rememberSaveable(customRepRange) { mutableStateOf(customRepRange.max.toString()) }
-    var stepText by rememberSaveable(customIncrement, unitSystem) {
-        mutableStateOf(formatWeightValue(customIncrement, unitSystem))
-    }
+    val shownStep = rememberSaveable(customIncrement, unitSystem) { formatWeightValue(customIncrement, unitSystem) }
+    var stepText by rememberSaveable(customIncrement, unitSystem) { mutableStateOf(shownStep) }
 
     val range = repRangeOrNull(minText, maxText)
-    val step = parseWeightMilligrams(stepText, unitSystem)?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
+    val step = editedFigure(stepText, customIncrement, { shownStep }) {
+        parseWeightMilligrams(it, unitSystem)
+    }?.takeIf { it in 1..UserPreferences.MAX_CUSTOM_INCREMENT }
     val isCustom = selected == TrainingGoal.CUSTOM
     val isValid = !isCustom || (range != null && step != null)
 
@@ -185,7 +189,7 @@ private fun CustomFields(
                     Text(
                         text = stringResource(
                             R.string.settings_custom_increment_invalid,
-                            formatWeight(UserPreferences.MAX_CUSTOM_INCREMENT, unitSystem),
+                            formatWeightLimit(UserPreferences.MAX_CUSTOM_INCREMENT, unitSystem),
                         ),
                     )
                 }

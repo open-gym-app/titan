@@ -232,6 +232,32 @@ class UserPreferencesRepositoryImplTest {
         }
 
     @Test
+    fun `the goal is stored with its range and step, and a null leaves the stored one`() =
+        withStore { repository ->
+            repository.setTrainingGoal(TrainingGoal.CUSTOM, RepRange(6, 10), 1_250_000)
+            repository.setTrainingGoal(TrainingGoal.STRENGTH, null, null)
+
+            assertEquals(
+                UserPreferences(
+                    trainingGoal = TrainingGoal.STRENGTH,
+                    customRepRange = RepRange(6, 10),
+                    customIncrement = 1_250_000,
+                ),
+                repository.observe().first(),
+            )
+        }
+
+    @Test
+    fun `a goal with a refused step stores nothing`() =
+        withStore { repository ->
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { repository.setTrainingGoal(TrainingGoal.CUSTOM, RepRange(6, 10), 0) }
+            }
+
+            assertEquals(UserPreferences(), repository.observe().first())
+        }
+
+    @Test
     fun `every preference survives process death`() {
         withStore { repository ->
             repository.setUnitSystem(UnitSystem.IMPERIAL)
