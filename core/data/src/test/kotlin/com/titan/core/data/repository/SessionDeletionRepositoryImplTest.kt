@@ -30,7 +30,7 @@ import org.junit.Test
  */
 class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
-    private val deletions by lazy { SessionDeletionRepositoryImpl(db) }
+    private val deletions by lazy { SessionDeletionRepositoryImpl(db, WorkoutSetMapper()) }
 
     private val sessions by lazy {
         SessionRepositoryImpl(
@@ -232,10 +232,10 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
             db.workoutSessionDao().insert(session(isInProgress = true, createdAt = 10_000L))
 
             assertEquals(
-                listOf(first, second, sameFinishLaterStart),
-                deletions.getFinishedWithExercisesBetween(setOf(bench, squat), 8_000L, 9_000L),
+                listOf(first to bench, first to squat, second to bench, sameFinishLaterStart to squat),
+                performedBetween(setOf(bench, squat)),
             )
-            assertEquals(listOf(first, second), deletions.getFinishedWithExercisesBetween(setOf(bench), 8_000L, 9_000L))
+            assertEquals(listOf(first to bench, second to bench), performedBetween(setOf(bench)))
         }
 
     @Test
@@ -294,6 +294,32 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
             assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(bench))
             assertEquals(untouched, db.sessionDeletionDao().getBySessionOnce(afterThat))
+        }
+
+    @Test
+    fun `a session derived again is compared with the records derived just before it`() =
+        runBlocking {
+            val deleted = finishedSession(1_000L, 2_000L, bench to 100_000_000L)
+            val next = finishedSession(3_000L, 4_000L, bench to 90_000_000L)
+            val lighter = finishedSession(5_000L, 6_000L, bench to 80_000_000L)
+            val equal = finishedSession(7_000L, 8_000L, bench to 90_000_000L)
+            val heavier = finishedSession(9_000L, 10_000L, bench to 95_000_000L)
+            listOf(deleted, next, lighter, equal, heavier).forEach { detect(it) }
+
+            deleteSession(deleted).getOrThrow()
+
+            assertEquals(listOf(90_000_000L, 95_000_000L), maxWeights(bench))
+        }
+
+    /** The session and exercise of each entry read for sessions finished in `[8000, 9000]`. */
+    private suspend fun performedBetween(exerciseIds: Set<Long>): List<Pair<Long, Long>> =
+        deletions.getPerformedBetween(exerciseIds, 8_000L, 9_000L).map { performed ->
+            val slot = performed.sets.first().sessionExerciseId
+            val sessionId = db.query("SELECT session_id FROM session_exercise WHERE id = $slot", emptyArray()).use {
+                it.moveToFirst()
+                it.getLong(0)
+            }
+            sessionId to performed.exerciseId
         }
 
     private fun countRowsWhere(

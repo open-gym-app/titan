@@ -98,6 +98,16 @@ class PersonalRecordRepositoryImpl @Inject constructor(
         return id?.let { record.copy(id = it) }
     }
 
+    override suspend fun insertEachIfBetter(
+        candidates: List<PersonalRecord>,
+        isBetter: (candidate: PersonalRecord, current: PersonalRecord?) -> Boolean,
+    ) = personalRecordDao.insertEachIfBetter(candidates.map(personalRecordMapper::toEntity)) { candidate, current ->
+        isBetter(
+            checkNotNull(personalRecordMapper.toDomainOrNull(candidate)),
+            current?.let(personalRecordMapper::toDomainOrNull),
+        )
+    }
+
     /** Each tagged exercise's style, re-emitted when anyone tags or untags one. */
     private fun observePaceStyles(): Flow<Map<Long, PaceStyle>> =
         personalRecordDao.observeExerciseTags(PaceStyle.TAG_NAMES).map { it.toPaceStyles() }

@@ -100,6 +100,13 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         return stored
     }
 
+    override suspend fun insertEachIfBetter(
+        candidates: List<PersonalRecord>,
+        isBetter: (candidate: PersonalRecord, current: PersonalRecord?) -> Boolean,
+    ) = candidates.forEach { candidate ->
+        insertIfBetter(candidate.exerciseId, candidate.type, candidate) { current -> isBetter(candidate, current) }
+    }
+
     /** One window of the records list: every record newest first, with the figure it beat and the name it was set on. */
     override suspend fun getRecordsPage(
         type: PrType?,

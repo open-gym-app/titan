@@ -1,6 +1,8 @@
 package com.titan.core.domain.fake
 
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PrType
+import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.SessionDeletionRepository
 import kotlinx.coroutines.flow.first
@@ -74,15 +76,21 @@ class FakeSessionDeletionRepository(
         heldAside.forEach(records::restore)
     }
 
-    override suspend fun getFinishedWithExercisesBetween(
+    override suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long> =
+    ): List<PerformedExercise> =
         finishedBetween(finishedFrom, finishedUntil)
-            .filter { session -> sessions.storedExercises(session.id).any { it.exerciseId in exerciseIds } }
             .sortedWith(compareBy({ it.completedAt }, { it.createdAt }, { it.id }))
-            .map { it.id }
+            .flatMap { session ->
+                val exerciseBySlot = sessions.storedExercises(session.id).associate { it.id to it.exerciseId }
+                sessions.getSetsForSession(session.id).first()
+                    .filter { it.isCompleted && it.setType != SetType.WARMUP }
+                    .groupBy { exerciseBySlot.getValue(it.sessionExerciseId) }
+                    .filterKeys { it in exerciseIds }
+                    .map { (exerciseId, sets) -> PerformedExercise(exerciseId, sets) }
+            }
 
     private suspend fun finishedBetween(
         finishedFrom: Long,

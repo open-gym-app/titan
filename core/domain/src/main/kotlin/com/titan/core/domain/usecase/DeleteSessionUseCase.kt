@@ -76,9 +76,7 @@ class DeleteSessionUseCase(
         reach.entries.groupBy(keySelector = { it.value }, valueTransform = { it.key }).forEach { (until, ids) ->
             val exerciseIds = ids.toSet()
             deletions.replayRecords(exerciseIds, finishedFrom = finishedAt, finishedUntil = until) {
-                deletions.getFinishedWithExercisesBetween(exerciseIds, finishedAt, until).forEach { later ->
-                    detectPersonalRecords(later, onlyExercises = exerciseIds)
-                }
+                detectPersonalRecords.replay(deletions.getPerformedBetween(exerciseIds, finishedAt, until))
             }
         }
     }

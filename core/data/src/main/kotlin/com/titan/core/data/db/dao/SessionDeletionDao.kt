@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.titan.core.data.db.entity.PersonalRecordEntity
+import com.titan.core.data.db.projection.ReplayedSetRow
 
 /** The queries the delete of a finished session derives records again with. They run inside its transaction. */
 @Dao
@@ -85,24 +86,24 @@ interface SessionDeletionDao {
     ): Long?
 
     /**
-     * The id of every finished session that finished in `[finishedFrom, finishedUntil]` and holds one of [exerciseIds],
-     * in the order they finished, then the order they started, then by id.
+     * The completed sets of [exerciseIds], warm-ups aside, of the sessions that finished in `[finishedFrom,
+     * finishedUntil]`: in the order those finished, then started, then by id, and within one as it presents them.
      */
     @Query(
         """
-        SELECT s.id FROM workout_session s
-        WHERE s.is_in_progress = 0 AND s.completed_at IS NOT NULL
-            AND s.completed_at >= :finishedFrom AND s.completed_at <= :finishedUntil
-            AND EXISTS (
-                SELECT 1 FROM session_exercise se
-                WHERE se.session_id = s.id AND se.exercise_id IN (:exerciseIds)
-            )
-        ORDER BY s.completed_at, s.created_at, s.id
+        SELECT se.session_id AS session_id, se.exercise_id AS exercise_id, ws.*
+        FROM workout_session s
+        JOIN session_exercise se ON se.session_id = s.id
+        JOIN workout_set ws ON ws.session_exercise_id = se.id
+        WHERE +s.is_in_progress = 0 AND s.completed_at >= :finishedFrom AND s.completed_at <= :finishedUntil
+            AND se.exercise_id IN (:exerciseIds)
+            AND ws.is_completed = 1 AND ws.set_type <> 'WARMUP'
+        ORDER BY s.completed_at, s.created_at, s.id, se.position, ws.set_number, ws.id
         """,
     )
-    suspend fun getFinishedWithExercisesBetween(
+    suspend fun getPerformedBetween(
         exerciseIds: List<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long>
+    ): List<ReplayedSetRow>
 }

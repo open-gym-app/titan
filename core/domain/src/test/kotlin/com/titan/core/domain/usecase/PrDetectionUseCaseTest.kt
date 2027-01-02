@@ -9,11 +9,13 @@ import com.titan.core.domain.fake.aSet
 import com.titan.core.domain.model.Exercise
 import com.titan.core.domain.model.ExerciseType
 import com.titan.core.domain.model.OneRepMaxFormula
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.holdLoad
 import com.titan.core.domain.model.paceOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,28 +58,21 @@ class PrDetectionUseCaseTest {
         }
 
     @Test
-    fun `only the exercises asked about are judged when the caller narrows it`() =
+    fun `a replay writes the records detecting session by session does`() =
         runTest {
-            val sessionId = startSession(exerciseId = 10L)
-            addSet(sessionId, weight = 100_000_000, reps = 5, completedAt = 1L)
-            exercises.update(Exercise(id = 20L, name = "Exercise 20", type = ExerciseType.STRENGTH))
-            val squat = sessions.addExercise(sessionId = sessionId, exerciseId = 20L)
-            sessions.addSet(
-                squat,
-                aSet(
-                    sessionExerciseId = squat,
-                    setNumber = 0,
-                    weight = 150_000_000,
-                    reps = 5,
-                    isCompleted = true,
-                    completedAt = 2L,
-                ),
+            val lifts = listOf(100L, 90L, 110L, 110L, 120L)
+            val sessionIds = lifts.map { weight ->
+                startSession(exerciseId = 10L).also { addSet(it, weight = weight, reps = 5, completedAt = weight) }
+            }
+            sessionIds.forEach { detectPrs(it) }
+            val detected = records.inserted.map { it.copy(id = 0) }
+            records.replaceAll(emptyList())
+
+            detectPrs.replay(
+                sessionIds.map { PerformedExercise(exerciseId = 10L, sets = sessions.getSetsForSession(it).first()) },
             )
 
-            val created = detectPrs(sessionId, onlyExercises = setOf(20L))
-
-            assertEquals(setOf(20L), created.map { it.exerciseId }.toSet())
-            assertEquals(created, records.inserted)
+            assertEquals(detected, records.inserted.map { it.copy(id = 0) })
         }
 
     @Test

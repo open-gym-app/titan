@@ -3,7 +3,9 @@ package com.titan.core.data.repository
 import androidx.room.withTransaction
 import com.titan.core.data.db.TitanDatabase
 import com.titan.core.data.db.entity.DeletedHealthConnectSessionEntity
+import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.mapper.decodeEnum
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.repository.SessionDeletionRepository
@@ -12,8 +14,10 @@ import javax.inject.Singleton
 
 /** [SessionDeletionRepository] over Room; every DAO call inside [atomically] joins its transaction. */
 @Singleton
-class SessionDeletionRepositoryImpl @Inject constructor(private val database: TitanDatabase) :
-    SessionDeletionRepository {
+class SessionDeletionRepositoryImpl @Inject constructor(
+    private val database: TitanDatabase,
+    private val setMapper: WorkoutSetMapper,
+) : SessionDeletionRepository {
 
     override suspend fun <T> atomically(block: suspend () -> T): T = database.withTransaction { block() }
 
@@ -65,14 +69,12 @@ class SessionDeletionRepositoryImpl @Inject constructor(private val database: Ti
         }
     }
 
-    override suspend fun getFinishedWithExercisesBetween(
+    override suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long> =
-        database.sessionDeletionDao().getFinishedWithExercisesBetween(
-            exerciseIds.toList(),
-            finishedFrom,
-            finishedUntil,
-        )
+    ): List<PerformedExercise> =
+        database.sessionDeletionDao().getPerformedBetween(exerciseIds.toList(), finishedFrom, finishedUntil)
+            .groupBy { it.sessionId to it.exerciseId }
+            .map { (performed, rows) -> PerformedExercise(performed.second, rows.map { setMapper.toDomain(it.set) }) }
 }

@@ -1,5 +1,6 @@
 package com.titan.core.domain.repository
 
+import com.titan.core.domain.model.PerformedExercise
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.WorkoutSession
 
@@ -45,13 +46,13 @@ interface SessionDeletionRepository {
     )
 
     /**
-     * The id of every finished session that finished in `[finishedFrom, finishedUntil]`, both ends included, and holds
-     * one of [exerciseIds], in the order the sessions finished — and, between two that finished at the same
-     * millisecond, the order they started.
+     * What the sessions that finished in `[finishedFrom, finishedUntil]`, both ends included, performed of
+     * [exerciseIds]: one entry per session and exercise. Sessions come in the order they finished, then started, then
+     * by id, and exercises in the order their first set was performed.
      */
-    suspend fun getFinishedWithExercisesBetween(
+    suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,
         finishedFrom: Long,
         finishedUntil: Long,
-    ): List<Long>
+    ): List<PerformedExercise>
 }
