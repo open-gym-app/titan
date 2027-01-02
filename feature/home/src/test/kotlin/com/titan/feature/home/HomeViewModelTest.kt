@@ -35,6 +35,7 @@ import com.titan.core.domain.usecase.ResumeSessionUseCase
 import com.titan.core.domain.usecase.SessionLifecycleLock
 import com.titan.core.domain.usecase.VolumeTrendUseCase
 import com.titan.core.testing.MainDispatcherRule
+import com.titan.core.ui.format.firstDayOfWeek
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -51,6 +52,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -305,6 +307,28 @@ class HomeViewModelTest {
             val week = requireNotNull(viewModel().uiState.value.week)
 
             assertEquals(1, week.sessionCount)
+        }
+
+    @Test
+    fun `on the last day of the week its first day still counts, from midnight`() =
+        runTest {
+            val firstDay = TODAY.with(TemporalAdjusters.previousOrSame(firstDayOfWeek()))
+            val midnight = firstDay.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            clock.now = middayOn(firstDay.plusDays(6))
+            sessions.setSessions(listOf(loggedSession(1, firstDay).copy(createdAt = midnight)))
+
+            val week = requireNotNull(viewModel().uiState.value.week)
+
+            assertEquals(1, week.days.first().sessionCount)
+            assertTrue(week.days.last().isToday)
+        }
+
+    @Test
+    fun `a user whose last session is long past still gets a week`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, TODAY.minusYears(1))))
+
+            assertEquals(0, requireNotNull(viewModel().uiState.value.week).sessionCount)
         }
 
     @Test

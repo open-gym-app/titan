@@ -205,6 +205,14 @@ private class Operations(
         report.time("exercise: recent performances") {
             progression.getRecentPerformances(history.exerciseIds.first(), null, limit = 5).first()
         }
+        val today = (firstFreeDay - 1) * DAY_MILLIS
+        report.time("home: this week's sessions") { sessions.getStartedSince(today - 7 * DAY_MILLIS).first() }
+        db.openHelper.writableDatabase.apply {
+            repeat(10) { execSQL("INSERT INTO workout_template (id, name) VALUES (${900 + it}, 'T$it')") }
+            execSQL("UPDATE workout_session SET template_id = 900 + id % 10")
+        }
+        report.time("home: templates by last use") { sessions.getLastStartByTemplate().first() }
+        report.time("home: has a history") { sessions.hasClosedSession().first() }
         report.time("sessions: every session") { sessions.getAll().first() }
         report.time("sessions: totals") { sessions.getTotals().first() }
         report.time("sessions: record badges") { stack.records.observeSessionsWithRecords().first() }

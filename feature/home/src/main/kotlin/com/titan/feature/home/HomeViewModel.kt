@@ -95,13 +95,28 @@ class HomeViewModel @Inject constructor(
     private val progression: Flow<Progression> =
         today.flatMapLatest { day -> readProgression(day).map { Progression(day = day, readings = it) } }
 
-    /** The three progression reads, over the window [day] falls at the end of. */
+    /** What the session history says about [day]'s week and the templates. */
+    private fun readTraining(day: LocalDate): Flow<Training> =
+        combine(
+            sessionRepository.getStartedSince(
+                day.minusDays(DAYS_READ_BACK).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            ),
+            sessionRepository.hasClosedSession(),
+            sessionRepository.getLastStartByTemplate(),
+        ) { recent, hasHistory, lastStarted ->
+            Training(recent = recent, hasHistory = hasHistory, lastStarted = lastStarted)
+        }
+
+    /** The progression reads and [readTraining], over the window [day] falls at the end of. */
     private fun readProgression(day: LocalDate): Flow<Readings> =
         combine(
             gamificationRepository.observeProgress(),
             latestPersonalRecord(),
             volumeTrend(TrainingWeek.trailing(weeks = VOLUME_WEEKS, endingOn = day)),
-        ) { progress, record, volume -> Readings(progress = progress, record = record, volume = volume) }
+            readTraining(day),
+        ) { progress, record, volume, training ->
+            Readings(progress = progress, record = record, volume = volume, training = training)
+        }
 
     /** This week's board, or null while it is unknown and for a user with nothing to show. */
     private val quests: Flow<QuestSummary?> =
@@ -111,13 +126,12 @@ class HomeViewModel @Inject constructor(
 
     /** Everything the reads decide, with the clock left out of it. */
     private val assembled: StateFlow<Assembled> = combine(
-        sessionRepository.getAll(),
         workout,
         getTemplateSummaries(),
         screenState,
         progression,
-    ) { sessions, workout, templates, screen, progression ->
-        assemble(sessions, workout, templates, screen, progression)
+    ) { workout, templates, screen, progression ->
+        assemble(workout, templates, screen, progression)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
@@ -214,7 +228,6 @@ class HomeViewModel @Inject constructor(
 
     /** Assemble everything except the clock. */
     private fun assemble(
-        sessions: List<WorkoutSession>,
         workout: ActiveWorkout?,
         templates: List<TemplateSummary>,
         screen: ScreenState,
@@ -223,12 +236,12 @@ class HomeViewModel @Inject constructor(
         Assembled(
             state = HomeUiState(
                 level = progression.readings.progress?.standing(),
-                week = sessions.weekOf(
+                week = progression.readings.training.weekOf(
                     today = progression.day,
                     weekStart = firstDayOfWeek(),
                     streak = progression.readings.progress.liveStreak(),
                 ),
-                templates = templates.quickStart(sessions),
+                templates = templates.quickStart(progression.readings.training.lastStarted),
                 recentRecord = progression.readings.record,
                 volume = progression.readings.volume.weeks,
                 isLoading = false,
@@ -274,17 +287,11 @@ class HomeViewModel @Inject constructor(
     /**
      * The templates the quick-start list offers: the ones this user actually trains from, most recently started first.
      */
-    private fun List<TemplateSummary>.quickStart(sessions: List<WorkoutSession>): List<TemplateSummary> {
-        val lastStarted: Map<Long, Long> = sessions
-            .mapNotNull { session -> session.templateId?.let { it to session.createdAt } }
-            .groupBy({ (templateId, _) -> templateId }, { (_, startedAt) -> startedAt })
-            .mapValues { (_, startedAt) -> startedAt.max() }
-
-        return sortedWith(
+    private fun List<TemplateSummary>.quickStart(lastStarted: Map<Long, Long>): List<TemplateSummary> =
+        sortedWith(
             compareByDescending<TemplateSummary> { lastStarted[it.template.id] ?: NEVER_STARTED }
                 .thenBy { it.template.id },
         ).take(QUICK_START_TEMPLATES)
-    }
 
     /** The day the screen is being assembled for, and everything read over it. */
     private data class Progression(
@@ -292,11 +299,12 @@ class HomeViewModel @Inject constructor(
         val readings: Readings,
     )
 
-    /** The three progression reads, as one value. */
+    /** The reads made over a day, as one value. */
     private data class Readings(
         val progress: UserProgress?,
         val record: PersonalRecordEntry?,
         val volume: VolumeTrend,
+        val training: Training,
     )
 
     /** What the screen shows and what the stores do not know about. */
@@ -371,16 +379,15 @@ class HomeViewModel @Inject constructor(
 }
 
 /** The seven days of the week [today] falls in, and what was logged in each. */
-private fun List<WorkoutSession>.weekOf(
+private fun Training.weekOf(
     today: LocalDate,
     weekStart: DayOfWeek,
     streak: Int?,
 ): WeekState? {
-    val logged = filterNot(WorkoutSession::isInProgress)
-    if (logged.isEmpty()) return null
+    if (!hasHistory) return null
 
     val start = today.with(TemporalAdjusters.previousOrSame(weekStart))
-    val counts = logged.groupingBy { localDateOf(it.createdAt) }.eachCount()
+    val counts = recent.filterNot(WorkoutSession::isInProgress).groupingBy { localDateOf(it.createdAt) }.eachCount()
     val days = List(DAYS_PER_WEEK) { offset ->
         val date = start.plusDays(offset.toLong())
         WeekDay(
@@ -398,7 +405,23 @@ private fun List<WorkoutSession>.weekOf(
     )
 }
 
+/**
+ * What Home reads of the session history.
+ *
+ * @property recent the sessions started since [DAYS_READ_BACK] days before today.
+ * @property hasHistory whether any session was ever closed.
+ * @property lastStarted when each template was last started from, by id.
+ */
+private data class Training(
+    val recent: List<WorkoutSession>,
+    val hasHistory: Boolean,
+    val lastStarted: Map<Long, Long>,
+)
+
 private const val DAYS_PER_WEEK = 7
+
+/** At least the six days a week can have begun before today, whatever day it begins on. */
+private const val DAYS_READ_BACK = 7L
 
 /** How long from [nowMillis] until the next local midnight, in milliseconds. */
 private fun millisUntilTomorrow(
