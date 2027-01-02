@@ -1,2 +1,3 @@
 # id	proof	file	function	statement
 drag-lands-where-it-is-held	written	core/ui/src/main/kotlin/com/titan/core/ui/component/ReorderableItem.kt	dragTo	A row dragged in a list lands between the rows it is held between, however far the list is scrolled.
+disabled-row-is-inert	written	core/ui/src/main/kotlin/com/titan/core/ui/component/SwipeToDelete.kt	SwipeToDelete	A row that is not enabled can be deleted neither by a swipe nor by an accessibility action.
