@@ -61,22 +61,21 @@ import kotlin.time.measureTime
 @Config(sdk = [34], manifest = Config.NONE)
 class HistoryOperationsBenchmark {
 
-    private lateinit var db: TitanDatabase
+    private var db: TitanDatabase? = null
 
     @Before
-    fun openDatabase() {
-        assumeTrue(System.getenv("TITAN_BENCHMARK") != null)
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.databaseBuilder(context, TitanDatabase::class.java, "benchmark.db")
-            .addCallback(TitanDatabase.foreignKeysCallback)
-            .addCallback(TitanDatabase.singleRowProgressCallback)
-            .addCallback(TitanDatabase.trainingRollupCallback)
-            .build()
+    fun skipUnlessAsked() = assumeTrue(System.getenv("TITAN_BENCHMARK") != null)
+
+    /** Stops recording a stack trace for each cursor and statement opened, which Android does not do in an app. */
+    @Before
+    fun disableCloseGuard() {
+        Class.forName("dalvik.system.CloseGuard").getMethod("setEnabled", Boolean::class.javaPrimitiveType)
+            .invoke(null, false)
     }
 
     @After
     fun closeDatabase() {
-        if (::db.isInitialized) db.close()
+        db?.close()
     }
 
     @Test
@@ -85,22 +84,54 @@ class HistoryOperationsBenchmark {
     @Test
     fun `at the stress scale`() = measure("stress", HistoryScales.STRESS)
 
+    /** Runs every operation over a short history first, unreported, for the code to be compiled when it is timed. */
     private fun measure(
         scale: String,
         spec: HistorySpec,
     ) = runBlocking(Dispatchers.Default) {
+        repeat(WARM_UP_ROUNDS) { round -> run(openDatabase("warm-up-$round.db"), WARM_UP, Report(scale)) }
+        Report(scale).also { run(openDatabase("benchmark.db"), spec, it) }.write()
+    }
+
+    private suspend fun run(
+        db: TitanDatabase,
+        spec: HistorySpec,
+        report: Report,
+    ) {
         val history = WorkoutHistoryFixture(db).seed(spec)
-        seedDrops(history.sessionIds)
+        seedDrops(db, history.sessionIds)
         val operations = Operations(db, spec, history)
-        val report = Report(scale)
         operations.floors(report)
         operations.reads(report)
+        operations.floorsOfReads(report)
         operations.writes(report)
-        report.write()
+    }
+
+    /**
+     * Opens a database an earlier connection created. The one that creates it caches a single compiled statement until
+     * it closes, which an install meets on its first launch only.
+     */
+    private fun openDatabase(name: String): TitanDatabase {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        fun open() =
+            Room.databaseBuilder(context, TitanDatabase::class.java, name)
+                .addCallback(TitanDatabase.foreignKeysCallback)
+                .addCallback(TitanDatabase.singleRowProgressCallback)
+                .addCallback(TitanDatabase.trainingRollupCallback)
+                .build()
+        open().apply {
+            openHelper.writableDatabase
+            close()
+        }
+        db?.close()
+        return open().also { db = it }
     }
 
     /** Three drops per session: two foods, every other one eaten, and a trophy or, every tenth time, an egg. */
-    private fun seedDrops(sessionIds: List<Long>) {
+    private fun seedDrops(
+        db: TitanDatabase,
+        sessionIds: List<Long>,
+    ) {
         val foods = Collectibles.FOOD.map { it.id }
         val sql = db.openHelper.writableDatabase
         sql.beginTransaction()
@@ -132,6 +163,8 @@ class HistoryOperationsBenchmark {
 
     private companion object {
         const val DROPS_PER_SESSION = 3
+        const val WARM_UP_ROUNDS = 3
+        val WARM_UP = HistorySpec(sessionCount = 150, exercisesPerSession = 3, setsPerExercise = 4)
     }
 }
 
@@ -175,17 +208,81 @@ private class Operations(
     private val quarter =
         TrainingWeek.snap(LocalDate.ofEpochDay(firstFreeDay - 90)..LocalDate.ofEpochDay(firstFreeDay))
 
-    /** The least an operation can take: reads of nothing, one commit, and every session's columns without mapping. */
+    /** The least any read can take: reads of nothing. */
     suspend fun floors(report: Report) {
         report.time("floor: observed read of an empty table") { db.tagDao().getAll().first() }
         report.time("floor: one-shot read of an empty table") { db.achievementDao().getAllIdsOnce() }
-        val first = db.exerciseDao().getById(history.exerciseIds.first()).first()!!
-        report.time("floor: commit of one row") { db.exerciseDao().update(first) }
-        report.time("floor: every session, unmapped") {
-            db.query("SELECT * FROM workout_session ORDER BY created_at DESC", emptyArray()).use { cursor ->
-                while (cursor.moveToNext()) repeat(cursor.columnCount, cursor::getString)
+    }
+
+    /** The least a write can take: a commit of one figure to a table with no index, trigger or observer. */
+    private suspend fun floorOfWrite(report: Report) {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("CREATE TABLE floor_rows (c0)")
+        sql.execSQL("INSERT INTO floor_rows VALUES (-1)")
+        report.time("floor: commit of one row") { run ->
+            sql.execSQL("UPDATE floor_rows SET c0 = ?", arrayOf<Any>(run))
+        }
+        sql.execSQL("DROP TABLE floor_rows")
+    }
+
+    /** How many columns of the newest row of [rows] hold a value. */
+    private fun figuresOf(rows: String): Int =
+        db.query("SELECT * FROM $rows ORDER BY id DESC LIMIT 1", emptyArray()).use { cursor ->
+            check(cursor.moveToFirst())
+            (0 until cursor.columnCount).count { !cursor.isNull(it) }
+        }
+
+    /**
+     * The least a read that answers with [rows] rows of [columns] figures can take: a read of nothing, [observed] or
+     * one-shot, then those rows off a table that holds only them, unmapped.
+     */
+    suspend fun floorOfRead(
+        report: Report,
+        operation: String,
+        rows: Int,
+        columns: Int,
+        observed: Boolean = true,
+    ) {
+        val sql = db.openHelper.writableDatabase
+        val names = List(columns) { "c$it" }
+        sql.execSQL("CREATE TABLE floor_rows (${names.joinToString()})")
+        repeat(rows) { row ->
+            sql.execSQL("INSERT INTO floor_rows VALUES (${names.joinToString { "${row * 1_000L}" }})")
+        }
+        report.time("floor of $operation ($rows x $columns)") {
+            if (observed) db.tagDao().getAll().first() else db.achievementDao().getAllIdsOnce()
+            db.query("SELECT * FROM floor_rows", emptyArray()).use { cursor ->
+                while (cursor.moveToNext()) repeat(columns, cursor::getLong)
             }
         }
+        sql.execSQL("DROP TABLE floor_rows")
+    }
+
+    suspend fun floorsOfReads(report: Report) {
+        val exercise = history.exerciseIds.first()
+        val last = history.sessionIds.last()
+        val attempts = progression.getExerciseAttempts(exercise, everything).first().size
+        val setFigures = figuresOf("workout_set")
+        val recordFigures = figuresOf("personal_record")
+        val weeks = progression.getWeeklyVolume(everything).first().size
+        floorOfRead(report, "volume trend, all time", weeks, 2)
+        floorOfRead(report, "consistency, all time", progression.getWeeklyTraining(everything).first().size, 3)
+        floorOfRead(report, "muscles, all time", progression.getMuscleTraining(everything).first().size, 6)
+        floorOfRead(report, "attempts, all time", attempts, 9)
+        floorOfRead(report, "trained exercises", progression.getTrainedExercises().first().size, 4)
+        val previous = sessions.getPreviousSets(last).first().values.sumOf { it.size }
+        floorOfRead(report, "previous sets", previous, setFigures + 1)
+        val recent = progression.getRecentPerformances(exercise, null, limit = 5).first()
+        floorOfRead(report, "recent performances", recent.sumOf { it.sets.size }, setFigures)
+        val sessionFigures = figuresOf("workout_session WHERE is_in_progress = 0")
+        floorOfRead(report, "every session", sessions.getAll().first().size, sessionFigures)
+        floorOfRead(report, "session totals", sessions.getTotals().first().size, 5)
+        floorOfRead(report, "record badges", stack.records.observeSessionsWithRecords().first().size, 1)
+        floorOfRead(report, "headlines", stack.records.getHeadlineRecords().first().size, recordFigures)
+        floorOfRead(report, "records first page", 20, recordFigures + 2, observed = false)
+        floorOfRead(report, "pantry", Collectibles.FOOD.size, 5)
+        val eggs = CollectedItemRepositoryImpl(db.collectedItemDao()).observeUnhatchedEggs().first().size
+        floorOfRead(report, "eggs", eggs, 5)
     }
 
     suspend fun reads(report: Report) {
@@ -231,6 +328,7 @@ private class Operations(
             sessionExercise(checkNotNull(history.activeSessionId), performed.exerciseId, position = 0),
         )
         val template = sessions.getSets(performed.id).first().first().copy(sessionExerciseId = open)
+        floorOfWrite(report)
         val logged = mutableListOf<Long>()
         report.time("set: log") { run -> logged += sessions.insertSet(template.copy(id = 0, setNumber = 100 + run)) }
         report.time("set: edit") { run ->
