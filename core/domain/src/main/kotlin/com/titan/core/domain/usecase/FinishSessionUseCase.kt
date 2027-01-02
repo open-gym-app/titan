@@ -18,7 +18,9 @@ import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.stats.SessionStatsCalculator
 import com.titan.core.domain.time.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
@@ -92,6 +94,16 @@ class FinishSessionUseCase(
     ): FinishedSession {
         val now = clock.nowMillis()
         val estimate = if (session.calories == null) estimatedCalories(session.id, performed, now) else null
+        return withContext(NonCancellable) { store(session, performed, now, estimate) }
+    }
+
+    /** Writes the close-out at [now] and runs the cascade. */
+    private suspend fun store(
+        session: WorkoutSession,
+        performed: List<WorkoutSet>,
+        now: Long,
+        estimate: Int?,
+    ): FinishedSession {
         sessionRepository.update(
             session.copy(
                 calories = session.calories ?: estimate,

@@ -911,6 +911,11 @@ class SessionCompletionPipelineTest {
             return delegate.addXp(delta, levelForTotalXp)
         }
 
+        override suspend fun addEachXp(
+            deltas: List<Int>,
+            levelForTotalXp: (totalXp: Long) -> Int,
+        ): List<XpAward> = deltas.map { addXp(it, levelForTotalXp) }
+
         override suspend fun updateStreak(advance: (state: StreakState) -> StreakUpdate): StreakUpdate {
             journal += "streak"
             return delegate.updateStreak(advance)
@@ -956,6 +961,14 @@ class SessionCompletionPipelineTest {
         ): XpAward {
             check(banked++ < awards) { "the progress row is locked" }
             return delegate.addXp(delta, levelForTotalXp)
+        }
+
+        override suspend fun addEachXp(
+            deltas: List<Int>,
+            levelForTotalXp: (totalXp: Long) -> Int,
+        ): List<XpAward> {
+            check(banked + deltas.size <= awards) { "the progress row is locked" }
+            return deltas.map { addXp(it, levelForTotalXp) }
         }
     }
 

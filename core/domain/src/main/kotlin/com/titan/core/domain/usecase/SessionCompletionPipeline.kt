@@ -18,14 +18,19 @@ import com.titan.core.domain.model.XpGrant
 import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.SessionRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
  * Everything that happens when a session is finished, in one ordered place. A step that throws is caught, recorded in
  * [SessionProgression.failures] and not rethrown.
+ *
+ * @property transaction what runs the steps as one transaction, or null to let each write commit on its own.
  */
 class SessionCompletionPipeline(
     private val detectPersonalRecords: PrDetectionUseCase,
@@ -39,22 +44,60 @@ class SessionCompletionPipeline(
     private val personalRecordRepository: PersonalRecordRepository,
     private val gamificationRepository: GamificationRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val transaction: TransactionRunner? = null,
 ) {
 
     /**
-     * Runs every step for [sessionId] and returns what each one moved. Never throws for a step that failed.
+     * Runs every step for [sessionId] and returns what each one moved. Throws for a step that failed only if
+     * [inTransaction].
      *
      * @param sessionId the session that has just been closed out.
      * @param finishedAt when that session finished.
      * @param growsPet false for a workout trained in another app, which spends its pet claim and grows nothing and pays
      *   the titan no food.
+     * @param inTransaction whether the caller already holds a transaction, which the steps then join. The first
+     *   step to fail ends the cascade with an exception, which the caller must let roll the transaction back.
+     *
+     * Proof: `sessions/cascade-survives-a-failed-step`.
      */
     suspend operator fun invoke(
         sessionId: Long,
         finishedAt: Instant,
         growsPet: Boolean = true,
+        inTransaction: Boolean = false,
     ): SessionProgression {
-        val failures = mutableListOf<SessionProgressionFailure>()
+        val together = transaction.takeUnless { inTransaction }?.let {
+            runTogether(it, sessionId, finishedAt, growsPet)
+        }
+        return together ?: runSteps(sessionId, finishedAt, growsPet, inTransaction)
+    }
+
+    /** Every step in one transaction, or null, with nothing written, if one of them failed. */
+    private suspend fun runTogether(
+        transaction: TransactionRunner,
+        sessionId: Long,
+        finishedAt: Instant,
+        growsPet: Boolean,
+    ): SessionProgression? {
+        val outcome = runCatching {
+            withContext(NonCancellable) {
+                transaction.run {
+                    runSteps(sessionId, finishedAt, growsPet, inTransaction = true)
+                }
+            }
+        }
+        outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        return outcome.getOrNull()
+    }
+
+    /** Every step in order. If [inTransaction], the first to fail is thrown as a [StepFailed]. */
+    private suspend fun runSteps(
+        sessionId: Long,
+        finishedAt: Instant,
+        growsPet: Boolean,
+        inTransaction: Boolean,
+    ): SessionProgression {
+        val failures = Failures(sessionId, thrown = inTransaction)
 
         val records = mutableListOf<PersonalRecord>()
         val beaten = mutableListOf<PersonalRecord>()
@@ -64,7 +107,7 @@ class SessionCompletionPipeline(
 
         val xp = mutableListOf<XpGrant>()
         runStep(SessionProgressionStep.XP, failures) {
-            awardSessionXp(sessionId, beaten, into = xp)
+            awardSessionXp(sessionId, beaten, into = xp, inTransaction = inTransaction)
         }
 
         val streak = runStep(SessionProgressionStep.STREAK, failures) {
@@ -108,7 +151,7 @@ class SessionCompletionPipeline(
             foodDropped = looted.filter { it.kind == CollectibleKind.FOOD },
             pet = petGrowth,
             unlocked = unlocked,
-            failures = failures,
+            failures = failures.recorded,
         )
     }
 
@@ -120,13 +163,14 @@ class SessionCompletionPipeline(
         sessionId: Long,
         beatenRecords: List<PersonalRecord>,
         into: MutableList<XpGrant>,
+        inTransaction: Boolean,
     ) {
         val sets = sessionRepository.getSetsForSession(sessionId).first()
         val events = SessionXp.eventsFor(sets, beatenRecords)
 
         if (!gamificationRepository.claimSessionXp(sessionId)) return
 
-        events.forEach { event -> into += XpGrant(event, awardXp(event)) }
+        awardXp.each(events, into, inTransaction)
     }
 
     /**
@@ -148,16 +192,42 @@ class SessionCompletionPipeline(
         )
     }
 
-    /** Runs one step, returning its value, or null having recorded why it could not. */
+    /** Runs one step, returning its value, or null having handed [failures] why it could not. */
     private suspend fun <T> runStep(
         step: SessionProgressionStep,
-        failures: MutableList<SessionProgressionFailure>,
+        failures: Failures,
         block: suspend () -> T,
     ): T? {
         val outcome = runCatching { block() }
         val cause = outcome.exceptionOrNull() ?: return outcome.getOrNull()
         if (cause is CancellationException) throw cause
-        failures += SessionProgressionFailure(step, cause)
+        failures.add(step, cause)
         return null
     }
+
+    /** The failed steps of [sessionId]'s cascade: [recorded], or [thrown] at the first. */
+    private class Failures(
+        private val sessionId: Long,
+        private val thrown: Boolean,
+    ) {
+        val recorded = mutableListOf<SessionProgressionFailure>()
+
+        fun add(
+            step: SessionProgressionStep,
+            cause: Throwable,
+        ) {
+            if (thrown) throw StepFailed(sessionId, step, cause)
+            recorded += SessionProgressionFailure(step, cause)
+        }
+    }
+
+    /** Rolls back the transaction the steps of a cascade share. */
+    private class StepFailed(
+        sessionId: Long,
+        step: SessionProgressionStep,
+        cause: Throwable,
+    ) : IllegalStateException(
+        "session $sessionId failed at $step: ${cause.message ?: cause::class.java.simpleName}",
+        cause,
+    )
 }

@@ -1,5 +1,6 @@
 package com.titan.core.data.db
 
+import com.titan.core.data.db.entity.UserProgressEntity
 import com.titan.core.data.mapper.BodyMeasurementMapper
 import com.titan.core.data.mapper.ExerciseMapper
 import com.titan.core.data.mapper.MuscleGroupLinkMapper
@@ -18,16 +19,20 @@ import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.PetRepositoryImpl
 import com.titan.core.data.repository.ProgressionRepositoryImpl
 import com.titan.core.data.repository.QuestRepositoryImpl
+import com.titan.core.data.repository.RoomTransactionRunner
 import com.titan.core.data.repository.SessionRepositoryImpl
 import com.titan.core.data.repository.TemplateRepositoryImpl
 import com.titan.core.data.repository.UnlockRepositoryImpl
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.gamification.DropRates
 import com.titan.core.domain.gamification.DropTableEvaluator
+import com.titan.core.domain.gamification.FoodDrop
+import com.titan.core.domain.gamification.XpCalculator
 import com.titan.core.domain.model.ProgressPhoto
 import com.titan.core.domain.random.RandomSource
 import com.titan.core.domain.repository.PhotoSource
 import com.titan.core.domain.repository.ProgressPhotoRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.AchievementTriggerUseCase
@@ -52,6 +57,8 @@ class HistoryImportStack(
     db: TitanDatabase,
     preferences: UserPreferencesRepository,
     clock: Clock,
+    transaction: TransactionRunner? = RoomTransactionRunner(db),
+    foodDrop: FoodDrop = FoodDrop(),
 ) {
 
     val sessions = SessionRepositoryImpl(
@@ -73,7 +80,7 @@ class HistoryImportStack(
         personalRecordMapper = PersonalRecordMapper(),
     )
 
-    private val gamification = GamificationRepositoryImpl(
+    val gamification = GamificationRepositoryImpl(
         userProgressDao = db.userProgressDao(),
         achievementDao = db.achievementDao(),
         sessionXpClaimDao = db.sessionXpClaimDao(),
@@ -113,6 +120,7 @@ class HistoryImportStack(
                 gamificationRepository = gamification,
                 petRepository = PetRepositoryImpl(db.petDao()),
                 sessionRepository = sessions,
+                foodDrop = foodDrop,
             ),
             growPet = growPetUseCase(
                 db = db,
@@ -129,6 +137,7 @@ class HistoryImportStack(
             personalRecordRepository = records,
             gamificationRepository = gamification,
             userPreferencesRepository = preferences,
+            transaction = transaction,
         )
     }
 
@@ -174,3 +183,20 @@ private class InMemoryPhotos : ProgressPhotoRepository {
         photos.value = photos.value.filterNot { it.id == id }
     }
 }
+
+/** Makes [db] refuse a first session's awards in one write, and take them one by one. */
+internal suspend fun refuseCombinedAwards(db: TitanDatabase) {
+    db.userProgressDao().upsert(UserProgressEntity())
+    db.openHelper.writableDatabase.execSQL(
+        "CREATE TRIGGER refuse BEFORE UPDATE ON user_progress " +
+            "WHEN OLD.total_xp = 0 AND NEW.total_xp > ${XpCalculator.XP_PER_SESSION} " +
+            "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    )
+}
+
+/** Makes [db] refuse the first record, and roll the whole transaction back with it as a full disk does. */
+internal fun rollBackOnFirstRecord(db: TitanDatabase) =
+    db.openHelper.writableDatabase.execSQL(
+        "CREATE TRIGGER roll_back BEFORE INSERT ON personal_record " +
+            "BEGIN SELECT RAISE(ROLLBACK, 'disk full'); END",
+    )

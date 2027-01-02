@@ -38,24 +38,32 @@ class GamificationRepositoryImpl @Inject constructor(
 
     override fun observeProgress(): Flow<UserProgress?> = userProgressDao.observe().map { entity -> entity?.toDomain() }
 
-    /** The [repaired] row with the event's XP added; both levels come from [levelForTotalXp]. */
     override suspend fun addXp(
         delta: Int,
         levelForTotalXp: (totalXp: Long) -> Int,
-    ): XpAward {
-        var previousLevel = 0
-        val updated = userProgressDao.mutate { stored ->
-            val current = stored.repaired()
-            previousLevel = levelForTotalXp(current.totalXp)
-            val total = (current.totalXp + delta).coerceIn(0, XpCalculator.MAX_TOTAL_XP)
-            current.copy(totalXp = total, currentLevel = levelForTotalXp(total))
+    ): XpAward = addEachXp(listOf(delta), levelForTotalXp).single()
+
+    /** The [repaired] row with each event's XP added in turn; every level comes from [levelForTotalXp]. */
+    override suspend fun addEachXp(
+        deltas: List<Int>,
+        levelForTotalXp: (totalXp: Long) -> Int,
+    ): List<XpAward> {
+        if (deltas.isEmpty()) return emptyList()
+        val awards = mutableListOf<XpAward>()
+        userProgressDao.mutate { stored ->
+            deltas.fold(stored.repaired()) { current, delta ->
+                val total = (current.totalXp + delta).coerceIn(0, XpCalculator.MAX_TOTAL_XP)
+                val level = levelForTotalXp(total)
+                awards += XpAward(
+                    awarded = delta,
+                    totalXp = total,
+                    previousLevel = levelForTotalXp(current.totalXp),
+                    level = level,
+                )
+                current.copy(totalXp = total, currentLevel = level)
+            }
         }
-        return XpAward(
-            awarded = delta,
-            totalXp = updated.totalXp,
-            previousLevel = previousLevel,
-            level = updated.currentLevel,
-        )
+        return awards
     }
 
     override suspend fun unlockedAchievementIds(): Set<String> = achievementDao.getAllIdsOnce().toSet()

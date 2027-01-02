@@ -102,6 +102,11 @@ class FakeGamificationRepository(initialXp: Long = 0L) : GamificationRepository 
         ).also(awards::add)
     }
 
+    override suspend fun addEachXp(
+        deltas: List<Int>,
+        levelForTotalXp: (totalXp: Long) -> Int,
+    ): List<XpAward> = deltas.map { addXp(it, levelForTotalXp) }
+
     override suspend fun unlockedAchievementIds(): Set<String> {
         achievementFailure?.let { throw it }
         return unlocked.keys.toSet()

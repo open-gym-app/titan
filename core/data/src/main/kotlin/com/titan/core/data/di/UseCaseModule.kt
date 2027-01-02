@@ -32,6 +32,7 @@ import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.repository.TemplateDraftRepository
 import com.titan.core.domain.repository.TemplateRepository
 import com.titan.core.domain.repository.TitanLifeRepository
+import com.titan.core.domain.repository.TransactionRunner
 import com.titan.core.domain.repository.UnlockRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.session.IdleSessionMonitor
@@ -209,6 +210,7 @@ object UseCaseModule {
         personalRecordRepository: PersonalRecordRepository,
         gamificationRepository: GamificationRepository,
         userPreferencesRepository: UserPreferencesRepository,
+        transaction: TransactionRunner,
     ): SessionCompletionPipeline =
         SessionCompletionPipeline(
             detectPersonalRecords = detectPersonalRecords,
@@ -222,6 +224,7 @@ object UseCaseModule {
             personalRecordRepository = personalRecordRepository,
             gamificationRepository = gamificationRepository,
             userPreferencesRepository = userPreferencesRepository,
+            transaction = transaction,
         )
 
     @Provides

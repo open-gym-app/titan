@@ -242,6 +242,7 @@ class ImportHistoryUseCase(
                             sessionId,
                             Instant.ofEpochMilli(entry.finishedAt),
                             growsPet = false,
+                            inTransaction = true,
                         ),
                         imported = true,
                     )
@@ -255,6 +256,7 @@ class ImportHistoryUseCase(
                         completeSession(
                             entry.session.id,
                             Instant.ofEpochMilli(entry.finishedAt),
+                            inTransaction = true,
                         ),
                         imported = false,
                     )
@@ -362,13 +364,6 @@ class ImportHistoryUseCase(
             progression: SessionProgression,
             imported: Boolean,
         ) {
-            progression.failures.firstOrNull()?.let { failure ->
-                throw IllegalStateException(
-                    "replaying session ${progression.sessionId} failed at ${failure.step}: " +
-                        (failure.cause.message ?: failure.cause::class.java.simpleName),
-                    failure.cause,
-                )
-            }
             if (imported) records += progression.recordsBroken.size
             xp += progression.xpAwarded
             achievements += progression.achievementsUnlocked.size
