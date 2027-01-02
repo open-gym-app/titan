@@ -24,7 +24,7 @@ import androidx.room.PrimaryKey
         ),
     ],
     indices = [
-        Index(value = ["exercise_id", "achieved_at"]),
+        Index(value = ["exercise_id", "pr_type", "achieved_at"]),
         Index("workout_set_id"),
         Index("achieved_at"),
     ],

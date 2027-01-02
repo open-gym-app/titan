@@ -3,8 +3,9 @@ package com.titan.core.data.db
 import kotlin.random.Random
 
 /**
- * A small history drawn from [random], holding what the aggregates have to tell apart: warm-ups, sets not completed or
- * without figures, an exercise twice in a session, sessions in progress, finished together, or finished before 1970.
+ * A small history drawn from [random], holding what the aggregates have to tell apart: warm-ups, sets not completed,
+ * figures missing or zero, an exercise twice in a session, sessions in progress, finished together, or finished before
+ * 1970.
  */
 class RandomHistory(
     private val db: TitanDatabase,
@@ -52,12 +53,12 @@ class RandomHistory(
         setNumber = setNumber,
         isCompleted = random.nextInt(6) != 0,
         completedAt = random.nextLong(5),
-        reps = random.nextInt(4).takeIf { it > 0 },
-        weight = random.nextLong(5).takeIf { it > 0 },
+        reps = random.nextInt(-1, 4).takeIf { it >= 0 },
+        weight = random.nextLong(-1, 5).takeIf { it >= 0 },
         setType = if (random.nextInt(5) == 0) "WARMUP" else "NORMAL",
     ).copy(
-        duration = random.nextLong(3).takeIf { it > 0 },
-        distance = random.nextLong(3).takeIf { it > 0 },
+        duration = random.nextLong(-1, 3).takeIf { it >= 0 },
+        distance = random.nextLong(-1, 3).takeIf { it >= 0 },
     )
 
     companion object {

@@ -37,7 +37,7 @@ interface WorkoutSessionDao {
         """
         SELECT * FROM workout_session
         WHERE created_at >= :startedFrom AND created_at < :startedUntil
-            AND is_in_progress = 0 AND completed_at IS NOT NULL
+            AND +is_in_progress = 0 AND completed_at IS NOT NULL
         ORDER BY created_at
         """,
     )
@@ -185,9 +185,14 @@ interface WorkoutSessionDao {
     /** The latest `created_at` of the sessions of each template that has any. */
     @Query(
         """
-        SELECT template_id, MAX(created_at) AS last_started FROM workout_session
-        WHERE template_id IS NOT NULL
-        GROUP BY template_id
+        SELECT t.id AS template_id, s.created_at AS last_started
+        FROM workout_template t
+        CROSS JOIN workout_session s ON s.id = (
+            SELECT latest.id FROM workout_session latest
+            WHERE latest.template_id = t.id
+            ORDER BY latest.created_at DESC
+            LIMIT 1
+        )
         """,
     )
     fun getLastStartByTemplate(): Flow<
@@ -209,7 +214,7 @@ interface WorkoutSessionDao {
     @Query(
         """
         SELECT COUNT(*) FROM workout_session
-        WHERE is_in_progress = 0 AND completed_at <= :atMillis AND health_connect_id IS NULL
+        WHERE +is_in_progress = 0 AND completed_at <= :atMillis AND +health_connect_id IS NULL
         """,
     )
     suspend fun countFinishedBy(atMillis: Long): Int
@@ -333,7 +338,7 @@ interface WorkoutSessionDao {
         FROM workout_session s
         WHERE +s.is_in_progress = 0
             AND s.completed_at IS NOT NULL
-            AND s.health_connect_id IS NULL
+            AND +s.health_connect_id IS NULL
             AND s.completed_at >= :startEpochDay * 86400000
             AND s.completed_at < :endEpochDayExclusive * 86400000
         """,

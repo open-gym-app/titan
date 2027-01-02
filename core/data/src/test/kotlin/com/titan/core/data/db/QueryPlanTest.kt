@@ -3,6 +3,7 @@ package com.titan.core.data.db
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.titan.core.domain.model.PrType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -139,7 +140,7 @@ class QueryPlanTest {
 
             assertTrue("$week", week.any { it.startsWith("SEARCH ") && "(created_at>?)" in it })
             assertTrue("$history", history.any { it.searches("workout_session", by = "is_in_progress") })
-            assertTrue("$templates", templates.any { "_template_id" in it })
+            assertTrue("$templates", templates.any { it.searches("latest", by = "template_id") && "_created_at" in it })
             assertTrue("$week $templates", (week + templates).none { "TEMP B-TREE" in it })
         }
 
@@ -172,6 +173,74 @@ class QueryPlanTest {
             assertTrue("$badges", badges.any { it.searches("session_exercise", by = "session_id") })
             assertTrue("$badges", badges.any { it.searches("workout_set", by = "session_exercise_id") })
             assertTrue("$badges", badges.any { it.searches("personal_record", by = "workout_set_id") })
+        }
+
+    @Test
+    fun `the headline records are sought by exercise and kind`() =
+        runBlocking {
+            db.personalRecordDao().getHeadlineRecords().first()
+
+            val plan = planOf("WITH RECURSIVE recorded")
+
+            assertTrue("$plan", plan.any { "(exercise_id>?)" in it })
+            assertEquals("$plan", PrType.entries.size, plan.count { "(exercise_id=? AND pr_type=?)" in it })
+            assertTrue("$plan", plan.none { it.startsWith("SCAN ") && "personal_record" in it })
+        }
+
+    @Test
+    fun `the last sets of an exercise are sought in the latest sessions, then through the exercise`() =
+        runBlocking {
+            val dao = db.workoutSetDao()
+            dao.getPreviousSetsForSession(sessionId = 1).first()
+            dao.getRecentSetsByExercise(exerciseId = 1, sessionId = null, limit = 1).first()
+
+            listOf(planOf("WITH last_slot AS"), planOf("WITH recent AS")).forEach { plan ->
+                assertTrue("$plan", plan.any { it.startsWith("SEARCH ") && "(created_at>?)" in it })
+                assertTrue("$plan", plan.any { it.searches("prev", by = "session_id") })
+                assertTrue("$plan", plan.any { it.searches("prev", by = "exercise_id") })
+                val sets = plan.filter { " pws " in it }
+                assertTrue("$plan", sets.size >= 2 && sets.all { it.searches("pws", by = "session_exercise_id") })
+            }
+        }
+
+    @Test
+    fun `finished sessions are counted from an index alone`() =
+        runBlocking {
+            val dao = db.workoutSessionDao()
+            dao.countFinishedBy(atMillis = 1)
+            dao.countFinishedIn(startEpochDay = 0, endEpochDayExclusive = 1).first()
+
+            listOf(planOf("completed_at <= "), planOf("s.completed_at < ")).forEach { plan ->
+                assertTrue("$plan", plan.any { "COVERING INDEX" in it && "(completed_at" in it })
+            }
+        }
+
+    @Test
+    fun `the latest finished session is the first of an index`() =
+        runBlocking {
+            val dao = db.personalRecordDao()
+            dao.observeLastFinishedSessionId().first()
+            val signal = planOf("SELECT id FROM workout_session")
+            dao.getRecordsPage(type = null, limit = 1, offset = 0)
+            val page = planOf("AS previous_value")
+
+            assertTrue("$signal", signal.any { "_completed_at" in it })
+            assertTrue("$signal", signal.none { it.endsWith("TEMP B-TREE FOR ORDER BY") })
+            assertTrue("$page", page.any { "workout_session" in it && "_completed_at" in it })
+            assertTrue("$page", page.any { "(exercise_id=? AND pr_type=? AND achieved_at<?)" in it })
+        }
+
+    @Test
+    fun `a range of sessions is read by its dates`() =
+        runBlocking {
+            db.workoutSessionDao().getFinishedStartedBetween(startedFrom = 0, startedUntil = 1)
+            db.personalRecordDao().deleteForSessionsFinishedFrom(finishedAt = 0)
+
+            val started = planOf("AND created_at < ")
+            val forgotten = planOf("DELETE FROM personal_record")
+
+            assertTrue("$started", started.any { "(created_at>? AND created_at<?)" in it })
+            assertTrue("$forgotten", forgotten.any { "(completed_at>?)" in it })
         }
 
     /** Whether this step looks [table] up by [by]. */

@@ -1,6 +1,7 @@
 package com.titan.core.data.db
 
 import com.titan.core.domain.model.paceOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -231,6 +232,22 @@ class PersonalRecordsPageDaoTest : RoomTestBase() {
 
             assertTrue(page.first { it.record.achievedAt == 3_600L }.isRecent)
             assertTrue(page.first { it.record.achievedAt == 3_500L }.isRecent)
+        }
+
+    @Test
+    fun `of two sessions finished at the same moment, the page and its signal pick the same one`() =
+        runTest {
+            val tied = db.workoutSessionDao().insert(
+                session(isInProgress = false, createdAt = 3_000, completedAt = 4_000),
+            )
+            val slot = db.sessionExerciseDao().insert(sessionExercise(tied, squatId, position = 0))
+            val set = db.workoutSetDao().insert(workoutSet(slot, setNumber = 1))
+            dao.insert(personalRecord(squatId, set, "MAX_REPS", achievedAt = 3_700).copy(reps = 8))
+
+            val page = dao.getRecordsPage(type = null, limit = 10, offset = 0)
+
+            assertEquals(tied, dao.observeLastFinishedSessionId().first())
+            assertEquals(listOf(3_700L), page.filter { it.isRecent }.map { it.record.achievedAt })
         }
 
     @Test

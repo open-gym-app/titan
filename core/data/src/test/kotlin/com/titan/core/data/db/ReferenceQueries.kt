@@ -163,6 +163,94 @@ object ReferenceQueries {
         ORDER BY last_performed_at DESC, e.name ASC
         """
 
+    /** Takes the session. */
+    const val PREVIOUS_SETS = """
+        WITH last_slot AS (
+            SELECT
+                today.exercise_id AS exercise_id,
+                (
+                    SELECT prev.id
+                    FROM session_exercise prev
+                    INNER JOIN workout_session s ON s.id = prev.session_id
+                    WHERE prev.exercise_id = today.exercise_id
+                        AND prev.session_id <> ?1
+                        AND EXISTS (
+                            SELECT 1 FROM workout_set pws
+                            WHERE pws.session_exercise_id = prev.id
+                                AND pws.is_completed = 1
+                                AND pws.set_type <> 'WARMUP'
+                        )
+                    ORDER BY s.created_at DESC, prev.position DESC, prev.id DESC
+                    LIMIT 1
+                ) AS slot_id
+            FROM (
+                SELECT DISTINCT exercise_id FROM session_exercise WHERE session_id = ?1
+            ) today
+        )
+        SELECT ws.*, last_slot.exercise_id AS exercise_id
+        FROM last_slot
+        INNER JOIN workout_set ws ON ws.session_exercise_id = last_slot.slot_id
+        WHERE ws.is_completed = 1
+            AND ws.set_type <> 'WARMUP'
+        ORDER BY last_slot.exercise_id ASC, ws.set_number ASC
+        """
+
+    /** Takes the exercise, the session left out, and the limit. */
+    const val RECENT_SETS = """
+        SELECT ws.*
+        FROM workout_set ws
+        INNER JOIN session_exercise se ON se.id = ws.session_exercise_id
+        INNER JOIN workout_session s ON s.id = se.session_id
+        WHERE se.id IN (
+            SELECT prev.id
+            FROM session_exercise prev
+            INNER JOIN workout_session ps ON ps.id = prev.session_id
+            WHERE prev.exercise_id = ?1
+                AND (?2 IS NULL OR prev.session_id <> ?2)
+                AND EXISTS (
+                    SELECT 1 FROM workout_set pws
+                    WHERE pws.session_exercise_id = prev.id
+                        AND pws.is_completed = 1
+                        AND pws.set_type <> 'WARMUP'
+                )
+            ORDER BY ps.created_at DESC, prev.position DESC, prev.id DESC
+            LIMIT ?3
+        )
+            AND ws.is_completed = 1
+            AND ws.set_type <> 'WARMUP'
+        ORDER BY s.created_at DESC, se.position DESC, se.id DESC, ws.set_number ASC
+        """
+
+    /** Takes nothing. */
+    const val HEADLINES = """
+        SELECT * FROM personal_record
+        WHERE id IN (
+            SELECT (
+                SELECT candidate.id FROM personal_record candidate
+                WHERE candidate.exercise_id = present.exercise_id
+                ORDER BY CASE pr_type
+                    WHEN 'MAX_WEIGHT' THEN 0
+                    WHEN 'MAX_REPS' THEN 1
+                    WHEN 'MAX_DISTANCE' THEN 2
+                    WHEN 'BEST_PACE' THEN 3
+                    WHEN 'MAX_DURATION' THEN 4
+                    WHEN 'MAX_WEIGHTED_HOLD' THEN 5
+                    WHEN 'ESTIMATED_1RM' THEN 6
+                    WHEN 'MAX_VOLUME' THEN 7 ELSE 8 END ASC, candidate.achieved_at DESC,
+                    candidate.id DESC
+                LIMIT 1
+            )
+            FROM (SELECT DISTINCT exercise_id FROM personal_record) present
+        )
+        """
+
+    /** Takes nothing. */
+    const val LAST_START_BY_TEMPLATE = """
+        SELECT template_id, MAX(created_at) AS last_started FROM workout_session
+        WHERE template_id IS NOT NULL
+        GROUP BY template_id
+        """
+
     /** Takes nothing. */
     const val FIRST_TRAINING_DAY = """
         SELECT MIN(completed_at / 86400000)
