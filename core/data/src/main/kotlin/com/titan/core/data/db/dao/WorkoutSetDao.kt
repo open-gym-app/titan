@@ -281,7 +281,7 @@ interface WorkoutSetDao {
     /**
      * One row per session [exerciseId] was performed in over the days `[startEpochDay, endEpochDayExclusive)`, oldest
      * first. Two slots of one session are one attempt. The top set is the heaviest, then the most reps, the furthest,
-     * the longest, the earliest.
+     * the longest, the earliest. The `+` keeps the top set's lookup on the session's index: see PERSISTENCE.md.
      */
     @Query(
         """
@@ -324,7 +324,7 @@ interface WorkoutSetDao {
             FROM workout_set candidate
             INNER JOIN session_exercise cse ON candidate.session_exercise_id = cse.id
             WHERE cse.session_id = attempt.session_id
-                AND cse.exercise_id = :exerciseId
+                AND +cse.exercise_id = :exerciseId
                 AND candidate.is_completed = 1
                 AND candidate.set_type <> 'WARMUP'
             ORDER BY
