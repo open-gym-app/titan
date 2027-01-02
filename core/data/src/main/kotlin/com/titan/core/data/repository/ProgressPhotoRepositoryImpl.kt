@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.time.ZoneId
 import java.util.UUID
@@ -61,7 +62,12 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
             val target = File(directory.apply { mkdirs() }, name)
             val scratch = File(directory, "$name.tmp")
             try {
-                scratch.outputStream().buffered().use { PhotoEncoder.encode(source, it, metadata.orientation) }
+                FileOutputStream(scratch).use { out ->
+                    val buffered = out.buffered()
+                    PhotoEncoder.encode(source, buffered, metadata.orientation)
+                    buffered.flush()
+                    out.fd.sync()
+                }
                 if (!scratch.renameTo(target)) throw IOException("could not move the photo into place")
             } finally {
                 scratch.delete()

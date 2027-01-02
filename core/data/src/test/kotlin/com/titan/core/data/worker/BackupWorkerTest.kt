@@ -144,6 +144,27 @@ class BackupWorkerTest : RoomTestBase() {
         }
 
     @Test
+    fun `a run keeps the backup it wrote when three others carry later dates`() =
+        runBlocking {
+            repeat(RUNS) { week ->
+                now = FIRST_SUNDAY + (week + 1) * WEEK_MILLIS
+                run()
+            }
+            now = FIRST_SUNDAY
+
+            run()
+
+            assertEquals(
+                listOf(
+                    "titan-auto-2026-05-24.json",
+                    "titan-auto-2026-05-17.json",
+                    "titan-auto-2026-04-26.json",
+                ),
+                files.existing().map { it.name },
+            )
+        }
+
+    @Test
     fun `retention leaves the manual exports alone`() =
         runBlocking {
             files.directory.mkdirs()

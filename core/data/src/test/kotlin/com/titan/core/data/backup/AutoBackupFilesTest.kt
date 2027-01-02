@@ -118,6 +118,25 @@ class AutoBackupFilesTest {
     }
 
     @Test
+    fun `a file whose name is not a day is neither counted nor deleted`() {
+        val foreign = listOf(
+            "titan-auto-2026-04-05 (1).json",
+            "titan-auto-2026-04-05 (1).json.tmp",
+            "titan-auto-before-reset.json",
+        )
+        val dated = listOf(
+            "titan-auto-2026-04-12.json",
+            "titan-auto-2026-04-19.json",
+            "titan-auto-2026-04-26.json",
+        )
+        (foreign + dated).forEach(::write)
+
+        assertEquals(0, files.prune(keep = 3))
+
+        assertEquals((foreign + dated).sorted(), files.directory.list().orEmpty().sorted())
+    }
+
+    @Test
     fun `pruning under the limit deletes nothing`() {
         write("titan-auto-2026-04-26.json")
 

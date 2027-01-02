@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -127,7 +128,7 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    /** The export itself: scratch file, stream, rename. Throws on any storage failure. */
+    /** The export itself: scratch file, stream, sync, rename. Throws on any storage failure. */
     private suspend fun writeExport(appVersion: String): ExportOutcome {
         val name = fileName()
 
@@ -137,7 +138,8 @@ class BackupViewModel @Inject constructor(
             var rowsWritten = 0L
             runCatching {
                 scratch.parentFile?.mkdirs()
-                scratch.bufferedWriter().use { writer ->
+                FileOutputStream(scratch).use { out ->
+                    val writer = out.bufferedWriter()
                     exportBackup(ExportSink { chunk -> writer.write(chunk) }, appVersion).collect { progress ->
                         rowsWritten = progress.rowsWritten
                         screenState.update {
@@ -149,6 +151,8 @@ class BackupViewModel @Inject constructor(
                             )
                         }
                     }
+                    writer.flush()
+                    out.fd.sync()
                 }
                 if (!scratch.renameTo(destination)) throw IOException("could not move ${scratch.name} into place")
                 ExportOutcome.Succeeded(fileName = destination.name, rowsWritten = rowsWritten)
