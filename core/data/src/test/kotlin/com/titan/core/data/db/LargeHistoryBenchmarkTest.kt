@@ -168,6 +168,10 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 db.personalRecordDao().getRecordsPage(type = "MAX_WEIGHT", limit = PAGE_SIZE, offset = 0)
             }
 
+            assertUnder("observeRecordedExerciseNames", STRESS_BUDGET_MS) {
+                db.personalRecordDao().observeRecordedExerciseNames().first()
+            }
+
             assertUnder("getHeadlineRecords", STRESS_BUDGET_MS) {
                 db.personalRecordDao().getHeadlineRecords().first()
             }

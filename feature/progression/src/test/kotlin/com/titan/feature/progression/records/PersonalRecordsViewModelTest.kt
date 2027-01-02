@@ -12,7 +12,7 @@ import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.progression.afterProcessDeath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -75,6 +75,34 @@ class PersonalRecordsViewModelTest {
             assertEquals(true, viewModel.uiState.value.hasNoRecords)
         }
 
+    @Test
+    fun `a record replaced by another is listed, though the count is the same`() =
+        runTest {
+            val store = FakeRecordStore(entries(1))
+            val viewModel = PersonalRecordsViewModel(SavedStateHandle(), store)
+            collectStateInBackground(viewModel)
+            viewModel.records.asSnapshot()
+            val replacement = entries(2).drop(1)
+
+            store.replaceAll(replacement)
+
+            assertEquals(replacement, viewModel.records.asSnapshot())
+        }
+
+    @Test
+    fun `a record replaced before the first count arrives is listed`() =
+        runTest {
+            val store = FakeRecordStore(entries(1), count = MutableSharedFlow(replay = 1))
+            val viewModel = PersonalRecordsViewModel(SavedStateHandle(), store)
+            collectStateInBackground(viewModel)
+            viewModel.records.asSnapshot()
+            val replacement = entries(2).drop(1)
+
+            store.replaceAll(replacement)
+
+            assertEquals(replacement, viewModel.records.asSnapshot())
+        }
+
     /** Collects `uiState` the way the screen does. */
     private fun TestScope.collectStateInBackground(viewModel: PersonalRecordsViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -114,10 +142,18 @@ class PersonalRecordsViewModelTest {
 }
 
 /** A store holding a fixed list, which records the filters it was asked for. */
-private class FakeRecordStore(private val all: List<PersonalRecordEntry>) : PersonalRecordRepository {
+private class FakeRecordStore(
+    private var all: List<PersonalRecordEntry>,
+    private val count: MutableSharedFlow<Int> = MutableSharedFlow<Int>(replay = 1).apply { tryEmit(all.size) },
+) : PersonalRecordRepository {
 
     val requestedTypes = mutableListOf<PrType?>()
-    private val count = MutableStateFlow(all.size)
+
+    /** Swaps every record for [entries] in one write. */
+    fun replaceAll(entries: List<PersonalRecordEntry>) {
+        all = entries
+        count.tryEmit(all.size)
+    }
 
     override suspend fun getRecordsPage(
         type: PrType?,

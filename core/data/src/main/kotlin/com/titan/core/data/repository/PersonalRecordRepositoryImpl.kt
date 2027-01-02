@@ -13,6 +13,7 @@ import com.titan.core.domain.model.RecordTally
 import com.titan.core.domain.repository.PersonalRecordRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
@@ -68,7 +69,13 @@ class PersonalRecordRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeRecordCount(): Flow<Int> = personalRecordDao.observeCount()
+    override fun observeRecordCount(): Flow<Int> =
+        combine(
+            personalRecordDao.observeCount(),
+            personalRecordDao.observeLastFinishedSessionId().distinctUntilChanged(),
+            personalRecordDao.observeRecordedExerciseNames().distinctUntilChanged(),
+            observePaceStyles().distinctUntilChanged(),
+        ) { count, _, _, _ -> count }
 
     /** Counts rows this build can't read too. Inclusive UTC days in, a half-open millisecond range out. */
     override fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally> =

@@ -336,6 +336,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `PersonalRecordDao.getBySession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `personal_record(workout_set_id)` |
 | `PersonalRecordDao.observeSessionIdsWithRecords` | the `workout_set` and `session_exercise` primary keys, one lookup each per record |
 | `PersonalRecordDao.getRecordsPage` | `personal_record(achieved_at)` for the page, `(exercise_id, achieved_at)` for the improvement, **and its query shape**, below |
+| `PersonalRecordDao.observeRecordedExerciseNames` | `personal_record(exercise_id, achieved_at)`, one lookup per exercise |
 | `ExerciseDao.getAllMuscleGroupLinks` | `exercise_muscle_group(exercise_id, muscle_group_id)` (the composite primary key) |
 | `BodyMeasurementDao.getAll` / `getMeasuredBetween` | `body_measurement(created_at)` |
 | `ProgressPhotoDao.getAll` | `progress_photo(taken_at)`, with the rowid serving the `id DESC` tie-break |
