@@ -174,6 +174,17 @@ class BodyMeasurementsScreenTest {
     }
 
     @Test
+    fun `correcting the body fat in pounds and inches leaves every other figure as it was`() {
+        val entry = latestEntry()
+        showForm(entry, UnitSystem.IMPERIAL)
+
+        composeTestRule.onNodeWithText("14.2").performTextReplacement("14.5")
+        formButton("Save").performClick()
+
+        assertEquals(entry.copy(bodyFat = 145), saved.single())
+    }
+
+    @Test
     fun `an empty form cannot be saved`() {
         showForm(blankEntry())
 

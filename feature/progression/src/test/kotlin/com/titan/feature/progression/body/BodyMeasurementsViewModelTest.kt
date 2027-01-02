@@ -233,12 +233,49 @@ class BodyMeasurementsViewModelTest {
         }
 
     @Test
+    fun `a second tap after the write landed does not log the measurement twice`() =
+        runTest {
+            val state = collect()
+            viewModel.onEvent(BodyMeasurementsEvent.LogRequested)
+            val entry = requireNotNull(state().form).copy(weight = bodyKg(78, 4))
+
+            viewModel.onEvent(BodyMeasurementsEvent.Saved(entry))
+            advanceUntilIdle()
+            viewModel.onEvent(BodyMeasurementsEvent.Saved(entry))
+            advanceUntilIdle()
+
+            assertEquals(1, store.writes.size)
+            assertEquals(1, state().history.size)
+        }
+
+    @Test
+    fun `a write that lands leaves a form opened since then open`() =
+        runTest {
+            val other = measurementOn(TODAY.minusDays(1), weight = bodyKg(80))
+            val state = collect()
+            viewModel.onEvent(BodyMeasurementsEvent.LogRequested)
+            val entry = requireNotNull(state().form).copy(weight = bodyKg(78, 4))
+            val write = CompletableDeferred<Unit>()
+            store.gate = write
+
+            viewModel.onEvent(BodyMeasurementsEvent.Saved(entry))
+            viewModel.onEvent(BodyMeasurementsEvent.FormDismissed)
+            viewModel.onEvent(BodyMeasurementsEvent.EditRequested(other))
+            write.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(1, store.writes.size)
+            assertEquals(other, state().form)
+        }
+
+    @Test
     fun `saving a correction updates the row rather than adding one`() =
         runTest {
             val entry = measurementOn(TODAY, id = 1, weight = bodyKg(80))
             store.insert(entry)
             val state = collect()
 
+            viewModel.onEvent(BodyMeasurementsEvent.EditRequested(entry))
             viewModel.onEvent(BodyMeasurementsEvent.Saved(entry.copy(weight = bodyKg(78, 4))))
             advanceUntilIdle()
 
@@ -393,6 +430,7 @@ class BodyMeasurementsViewModelTest {
             val entry = requireNotNull(store.get(id))
             collect()
 
+            viewModel.onEvent(BodyMeasurementsEvent.EditRequested(entry))
             viewModel.onEvent(BodyMeasurementsEvent.Saved(entry.copy(weight = bodyKg(78, 4))))
             advanceUntilIdle()
 

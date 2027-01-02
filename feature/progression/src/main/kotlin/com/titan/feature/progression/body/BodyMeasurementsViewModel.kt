@@ -112,10 +112,11 @@ class BodyMeasurementsViewModel @Inject constructor(
         return BodySite.entries.fold(blank) { entry, site -> site.on(entry, readings[site]) }
     }
 
-    /** Stores [measurement], or drops it when it breaks a rule. */
+    /** Stores [measurement], or drops it when it breaks a rule or no form is open. */
     private fun save(measurement: BodyMeasurement) {
         if (!BodyMeasurementValidator.validate(measurement).isValid) return
-        if (saving.value) return
+        val open = form.value
+        if (saving.value || open.entry == null) return
 
         val stamped = measurement.copy(updatedAt = clock.nowMillis())
         saving.value = true
@@ -127,7 +128,7 @@ class BodyMeasurementsViewModel @Inject constructor(
 
             saving.value = false
             if (id != null) {
-                form.value = OpenForm()
+                form.compareAndSet(open, OpenForm())
                 requestHealthConnectSync(id, stamped.createdAt)
             }
         }
