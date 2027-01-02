@@ -23,6 +23,8 @@ class FakeLocalDataRepository(initial: DataFootprint = DataFootprint()) : LocalD
 
     override fun observeFootprint(): Flow<DataFootprint> = footprint
 
+    override suspend fun finishInterruptedDelete() = Unit
+
     override suspend fun deleteAll() {
         deleteCount++
         deleteFailure?.let { throw it }

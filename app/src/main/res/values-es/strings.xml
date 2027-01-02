@@ -10,4 +10,8 @@
     <string name="nav_titan">Titán</string>
 
     <string name="action_settings">Ajustes</string>
+
+    <string name="deletion_failed_title">No se pudo eliminar todo</string>
+    <string name="deletion_failed_body">«Eliminar todos los datos» se interrumpió y no se pudo terminar. Puede que queden datos. Puedes repetirlo desde los ajustes.</string>
+    <string name="deletion_failed_dismiss">Aceptar</string>
 </resources>

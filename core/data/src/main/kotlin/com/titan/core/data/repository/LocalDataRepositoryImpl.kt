@@ -9,6 +9,7 @@ import com.titan.core.data.db.TitanDatabase
 import com.titan.core.data.db.withRollupDeferred
 import com.titan.core.data.di.DATABASE_NAME
 import com.titan.core.data.di.IoDispatcher
+import com.titan.core.data.file.AtomicDocument
 import com.titan.core.data.photo.ProgressPhotoFiles
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.model.DataFootprint
@@ -46,7 +47,7 @@ import kotlin.time.Duration.Companion.seconds
  * The device's whole local state, counted and erased as one. [deleteAll] goes in this order: session state, rest and
  * idle alarms, drafts, rows, backups and photos, then settings and reminder alarms. It holds [BackupLock] and
  * [SessionLifecycleLock] throughout. The catalogue and the default templates are seeded again. Failures propagate; the
- * weekly backup's schedule is kept.
+ * weekly backup's schedule is kept. A file under `no_backup/` marks a wipe under way, for [finishInterruptedDelete].
  */
 @Singleton
 class LocalDataRepositoryImpl @Inject constructor(
@@ -70,6 +71,9 @@ class LocalDataRepositoryImpl @Inject constructor(
     /* The process-wide instances. */
     private val backupLock = BackupLock.SHARED
     private val sessionLock = SessionLifecycleLock.SHARED
+
+    /** Present while a wipe runs, so only a process that died during one leaves it. */
+    private val wipeUnderWay = AtomicDocument(context.noBackupFilesDir, WIPE_UNDER_WAY, ioDispatcher)
 
     /** The counts. Never fails: a storage failure emits zeroes once, then retries. */
     override fun observeFootprint(): Flow<DataFootprint> =
@@ -108,11 +112,29 @@ class LocalDataRepositoryImpl @Inject constructor(
             .flowOn(ioDispatcher)
 
     /** Waiting for the locks can be cancelled; the wipe itself can't. */
-    override suspend fun deleteAll() {
+    override suspend fun deleteAll() = lockedForWipe { markedWipe() }
+
+    /** Waits for a wipe running in this process, and does not repeat it. */
+    override suspend fun finishInterruptedDelete() {
+        if (!wipeUnderWay.exists()) return
+        lockedForWipe { if (wipeUnderWay.exists()) markedWipe() }
+    }
+
+    private suspend fun lockedForWipe(block: suspend () -> Unit) {
         backupLock.exclusively {
             sessionLock.withTransition {
-                withContext(ioDispatcher + NonCancellable) { wipe() }
+                withContext(ioDispatcher + NonCancellable) { block() }
             }
+        }
+    }
+
+    /** [wipe], marked as under way until it succeeds or fails. */
+    private suspend fun markedWipe() {
+        runCatching { wipeUnderWay.write { "" } }
+        try {
+            wipe()
+        } finally {
+            wipeUnderWay.delete()
         }
     }
 
@@ -168,7 +190,9 @@ class LocalDataRepositoryImpl @Inject constructor(
     }
 
     /* Positions in `combine`'s array of counts. */
-    private companion object {
+    internal companion object {
+
+        const val WIPE_UNDER_WAY = "wipe-under-way"
 
         const val WAL_SUFFIX = "-wal"
         const val SHM_SUFFIX = "-shm"

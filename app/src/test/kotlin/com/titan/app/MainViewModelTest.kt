@@ -6,12 +6,16 @@ import com.titan.core.domain.fake.unused
 import com.titan.core.domain.model.ThemePreference
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.notification.ReminderScheduler
+import com.titan.core.domain.repository.LocalDataRepository
 import com.titan.core.domain.usecase.CatchUpRewardsUseCase
 import com.titan.core.domain.usecase.SettlePetEvolutionUseCase
 import com.titan.core.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +39,7 @@ class MainViewModelTest {
         runTest {
             val viewModel = MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences()),
+                localData,
                 RecordingReminderScheduler(),
                 noEvolution,
                 noRewards,
@@ -49,6 +54,7 @@ class MainViewModelTest {
         runTest {
             val viewModel = MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
+                localData,
                 RecordingReminderScheduler(),
                 noEvolution,
                 noRewards,
@@ -62,7 +68,7 @@ class MainViewModelTest {
     fun `completing onboarding does not change where this launch started`() =
         runTest {
             val store = FakeUserPreferencesRepository(UserPreferences())
-            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution, noRewards)
+            val viewModel = MainViewModel(store, localData, RecordingReminderScheduler(), noEvolution, noRewards)
             collectState(viewModel)
 
             store.setOnboardingCompleted(true)
@@ -75,7 +81,7 @@ class MainViewModelTest {
     fun `a preference change is published`() =
         runTest {
             val store = FakeUserPreferencesRepository(UserPreferences())
-            val viewModel = MainViewModel(store, RecordingReminderScheduler(), noEvolution, noRewards)
+            val viewModel = MainViewModel(store, localData, RecordingReminderScheduler(), noEvolution, noRewards)
             collectState(viewModel)
 
             store.setTheme(ThemePreference.DARK)
@@ -89,6 +95,7 @@ class MainViewModelTest {
             val scheduler = RecordingReminderScheduler()
             MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences(onboardingCompleted = true)),
+                localData,
                 scheduler,
                 noEvolution,
                 noRewards,
@@ -106,6 +113,7 @@ class MainViewModelTest {
             }
             val viewModel = MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences()),
+                localData,
                 failing,
                 noEvolution,
                 noRewards,
@@ -122,6 +130,7 @@ class MainViewModelTest {
             coEvery { settle() } throws IllegalStateException("history unreadable")
             val viewModel = MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences()),
+                localData,
                 RecordingReminderScheduler(),
                 settle,
                 noRewards,
@@ -139,6 +148,7 @@ class MainViewModelTest {
             coEvery { catchUp() } throws IllegalStateException("history unreadable")
             val viewModel = MainViewModel(
                 FakeUserPreferencesRepository(UserPreferences()),
+                localData,
                 RecordingReminderScheduler(),
                 noEvolution,
                 catchUp,
@@ -148,6 +158,60 @@ class MainViewModelTest {
             coVerify(exactly = 1) { catchUp() }
             assertTrue(ready(viewModel).startsOnOnboarding)
         }
+
+    @Test
+    fun `a deletion the last run did not finish is finished before anything is shown or armed`() =
+        runTest {
+            val deleting = CompletableDeferred<Unit>()
+            val interrupted = mockk<LocalDataRepository> {
+                coEvery { finishInterruptedDelete() } coAnswers
+                    { deleting.await() }
+            }
+            val scheduler = RecordingReminderScheduler()
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                interrupted,
+                scheduler,
+                noEvolution,
+                noRewards,
+            )
+            collectState(viewModel)
+            assertEquals(MainUiState.Loading, viewModel.uiState.value)
+            assertEquals(0, scheduler.syncs)
+            assertFalse(viewModel.hasDeletionFailed.value)
+            coVerify(exactly = 0) { noEvolution() }
+            coVerify(exactly = 0) { noRewards() }
+
+            deleting.completeExceptionally(IllegalStateException("the disk is gone"))
+
+            assertTrue(ready(viewModel).startsOnOnboarding)
+            assertEquals(1, scheduler.syncs)
+            coVerify(exactly = 1) { noEvolution() }
+            coVerify(exactly = 1) { noRewards() }
+            assertTrue(viewModel.hasDeletionFailed.value)
+
+            viewModel.onDeletionFailureSeen()
+            assertFalse(viewModel.hasDeletionFailed.value)
+        }
+
+    @Test
+    fun `a launch with nothing left to delete reports no failure`() =
+        runTest {
+            val viewModel = MainViewModel(
+                FakeUserPreferencesRepository(UserPreferences()),
+                localData,
+                RecordingReminderScheduler(),
+                noEvolution,
+                noRewards,
+            )
+            collectState(viewModel)
+
+            ready(viewModel)
+            assertFalse(viewModel.hasDeletionFailed.value)
+        }
+
+    /** For the tests that do not look at deletions: none was interrupted. */
+    private val localData: LocalDataRepository = mockk { coEvery { finishInterruptedDelete() } just runs }
 
     /** For the tests that do not look at rewards: none missed. */
     private val noRewards: CatchUpRewardsUseCase = mockk { coEvery { this@mockk() } returns null }

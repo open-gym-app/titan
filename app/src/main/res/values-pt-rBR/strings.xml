@@ -10,4 +10,8 @@
     <string name="nav_titan">Titã</string>
 
     <string name="action_settings">Configurações</string>
+
+    <string name="deletion_failed_title">Não foi possível excluir tudo</string>
+    <string name="deletion_failed_body">“Excluir todos os dados” foi interrompido e não pôde ser concluído. Alguns dados podem ter ficado. Você pode repetir a exclusão nas configurações.</string>
+    <string name="deletion_failed_dismiss">OK</string>
 </resources>

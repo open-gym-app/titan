@@ -214,6 +214,7 @@ Paths for the release package `app.titan.gym`:
 | `datastore/auto-backup.preferences_pb` | `no_backup/` | When the weekly backup last ran | Never backed up (platform rule) | Run dates forgotten; the toggle is kept |
 | `datastore/health-connect-versions.preferences_pb` | `no_backup/` | The version of the last write to Health Connect | Never backed up | Kept |
 | `pending-rewards` (and `.tmp`) | `no_backup/` | The id and start time of a finished workout whose rewards are unpaid | Never backed up | Cleared |
+| `wipe-under-way` (and `.tmp`) | `no_backup/` | Nothing: an empty file, there while a "Delete all data" runs, so that the next launch finishes an interrupted one | Never backed up | Removed at the end, whether it succeeds or fails |
 | `armed-reminder` (and `.tmp`) | `no_backup/` | When the next workout reminder is due | Never backed up | Cleared, as the reminders are switched off |
 | WorkManager's database | `no_backup/` | The weekly job. The last import's record: the app it came from, the picked document's URI, and its progress and report (counts, or the reason it failed) | Never backed up | Left; the job stays scheduled if the toggle is on, and the import's record goes when its result is dismissed, or about a day after it ended |
 

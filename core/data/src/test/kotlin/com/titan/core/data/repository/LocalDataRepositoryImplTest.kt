@@ -169,8 +169,11 @@ class LocalDataRepositoryImplTest {
         )
     }
 
+    private val wipeUnderWay = File(context.noBackupFilesDir, LocalDataRepositoryImpl.WIPE_UNDER_WAY)
+
     @After
     fun tearDown() {
+        wipeUnderWay.delete()
         db.close()
         storeScope.cancel()
         backupFiles.directory.deleteRecursively()
@@ -404,6 +407,98 @@ class LocalDataRepositoryImplTest {
 
             assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
             assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
+        }
+
+    @Test
+    fun `a wipe the process died in is run again, once`() =
+        runBlocking {
+            seedUserData()
+            userPreferencesRepository.setTheme(ThemePreference.DARK)
+            wipeUnderWay.writeText("")
+
+            repository.finishInterruptedDelete()
+
+            assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
+            assertEquals(UserPreferences(), userPreferencesRepository.observe().first())
+            assertFalse(wipeUnderWay.exists())
+
+            seedUserData()
+            val before = repository.observeFootprint().first()
+            repository.finishInterruptedDelete()
+            assertEquals(before, repository.observeFootprint().first())
+        }
+
+    @Test
+    fun `a mark that can't be read still finishes the wipe, and is removed`() =
+        runBlocking {
+            seedUserData()
+            wipeUnderWay.writeText("")
+            assertTrue("precondition: the mark is unreadable", wipeUnderWay.setReadable(false))
+
+            repository.finishInterruptedDelete()
+
+            assertEquals(DataFootprint(templates = DEFAULT_TEMPLATES), repository.observeFootprint().first())
+            assertFalse(wipeUnderWay.exists())
+        }
+
+    @Test
+    fun `an interrupted wipe that fails when run again is not tried a third time`() =
+        runBlocking {
+            wipeUnderWay.writeText("")
+            reminderScheduler.failure = IOException("the alarms are gone")
+            assertTrue(runCatching { repository.finishInterruptedDelete() }.isFailure)
+            assertFalse(wipeUnderWay.exists())
+
+            seedUserData()
+            val before = repository.observeFootprint().first()
+            repository.finishInterruptedDelete()
+
+            assertEquals(before, repository.observeFootprint().first())
+        }
+
+    @Test
+    fun `a wipe still running in this process is not run again after it`() =
+        runBlocking {
+            seedUserData()
+            val before = repository.observeFootprint().first()
+            wipeUnderWay.writeText("")
+            val holding = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val running = launch {
+                BackupLock.SHARED.exclusively {
+                    holding.complete(Unit)
+                    release.await()
+                    wipeUnderWay.delete()
+                }
+            }
+            holding.await()
+
+            val finishing = launch(Dispatchers.IO) { repository.finishInterruptedDelete() }
+            try {
+                delay(WAIT_FOR_A_WIPE_MS)
+                assertTrue("it should wait for the running wipe", finishing.isActive)
+            } finally {
+                release.complete(Unit)
+            }
+            running.join()
+            finishing.join()
+
+            assertEquals(before, repository.observeFootprint().first())
+        }
+
+    @Test
+    fun `the wipe is marked as under way until its end, whether it succeeds or fails`() =
+        runBlocking {
+            val marked = mutableListOf<Boolean>()
+            reminderScheduler.onSync = { marked += wipeUnderWay.exists() }
+
+            repository.deleteAll()
+            assertFalse(wipeUnderWay.exists())
+
+            reminderScheduler.failure = IOException("the alarms are gone")
+            assertTrue(runCatching { repository.deleteAll() }.isFailure)
+            assertFalse(wipeUnderWay.exists())
+            assertEquals(listOf(true, true), marked)
         }
 
     @Test

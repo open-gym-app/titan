@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.titan.app.ui.DeletionFailedDialog
 import com.titan.app.ui.TitanApp
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.core.ui.theme.isDark
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val hasDeletionFailed by viewModel.hasDeletionFailed.collectAsStateWithLifecycle()
 
             when (val state = uiState) {
                 MainUiState.Loading -> Unit
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     SystemBars(isDark = state.preferences.theme.isDark())
                     TitanApp(startsOnOnboarding = state.startsOnOnboarding)
+                    if (hasDeletionFailed) DeletionFailedDialog(onDismiss = viewModel::onDeletionFailureSeen)
                 }
             }
         }
