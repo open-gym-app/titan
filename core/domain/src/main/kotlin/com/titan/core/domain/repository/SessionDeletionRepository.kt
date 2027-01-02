@@ -48,7 +48,8 @@ interface SessionDeletionRepository {
     /**
      * What the sessions that finished in `[finishedFrom, finishedUntil]`, both ends included, performed of
      * [exerciseIds]: one entry per session and exercise. Sessions come in the order they finished, then started, then
-     * by id, and exercises in the order their first set was performed.
+     * by id, and exercises in the order their first set was performed. A set carries its id, its figures and when it was
+     * completed, and nothing else.
      */
     suspend fun getPerformedBetween(
         exerciseIds: Set<Long>,

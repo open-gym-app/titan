@@ -4,7 +4,6 @@ package com.titan.core.data.db
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.SessionDeletionRepositoryImpl
 import com.titan.core.domain.fake.FakeUserPreferencesRepository
 import com.titan.core.domain.model.ExerciseType
@@ -62,7 +61,7 @@ class ReplayProof {
             val detect = detection(stack, stack.sessions)
             finished.forEach { detect(it) }
 
-            val deletions = SessionDeletionRepositoryImpl(db, WorkoutSetMapper())
+            val deletions = SessionDeletionRepositoryImpl(db, sessionsPerRead = 3)
             val delete = DeleteSessionUseCase(stack.sessions, deletions, detect, healthConnectSync = null)
             finished.shuffled(random).take(12).map { id ->
                 val lastId = db.rowsOf("SELECT MAX(id) FROM personal_record").single().single()?.toLong() ?: 0

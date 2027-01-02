@@ -30,7 +30,7 @@ import org.junit.Test
  */
 class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
-    private val deletions by lazy { SessionDeletionRepositoryImpl(db, WorkoutSetMapper()) }
+    private val deletions by lazy { SessionDeletionRepositoryImpl(db) }
 
     private val sessions by lazy {
         SessionRepositoryImpl(
@@ -239,6 +239,25 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `the later sessions read the same whatever the slice, ties and repeated exercises included`() =
+        runBlocking {
+            listOf(8_000L, 8_100L, 8_100L, 8_100L, 8_200L, 9_000L).forEachIndexed { index, finishedAt ->
+                finishedSession(1_000L + index, finishedAt, bench to 1L, squat to 2L, bench to 3L)
+            }
+            val whole = deletions.getPerformedBetween(setOf(bench, squat), 8_000L, 9_000L)
+
+            assertEquals(
+                List(6) { listOf(bench to 2, squat to 1) }.flatten(),
+                whole.map { it.exerciseId to it.sets.size },
+            )
+            (1..7).forEach { sessionsPerRead ->
+                val sliced = SessionDeletionRepositoryImpl(db, sessionsPerRead)
+                    .getPerformedBetween(setOf(bench, squat), 8_000L, 9_000L)
+                assertEquals("$sessionsPerRead sessions a read", whole, sliced)
+            }
+        }
+
+    @Test
     fun `a replay forgets the stretch by finish and exercise, and holds the records after it aside`() =
         runBlocking {
             val before = finishedSession(500L, 600L, bench to 80_000_000L)
@@ -314,8 +333,11 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
     /** The session and exercise of each entry read for sessions finished in `[8000, 9000]`. */
     private suspend fun performedBetween(exerciseIds: Set<Long>): List<Pair<Long, Long>> =
         deletions.getPerformedBetween(exerciseIds, 8_000L, 9_000L).map { performed ->
-            val slot = performed.sets.first().sessionExerciseId
-            val sessionId = db.query("SELECT session_id FROM session_exercise WHERE id = $slot", emptyArray()).use {
+            val sessionId = db.query(
+                "SELECT se.session_id FROM workout_set ws JOIN session_exercise se ON se.id = ws.session_exercise_id " +
+                    "WHERE ws.id = ${performed.sets.first().id}",
+                emptyArray(),
+            ).use {
                 it.moveToFirst()
                 it.getLong(0)
             }

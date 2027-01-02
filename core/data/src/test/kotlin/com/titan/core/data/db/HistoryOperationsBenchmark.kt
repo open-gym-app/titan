@@ -374,7 +374,7 @@ private class Operations(
         val detect = PrDetectionUseCase(sessions, stack.exercises, stack.records, preferences)
         val delete = DeleteSessionUseCase(
             sessions,
-            SessionDeletionRepositoryImpl(db, WorkoutSetMapper()),
+            SessionDeletionRepositoryImpl(db),
             detect,
             healthConnectSync = null,
         )

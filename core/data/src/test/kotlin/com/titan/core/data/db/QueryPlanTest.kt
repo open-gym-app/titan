@@ -243,6 +243,22 @@ class QueryPlanTest {
             assertTrue("$forgotten", forgotten.any { "(completed_at>?)" in it })
         }
 
+    @Test
+    fun `the sets a deletion replays are read from the sessions that finished in the stretch`() =
+        runBlocking {
+            val dao = db.sessionDeletionDao()
+            dao.getPerformedBetween(exerciseIds = listOf(1), finishedFrom = 0, finishedUntil = 1)
+            dao.getFinishAfter(from = 0, until = 1, skipped = 1)
+
+            val sets = planOf("se.exercise_id AS exercise_id")
+            val slice = planOf("SELECT completed_at FROM workout_session")
+
+            assertTrue("$sets", "(completed_at>? AND completed_at<?)" in sets.first())
+            assertTrue("$sets", sets.any { it.searches("se", by = "session_id") })
+            assertTrue("$sets", sets.any { it.searches("ws", by = "session_exercise_id") })
+            assertTrue("$slice", slice.single().let { "COVERING INDEX" in it && "(completed_at>?" in it })
+        }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,
