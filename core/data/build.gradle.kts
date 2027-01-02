@@ -36,6 +36,13 @@ android {
     }
 }
 
+// `make benchmark-history` runs without the coverage agent.
+if (providers.environmentVariable("TITAN_BENCHMARK").isPresent) {
+    tasks.withType<Test>().configureEach {
+        extensions.configure<JacocoTaskExtension> { isEnabled = false }
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.incremental", "true")
