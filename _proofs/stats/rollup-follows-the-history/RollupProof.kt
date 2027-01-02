@@ -38,6 +38,49 @@ class RollupProof : RoomTestBase() {
             assertTrue("only $moved writes moved the rollup", moved > WRITES / 4)
         }
 
+    @Test
+    fun `after a batch of postponed writes the rollup is the one computed from nothing`() =
+        runBlocking {
+            val history = RandomHistory(db, random)
+            history.seed(sessions = 60)
+            val sql = db.openHelper.writableDatabase
+
+            repeat(BATCHES) { batch ->
+                val writes = List(1 + batch % 6) { writeKinds.random(random)() }
+                db.withRollupPostponed {
+                    writes.forEach(sql::execSQL)
+                    if (batch % 3 == 0) history.addSession()
+                }
+
+                val kept = rollup()
+                sql.beginTransaction()
+                TrainingRollup.rebuild(sql)
+                val computed = rollup()
+                sql.endTransaction()
+                assertEquals("after $writes", computed, kept)
+            }
+        }
+
+    @Test
+    fun `a failed batch leaves the rollup and its triggers as they were`() =
+        runBlocking {
+            val history = RandomHistory(db, random)
+            history.seed(sessions = 20)
+            val before = rollup()
+
+            val failure = runCatching {
+                db.withRollupPostponed {
+                    history.addSession()
+                    error("stop")
+                }
+            }
+            assertTrue(failure.isFailure)
+            assertEquals(before, rollup())
+
+            db.withRollupPostponed { db.openHelper.writableDatabase.execSQL("DELETE FROM workout_session") }
+            assertEquals(listOf(emptyList<Any>(), emptyList<Any>()), rollup().map { it.toList() })
+        }
+
     private val session get() = anyOf("workout_session")
     private val exercise get() = anyOf("session_exercise")
     private val set get() = anyOf("workout_set")
@@ -77,5 +120,6 @@ class RollupProof : RoomTestBase() {
 
     private companion object {
         const val WRITES = 800
+        const val BATCHES = 200
     }
 }

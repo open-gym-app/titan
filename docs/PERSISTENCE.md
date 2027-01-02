@@ -316,7 +316,8 @@ A restore inserts parents first, in `BackupTable`'s order, and wipes in reverse.
 - **`training_week`** is one row per week: volume, training days, sessions and training time.
 - **`exercise_span`** is one row per exercise and span: a week, 16 weeks or 256 weeks, numbered by `WeekSpans`. `WeekSpans.cover` picks the fewest spans that make up a range.
 - **`TrainingRollup`'s triggers write both**, and nothing else does. A write to a finished session recomputes the week it falls in, from the sets, in the same transaction. Logging into a workout in progress recomputes nothing.
-- **Many sessions at once go through `withRollupDeferred`**: restore, history import and "Delete all data". It drops the triggers, recomputes everything once and puts them back, in one transaction. Nothing inside it may read the rollup.
+- **Many sessions at once go through `withRollupDeferred`**: restore and "Delete all data". It drops the triggers, recomputes everything once and puts them back, in one transaction. Nothing inside it may read the rollup.
+- **A history import goes through `withRollupPostponed`**: the triggers note the weeks it touches, and those are recomputed once at the end of the transaction, or every week when they are a quarter of the history or more. Nothing inside it may read the rollup either.
 - **The rollup holds weeks 1 to 16383** (1970-01-05 to 2284). `RollupRange` cuts a range of days into those whole weeks and what is left at either end, which the queries read from the sets.
 - **Both tables are left out of backups.** Every opener of the database adds `trainingRollupCallback`.
 
