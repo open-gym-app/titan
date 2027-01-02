@@ -27,6 +27,8 @@ class Rack(
      * [numerator]/[denominator] of [weight], rounded to something the equipment can be: the calculator's own answer for
      * a bar, and the step below for anything else.
      *
+     * Proof: `load/scaled-weight-is-lighter`.
+     *
      * @param numerator at least 1, and at most [denominator]: this scales a weight down, and a caller wanting it to go
      *   up wants [increase].
      */

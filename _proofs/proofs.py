@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 from xml.etree import ElementTree
@@ -97,12 +98,17 @@ def check_lean() -> list[str]:
     lean = Path(os.environ.get("PROOF_TOOLS", PROOFS / ".tools")) / "lean/bin/lean"
     if not lean.is_file():
         sys.exit("missing Lean, run _proofs/tools.sh")
-    failures = []
-    for file in sorted(PROOFS.glob("[a-z]*/*/Proof.lean")):
-        print(f"lean {file.relative_to(ROOT)}", flush=True)
+
+    def check(file: Path) -> str | None:
         run = subprocess.run([lean, "-DwarningAsError=true", file], capture_output=True, text=True, check=False)
         if run.returncode or UNFINISHED.search(file.read_text()):
-            failures.append(f"{file.relative_to(ROOT)}: {run.stdout}{run.stderr or 'unfinished proof'}")
+            return f"{file.relative_to(ROOT)}: {run.stdout + run.stderr or 'unfinished proof'}"
+        return None
+
+    files = sorted(PROOFS.glob("[a-z]*/*/Proof.lean"))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        failures = [failure for failure in pool.map(check, files) if failure]
+    print(f"{len(files) - len(failures)} of {len(files)} Lean proofs hold")
     return failures
 
 

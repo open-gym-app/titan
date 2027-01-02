@@ -16,6 +16,10 @@ fun Long.saturatingTimes(other: Long): Long =
         if ((this < 0) == (other < 0)) Long.MAX_VALUE else Long.MIN_VALUE
     }
 
-/** The sum of [selector] over these elements, each addition by [saturatingPlus]; 0 when empty. */
+/**
+ * The sum of [selector] over these elements, each addition by [saturatingPlus]; 0 when empty.
+ *
+ * Proof: `stats/saturating-sum-is-clamped`.
+ */
 inline fun <T> Iterable<T>.sumOfSaturating(selector: (T) -> Long): Long =
     fold(0L) { total, element -> total.saturatingPlus(selector(element)) }

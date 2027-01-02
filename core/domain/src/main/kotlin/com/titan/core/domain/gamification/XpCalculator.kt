@@ -46,6 +46,8 @@ object XpCalculator {
      * The level a lifetime total of [totalXp] points buys: the highest level whose [xpRequiredForLevel] is at most
      * [totalXp].
      *
+     * Proof: `gamification/level-inverts-the-curve`.
+     *
      * @throws IllegalArgumentException if [totalXp] is negative.
      */
     fun levelForTotalXp(totalXp: Long): Int {

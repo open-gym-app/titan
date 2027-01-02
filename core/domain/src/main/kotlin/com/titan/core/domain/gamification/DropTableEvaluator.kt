@@ -29,7 +29,11 @@ class DropTableEvaluator(
         return pool[random.nextInt(pool.size)]
     }
 
-    /** Draws a band from [DropRates.WEIGHTS], or null for the remainder that drops nothing. */
+    /**
+     * Draws a band from [DropRates.WEIGHTS], or null for the remainder that drops nothing.
+     *
+     * Proof: `gamification/every-roll-has-its-share`.
+     */
     private fun rollRarity(): Rarity? {
         var remaining = random.nextInt(DropRates.TOTAL_WEIGHT)
         for ((rarity, weight) in DropRates.WEIGHTS) {

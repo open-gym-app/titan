@@ -44,6 +44,8 @@ object TrainingWeek {
     /**
      * The period of the same length ending the day before [period] opens — what "vs prev" on the progression screen
      * compares against.
+     *
+     * Proof: `stats/periods-tile`.
      */
     fun preceding(period: ClosedRange<LocalDate>): ClosedRange<LocalDate> {
         val weeks = snap(period)
@@ -54,6 +56,8 @@ object TrainingWeek {
     /**
      * The trailing window of [weeks] whole weeks ending with the one [endingOn] falls in — the shape the consistency
      * metric is read over ("days trained per week, last 12 weeks").
+     *
+     * Proof: `stats/periods-tile`.
      */
     fun trailing(
         weeks: Int,

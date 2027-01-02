@@ -181,6 +181,8 @@ interface WorkoutSetDao {
      * Volume per Monday (UTC) week over the days `[startEpochDay, endEpochDayExclusive)`, completed sets of finished
      * sessions only, bucketed by the day the session finished. Epoch day 0 was a Thursday. Sessions before 1970 are
      * left out. A range that isn't aligned to Mondays returns partial weeks.
+     *
+     * Proof: `stats/weeks-open-on-monday`.
      */
     @Query(
         """

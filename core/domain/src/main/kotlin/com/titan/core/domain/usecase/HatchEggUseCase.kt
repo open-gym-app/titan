@@ -43,6 +43,11 @@ class HatchEggUseCase(
         }
     }
 
+    /**
+     * One species of the rarity rolled.
+     *
+     * Proof: `gamification/catalogue-is-complete`.
+     */
     private fun rollSpecies(): PetSpecies {
         val rarity = HatchRates.rarityFor(random.nextInt(HatchRates.TOTAL_WEIGHT))
         val band = species.filter { it.rarity == rarity }

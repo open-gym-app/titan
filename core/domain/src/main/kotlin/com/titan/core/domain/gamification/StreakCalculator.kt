@@ -33,6 +33,8 @@ object StreakCalculator {
      * The whole streak transition for a session finished at [finishedAt]: what it did, and the state to store
      * afterwards.
      *
+     * Proof: `gamification/streak-only-counts-forward`.
+     *
      * @param state the streak as stored.
      * @param finishedAt when the session being applied finished.
      * @param weeklyGoal how many sessions make a week count, as the user has it set now.

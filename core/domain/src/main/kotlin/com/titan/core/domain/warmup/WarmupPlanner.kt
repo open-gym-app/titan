@@ -110,6 +110,8 @@ object WarmupPlanner {
     /**
      * [working]'s ramp as [rack] can load it: the fractions in [RAMP_UP_STEPS], lightest first, with everything that is
      * not a lighter set than the one before it left out.
+     *
+     * Proof: `load/ramp-is-ascending`.
      */
     private fun rampUpSets(
         working: Long,

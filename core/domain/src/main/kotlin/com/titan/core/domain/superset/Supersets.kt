@@ -47,6 +47,8 @@ object Supersets {
     /**
      * [grouping] in its canonical form: groups left with fewer than [MIN_MEMBERS] members dissolved back to standalone,
      * and the survivors renumbered densely from 0 in position order.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
      */
     fun normalize(grouping: List<Int?>): List<Int?> {
         val surviving = groups(grouping)
@@ -58,7 +60,11 @@ object Supersets {
         return grouping.map { group -> group?.let(surviving::get) }
     }
 
-    /** [grouping] with every group cut back to the run of consecutive positions it still occupies, then normalised. */
+    /**
+     * [grouping] with every group cut back to the run of consecutive positions it still occupies, then normalised.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
+     */
     fun tear(grouping: List<Int?>): List<Int?> {
         var fresh = (grouping.filterNotNull().maxOrNull() ?: -1) + 1
         val cut = grouping.toMutableList()
@@ -74,7 +80,11 @@ object Supersets {
         return normalize(cut)
     }
 
-    /** [grouping] with the exercises at [indices] made into one superset, normalised. */
+    /**
+     * [grouping] with the exercises at [indices] made into one superset, normalised.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
+     */
     fun form(
         grouping: List<Int?>,
         indices: Set<Int>,
@@ -100,7 +110,11 @@ object Supersets {
         }
     }
 
-    /** [grouping] with the exercises at [index] and `index + 1` performed back to back. */
+    /**
+     * [grouping] with the exercises at [index] and `index + 1` performed back to back.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
+     */
     fun join(
         grouping: List<Int?>,
         index: Int,
@@ -111,7 +125,11 @@ object Supersets {
         return form(grouping, membersAt(grouping, index) + membersAt(grouping, index + 1))
     }
 
-    /** [grouping] with the exercise at [index] no longer performed back to back with the one after it, normalised. */
+    /**
+     * [grouping] with the exercise at [index] no longer performed back to back with the one after it, normalised.
+     *
+     * Proof: `supersets/grouping-stays-valid`.
+     */
     fun split(
         grouping: List<Int?>,
         index: Int,

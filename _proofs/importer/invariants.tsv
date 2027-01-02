@@ -1,0 +1,2 @@
+# id	proof	file	function	statement
+packed-record-is-its-fields	written	core/domain/src/main/kotlin/com/titan/core/domain/importer/csv/CsvSections.kt	PackedRecord	A packed record is the list of its fields.

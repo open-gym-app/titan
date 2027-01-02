@@ -8,6 +8,8 @@ const val NANOS_PER_SECOND: Long = 1_000_000_000L
 /**
  * [durationSeconds] over [distanceCentimetres], in whole nanoseconds per centimetre rounded half up — or null unless
  * both are positive and inside `SetValidator`'s bounds.
+ *
+ * Proof: `figures/pace-rounds-to-nearest`.
  */
 fun paceOf(
     durationSeconds: Long?,

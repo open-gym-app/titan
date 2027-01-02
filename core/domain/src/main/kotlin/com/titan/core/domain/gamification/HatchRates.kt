@@ -20,6 +20,8 @@ object HatchRates {
     /**
      * The band a first draw of [roll] lands in.
      *
+     * Proof: `gamification/every-roll-has-its-share`.
+     *
      * @param roll a value in `0 until` [TOTAL_WEIGHT].
      * @throws IllegalArgumentException outside that range: there is no "nothing" share for a stray roll to fall into.
      */

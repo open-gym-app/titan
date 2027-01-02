@@ -18,6 +18,7 @@ class DataStoreHealthConnectVersions @Inject constructor(
     @param:HealthConnectVersionStore private val dataStore: DataStore<Preferences>,
 ) : HealthConnectVersions {
 
+    /** Proof: `healthconnect/versions-increase`. */
     override suspend fun next(atLeast: Long): Long {
         val stored = dataStore.edit { preferences ->
             val last = preferences[LAST_VERSION]

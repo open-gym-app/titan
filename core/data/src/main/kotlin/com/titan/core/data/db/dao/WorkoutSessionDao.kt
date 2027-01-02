@@ -176,6 +176,8 @@ interface WorkoutSessionDao {
      * Distinct days trained and sessions finished per Monday (UTC) week, over the days `[startEpochDay,
      * endEpochDayExclusive)`. Buckets and filter as in [WorkoutSetDao.getVolumeByWeek]. Weeks without a session have no
      * row.
+     *
+     * Proof: `stats/weeks-open-on-monday`.
      */
     @Query(
         """
