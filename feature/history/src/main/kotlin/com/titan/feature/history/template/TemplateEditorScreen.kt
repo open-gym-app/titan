@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -169,11 +171,13 @@ fun TemplateEditorScreen(
 
     val canReorder = state.isEditable && state.exercises.size > 1
 
+    val listState = rememberLazyListState()
     val reorder = rememberReorderState(
         itemCount = state.exercises.size,
         onMove = { from, to -> order = order.toMutableList().apply { add(to, removeAt(from)) } },
         onCommit = { onEvent(TemplateEditorEvent.ExercisesReordered(order)) },
         enabled = canReorder,
+        listState = listState,
     )
 
     val exercises = order.mapNotNull { key -> state.exercises.firstOrNull { it.key == key } }
@@ -234,6 +238,7 @@ fun TemplateEditorScreen(
             else -> TemplateEditorBody(
                 state = state,
                 exercises = exercises,
+                listState = listState,
                 reorder = reorder,
                 canReorder = canReorder,
                 onEvent = onEvent,
@@ -271,6 +276,7 @@ fun TemplateEditorScreen(
 private fun TemplateEditorBody(
     state: TemplateEditorUiState,
     exercises: List<TemplateExerciseRow>,
+    listState: LazyListState,
     reorder: ReorderState,
     canReorder: Boolean,
     onEvent: (TemplateEditorEvent) -> Unit,
@@ -278,6 +284,7 @@ private fun TemplateEditorBody(
     contentPadding: PaddingValues,
 ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding()
