@@ -37,6 +37,7 @@ Every exported version is frozen once another migrates from it, or once an insta
 | 2 | `MIGRATION_1_2` | Adds the Titans tables (`pet`, `pet_state`, `pet_loadout`, `pet_feed`, `food_seen`, `pet_unlock`, `session_pet_claim`), `collected_item.session_id`, the Health Connect tables (`health_connect_body_import`, `deleted_health_connect_session`), `body_measurement.from_health_connect`, `exercise.workout_activity` with a back-fill of the seeded cardio rows, and on `workout_session`: `health_connect_id`, `health_connect_activity`, `calories_source`, `heart_rate_avg`, `heart_rate_max` and `imported_from_file` |
 | 3 | `MIGRATION_2_3` | The titan's life simulation, below |
 | 4 | `MIGRATION_3_4` | The titan's evolution: `pet.branch`, `pet.steadfast` and `pet.form_seen` |
+| 5 | `MIGRATION_4_5` | The training rollup (`training_week`, `exercise_span` and their triggers), computed from the history, and the index on `workout_session.completed_at` |
 
 **`MIGRATION_2_3`:**
 
@@ -47,7 +48,7 @@ Every exported version is frozen once another migrates from it, or once an insta
 
 **`MIGRATION_3_4`** marks the juvenile form seen on every pet at level 10 or more. It cannot decide the branch of a pet past level 25, which needs its training history: `SettlePetEvolutionUseCase` does, at launch (`MainViewModel`) and after a restore (`ImportUseCase`).
 
-The backup format carries the same version number, and `SchemaUpgrade` converts an older file as the migrations convert an install.
+The backup format has its own version, still 4: version 5 only adds derived tables, which a backup leaves out. `SchemaUpgrade` converts an older file as the migrations convert an install.
 
 `DatabaseMigrationTest` reads the current version and the exported schemas at runtime, so a new version needs only a fixture:
 
@@ -307,6 +308,19 @@ A restore inserts parents first, in `BackupTable`'s order, and wipes in reverse.
 
 `personal_record` is **derived data**: the PR engine can recompute it from history. The backup exports it anyway ([why](export-schema.md#what-is-in-it-and-what-is-not)).
 
+## The training rollup
+
+`training_week` and `exercise_span` hold what the finished sessions add up to, so that a chart over years reads a few hundred rows instead of every set.
+
+- **`training_week`** is one row per week: volume, training days, sessions and training time.
+- **`exercise_span`** is one row per exercise and span: a week, 16 weeks or 256 weeks, numbered by `WeekSpans`. `WeekSpans.cover` picks the fewest spans that make up a range.
+- **`TrainingRollup`'s triggers write both**, and nothing else does. A write to a finished session recomputes the week it falls in, from the sets, in the same transaction. Logging into a workout in progress recomputes nothing.
+- **Many sessions at once go through `withRollupDeferred`**: restore, history import and "Delete all data". It drops the triggers, recomputes everything once and puts them back, in one transaction. Nothing inside it may read the rollup.
+- **The rollup holds weeks 1 to 16383** (1970-01-05 to 2284). `RollupRange` cuts a range of days into those whole weeks and what is left at either end, which the queries read from the sets.
+- **Both tables are left out of backups.** Every opener of the database adds `trainingRollupCallback`.
+
+The triggers run on SQLite 3.18 (API 26): no `UPSERT`, no window function, and no `INSERT OR IGNORE`, whose policy the outer statement overrides. `TrainingRollup.install` leaves a trigger that exists as it is, so a migration that changes one must drop it first.
+
 ## Analytics assumptions
 
 The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` run in SQLite, so results scale with the number of buckets.
@@ -328,9 +342,10 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | --- | --- |
 | `WorkoutSessionDao.getActive` | `workout_session(is_in_progress)`, `(last_active_at)` |
 | `WorkoutSessionDao.getAll` | `workout_session(created_at)` |
-| `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, `exercise_muscle_group(muscle_group_id)` |
-| `WorkoutSetDao.getVolumeIn` | `workout_session` scanned for the range, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
-| `WorkoutSessionDao.getTrainingByWeek` / `hasFinishedSession` | `workout_session(is_in_progress)` |
+| `WorkoutSetDao.getVolumeByWeek` / `getVolumeByMuscleGroup` / `getTrainedExercises` / `countSetsByExercise` | The [training rollup](#the-training-rollup); `workout_session(completed_at)` for the days it does not hold |
+| `WorkoutSetDao.getVolumeIn` | `workout_session(completed_at)`, then `session_exercise(session_id)`, `workout_set(session_exercise_id)` |
+| `WorkoutSessionDao.getTrainingByWeek` / `getTrainingMillis` | The training rollup, as above |
+| `WorkoutSessionDao.hasFinishedSession` | `workout_session(is_in_progress)` |
 | `WorkoutSetDao.getAttemptsByExercise` | `session_exercise(exercise_id)` for the attempts, `(session_id)` for each top set, `workout_set(session_exercise_id)`, **and its query shape**, below |
 | `PersonalRecordDao.getByExercise` | `personal_record(exercise_id, achieved_at)` |
 | `PersonalRecordDao.getHeadlineRecords` | `personal_record(exercise_id, achieved_at)`, **and its query shape**, below |
@@ -355,7 +370,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 
 `make benchmark-history` measures instead of guarding: the median, least and greatest time of every operation over the history, at both scales on a database file, beside the floors to read them against.
 
-- **`workout_session.completed_at` has no index.** The weekly series scan the table, which is small beside `workout_set`, and an index was measured to change nothing. Add one if session counts ever reach set counts.
+- **A range on `workout_session.completed_at` is read as `+s.is_in_progress = 0`.** Nearly every session is finished, but without the `+` SQLite prefers that index and scans them all: recomputing a week took 2 ms instead of 0.2 ms.
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
 - **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
 - **`getAttemptsByExercise` looks each top set up through its session.** Without the `+` on `cse.exercise_id`, SQLite reads every slot of the exercise once per attempt, which is quadratic: 311 ms against 10 ms over 1,500 attempts. `QueryPlanTest` fails if it does.

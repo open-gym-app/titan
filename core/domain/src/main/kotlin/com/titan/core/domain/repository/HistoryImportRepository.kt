@@ -5,7 +5,8 @@ interface HistoryImportRepository {
 
     /**
      * Runs [block] as one transaction over the whole store: every write any repository makes from inside it lands, or
-     * none does.
+     * none does. [block] must not read [ProgressionRepository]'s weekly, muscle or per-exercise totals, which are brought
+     * up to date after it.
      */
     suspend fun <T> atomically(block: suspend () -> T): T
 

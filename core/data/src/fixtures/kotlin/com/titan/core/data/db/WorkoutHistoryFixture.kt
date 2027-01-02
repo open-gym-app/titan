@@ -1,6 +1,5 @@
 package com.titan.core.data.db
 
-import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 
 /**
@@ -48,7 +47,7 @@ data class SeededHistory(
 class WorkoutHistoryFixture(private val db: TitanDatabase) {
 
     suspend fun seed(spec: HistorySpec): SeededHistory =
-        db.withTransaction {
+        db.withRollupDeferred {
             val muscleGroupIds = seedMuscleGroups()
             val exerciseIds = seedExercises(spec, muscleGroupIds)
             val sessionIds = (0 until spec.sessionCount).map { sessionIndex ->

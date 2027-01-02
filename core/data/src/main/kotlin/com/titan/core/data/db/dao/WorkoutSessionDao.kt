@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.titan.core.data.db.RollupRange
 import com.titan.core.data.db.entity.WorkoutSessionEntity
 import com.titan.core.data.db.projection.PerformedExerciseRow
 import com.titan.core.data.db.projection.SessionsToShareRow
@@ -179,25 +180,44 @@ interface WorkoutSessionDao {
      *
      * Proof: `stats/weeks-open-on-monday`.
      */
+    fun getTrainingByWeek(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+    ): Flow<List<WeeklyTrainingRow>> =
+        with(RollupRange.of(startEpochDay, endEpochDayExclusive)) {
+            trainingByWeek(headFrom, headUntil, weekFrom, weekUntil, tailFrom, tailUntil)
+        }
+
+    /** [getTrainingByWeek] over a [RollupRange]. */
+    @Suppress("LongParameterList")
     @Query(
         """
+        SELECT week * 7 - 3 AS week_start, training_days, session_count
+        FROM training_week
+        WHERE week >= :weekFrom AND week < :weekUntil
+        UNION ALL
         SELECT
             (s.completed_at / 86400000) - (((s.completed_at / 86400000) + 3) % 7) AS week_start,
             COUNT(DISTINCT s.completed_at / 86400000) AS training_days,
             COUNT(*) AS session_count
         FROM workout_session s
-        WHERE s.is_in_progress = 0
-            AND s.completed_at IS NOT NULL
+        WHERE +s.is_in_progress = 0
             AND s.completed_at >= 0
-            AND s.completed_at >= :startEpochDay * 86400000
-            AND s.completed_at < :endEpochDayExclusive * 86400000
+            AND (
+                (s.completed_at >= :headFrom AND s.completed_at < :headUntil)
+                OR (s.completed_at >= :tailFrom AND s.completed_at < :tailUntil)
+            )
         GROUP BY week_start
         ORDER BY week_start ASC
         """,
     )
-    fun getTrainingByWeek(
-        startEpochDay: Long,
-        endEpochDayExclusive: Long,
+    fun trainingByWeek(
+        headFrom: Long,
+        headUntil: Long,
+        weekFrom: Long,
+        weekUntil: Long,
+        tailFrom: Long,
+        tailUntil: Long,
     ): Flow<List<WeeklyTrainingRow>>
 
     /** Whether the user has ever finished a session. */
@@ -215,19 +235,40 @@ interface WorkoutSessionDao {
      * Time spent in sessions finished over the days `[startEpochDay, endEpochDayExclusive)`, in milliseconds. Each
      * session counts for at least zero.
      */
-    @Query(
-        """
-        SELECT CAST(TOTAL(MAX(s.completed_at - s.created_at, 0)) AS INTEGER)
-        FROM workout_session s
-        WHERE s.is_in_progress = 0
-            AND s.completed_at IS NOT NULL
-            AND s.completed_at >= :startEpochDay * 86400000
-            AND s.completed_at < :endEpochDayExclusive * 86400000
-        """,
-    )
     fun getTrainingMillis(
         startEpochDay: Long,
         endEpochDayExclusive: Long,
+    ): Flow<Long> =
+        with(RollupRange.of(startEpochDay, endEpochDayExclusive)) {
+            trainingMillis(headFrom, headUntil, weekFrom, weekUntil, tailFrom, tailUntil)
+        }
+
+    /** [getTrainingMillis] over a [RollupRange]. */
+    @Suppress("LongParameterList")
+    @Query(
+        """
+        SELECT CAST(TOTAL(millis) AS INTEGER) FROM (
+            SELECT training_millis AS millis
+            FROM training_week
+            WHERE week >= :weekFrom AND week < :weekUntil
+            UNION ALL
+            SELECT MAX(s.completed_at - s.created_at, 0) AS millis
+            FROM workout_session s
+            WHERE +s.is_in_progress = 0
+                AND (
+                    (s.completed_at >= :headFrom AND s.completed_at < :headUntil)
+                    OR (s.completed_at >= :tailFrom AND s.completed_at < :tailUntil)
+                )
+        )
+        """,
+    )
+    fun trainingMillis(
+        headFrom: Long,
+        headUntil: Long,
+        weekFrom: Long,
+        weekUntil: Long,
+        tailFrom: Long,
+        tailUntil: Long,
     ): Flow<Long>
 
     /**
@@ -238,7 +279,7 @@ interface WorkoutSessionDao {
         """
         SELECT COUNT(*)
         FROM workout_session s
-        WHERE s.is_in_progress = 0
+        WHERE +s.is_in_progress = 0
             AND s.completed_at IS NOT NULL
             AND s.health_connect_id IS NULL
             AND s.completed_at >= :startEpochDay * 86400000
@@ -253,9 +294,11 @@ interface WorkoutSessionDao {
     /** The day the user's first finished session ended, or null when there is none. */
     @Query(
         """
-        SELECT MIN(completed_at / 86400000)
+        SELECT completed_at / 86400000
         FROM workout_session
-        WHERE is_in_progress = 0 AND completed_at IS NOT NULL AND completed_at >= 0
+        WHERE +is_in_progress = 0 AND completed_at >= 0
+        ORDER BY completed_at
+        LIMIT 1
         """,
     )
     fun getFirstTrainingDay(): Flow<Long?>

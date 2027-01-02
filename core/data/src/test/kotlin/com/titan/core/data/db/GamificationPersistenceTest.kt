@@ -49,6 +49,7 @@ class GamificationPersistenceTest {
             .allowMainThreadQueries()
             .addCallback(TitanDatabase.foreignKeysCallback)
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .build()
 
     private fun TitanDatabase.gamification() =

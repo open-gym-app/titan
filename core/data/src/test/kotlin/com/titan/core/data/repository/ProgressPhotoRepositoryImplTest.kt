@@ -44,7 +44,10 @@ class ProgressPhotoRepositoryImplTest {
 
     @Before
     fun setUp() {
-        db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java)
+            .allowMainThreadQueries()
+            .addCallback(TitanDatabase.trainingRollupCallback)
+            .build()
         repository = ProgressPhotoRepositoryImpl(db.progressPhotoDao(), context, Clock { NOW }, Dispatchers.IO)
     }
 

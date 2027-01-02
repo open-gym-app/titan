@@ -3,6 +3,7 @@ package com.titan.core.data.db
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,6 +30,7 @@ class QueryPlanTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java)
             .allowMainThreadQueries()
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .setQueryCallback({ sql, _ -> statements += sql }, Runnable::run)
             .build()
     }
@@ -60,6 +62,33 @@ class QueryPlanTest {
             assertTrue("$plan", plan.any { it.searches("candidate", by = "session_exercise_id") })
         }
 
+    @Test
+    fun `the days the rollup does not hold are read by when their sessions finished`() =
+        runBlocking {
+            val sets = db.workoutSetDao()
+            val sessions = db.workoutSessionDao()
+            val queries = listOf<Flow<Any?>>(
+                sets.getVolumeByWeek(startEpochDay = 0, endEpochDayExclusive = 30),
+                sets.getVolumeIn(startEpochDay = 0, endEpochDayExclusive = 30),
+                sets.getVolumeByMuscleGroup(startEpochDay = 0, endEpochDayExclusive = 30),
+                sets.countSetsByExercise(exerciseId = 1),
+                sets.getTrainedExercises(),
+                sessions.getTrainingByWeek(startEpochDay = 0, endEpochDayExclusive = 30),
+                sessions.getTrainingMillis(startEpochDay = 0, endEpochDayExclusive = 30),
+                sessions.getFirstTrainingDay(),
+            )
+
+            queries.forEach { query ->
+                statements.clear()
+                query.first()
+                val plan = planOf("completed_at")
+                val reads = plan.filter(SESSION_READ::matches)
+
+                assertTrue("$plan", reads.isNotEmpty())
+                assertTrue("$plan", reads.all { "(completed_at>?" in it || "(completed_at<?" in it })
+            }
+        }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,
@@ -73,5 +102,11 @@ class QueryPlanTest {
             val detail = cursor.getColumnIndexOrThrow("detail")
             buildList { while (cursor.moveToNext()) add(cursor.getString(detail)) }
         }
+    }
+
+    private companion object {
+
+        /** A step that reads `workout_session`, under its name or as `s`. */
+        val SESSION_READ = Regex("(SCAN|SEARCH) (TABLE )?(workout_session|s)\\b.*")
     }
 }

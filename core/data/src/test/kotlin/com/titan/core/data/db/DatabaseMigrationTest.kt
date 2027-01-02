@@ -30,6 +30,7 @@ internal val MIGRATION_FIXTURES: Map<Int, MigrationFixture> = mapOf(
     1 to versionOneFixture(),
     2 to versionTwoFixture(),
     3 to versionThreeFixture(),
+    4 to versionFourFixture(),
 )
 
 /** Guards the migration contract for [TitanDatabase] without naming any specific version. */
@@ -53,6 +54,7 @@ class DatabaseMigrationTest {
         val db = Room.inMemoryDatabaseBuilder(context, TitanDatabase::class.java)
             .allowMainThreadQueries()
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .build()
         try {
             db.openHelper.readableDatabase.version

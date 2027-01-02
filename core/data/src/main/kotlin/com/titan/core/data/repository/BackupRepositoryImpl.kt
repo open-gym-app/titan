@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteReadOnlyDatabaseException
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.titan.core.data.db.TitanDatabase
+import com.titan.core.data.db.withRollupDeferred
 import com.titan.core.data.di.IoDispatcher
 import com.titan.core.data.mapper.toEntity
 import com.titan.core.data.mapper.toRow
@@ -122,8 +123,10 @@ class BackupRepositoryImpl @Inject constructor(
             try {
                 database.withTransaction {
                     try {
-                        deleteEverything()
-                        insertEverything(document, Insertion(onTableWritten))
+                        database.withRollupDeferred {
+                            deleteEverything()
+                            insertEverything(document, Insertion(onTableWritten))
+                        }
                     } catch (failure: SQLiteException) {
                         if (failure.isDeviceFailure()) deviceFailure = failure
                         throw failure

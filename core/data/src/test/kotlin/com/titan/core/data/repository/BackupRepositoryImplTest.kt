@@ -150,6 +150,34 @@ class BackupRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
+    fun `a device that fills up at any point of a restore is reported as an IO failure`() =
+        runBlocking {
+            db.seedEveryTable()
+            val before = db.dumpEverything()
+            val notes = List(NOTES) { note ->
+                BodyMeasurementRow(id = 9_000L + note, notes = "x".repeat(PAGE_LONG_NOTE), createdAt = 0, updatedAt = 0)
+            }
+            val document = documentOfEverythingInTheDatabase()
+                .let { it.copy(bodyMeasurement = it.bodyMeasurement + notes) }
+            val sql = db.openHelper.writableDatabase
+            val pages = sql.query("PRAGMA page_count").use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
+            var failures = 0
+
+            for (spare in 0..MOST_SPARE_PAGES) {
+                sql.query("PRAGMA max_page_count = ${pages + spare}").use { it.moveToFirst() }
+                val failure = runCatching { repository.replaceAll(document) { _, _ -> } }.exceptionOrNull() ?: break
+
+                failures++
+                assertTrue("with $spare spare pages, got $failure", failure is IOException)
+                assertEquals("the transaction did not roll back", before, db.dumpEverything())
+            }
+            assertTrue("$failures failures", failures in 1..MOST_SPARE_PAGES)
+        }
+
+    @Test
     fun `a failed import leaves the rows that were there before it`() =
         runBlocking {
             db.seedEveryTable()
@@ -246,6 +274,12 @@ class BackupRepositoryImplTest : RoomTestBase() {
 
         /** Far more than the pages an in-memory database seeded with a handful of rows holds. */
         const val LARGE_NOTE = 1_000_000
+
+        const val NOTES = 10
+        const val PAGE_LONG_NOTE = 3_000
+
+        /** More pages than restoring [NOTES] takes. */
+        const val MOST_SPARE_PAGES = 100
 
         val defaultPreferences: PreferencesPayload = UserPreferences().toPayload()
     }

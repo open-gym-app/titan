@@ -62,8 +62,8 @@ exported.
 
 A top-level array key is a **SQLite table name**. A row's keys are that table's **column names**,
 in the order the table declares them, and a nullable column is written as `null` rather than
-omitted. A row in an export therefore reads side by side with
-`core/data/schemas/com.titan.core.data.db.TitanDatabase/4.json`, and `ExportSchemaTest` holds
+omitted. A row in an export therefore reads side by side with the newest schema in
+`core/data/schemas/com.titan.core.data.db.TitanDatabase/`, and `ExportSchemaTest` holds
 them together. Units are the schema's too: milligrams, centimetres, seconds, epoch-millisecond
 UTC timestamps, `0`/`1` booleans. See [PERSISTENCE.md](PERSISTENCE.md#storage-assumptions).
 

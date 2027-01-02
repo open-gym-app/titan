@@ -19,6 +19,7 @@ import androidx.room.PrimaryKey
     indices = [
         Index("is_in_progress"),
         Index("created_at"),
+        Index("completed_at"),
         Index("last_active_at"),
         Index("template_id"),
         Index(value = ["health_connect_id"], unique = true),

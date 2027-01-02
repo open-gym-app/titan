@@ -26,6 +26,7 @@ abstract class RoomTestBase {
             .allowMainThreadQueries()
             .addCallback(TitanDatabase.foreignKeysCallback)
             .addCallback(TitanDatabase.singleRowProgressCallback)
+            .addCallback(TitanDatabase.trainingRollupCallback)
             .build()
     }
 
