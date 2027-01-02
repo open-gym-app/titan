@@ -5,6 +5,7 @@ import com.titan.core.domain.fake.FakeCollectedItemRepository
 import com.titan.core.domain.fake.FakeExerciseRepository
 import com.titan.core.domain.fake.FakeGamificationRepository
 import com.titan.core.domain.fake.FakeInProgressSessionRepository
+import com.titan.core.domain.fake.FakePendingRewardsRepository
 import com.titan.core.domain.fake.FakePersonalRecordRepository
 import com.titan.core.domain.fake.FakePetRepository
 import com.titan.core.domain.fake.FakeProgressionRepository
@@ -24,6 +25,7 @@ import com.titan.core.domain.model.FinishOrigin
 import com.titan.core.domain.model.SessionError
 import com.titan.core.domain.model.SessionProgression
 import com.titan.core.domain.model.SessionProgressionStep
+import com.titan.core.domain.model.SessionRef
 import com.titan.core.domain.model.SessionState
 import com.titan.core.domain.model.SessionSummary
 import com.titan.core.domain.model.StreakResult
@@ -259,6 +261,149 @@ class FinishSessionUseCaseTest {
             runCatching { finish() }
 
             assertEquals(listOf(sessionId), healthConnectSync.requested)
+        }
+
+    private val pendingRewards = FakePendingRewardsRepository()
+
+    /** A finish whose process dies once the session is closed out: no cascade ran, and the session is still stored. */
+    private suspend fun finishKilledBeforeTheCascade() {
+        pendingRewards.clearFailure = IllegalStateException("the process is gone")
+        FinishSessionUseCase(sessions, state, drafts, clock, pendingRewards = pendingRewards)().getOrThrow()
+        pendingRewards.clearFailure = null
+    }
+
+    private fun catchUp() =
+        CatchUpRewardsUseCase(pendingRewards, sessions, cascade, announcer, healthConnectSync, SessionLifecycleLock())
+
+    @Test
+    fun `a finish stores its session until the cascade has run`() =
+        runTest {
+            val sessionId = startWithSets()
+            val finish = FinishSessionUseCase(
+                sessions,
+                state,
+                drafts,
+                clock,
+                completeSession = cascade,
+                pendingRewards = pendingRewards,
+            )
+
+            finish().getOrThrow()
+
+            assertEquals(listOf(SessionRef(sessionId, createdAt = 5_000L)), pendingRewards.saves)
+            assertNull(pendingRewards.pending)
+        }
+
+    @Test
+    fun `a finish stores its session before closing it, and forgets it once paid and queued for Health Connect`() =
+        runTest {
+            val sessionId = startWithSets()
+            val seen = mutableListOf<Triple<Boolean, Boolean, List<Long>>>()
+            pendingRewards.beforeChange = {
+                val isOpen = sessions.stored(sessionId)?.isInProgress == true
+                seen += Triple(isOpen, gamification.totalXp > 0, healthConnectSync.requested.toList())
+            }
+            val finish = FinishSessionUseCase(
+                sessions,
+                state,
+                drafts,
+                clock,
+                completeSession = cascade,
+                healthConnectSync = healthConnectSync,
+                pendingRewards = pendingRewards,
+            )
+
+            finish().getOrThrow()
+
+            assertEquals(listOf(Triple(true, false, emptyList()), Triple(false, true, listOf(sessionId))), seen)
+        }
+
+    @Test
+    fun `a session caught up on is forgotten once paid and queued for Health Connect`() =
+        runTest {
+            val sessionId = startWithSets()
+            finishKilledBeforeTheCascade()
+            val seen = mutableListOf<Pair<Boolean, List<Long>>>()
+            pendingRewards.beforeChange = {
+                seen += (gamification.totalXp > 0) to healthConnectSync.requested.toList()
+            }
+
+            catchUp()()
+
+            assertEquals(listOf(true to listOf(sessionId)), seen)
+        }
+
+    @Test
+    fun `a store that refuses the session does not stop the finish or its cascade`() =
+        runTest {
+            startWithSets()
+            pendingRewards.saveFailure = IllegalStateException("the disk is full")
+            val finish = FinishSessionUseCase(
+                sessions,
+                state,
+                drafts,
+                clock,
+                completeSession = cascade,
+                pendingRewards = pendingRewards,
+            )
+
+            assertTrue(finish().getOrThrow().progression!!.xpAwarded > 0)
+        }
+
+    @Test
+    fun `a session closed out without its cascade is paid at the next start, as of its finish`() =
+        runTest {
+            val sessionId = startWithSets()
+            finishKilledBeforeTheCascade()
+            assertEquals(0L, gamification.totalXp)
+            clock.advance(60_000L)
+
+            val progression = checkNotNull(catchUp()())
+
+            assertEquals(sessionId, progression.sessionId)
+            assertTrue(gamification.totalXp > 0)
+            assertEquals(5_000L, progression.streak?.state?.lastCountedAt?.toEpochMilli())
+            assertEquals(listOf(progression), announcer.announced)
+            assertEquals(listOf(FinishOrigin.NOTIFICATION_ACTION), announcer.origins)
+            assertEquals(listOf(sessionId), healthConnectSync.requested)
+            assertNull(pendingRewards.pending)
+        }
+
+    @Test
+    fun `a session that was paid before the process died is not paid again`() =
+        runTest {
+            val sessionId = startWithSets()
+            finishWithCascade().getOrThrow()
+            val paid = gamification.totalXp
+            pendingRewards.pending = SessionRef(sessionId, createdAt = 5_000L)
+
+            val progression = checkNotNull(catchUp()())
+
+            assertEquals(0, progression.xpAwarded)
+            assertEquals(paid, gamification.totalXp)
+        }
+
+    @Test
+    fun `a stored session that never closed, or is not the one stored, is forgotten unpaid`() =
+        runTest {
+            val sessionId = startWithSets()
+            pendingRewards.pending = SessionRef(sessionId, createdAt = 5_000L)
+            assertNull(catchUp()())
+            assertNull(pendingRewards.pending)
+
+            finishSession().getOrThrow()
+            pendingRewards.pending = SessionRef(sessionId, createdAt = 4_000L)
+            assertNull(catchUp()())
+            assertNull(pendingRewards.pending)
+
+            assertEquals(0L, gamification.totalXp)
+        }
+
+    @Test
+    fun `with nothing stored there is nothing to catch up on`() =
+        runTest {
+            assertNull(catchUp()())
+            assertTrue(announcer.announced.isEmpty())
         }
 
     /** [ProgressionAnnouncer] as a list of what it was handed. */

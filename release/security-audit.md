@@ -212,6 +212,8 @@ Paths for the release package `app.titan.gym`:
 | `photos/*.jpg` (and `.jpg.tmp`) | `files/` | Progress photos, re-encoded without metadata | Excluded | Deleted |
 | `photo-capture/capture.jpg` | `cache/` | The picture the camera app has just taken, metadata included, until it is stored | Never backed up (platform rule) | Left; see *Progress photos* |
 | `datastore/auto-backup.preferences_pb` | `no_backup/` | When the weekly backup last ran | Never backed up (platform rule) | Run dates forgotten; the toggle is kept |
+| `datastore/health-connect-versions.preferences_pb` | `no_backup/` | The version of the last write to Health Connect | Never backed up | Kept |
+| `pending-rewards` (and `.tmp`) | `no_backup/` | The id and start time of a finished workout whose rewards are unpaid | Never backed up | Cleared |
 | WorkManager's database | `no_backup/` | The weekly job. The last import's record: the app it came from, the picked document's URI, and its progress and report (counts, or the reason it failed) | Never backed up | Left; the job stays scheduled if the toggle is on, and the import's record goes when its result is dismissed, or about a day after it ended |
 
 Every location is app-private. Below Android 11 the external files directory can be read by apps

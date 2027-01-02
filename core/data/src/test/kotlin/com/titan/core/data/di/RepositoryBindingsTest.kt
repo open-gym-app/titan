@@ -10,6 +10,7 @@ import com.titan.core.data.repository.GamificationRepositoryImpl
 import com.titan.core.data.repository.HistoryImportRepositoryImpl
 import com.titan.core.data.repository.InProgressSessionRepositoryImpl
 import com.titan.core.data.repository.LocalDataRepositoryImpl
+import com.titan.core.data.repository.PendingRewardsRepositoryImpl
 import com.titan.core.data.repository.PersonalRecordRepositoryImpl
 import com.titan.core.data.repository.ProgressPhotoRepositoryImpl
 import com.titan.core.data.repository.SessionRepositoryImpl
@@ -27,6 +28,7 @@ import com.titan.core.domain.repository.GamificationRepository
 import com.titan.core.domain.repository.HistoryImportRepository
 import com.titan.core.domain.repository.InProgressSessionRepository
 import com.titan.core.domain.repository.LocalDataRepository
+import com.titan.core.domain.repository.PendingRewardsRepository
 import com.titan.core.domain.repository.PersonalRecordRepository
 import com.titan.core.domain.repository.ProgressPhotoRepository
 import com.titan.core.domain.repository.SessionRepository
@@ -76,6 +78,9 @@ class RepositoryBindingsTest {
     lateinit var inProgressSessionRepository: Provider<InProgressSessionRepository>
 
     @Inject
+    lateinit var pendingRewardsRepository: Provider<PendingRewardsRepository>
+
+    @Inject
     lateinit var templateDraftRepository: Provider<TemplateDraftRepository>
 
     @Inject
@@ -123,6 +128,7 @@ class RepositoryBindingsTest {
         assertTrue(templateRepository.get() is TemplateRepositoryImpl)
         assertTrue(sessionStateRepository.get() is SessionStateRepositoryImpl)
         assertTrue(inProgressSessionRepository.get() is InProgressSessionRepositoryImpl)
+        assertTrue(pendingRewardsRepository.get() is PendingRewardsRepositoryImpl)
         assertTrue(templateDraftRepository.get() is TemplateDraftRepositoryImpl)
         assertTrue(userPreferencesRepository.get() is UserPreferencesRepositoryImpl)
         assertTrue(localDataRepository.get() is LocalDataRepositoryImpl)

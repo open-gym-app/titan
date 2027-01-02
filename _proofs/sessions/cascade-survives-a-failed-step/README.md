@@ -21,7 +21,7 @@ For every store and finished session, `SessionCompletionPipeline` run in one tra
 
 `AwardXpUseCase.each` has the same shape. `addEachXp` folds over the row what `addXp` does to it, so one write leaves the row, and gives the awards, that the writes one by one do. If it is refused nothing was written: outside a transaction the awards are banked one by one up to the first refused, and inside one the refusal is thrown.
 
-A process killed during the cascade is outside the statement: it leaves none of the cascade's writes, where it left those of the steps already run. ∎
+A process killed during the cascade is outside the statement: it leaves none of the cascade's writes, where it left those of the steps already run. `CatchUpRewardsUseCase` then runs the cascade again at the next launch. ∎
 
 ## Check
 

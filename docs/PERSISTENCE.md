@@ -396,6 +396,10 @@ A workout in progress has a **draft** outside the database: `ActiveSession`, enc
 
 A rest that ran out while the process was dead is restored as `Finished` without ringing. Ringing at the deadline is `BackgroundRestTimer`'s job, through an exact alarm.
 
+## The unpaid session
+
+Closing a workout out and paying its rewards are two transactions. `FinishSessionUseCase` stores the session's id and `created_at` through `PendingRewardsRepository` before the first, and clears them once the second is done and the session is queued for Health Connect. `MainViewModel` runs `CatchUpRewardsUseCase` at every launch: it pays a session still stored there, as of its own `completed_at`. The claim tables keep a session from being paid twice.
+
 ## The half-built template draft
 
 `TemplateDraft`, encoded by `TemplateDraftFormat` and written by `TemplateDraftRepositoryImpl` to `template-draft.json` in `filesDir`, through the same `AtomicDocument`.
@@ -527,6 +531,7 @@ A progress photo is an image file and a `progress_photo` row naming it.
 | Exported and automatic backups | `backups/`, under `files/` or the external files directory | the directory is excluded in both domains |
 | Progress photos | `files/photos/` | the directory is excluded |
 | The auto-backup schedule, the Health Connect versions | `no_backup/datastore/` | none needed: the platform exempts `no_backup/` |
+| The session whose rewards are unpaid | `no_backup/pending-rewards` | none needed |
 
 - **Anything new the app persists goes in both files.** Nothing fails the build if it is missing from them. Add its path to `BackupRulesTest`, which asserts that the two lists are identical and cover the paths the code writes, read from the production constants.
 - **A platform restore cannot be declined**: it lands before first launch, with no prompt.
