@@ -291,6 +291,8 @@ up-converter.
   The decoded document takes about twice the file's size in heap.
   `ExportFormatDecodeTest` fails if the target-scale history (about 15 MB) stops fitting four times
   over.
+- **An export has no limit.** The backup screen says so when a file it wrote is too large to restore,
+  and when the last automatic one is, while automatic backups are on.
 
 ## Where a restore reads from
 

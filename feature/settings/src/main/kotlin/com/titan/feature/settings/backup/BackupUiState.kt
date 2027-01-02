@@ -68,10 +68,12 @@ sealed interface ExportOutcome {
     /**
      * @property fileName what the file is called, for a sentence naming it.
      * @property rowsWritten how many rows went into it.
+     * @property isRestorable whether it is small enough for a restore to read.
      */
     data class Succeeded(
         val fileName: String,
         val rowsWritten: Long,
+        val isRestorable: Boolean = true,
     ) : ExportOutcome
 
     /** The file could not be written. */

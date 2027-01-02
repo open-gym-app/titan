@@ -192,6 +192,7 @@
         <item quantity="other">Saved %1$s — %2$s rows.</item>
     </plurals>
     <string name="backup_export_failed">Could not write the backup. Check free space and try again.</string>
+    <string name="backup_export_too_large">This backup is over %1$s, more than Titan can restore.</string>
     <string name="backup_share_title">Share backup</string>
     <string name="backup_save_copy_action">Save a copy…</string>
     <string name="backup_share_action">Share</string>
@@ -207,6 +208,7 @@
     <string name="backup_auto_never">On. The first one runs the next time the phone is charging overnight.</string>
     <string name="backup_auto_last">Last backup %1$s</string>
     <string name="backup_auto_failed">The last automatic backup failed. It will retry on the next run.</string>
+    <string name="backup_auto_too_large">The last automatic backup is over %1$s, more than Titan can restore.</string>
     <string name="backup_auto_save_failed">That switch could not be saved. Try again.</string>
     <!-- The one sentence in this section a user must not miss; see AutoBackupSection. -->
     <string name="backup_auto_uninstall">Automatic backups stay in Titan, even after you turn this off, until you uninstall the app or delete all data. Export a copy to keep one.</string>
@@ -234,7 +236,7 @@
     <string name="backup_error_io">The backup could not be read. Nothing was changed.</string>
     <string name="backup_error_io_live_state">The backup could not be written. Your data is unchanged, but your open workout or template may have been closed.</string>
     <string name="backup_error_live_state">Not restored. Your data is unchanged, but your open workout or template may have been closed.</string>
-    <string name="backup_error_too_large">Too large to be a Titan backup (over %1$s). Nothing was changed.</string>
+    <string name="backup_error_too_large">Over %1$s, more than Titan can restore. Nothing was changed.</string>
     <plurals name="backup_error_settings">
         <item quantity="one">Restored %1$s row, but your settings could not be saved. Check them in Settings.</item>
         <item quantity="other">Restored %1$s rows, but your settings could not be saved. Check them in Settings.</item>

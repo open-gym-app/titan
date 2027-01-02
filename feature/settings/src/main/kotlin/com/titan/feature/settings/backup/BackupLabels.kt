@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.titan.core.domain.backup.AutoBackupSchedule
+import com.titan.core.domain.backup.ExportFormat
 import com.titan.core.domain.backup.model.ImportError
 import com.titan.core.domain.model.DataFootprint
 import com.titan.core.ui.format.formatCount
@@ -53,6 +54,11 @@ internal fun ImportError.message(): String =
             formatCount(rowsRestored),
         )
     }
+
+/** The most a restore reads, as in `67 MB`. */
+@Composable
+internal fun restoreLimit(): String =
+    Formatter.formatShortFileSize(LocalContext.current, ExportFormat.MAX_DOCUMENT_BYTES)
 
 /** `Training since April 2026`, or the sentence for a device that has logged nothing. */
 @Composable

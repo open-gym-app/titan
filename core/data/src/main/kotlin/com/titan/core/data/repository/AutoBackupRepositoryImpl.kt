@@ -50,9 +50,13 @@ class AutoBackupRepositoryImpl @Inject constructor(
     }
 
     /** Stamps the success and removes the failure, in one edit. */
-    override suspend fun recordSuccess(at: Long) {
+    override suspend fun recordSuccess(
+        at: Long,
+        isRestorable: Boolean,
+    ) {
         dataStore.edit { preferences ->
             preferences[AutoBackupKeys.LAST_SUCCESS_AT] = at
+            preferences[AutoBackupKeys.LAST_RESTORABLE] = isRestorable
             preferences.remove(AutoBackupKeys.LAST_FAILURE_AT)
         }
     }
@@ -64,6 +68,7 @@ class AutoBackupRepositoryImpl @Inject constructor(
     override suspend fun forgetRuns() {
         dataStore.edit { preferences ->
             preferences.remove(AutoBackupKeys.LAST_SUCCESS_AT)
+            preferences.remove(AutoBackupKeys.LAST_RESTORABLE)
             preferences.remove(AutoBackupKeys.LAST_FAILURE_AT)
         }
     }
@@ -74,6 +79,7 @@ class AutoBackupRepositoryImpl @Inject constructor(
             enabled = preferences[AutoBackupKeys.ENABLED] == true,
             lastSuccessAt = preferences[AutoBackupKeys.LAST_SUCCESS_AT]?.takeIf { it > 0 },
             lastFailureAt = preferences[AutoBackupKeys.LAST_FAILURE_AT]?.takeIf { it > 0 },
+            isLastRestorable = preferences[AutoBackupKeys.LAST_RESTORABLE] != false,
         )
 
     private companion object {
@@ -88,4 +94,5 @@ private object AutoBackupKeys {
     val ENABLED = booleanPreferencesKey("auto_backup_enabled")
     val LAST_SUCCESS_AT = longPreferencesKey("auto_backup_last_success_at")
     val LAST_FAILURE_AT = longPreferencesKey("auto_backup_last_failure_at")
+    val LAST_RESTORABLE = booleanPreferencesKey("auto_backup_last_restorable")
 }

@@ -29,11 +29,15 @@ class FakeAutoBackupRepository(enabled: Boolean = AutoBackupSchedule().enabled) 
 
     override suspend fun setEnabled(enabled: Boolean) = write { it.copy(enabled = enabled) }
 
-    override suspend fun recordSuccess(at: Long) = write { it.copy(lastSuccessAt = at, lastFailureAt = null) }
+    override suspend fun recordSuccess(
+        at: Long,
+        isRestorable: Boolean,
+    ) = write { it.copy(lastSuccessAt = at, lastFailureAt = null, isLastRestorable = isRestorable) }
 
     override suspend fun recordFailure(at: Long) = write { it.copy(lastFailureAt = at) }
 
-    override suspend fun forgetRuns() = write { it.copy(lastSuccessAt = null, lastFailureAt = null) }
+    override suspend fun forgetRuns() =
+        write { it.copy(lastSuccessAt = null, lastFailureAt = null, isLastRestorable = true) }
 
     private fun write(transform: (AutoBackupSchedule) -> AutoBackupSchedule) {
         if (writesFail) throw IOException("the auto-backup store is not writable")

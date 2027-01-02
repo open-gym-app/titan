@@ -229,6 +229,11 @@ private fun ExportSection(
                     outcome.fileName,
                     formatCount(outcome.rowsWritten),
                 ),
+                warning = if (outcome.isRestorable) {
+                    null
+                } else {
+                    stringResource(R.string.backup_export_too_large, restoreLimit())
+                },
                 isBusy = state.isBusy,
                 onSaveCopy = { onSaveCopy(outcome.fileName) },
                 onShare = { onShare(outcome.fileName) },
@@ -355,11 +360,13 @@ private fun ProgressRow(
 /**
  * The successful export: what it wrote, and the two things that can be done with it.
  *
+ * @param warning what is wrong with the file, or null.
  * @param isBusy whether the copy is already running.
  */
 @Composable
 private fun ExportedCard(
     text: String,
+    warning: String?,
     isBusy: Boolean,
     onSaveCopy: () -> Unit,
     onShare: () -> Unit,
@@ -379,6 +386,14 @@ private fun ExportedCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (warning != null) {
+                Text(
+                    text = warning,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = TitanTheme.spacing.xs, end = TitanTheme.spacing.sm),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onSaveCopy, enabled = !isBusy) {
                     Text(text = stringResource(R.string.backup_save_copy_action))
@@ -551,6 +566,29 @@ fun BackupScreenExportedPreview() {
                 lastExport = ExportOutcome.Succeeded(
                     fileName = "titan-backup-2026-09-06-1432.json",
                     rowsWritten = 52_180,
+                ),
+            ),
+            onEvent = {},
+            onBack = {},
+            onPickFile = {},
+            onSaveCopy = {},
+            onShare = {},
+        )
+    }
+}
+
+@Preview(name = "Backup - exported, too large to restore", showBackground = true, heightDp = FULL_SCREEN_HEIGHT_DP)
+@Composable
+fun BackupScreenExportedTooLargePreview() {
+    TitanTheme {
+        BackupScreen(
+            appVersion = PREVIEW_APP_VERSION,
+            state = BackupUiState(
+                footprint = SAMPLE_FOOTPRINT,
+                lastExport = ExportOutcome.Succeeded(
+                    fileName = "titan-backup-2026-09-06-1432.json",
+                    rowsWritten = 252_180,
+                    isRestorable = false,
                 ),
             ),
             onEvent = {},

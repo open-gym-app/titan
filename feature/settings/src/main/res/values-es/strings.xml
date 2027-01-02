@@ -181,6 +181,7 @@
         <item quantity="other">Guardado %1$s: %2$s filas.</item>
     </plurals>
     <string name="backup_export_failed">No se pudo escribir la copia. Revisa el espacio libre e inténtalo de nuevo.</string>
+    <string name="backup_export_too_large">Esta copia supera los %1$s, más de lo que Titan puede restaurar.</string>
     <string name="backup_share_title">Compartir copia de seguridad</string>
     <string name="backup_save_copy_action">Guardar una copia…</string>
     <string name="backup_share_action">Compartir</string>
@@ -196,6 +197,7 @@
     <string name="backup_auto_never">Activada. La primera se hará la próxima vez que el teléfono se cargue durante la noche.</string>
     <string name="backup_auto_last">Última copia %1$s</string>
     <string name="backup_auto_failed">La última copia automática falló. Se reintentará en la próxima ejecución.</string>
+    <string name="backup_auto_too_large">La última copia automática supera los %1$s, más de lo que Titan puede restaurar.</string>
     <string name="backup_auto_save_failed">No se pudo guardar ese interruptor. Inténtalo de nuevo.</string>
     <string name="backup_auto_uninstall">Las copias automáticas se quedan en Titan, incluso después de desactivar esto, hasta que desinstales la app o borres todos los datos. Exporta una copia para conservarla.</string>
 
@@ -218,7 +220,7 @@
     <string name="backup_error_io">No se pudo leer la copia. No se cambió nada.</string>
     <string name="backup_error_io_live_state">No se pudo escribir la copia. Tus datos no cambiaron, pero el entrenamiento o la plantilla abiertos pueden haberse cerrado.</string>
     <string name="backup_error_live_state">No se restauró. Tus datos no cambiaron, pero el entrenamiento o la plantilla abiertos pueden haberse cerrado.</string>
-    <string name="backup_error_too_large">Demasiado grande para ser una copia de Titan (más de %1$s). No se cambió nada.</string>
+    <string name="backup_error_too_large">Supera los %1$s, más de lo que Titan puede restaurar. No se cambió nada.</string>
     <plurals name="backup_error_settings">
         <item quantity="one">Se restauró %1$s fila, pero no se pudieron guardar tus ajustes. Revísalos en Ajustes.</item>
         <item quantity="many">Se restauraron %1$s filas, pero no se pudieron guardar tus ajustes. Revísalos en Ajustes.</item>

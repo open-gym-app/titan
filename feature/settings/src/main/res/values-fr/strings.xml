@@ -181,6 +181,7 @@
         <item quantity="other">%1$s enregistré — %2$s lignes.</item>
     </plurals>
     <string name="backup_export_failed">Impossible d’écrire la sauvegarde. Vérifiez l’espace libre et réessayez.</string>
+    <string name="backup_export_too_large">Cette sauvegarde dépasse %1$s, plus que ce que Titan peut restaurer.</string>
     <string name="backup_share_title">Partager la sauvegarde</string>
     <string name="backup_save_copy_action">Enregistrer une copie…</string>
     <string name="backup_share_action">Partager</string>
@@ -196,6 +197,7 @@
     <string name="backup_auto_never">Activée. La première aura lieu la prochaine fois que le téléphone chargera pendant la nuit.</string>
     <string name="backup_auto_last">Dernière sauvegarde %1$s</string>
     <string name="backup_auto_failed">La dernière sauvegarde automatique a échoué. Nouvel essai au prochain passage.</string>
+    <string name="backup_auto_too_large">La dernière sauvegarde automatique dépasse %1$s, plus que ce que Titan peut restaurer.</string>
     <string name="backup_auto_save_failed">Ce réglage n’a pas pu être enregistré. Réessayez.</string>
     <string name="backup_auto_uninstall">Les sauvegardes automatiques restent dans Titan, même après avoir désactivé ceci, jusqu’à la désinstallation ou la suppression de toutes les données. Exportez une copie pour en garder une.</string>
 
@@ -218,7 +220,7 @@
     <string name="backup_error_io">La sauvegarde n’a pas pu être lue. Rien n’a changé.</string>
     <string name="backup_error_io_live_state">La sauvegarde n’a pas pu être écrite. Vos données n’ont pas changé, mais la séance ou le modèle ouvert a pu être fermé.</string>
     <string name="backup_error_live_state">Non restaurée. Vos données n’ont pas changé, mais la séance ou le modèle ouvert a pu être fermé.</string>
-    <string name="backup_error_too_large">Trop volumineux pour une sauvegarde Titan (plus de %1$s). Rien n’a changé.</string>
+    <string name="backup_error_too_large">Plus de %1$s : Titan ne peut pas restaurer un fichier aussi volumineux. Rien n’a changé.</string>
     <plurals name="backup_error_settings">
         <item quantity="one">%1$s ligne restaurée, mais vos paramètres n’ont pas pu être enregistrés. Vérifiez-les dans les Paramètres.</item>
         <item quantity="many">%1$s lignes restaurées, mais vos paramètres n’ont pas pu être enregistrés. Vérifiez-les dans les Paramètres.</item>

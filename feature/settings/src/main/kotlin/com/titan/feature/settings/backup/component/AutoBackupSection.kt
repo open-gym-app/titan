@@ -21,12 +21,14 @@ import com.titan.core.domain.backup.AutoBackupSchedule
 import com.titan.core.ui.component.SectionHeading
 import com.titan.core.ui.theme.TitanTheme
 import com.titan.feature.settings.R
+import com.titan.feature.settings.backup.restoreLimit
 import com.titan.feature.settings.backup.statusLine
 
 /**
  * The weekly automatic backup: the switch, what it last did, and what it does not protect.
  *
- * @param schedule what the store holds: the flag, when a run last wrote a file, and whether the last one gave up.
+ * @param schedule what the store holds: the flag, when a run last wrote a file, whether a restore can read it, and
+ *   whether the last run gave up.
  * @param saveFailed whether the last flip could not be stored.
  * @param onToggle reports the value the switch moved to.
  */
@@ -85,6 +87,14 @@ internal fun AutoBackupSection(
             )
         }
 
+        if (schedule.enabled && schedule.lastSuccessAt != null && !schedule.isLastRestorable) {
+            Text(
+                text = stringResource(R.string.backup_auto_too_large, restoreLimit()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
         if (saveFailed) {
             Text(
                 text = stringResource(R.string.backup_auto_save_failed),
@@ -138,6 +148,15 @@ private fun AutoBackupSectionCatalogue() {
                 enabled = true,
                 lastSuccessAt = SAMPLE_LAST_BACKUP_AT,
                 lastFailureAt = SAMPLE_LAST_FAILURE_AT,
+            ),
+            saveFailed = false,
+            onToggle = {},
+        )
+        AutoBackupSection(
+            schedule = AutoBackupSchedule(
+                enabled = true,
+                lastSuccessAt = SAMPLE_LAST_BACKUP_AT,
+                isLastRestorable = false,
             ),
             saveFailed = false,
             onToggle = {},
