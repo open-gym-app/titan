@@ -12,7 +12,12 @@ import com.titan.core.domain.backup.toPayload
 import com.titan.core.domain.repository.BackupRepository
 import com.titan.core.domain.repository.UserPreferencesRepository
 import com.titan.core.domain.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
@@ -26,6 +31,7 @@ import kotlinx.coroutines.flow.first
  *   install, per that interface's emission contract.
  * @property clock stamps [ExportDocument.exportedAt].
  * @property pageSize how many rows are read and encoded at a time.
+ * @property encoder where rows are encoded and handed to the sink, one page at a time, while the next page is read.
  * @property lock held for the whole run, against a restore or a delete-all.
  */
 class ExportUseCase(
@@ -34,6 +40,7 @@ class ExportUseCase(
     private val clock: Clock = Clock.SYSTEM,
     private val pageSize: Int = DEFAULT_PAGE_SIZE,
     private val lock: BackupLock = BackupLock.SHARED,
+    private val encoder: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     init {
@@ -73,22 +80,30 @@ class ExportUseCase(
             preferences = preferences,
         )
 
-        var rowsWritten = 0L
-        for (table in BackupTable.entries) {
-            var offset = 0
-            var last: BackupRow? = null
-            do {
-                val page = backupRepository.readPage(table = table, offset = offset, after = last, limit = pageSize)
-                writer.writeRows(table, page)
-                rowsWritten += page.size
-                offset += page.size
-                last = page.lastOrNull()
-                send(ExportProgress.Writing(table = table, rowsWritten = rowsWritten, rowsTotal = rowsTotal))
-            } while (page.size == pageSize)
+        var rowsRead = 0L
+        coroutineScope {
+            var writing: Deferred<Unit>? = null
+            for (table in BackupTable.entries) {
+                var offset = 0
+                var last: BackupRow? = null
+                do {
+                    val page = backupRepository.readPage(table = table, offset = offset, after = last, limit = pageSize)
+                    offset += page.size
+                    last = page.lastOrNull()
+                    rowsRead += page.size
+                    val progress = ExportProgress.Writing(table = table, rowsWritten = rowsRead, rowsTotal = rowsTotal)
+                    writing?.await()
+                    writing = async(encoder) {
+                        writer.writeRows(table, page)
+                        send(progress)
+                    }
+                } while (page.size == pageSize)
+            }
+            writing?.await()
         }
 
         writer.finish()
-        send(ExportProgress.Complete(rowsWritten = rowsWritten, rowsTotal = rowsWritten))
+        send(ExportProgress.Complete(rowsWritten = rowsRead, rowsTotal = rowsRead))
     }
 
     companion object {
