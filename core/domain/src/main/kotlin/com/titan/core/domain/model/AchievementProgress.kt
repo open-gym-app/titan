@@ -3,6 +3,8 @@ package com.titan.core.domain.model
 /**
  * The user's standing against every [AchievementMetric], as of one moment.
  *
+ * A count may stop at the highest threshold of its metric.
+ *
  * @property sessionsFinished sessions finished up to and including the one just finished.
  * @property currentStreak the streak held after the session just finished.
  * @property recordsBroken personal records broken over the user's whole history, counted per record.

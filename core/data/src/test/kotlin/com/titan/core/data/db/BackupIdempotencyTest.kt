@@ -183,7 +183,7 @@ class BackupIdempotencyTest : RoomTestBase() {
             assertEquals(0, second.xpAwarded)
             assertNull("a restored session must not roll a second collectible", second.lootDropped)
             assertEquals(xpAfterFirstRun, db.userProgressDao().observe().first()?.totalXp)
-            assertEquals(first.recordsBroken.size, db.personalRecordDao().count())
+            assertEquals(first.recordsBroken.size, db.personalRecordDao().count(Int.MAX_VALUE))
         }
 
     @Test

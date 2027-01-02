@@ -48,9 +48,12 @@ interface SessionRepository {
 
     /**
      * How many sessions the user had finished by [atMillis] — closed out, not merely started — counting one that
-     * finished at that very millisecond.
+     * finished at that very millisecond. Counts no further than [atMost].
      */
-    suspend fun countFinishedBy(atMillis: Long): Int
+    suspend fun countFinishedBy(
+        atMillis: Long,
+        atMost: Int,
+    ): Int
 
     suspend fun insert(session: WorkoutSession): Long
 

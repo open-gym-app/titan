@@ -147,6 +147,19 @@ class SessionCompletionPipelineTest {
         }
 
     @Test
+    fun `the session that reaches the highest threshold unlocks its achievement`() =
+        runTest {
+            repeat(Achievements.HUNDRED_SESSIONS.threshold - 1) { day ->
+                rig.finishSession(completedAt = FINISHED_AT.minusSeconds((day + 1) * DAY_SECONDS))
+            }
+            val sessionId = rig.finishSession()
+
+            val progression = pipeline(sessionId, FINISHED_AT)
+
+            assertTrue(Achievements.HUNDRED_SESSIONS.id in progression.achievementsUnlocked.map { it.achievement.id })
+        }
+
+    @Test
     fun `a streak achievement is evaluated against the streak this session produced`() =
         runTest {
             val threshold = Achievements.FOUR_WEEK_STREAK.threshold

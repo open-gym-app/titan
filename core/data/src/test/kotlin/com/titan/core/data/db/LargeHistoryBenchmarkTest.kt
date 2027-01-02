@@ -295,7 +295,7 @@ class LargeHistoryBenchmarkTest : RoomTestBase() {
                 TARGET_SCALE.sessionCount - 1,
                 history.sessionIds.count { sessions.getById(it).first() != null },
             )
-            assertTrue(db.personalRecordDao().count() > 0)
+            assertTrue(db.personalRecordDao().count(Int.MAX_VALUE) > 0)
             assertTrue("the delete took ${elapsedMs}ms against ${allowedMs}ms", elapsedMs < allowedMs)
         }
 

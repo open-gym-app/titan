@@ -111,10 +111,13 @@ class FakeSessionRepository : SessionRepository by unused() {
         }
 
     /** The same "finished" the real query counts. */
-    override suspend fun countFinishedBy(atMillis: Long): Int =
+    override suspend fun countFinishedBy(
+        atMillis: Long,
+        atMost: Int,
+    ): Int =
         sessions.value.values.count {
             !it.isInProgress && !it.isImported && (it.completedAt ?: Long.MAX_VALUE) <= atMillis
-        }
+        }.coerceAtMost(atMost)
 
     override fun getById(id: Long): Flow<WorkoutSession?> = sessions.map { it[id] }
 

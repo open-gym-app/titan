@@ -25,8 +25,8 @@ interface PersonalRecordRepository {
     /** Which of [sessionIds] set at least one record, of any kind. */
     fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>>
 
-    /** How many records the user has ever broken, counted per record and not per session. */
-    suspend fun count(): Int
+    /** How many records the user has ever broken, per record and not per session. Counts no further than [atMost]. */
+    suspend fun count(atMost: Int): Int
 
     /**
      * One window of the records list: every record across every exercise, newest first, with the figure each one beat

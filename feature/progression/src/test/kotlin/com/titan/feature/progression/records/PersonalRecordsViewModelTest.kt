@@ -174,7 +174,7 @@ private class FakeRecordStore(
 
     override fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>> = flowOf(emptySet())
 
-    override suspend fun count(): Int = all.size
+    override suspend fun count(atMost: Int): Int = all.size.coerceAtMost(atMost)
 
     override fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally> =
         flowOf(RecordTally(records = 0, exercises = 0))

@@ -166,7 +166,7 @@ class DemoDatasetTest {
 
             val restored = restore(ImportSource { generated.byteInputStream() }).last()
             assertTrue("The ${locale.tag} demo export does not restore: $restored", restored is ImportProgress.Complete)
-            assertEquals(DemoHistory.SESSION_COUNT, sessions.countFinishedBy(Long.MAX_VALUE))
+            assertEquals(DemoHistory.SESSION_COUNT, sessions.countFinishedBy(Long.MAX_VALUE, Int.MAX_VALUE))
         }
 
     /** The production cascade, with loot and food rolled from [random]. */

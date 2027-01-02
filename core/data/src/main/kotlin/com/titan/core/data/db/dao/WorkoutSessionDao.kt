@@ -209,15 +209,21 @@ interface WorkoutSessionDao {
 
     /**
      * How many sessions had finished by [atMillis], inclusive. Leaves out sessions imported from Health Connect, which
-     * earn no achievements.
+     * earn no achievements. Counts no further than [atMost].
      */
     @Query(
         """
-        SELECT COUNT(*) FROM workout_session
-        WHERE +is_in_progress = 0 AND completed_at <= :atMillis AND +health_connect_id IS NULL
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM workout_session
+            WHERE +is_in_progress = 0 AND completed_at <= :atMillis AND +health_connect_id IS NULL
+            LIMIT :atMost
+        )
         """,
     )
-    suspend fun countFinishedBy(atMillis: Long): Int
+    suspend fun countFinishedBy(
+        atMillis: Long,
+        atMost: Int,
+    ): Int
 
     /** The in-progress session touched most recently, or null. Ignores ids at or below zero. */
     @Query(
