@@ -477,7 +477,7 @@ The user's settings are `UserPreferences` in `:core:domain`, held in a **Prefere
 **The files** are `titan-auto-<yyyy-MM-dd>.json` beside the manual `titan-backup-<yyyy-MM-dd-HHmm>.json` in [`backups/`](#where-the-backup-files-live):
 
 - A retried run overwrites its own file, because the stamp is to the day.
-- Retention runs only as part of a backup, once the new file is synced and renamed into place. It keeps three automatic files, the one just written and the latest-dated others, deletes stray `titan-auto-<yyyy-MM-dd>.json.tmp`, and never touches a file with any other name.
+- Retention runs only as part of a backup, once the new file is synced and renamed into place. It keeps three automatic files, the one just written and the latest-dated others, where a date after the new file's, left by a wrong clock, counts as the oldest. When all three are too large to restore, it also keeps the newest one that is not. It deletes stray `titan-auto-<yyyy-MM-dd>.json.tmp`, and never touches a file with any other name.
 - Turning the schedule off keeps the files already written.
 - "Delete all data" empties `backups/` under both roots (`AutoBackupFiles.everyDirectoryToWipe`).
 - An uninstall deletes the directory, and the backup screen says so.
