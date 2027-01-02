@@ -15,6 +15,7 @@ import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.time.Clock
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,11 +40,11 @@ class ReminderBroadcastsTest {
     private val sessions = mockk<SessionRepository>()
     private val gamification = mockk<GamificationRepository>()
 
+    private val armed = ArmedReminder(context, Dispatchers.Unconfined)
+
     private val broadcasts = ReminderBroadcasts(
-        context = context,
-        sessionRepository = sessions,
-        gamificationRepository = gamification,
-        notifier = notifier,
+        notice = ReminderNotice(context, sessions, gamification, notifier, Clock { NOW }),
+        armed = armed,
         scheduler = scheduler,
         clock = Clock { NOW },
     )
@@ -168,6 +169,29 @@ class ReminderBroadcastsTest {
 
             broadcasts.handle(due())
 
+            assertEquals(1, scheduler.syncs)
+        }
+
+    @Test
+    fun `a reminder that fired is not left to be shown again as missed`() =
+        runTest {
+            given()
+            armed.set(NOW)
+
+            broadcasts.handle(due())
+
+            assertNull(armed.get())
+        }
+
+    @Test
+    fun `a reminder a sync has already shown is not shown again when its alarm arrives`() =
+        runTest {
+            given()
+            armed.set(NOW + 1)
+
+            broadcasts.handle(due())
+
+            assertNull(notifier.showing)
             assertEquals(1, scheduler.syncs)
         }
 

@@ -53,6 +53,19 @@ data class ReminderPreferences(
             .first { it > afterMillis }
     }
 
+    /**
+     * Whether a reminder that fell due from [sinceMillis] to [nowMillis] is still worth showing: one of today, in [zone].
+     */
+    fun isStillDue(
+        sinceMillis: Long,
+        nowMillis: Long,
+        zone: ZoneId,
+    ): Boolean {
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        val due = today.atTime(timeOfDay).atZone(zone).toInstant().toEpochMilli()
+        return today.dayOfWeek in days && due in sinceMillis..nowMillis
+    }
+
     /** Every enabled day's next occurrence, keyed by the day it belongs to. */
     fun nextOccurrences(
         afterMillis: Long,
