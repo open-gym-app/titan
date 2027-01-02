@@ -9,11 +9,16 @@ import com.titan.core.domain.time.Clock
 import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 
-/** Ticks a logged set off, or takes the tick back off it. */
+/**
+ * Ticks a logged set off, or takes the tick back off it.
+ *
+ * Proof: `sessions/finished-session-is-frozen`.
+ */
 class MarkSetCompletedUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val clock: Clock = Clock.SYSTEM,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -29,6 +34,13 @@ class MarkSetCompletedUseCase(
         setId: Long,
         isCompleted: Boolean,
         exerciseType: ExerciseType? = null,
+    ): Result<WorkoutSet> = lock.withTransition { write(sessionExerciseId, setId, isCompleted, exerciseType) }
+
+    private suspend fun write(
+        sessionExerciseId: Long,
+        setId: Long,
+        isCompleted: Boolean,
+        exerciseType: ExerciseType?,
     ): Result<WorkoutSet> {
         val stored = loggedSetOf(
             sessions = sessionRepository,

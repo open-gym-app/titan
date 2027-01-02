@@ -242,7 +242,12 @@ object SessionUseCaseModule {
     fun provideRenameSessionUseCase(
         sessionRepository: SessionRepository,
         healthConnectSync: HealthConnectSyncScheduler,
-    ): RenameSessionUseCase = RenameSessionUseCase(sessionRepository, healthConnectSync)
+    ): RenameSessionUseCase =
+        RenameSessionUseCase(
+            sessionRepository = sessionRepository,
+            healthConnectSync = healthConnectSync,
+            lock = SessionLifecycleLock.SHARED,
+        )
 
     @Provides
     fun provideRecordSessionEffortUseCase(
@@ -260,6 +265,7 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     @Provides
@@ -272,6 +278,7 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     @Provides
@@ -284,6 +291,7 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     @Provides
@@ -296,6 +304,7 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     @Provides
@@ -308,6 +317,7 @@ object SessionUseCaseModule {
             sessionRepository = sessionRepository,
             sessionStateRepository = sessionStateRepository,
             clock = clock,
+            lock = SessionLifecycleLock.SHARED,
         )
 
     /** Runs under the lifecycle lock. */

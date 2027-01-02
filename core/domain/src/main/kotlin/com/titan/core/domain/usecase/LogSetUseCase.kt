@@ -12,11 +12,16 @@ import com.titan.core.domain.validation.SetValidator
 import com.titan.core.domain.validation.ValidationResult
 import kotlinx.coroutines.flow.first
 
-/** Writes one performed set of the running session, validated on the way in. */
+/**
+ * Writes one performed set of the running session, validated on the way in.
+ *
+ * Proof: `sessions/finished-session-is-frozen`.
+ */
 class LogSetUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val clock: Clock = Clock.SYSTEM,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -30,6 +35,12 @@ class LogSetUseCase(
         sessionExerciseId: Long,
         draft: ActiveSet,
         exerciseType: ExerciseType? = null,
+    ): Result<WorkoutSet> = lock.withTransition { write(sessionExerciseId, draft, exerciseType) }
+
+    private suspend fun write(
+        sessionExerciseId: Long,
+        draft: ActiveSet,
+        exerciseType: ExerciseType?,
     ): Result<WorkoutSet> {
         val current = sessionStateRepository.observe().first()
         val active = current as? SessionState.Active

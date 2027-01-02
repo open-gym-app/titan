@@ -6,11 +6,16 @@ import com.titan.core.domain.repository.SessionRepository
 import com.titan.core.domain.repository.SessionStateRepository
 import com.titan.core.domain.time.Clock
 
-/** Removes one logged set and closes the gap it leaves. */
+/**
+ * Removes one logged set and closes the gap it leaves.
+ *
+ * Proof: `sessions/finished-session-is-frozen`.
+ */
 class DeleteSetUseCase(
     private val sessionRepository: SessionRepository,
     private val sessionStateRepository: SessionStateRepository,
     private val clock: Clock = Clock.SYSTEM,
+    private val lock: SessionLifecycleLock = SessionLifecycleLock.SHARED,
 ) {
 
     /**
@@ -20,6 +25,11 @@ class DeleteSetUseCase(
      * @return the set as it stood, carrying the `setNumber` it had before the table closed up.
      */
     suspend operator fun invoke(
+        sessionExerciseId: Long,
+        setId: Long,
+    ): Result<WorkoutSet> = lock.withTransition { write(sessionExerciseId, setId) }
+
+    private suspend fun write(
         sessionExerciseId: Long,
         setId: Long,
     ): Result<WorkoutSet> {

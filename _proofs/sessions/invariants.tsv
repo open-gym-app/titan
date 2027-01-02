@@ -1,0 +1,6 @@
+# id	proof	file	function	statement
+finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/LogSetUseCase.kt	LogSetUseCase	No set of a session is written after the finish that counted it.
+finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/EditSetUseCase.kt	EditSetUseCase	No set of a session is written after the finish that counted it.
+finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/DeleteSetUseCase.kt	DeleteSetUseCase	No set of a session is written after the finish that counted it.
+finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/RestoreSetUseCase.kt	RestoreSetUseCase	No set of a session is written after the finish that counted it.
+finished-session-is-frozen	written	core/domain/src/main/kotlin/com/titan/core/domain/usecase/MarkSetCompletedUseCase.kt	MarkSetCompletedUseCase	No set of a session is written after the finish that counted it.
