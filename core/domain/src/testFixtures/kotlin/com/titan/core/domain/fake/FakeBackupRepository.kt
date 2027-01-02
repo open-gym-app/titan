@@ -46,8 +46,10 @@ class FakeBackupRepository(var stored: ExportDocument) : BackupRepository {
     override suspend fun readPage(
         table: BackupTable,
         offset: Int,
+        after: BackupRow?,
         limit: Int,
     ): List<BackupRow> {
+        check(after == stored.rows(table).getOrNull(offset - 1)) { "page $offset of $table does not follow $after" }
         pageRequests += PageRequest(table, offset, limit)
         if (!inReadTransaction) readsOutsideTransaction++
         return stored.rows(table).drop(offset).take(limit)

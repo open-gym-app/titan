@@ -45,6 +45,7 @@ class BackupTestBackend {
         override suspend fun readPage(
             table: BackupTable,
             offset: Int,
+            after: BackupRow?,
             limit: Int,
         ): List<BackupRow> = stored.value.rows(table).drop(offset).take(limit)
 

@@ -12,10 +12,10 @@ import com.titan.core.data.db.entity.WorkoutSetEntity
 /** Whole-table reads, inserts and deletes over the workout history and its claim tables, for backup only. */
 interface HistoryBackupDao {
 
-    @Query("SELECT * FROM workout_session ORDER BY id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM workout_session WHERE id >= :from ORDER BY id LIMIT :limit")
     suspend fun readSessions(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<WorkoutSessionEntity>
 
     @Insert
@@ -24,10 +24,10 @@ interface HistoryBackupDao {
     @Query("DELETE FROM workout_session")
     suspend fun deleteSessions()
 
-    @Query("SELECT * FROM session_exercise ORDER BY id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM session_exercise WHERE id >= :from ORDER BY id LIMIT :limit")
     suspend fun readSessionExercises(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<SessionExerciseEntity>
 
     @Insert
@@ -36,10 +36,10 @@ interface HistoryBackupDao {
     @Query("DELETE FROM session_exercise")
     suspend fun deleteSessionExercises()
 
-    @Query("SELECT * FROM workout_set ORDER BY id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM workout_set WHERE id >= :from ORDER BY id LIMIT :limit")
     suspend fun readSets(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<WorkoutSetEntity>
 
     @Insert
@@ -48,10 +48,10 @@ interface HistoryBackupDao {
     @Query("DELETE FROM workout_set")
     suspend fun deleteSets()
 
-    @Query("SELECT * FROM session_xp_claim ORDER BY session_id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM session_xp_claim WHERE session_id >= :from ORDER BY session_id LIMIT :limit")
     suspend fun readXpClaims(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<SessionXpClaimEntity>
 
     @Insert
@@ -60,10 +60,10 @@ interface HistoryBackupDao {
     @Query("DELETE FROM session_xp_claim")
     suspend fun deleteXpClaims()
 
-    @Query("SELECT * FROM session_loot_claim ORDER BY session_id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM session_loot_claim WHERE session_id >= :from ORDER BY session_id LIMIT :limit")
     suspend fun readLootClaims(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<SessionLootClaimEntity>
 
     @Insert
@@ -72,10 +72,10 @@ interface HistoryBackupDao {
     @Query("DELETE FROM session_loot_claim")
     suspend fun deleteLootClaims()
 
-    @Query("SELECT * FROM session_pet_claim ORDER BY session_id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM session_pet_claim WHERE session_id >= :from ORDER BY session_id LIMIT :limit")
     suspend fun readPetClaims(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<SessionPetClaimEntity>
 
     @Insert

@@ -10,10 +10,15 @@ interface BackupRepository {
     /** How many rows each table holds, for every table in [BackupTable.entries]. */
     suspend fun rowCounts(): Map<BackupTable, Long>
 
-    /** At most [limit] rows of [table], skipping the first [offset], ordered by primary key. */
+    /**
+     * At most [limit] rows of [table], skipping the first [offset], ordered by primary key.
+     *
+     * @param after the row at `offset - 1`, or null for the first page.
+     */
     suspend fun readPage(
         table: BackupTable,
         offset: Int,
+        after: BackupRow?,
         limit: Int,
     ): List<BackupRow>
 

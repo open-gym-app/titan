@@ -12,10 +12,10 @@ import com.titan.core.data.db.entity.PersonalRecordEntity
  */
 interface ProgressionBackupDao {
 
-    @Query("SELECT * FROM personal_record ORDER BY id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM personal_record WHERE id >= :from ORDER BY id LIMIT :limit")
     suspend fun readPersonalRecords(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<PersonalRecordEntity>
 
     @Insert

@@ -282,10 +282,13 @@ up-converter.
   1,000-session / 50,000-set fixture.
 - **An import holds the decoded document, but never the file's text.** The validator needs the
   whole document before the wipe. `ImportUseCase` takes an `ImportSource`, which opens a stream, and
-  reads it twice in 16 KiB batches: once for `schema_version`, once to decode.
+  reads it twice in 16 KiB batches: once for `schema_version`, once to decode. The first read stops
+  after 64 bytes when the stream reports more than 1 MiB and opens with a version this build reads.
   `ExportFormatDecodeTest` pins both reads.
 - **A file is not trusted to be small.** Both reads stop at `ExportFormat.MAX_DOCUMENT_BYTES`,
-  64 MiB, some 200,000 sets. The decoded document takes about twice the file's size in heap.
+  64 MiB, some 200,000 sets. A larger file is refused before it is decoded, whether or not
+  its stream reports a size.
+  The decoded document takes about twice the file's size in heap.
   `ExportFormatDecodeTest` fails if the target-scale history (about 15 MB) stops fitting four times
   over.
 

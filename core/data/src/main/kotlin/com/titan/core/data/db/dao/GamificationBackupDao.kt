@@ -49,10 +49,10 @@ interface GamificationBackupDao {
     @Query("DELETE FROM quest_completion")
     suspend fun deleteQuestCompletions()
 
-    @Query("SELECT * FROM collected_item ORDER BY id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM collected_item WHERE id >= :from ORDER BY id LIMIT :limit")
     suspend fun readCollectedItems(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<CollectedItemEntity>
 
     @Insert

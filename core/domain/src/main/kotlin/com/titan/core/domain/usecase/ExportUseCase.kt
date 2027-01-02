@@ -3,6 +3,7 @@ package com.titan.core.domain.usecase
 import com.titan.core.domain.backup.BackupLock
 import com.titan.core.domain.backup.ExportSink
 import com.titan.core.domain.backup.ExportWriter
+import com.titan.core.domain.backup.model.BackupRow
 import com.titan.core.domain.backup.model.BackupTable
 import com.titan.core.domain.backup.model.ExportDocument
 import com.titan.core.domain.backup.model.ExportProgress
@@ -75,11 +76,13 @@ class ExportUseCase(
         var rowsWritten = 0L
         for (table in BackupTable.entries) {
             var offset = 0
+            var last: BackupRow? = null
             do {
-                val page = backupRepository.readPage(table = table, offset = offset, limit = pageSize)
+                val page = backupRepository.readPage(table = table, offset = offset, after = last, limit = pageSize)
                 writer.writeRows(table, page)
                 rowsWritten += page.size
                 offset += page.size
+                last = page.lastOrNull()
                 send(ExportProgress.Writing(table = table, rowsWritten = rowsWritten, rowsTotal = rowsTotal))
             } while (page.size == pageSize)
         }

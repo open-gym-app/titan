@@ -243,6 +243,34 @@ class ExportFormatDecodeTest {
         }
 
     @Test
+    fun `the version of an export is read off its first bytes`() =
+        runTest {
+            val text = stream(sampleDocument())
+            var opened = 0
+
+            val decoded = ExportFormat.decode {
+                if (opened++ == 0) {
+                    FailingStream(text.byteInputStream(), failAfter = 64, reported = REPORTED_FILE_BYTES)
+                } else {
+                    text.byteInputStream()
+                }
+            }
+
+            assertEquals(ExportFormat.Decoded.Success(sampleDocument()), decoded)
+        }
+
+    @Test
+    fun `a version that does not come first is still found`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val version = "\"schema_version\":${ExportDocument.SCHEMA_VERSION},"
+            assertTrue(text.startsWith("{$version"))
+            val moved = "{" + text.removePrefix("{$version").dropLast(1) + "," + version.dropLast(1) + "}"
+
+            assertEquals(ExportFormat.Decoded.Success(sampleDocument()), ExportFormat.decode(source(moved)))
+        }
+
+    @Test
     fun `a document at another version is refused without being decoded`() {
         val source = source(documentAtVersion(ExportDocument.SCHEMA_VERSION + 1))
 
@@ -296,6 +324,38 @@ class ExportFormatDecodeTest {
             val decoded = ExportFormat.decode(source(text), maxBytes = bytes - 1)
 
             assertEquals(refusal(ImportError.DocumentTooLarge(limitBytes = bytes - 1)), decoded)
+        }
+
+    @Test
+    fun `a document that reports a size past the limit is refused without being decoded`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val bytes = text.toByteArray().size.toLong()
+            val source = source(text)
+
+            val decoded = ExportFormat.decode(source, maxBytes = bytes - 1)
+
+            assertEquals(refusal(ImportError.DocumentTooLarge(limitBytes = bytes - 1)), decoded)
+            assertEquals(1, source.opened)
+        }
+
+    @Test
+    fun `a document past the limit that reports no size is refused without being decoded`() =
+        runTest {
+            val text = stream(sampleDocument())
+            val bytes = text.toByteArray().size
+            var opened = 0
+
+            val decoded = ExportFormat.decode(
+                {
+                    opened++
+                    FailingStream(text.byteInputStream(), failAfter = bytes)
+                },
+                maxBytes = bytes - 1L,
+            )
+
+            assertEquals(refusal(ImportError.DocumentTooLarge(limitBytes = bytes - 1L)), decoded)
+            assertEquals(1, opened)
         }
 
     @Test
@@ -377,12 +437,15 @@ class ExportFormatDecodeTest {
         }
     }
 
-    /** A stream that stops being readable partway through, the way a removed card does. */
+    /** A stream reporting [reported] bytes available that fails after [failAfter], the way a removed card does. */
     private class FailingStream(
         private val delegate: InputStream,
         private val failAfter: Int,
+        private val reported: Int = 0,
     ) : InputStream() {
         private var read = 0
+
+        override fun available(): Int = reported
 
         override fun read(): Int {
             if (read++ >= failAfter) throw IOException(CARD_REMOVED)
@@ -486,6 +549,9 @@ class ExportFormatDecodeTest {
     }
 
     private companion object {
+
+        /** The size a stream over a large file reports. */
+        const val REPORTED_FILE_BYTES = 2 * 1024 * 1024
 
         /** The set count of `LargeHistoryBenchmarkTest.TARGET_SCALE`: the size a real history reaches. */
         const val TARGET_SET_COUNT = 50_000

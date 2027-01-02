@@ -39,10 +39,10 @@ interface TitanBackupDao {
     @Query("DELETE FROM pet_state")
     suspend fun deletePetStates()
 
-    @Query("SELECT * FROM pet_feed ORDER BY collected_item_id LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM pet_feed WHERE collected_item_id >= :from ORDER BY collected_item_id LIMIT :limit")
     suspend fun readPetFeeds(
         limit: Int,
-        offset: Int,
+        from: Long,
     ): List<PetFeedEntity>
 
     @Insert

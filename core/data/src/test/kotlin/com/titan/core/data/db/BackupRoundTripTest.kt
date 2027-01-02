@@ -49,13 +49,7 @@ class BackupRoundTripTest : RoomTestBase() {
     private val templateDraft = FakeTemplateDraftRepository()
     private val sessionState = SessionStateRepositoryImpl()
 
-    private val export by lazy {
-        ExportUseCase(
-            backupRepository = backup,
-            userPreferencesRepository = preferences,
-            clock = { EXPORTED_AT },
-        )
-    }
+    private val export by lazy { exporter() }
 
     private val import by lazy {
         ImportUseCase(
@@ -85,6 +79,29 @@ class BackupRoundTripTest : RoomTestBase() {
                 assertTrue("${table.tableName} was not seeded", before.getValue(table).isNotEmpty())
                 assertEquals("${table.tableName} did not round-trip", before.getValue(table), db.dumpTable(table))
             }
+        }
+
+    @Test
+    fun `a history with gaps in its ids survives an export of many pages, its rollup recomputed`() =
+        runBlocking {
+            db.seedEveryTable()
+            db.backupDao().insertSessions(
+                listOf(40L, 41L, 900L).map {
+                    session(isInProgress = false, completedAt = FINISHED_AT).copy(id = it)
+                },
+            )
+            val before = db.dumpEverything()
+            val rollup = rollup()
+            assertTrue("the fixture has an empty rollup", rollup.none { it.isEmpty() })
+            val document = exportToText(exporter(pageSize = 2))
+
+            wipeEverything()
+            assertTrue("the wipe left the rollup behind", rollup().all { it.isEmpty() })
+            val progress = import(source(document)).toList()
+
+            assertEquals(ImportProgress.Complete(rowsWritten = rowCount(before)), progress.last())
+            assertEquals(before, db.dumpEverything())
+            assertEquals(rollup, rollup())
         }
 
     @Test
@@ -415,7 +432,22 @@ class BackupRoundTripTest : RoomTestBase() {
             BackupTable.entries.forEach { assertEquals("${it.tableName} is not empty", 0, db.dumpTable(it).size) }
         }
 
-    private suspend fun exportToText(): String {
+    private fun exporter(pageSize: Int = ExportUseCase.DEFAULT_PAGE_SIZE) =
+        ExportUseCase(
+            backupRepository = backup,
+            userPreferencesRepository = preferences,
+            clock = { EXPORTED_AT },
+            pageSize = pageSize,
+        )
+
+    /** The rows of the two derived tables an export leaves out. */
+    private fun rollup() =
+        listOf(
+            db.rowsOf("SELECT * FROM training_week ORDER BY week"),
+            db.rowsOf("SELECT * FROM exercise_span ORDER BY span, exercise_id"),
+        )
+
+    private suspend fun exportToText(export: ExportUseCase = this.export): String {
         val text = StringBuilder()
         export(ExportSink { text.append(it) }, APP_VERSION).toList()
         return text.toString()
