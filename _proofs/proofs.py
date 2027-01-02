@@ -22,6 +22,9 @@ PROOFS = ROOT / "_proofs"
 JVM_MODULE = "core/domain"
 TARGET = re.compile(r"// proof:target (\S+)\n")
 REFERENCE = re.compile(r"Proof: `([a-z0-9-]+/[a-z0-9-]+)`")
+STRING = r'(?>"""[\s\S]*?"""+|"(?:\\.|[^"\\\n])*")'
+ARGUMENTS = rf"\((?:{STRING}|[^()\"]|\((?:{STRING}|[^()\"])*\))*\)"
+ANNOTATIONS = re.compile(rf"(?:\s*@[\w.:]+(?:{ARGUMENTS})?)*\s*")
 UNFINISHED = re.compile(r"\b(?:sorry|axiom|native_decide)\b")
 
 
@@ -50,8 +53,10 @@ def docs_of(source: str, function: str) -> list[str]:
     declaration = re.compile(rf"^[^\n/*]*\b(?:fun|val|var|class|object)\s(?:<[^>\n]*>\s)?[^\n(=:]*?\b{re.escape(function)}\b", re.MULTILINE)
     found = []
     for match in declaration.finditer(source):
-        before = re.sub(r"(?:\s*@[\w.:]+(?:\([^()]*\))?)*\s*$", "", source[: match.start()])
-        found.append(before[before.rfind("/**") :] if before.endswith("*/") else "")
+        before = source[: match.start()]
+        start, end = before.rfind("/**"), before.rfind("*/")
+        attached = -1 < start < end and ANNOTATIONS.fullmatch(before, end + 2)
+        found.append(before[start:end] if attached else "")
     return found
 
 

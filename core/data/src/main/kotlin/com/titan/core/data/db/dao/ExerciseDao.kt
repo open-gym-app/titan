@@ -14,6 +14,8 @@ import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
 import com.titan.core.data.db.projection.MobilityExerciseRow
 import com.titan.core.data.db.projection.SeededExerciseKeyRow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.text.Normalizer
 
 @Suppress("TooManyFunctions")
 @Dao
@@ -47,8 +49,16 @@ interface ExerciseDao {
     )
     suspend fun getSeededByName(names: Collection<String>): List<SeededExerciseKeyRow>
 
-    @Query("SELECT * FROM exercise WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
-    fun searchByPartialName(query: String): Flow<List<ExerciseEntity>>
+    /**
+     * The exercises whose name contains [query] in any case, accented letters included, by name. An accented letter is
+     * the same as one character or as a letter and a combining accent.
+     *
+     * Proof: `library/search-is-literal`.
+     */
+    fun searchByPartialName(query: String): Flow<List<ExerciseEntity>> {
+        val text = composed(query)
+        return getAll().map { rows -> rows.filter { composed(it.name).contains(text, ignoreCase = true) } }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addMuscleGroup(ref: ExerciseMuscleGroupEntity)
@@ -142,3 +152,6 @@ interface ExerciseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTag(ref: ExerciseTagEntity)
 }
+
+/** [text] with every letter and combining accent joined into one character where Unicode has one. */
+private fun composed(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
