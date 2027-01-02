@@ -22,6 +22,7 @@ import com.titan.core.domain.model.LoadSuggestion
 import com.titan.core.domain.model.PastPerformance
 import com.titan.core.domain.model.SuggestionReason
 import com.titan.core.domain.model.UnitSystem
+import com.titan.core.domain.validation.SetValidator
 import com.titan.core.ui.theme.LocalUnitSystem
 import com.titan.core.ui.theme.MIN_TOUCH_TARGET
 import com.titan.core.ui.theme.TitanTheme
@@ -56,7 +57,7 @@ class SetTargetLineTest {
         setLine(target(weight = 80_000_000, reps = 7, reason = SuggestionReason.ADD_REP, previousWeight = 80_000_000))
 
         composeTestRule
-            .onNodeWithContentDescription("Target 80 kg × 7. Inside the range last time — one more rep")
+            .onNodeWithContentDescription("Target 80 kg × 7. Reached the range last time — one more rep")
             .assertIsDisplayed()
     }
 
@@ -67,6 +68,27 @@ class SetTargetLineTest {
         composeTestRule
             .onNodeWithContentDescription(
                 "Target 80 kg × 6. Hit the top of the range once — hit it again to earn the increase",
+            )
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a repeat at the most reps a set can hold promises no increase`() {
+        setLine(
+            target(
+                weight = null,
+                reps = SetValidator.REPS_MAX,
+                reason = SuggestionReason.REPEAT,
+                previousWeight = null,
+            ),
+        )
+
+        composeTestRule
+            .onNode(
+                hasContentDescription(
+                    "At the most reps a set can hold last time — do the same again",
+                    substring = true,
+                ),
             )
             .assertIsDisplayed()
     }
@@ -85,7 +107,7 @@ class SetTargetLineTest {
         setLine(target(weight = null, reps = 9, reason = SuggestionReason.ADD_REP, previousWeight = null))
 
         composeTestRule
-            .onNodeWithContentDescription("Target 9 reps. Inside the range last time — one more rep")
+            .onNodeWithContentDescription("Target 9 reps. Reached the range last time — one more rep")
             .assertIsDisplayed()
     }
 

@@ -43,10 +43,13 @@ enum class SuggestionReason {
     /** Every working set last time reached the top of the range. */
     INCREASE,
 
-    /** Last time's sets landed inside the range. */
+    /** Last time's sets reached the range, and there is no heavier weight to move to yet. */
     ADD_REP,
 
-    /** The top of the range was hit, but the user's level asks for it twice in a row before the weight moves. */
+    /**
+     * The same again: the top of the range was hit, but the user's level asks for it twice in a row before the weight
+     * moves, or last time's sets already had the most reps a set can have.
+     */
     REPEAT,
 
     /** A working set fell under the bottom of the range last time. */
