@@ -1699,6 +1699,33 @@ class ActiveSessionViewModelTest {
         }
 
     @Test
+    fun `a clock set back during a pause leaves the draft running and no time owed`() =
+        runTest {
+            val viewModel = viewModel()
+            clock.advance(10.minutes.inWholeMilliseconds)
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            clock.advance(-5.minutes.inWholeMilliseconds)
+
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+
+            assertEquals(false, drafts.draft?.isPaused)
+            assertEquals(Duration.ZERO, drafts.draft?.pausedDuration)
+        }
+
+    @Test
+    fun `a pause taken with the clock behind the session's start counts from that start`() =
+        runTest {
+            val viewModel = viewModel()
+            clock.advance(-60.minutes.inWholeMilliseconds)
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+            clock.advance(70.minutes.inWholeMilliseconds)
+
+            viewModel.onEvent(ActiveSessionEvent.PauseToggled)
+
+            assertEquals(10.minutes, drafts.draft?.pausedDuration)
+        }
+
+    @Test
     fun `a paused session survives being reopened, because the pause is in the draft`() =
         runTest {
             val viewModel = viewModel()

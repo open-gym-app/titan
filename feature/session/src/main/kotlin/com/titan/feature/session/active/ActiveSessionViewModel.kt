@@ -1527,7 +1527,7 @@ class ActiveSessionViewModel @Inject constructor(
                         if (paused) {
                             state.bankPause(now).copy(isPausing = false)
                         } else {
-                            state.copy(isPausing = false, pausedAt = now)
+                            state.copy(isPausing = false, pausedAt = pauseStart(now))
                         }
                     }
                     saveDraft()
@@ -1539,6 +1539,9 @@ class ActiveSessionViewModel @Inject constructor(
                 }
         }
     }
+
+    /** When a pause taken at [now] begins: never before the session itself. */
+    private fun pauseStart(now: Long): Long = now.coerceAtLeast(loaded.value?.session?.createdAt ?: now)
 
     /** Puts the question up in front of END — or, over a workout with nothing ticked, skips it. */
     private fun requestFinish() {
@@ -1719,7 +1722,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             when (inDomain) {
                 null -> state.bankPause(clock.nowMillis())
-                else -> state.copy(pausedAt = inDomain.pausedAt)
+                else -> state.copy(pausedAt = pauseStart(inDomain.pausedAt))
             }
         }
         saveDraft()
@@ -1932,6 +1935,18 @@ private data class TypedInput(
 )
 
 /**
+ * The time paused so far, with the stretch from [pausedAt] to [now] added to [banked]. A stretch the clock was set back
+ * over counts as nothing.
+ *
+ * Proof: `sessions/paused-time-never-shrinks`.
+ */
+internal fun bankedPause(
+    banked: Duration,
+    pausedAt: Long?,
+    now: Long,
+): Duration = banked + (now - (pausedAt ?: now)).coerceAtLeast(0).milliseconds
+
+/**
  * What the user is in the middle of.
  *
  * @param entries the half-typed set of each exercise, keyed by `session_exercise` id.
@@ -2010,7 +2025,7 @@ private data class ScreenState(
     /** The workout running again at [now], with the stretch just served added to the total. */
     fun bankPause(now: Long): ScreenState =
         copy(
-            pausedDuration = pausedDuration + (now - (pausedAt ?: now)).milliseconds,
+            pausedDuration = bankedPause(pausedDuration, pausedAt, now),
             pausedAt = null,
         )
 
