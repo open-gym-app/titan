@@ -4,6 +4,7 @@ import com.titan.core.domain.model.PersonalRecord
 import com.titan.core.domain.model.PersonalRecordEntry
 import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.RecordTally
+import com.titan.core.domain.model.best
 import com.titan.core.domain.model.rankedFigure
 import com.titan.core.domain.repository.PersonalRecordRepository
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,18 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
 
     private val records = MutableStateFlow(records)
     private val names = mutableMapOf<Long, String>()
+
+    /** The kinds, the one preferred as the headline first. */
+    private val headlineOrder = listOf(
+        PrType.MAX_WEIGHT,
+        PrType.MAX_REPS,
+        PrType.MAX_DISTANCE,
+        PrType.BEST_PACE,
+        PrType.MAX_DURATION,
+        PrType.MAX_WEIGHTED_HOLD,
+        PrType.ESTIMATED_1RM,
+        PrType.MAX_VOLUME,
+    )
     private var nextId = (records.maxOfOrNull(PersonalRecord::id) ?: 0L) + 1L
 
     /** Records achieved at or after this count as recent — the `NEW` badge's condition. */
@@ -79,7 +92,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     override fun getHeadlineRecords(): Flow<Map<Long, PersonalRecord>> =
         records.map { rows ->
             rows.groupBy(PersonalRecord::exerciseId).mapValues { (_, group) ->
-                group.maxWith(compareBy(PersonalRecord::achievedAt, PersonalRecord::id))
+                checkNotNull(headlineOrder.firstNotNullOfOrNull { type -> group.filter { it.type == type }.best() })
             }
         }
 
@@ -92,7 +105,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         insertFailure?.let { throw it }
         val current = records.value
             .filter { it.exerciseId == exerciseId && it.type == type }
-            .maxByOrNull(PersonalRecord::achievedAt)
+            .best()
         if (!isBetter(current)) return null
         if (records.value.size == refuseWriteAfter) error("the records table is not writable")
         val stored = record.copy(id = nextId++)
@@ -107,7 +120,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
         insertIfBetter(candidate.exerciseId, candidate.type, candidate) { current -> isBetter(candidate, current) }
     }
 
-    /** One window of the records list: every record newest first, with the figure it beat and the name it was set on. */
+    /** One window of the records list: every record newest first, the best before it and the name it was set on. */
     override suspend fun getRecordsPage(
         type: PrType?,
         offset: Int,
@@ -138,7 +151,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
     }
 
     /**
-     * The figure [record] beat: the previous row of its exercise and type, read through the same [rankedFigure] the
+     * The best figure before [record]: the best earlier row of its exercise and type, read through the same [rankedFigure] the
      * engine compares on.
      */
     private fun previousValueOf(record: PersonalRecord): Long? =
@@ -148,7 +161,7 @@ class FakePersonalRecordRepository(records: List<PersonalRecord> = emptyList()) 
                     it.type == record.type &&
                     oldestFirst.compare(it, record) < 0
             }
-            .maxWithOrNull(oldestFirst)
+            .best()
             ?.rankedFigure
 }
 

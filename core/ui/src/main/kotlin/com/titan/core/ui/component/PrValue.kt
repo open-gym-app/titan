@@ -119,8 +119,8 @@ fun PersonalRecord.recordUnit(): String? =
     }
 
 /**
- * How much this record beat the one before it, signed and with its unit — `+12 kg`, `+0:30`, `−0:17 /km`, `+1.5 km/h` —
- * or null when it beat nothing, is a kind whose improvement is not drawn, or is a pace that beat the last by less than
+ * How much this record beat the best before it, signed and with its unit — `+12 kg`, `+0:30`, `−0:17 /km`, `+1.5 km/h` —
+ * or null when it beat nothing, is a kind whose improvement is not drawn, or is a pace that beat the best by less than
  * a pace is shown to.
  */
 @Composable

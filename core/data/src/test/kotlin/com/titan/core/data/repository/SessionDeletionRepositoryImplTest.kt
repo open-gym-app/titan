@@ -2,6 +2,7 @@ package com.titan.core.data.repository
 
 import com.titan.core.data.db.RoomTestBase
 import com.titan.core.data.db.entity.CollectedItemEntity
+import com.titan.core.data.db.entity.PersonalRecordEntity
 import com.titan.core.data.db.exercise
 import com.titan.core.data.db.session
 import com.titan.core.data.db.sessionExercise
@@ -313,6 +314,39 @@ class SessionDeletionRepositoryImplTest : RoomTestBase() {
 
             assertEquals(listOf(50_000_000L, 90_000_000L, 110_000_000L, 120_000_000L), maxWeights(bench))
             assertEquals(untouched, db.sessionDeletionDao().getBySessionOnce(afterThat))
+        }
+
+    @Test
+    fun `a later record below the deleted one does not end what is derived again`() =
+        runBlocking {
+            val first = finishedSession(500L, 600L, bench to 50_000_000L)
+            val deleted = finishedSession(1_000L, 2_000L, bench to 110_000_000L)
+            val below = finishedSession(3_000L, 4_000L, bench to 100_000_000L)
+            val rejected = finishedSession(5_000L, 6_000L, bench to 108_000_000L)
+            listOf(first, deleted, below, rejected).forEach { detect(it) }
+            val belowSet = db.query(
+                "SELECT ws.id FROM workout_set ws JOIN session_exercise se ON se.id = ws.session_exercise_id " +
+                    "WHERE se.session_id = $below",
+                emptyArray(),
+            ).use {
+                it.moveToFirst()
+                it.getLong(0)
+            }
+            val row = PersonalRecordEntity(
+                exerciseId = bench,
+                workoutSetId = belowSet,
+                prType = "",
+                achievedAt = 4_000L,
+            )
+            listOf(
+                row.copy(prType = PrType.MAX_WEIGHT.name, weight = 100_000_000L),
+                row.copy(prType = PrType.MAX_VOLUME.name, weight = 500_000_000L),
+                row.copy(prType = PrType.ESTIMATED_1RM.name, estimated1Rm = 112_000_000L),
+            ).forEach { db.personalRecordDao().insert(it) }
+
+            deleteSession(deleted).getOrThrow()
+
+            assertEquals(listOf(50_000_000L, 100_000_000L, 108_000_000L), maxWeights(bench))
         }
 
     @Test

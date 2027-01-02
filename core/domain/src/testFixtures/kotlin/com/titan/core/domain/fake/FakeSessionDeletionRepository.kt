@@ -5,6 +5,7 @@ import com.titan.core.domain.model.PrType
 import com.titan.core.domain.model.SetType
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
+import com.titan.core.domain.model.rankedFigure
 import com.titan.core.domain.repository.SessionDeletionRepository
 import kotlinx.coroutines.flow.first
 
@@ -49,13 +50,14 @@ class FakeSessionDeletionRepository(
         exerciseId: Long,
         type: PrType,
         after: Long,
-    ): Long? =
-        finishedBetween(after + 1, Long.MAX_VALUE)
-            .filter { session ->
-                val setIds = setsOf(session.id)
-                records.inserted.any { it.exerciseId == exerciseId && it.type == type && it.workoutSetId in setIds }
-            }
+    ): Long? {
+        val best =
+            finishedBetween(Long.MIN_VALUE, after).flatMap { figuresOf(it, exerciseId, type) }.maxOrNull()
+                ?: return null
+        return finishedBetween(after + 1, Long.MAX_VALUE)
+            .filter { session -> figuresOf(session, exerciseId, type).any { it > best } }
             .minOfOrNull { it.completedAt!! }
+    }
 
     override suspend fun replayRecords(
         exerciseIds: Set<Long>,
@@ -108,6 +110,18 @@ class FakeSessionDeletionRepository(
             createdAt = 0,
             updatedAt = 0,
         )
+
+    /** The figures of [session]'s [type] records of [exerciseId], signed so that greater is better. */
+    private suspend fun figuresOf(
+        session: WorkoutSession,
+        exerciseId: Long,
+        type: PrType,
+    ): List<Long> {
+        val setIds = setsOf(session.id)
+        return records.inserted
+            .filter { it.exerciseId == exerciseId && it.type == type && it.workoutSetId in setIds }
+            .mapNotNull { record -> record.rankedFigure?.let { if (type.higherIsBetter) it else -it } }
+    }
 
     private suspend fun finishedBetween(
         finishedFrom: Long,

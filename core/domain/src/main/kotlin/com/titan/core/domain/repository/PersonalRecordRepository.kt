@@ -29,8 +29,8 @@ interface PersonalRecordRepository {
     suspend fun count(atMost: Int): Int
 
     /**
-     * One window of the records list: every record across every exercise, newest first, with the figure each one beat
-     * and the name it was set on.
+     * One window of the records list: every record across every exercise, newest first, with the best figure before
+     * each one and the name it was set on.
      *
      * @param type the kind to list, or null for all of them.
      * @param offset how many rows to skip.
@@ -49,8 +49,8 @@ interface PersonalRecordRepository {
     fun getRecordTally(days: ClosedRange<LocalDate>): Flow<RecordTally>
 
     /**
-     * Writes [record] as [exerciseId]'s new record of [type], but only if it beats what is already on file — and
-     * returns it (with its id) if so, or null if it did not.
+     * Writes [record] as [exerciseId]'s new record of [type], but only if [isBetter] says it beats the best one
+     * already on file — and returns it (with its id) if so, or null if it did not.
      */
     suspend fun insertIfBetter(
         exerciseId: Long,

@@ -437,11 +437,11 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
         }
 
     @Test
-    fun `insertIfBetter hands isBetter the most recently achieved row of that type, not the largest`() =
+    fun `insertIfBetter hands isBetter the best row of that type, not the most recent`() =
         runBlocking {
             val (exerciseId, setId) = seedSet("Bench Press")
-            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 100, weight = 92_000_000)
-            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 200, weight = 95_000_000)
+            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 100, weight = 95_000_000)
+            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 200, weight = 92_000_000)
 
             var seenCurrent: PersonalRecord? = null
             repository.insertIfBetter(
@@ -460,6 +460,28 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             }
 
             assertEquals(95_000_000L, seenCurrent?.weight)
+        }
+
+    @Test
+    fun `the best pace on file is the fastest, and one with no figure is last`() =
+        runBlocking {
+            val (run, set) = seedSet("Running, Outdoor")
+            record(run, set, PrType.BEST_PACE, achievedAt = 100, distance = 500_000, duration = 1_500)
+            record(run, set, PrType.BEST_PACE, achievedAt = 200, distance = 500_000, duration = 1_600)
+            record(run, set, PrType.BEST_PACE, achievedAt = 300)
+
+            assertEquals(1_500L, repository.getHeadlineRecords().first().getValue(run).duration)
+            assertEquals(1_500L, db.personalRecordDao().getBestByTypeOnce(run, "BEST_PACE")?.duration)
+        }
+
+    @Test
+    fun `the headline is the best of its kind, not the most recent`() =
+        runBlocking {
+            val (exerciseId, setId) = seedSet("Bench Press")
+            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 100, weight = 110_000_000)
+            record(exerciseId, setId, PrType.MAX_WEIGHT, achievedAt = 200, weight = 100_000_000)
+
+            assertEquals(110_000_000L, repository.getHeadlineRecords().first().getValue(exerciseId).weight)
         }
 
     @Test

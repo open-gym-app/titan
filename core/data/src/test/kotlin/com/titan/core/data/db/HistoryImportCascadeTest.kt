@@ -68,6 +68,43 @@ class HistoryImportCascadeTest : RoomTestBase() {
         ),
     )
 
+    /** A bench workout [minutes] into [day] that lasts [length] minutes, one set of five for each of [kilograms]. */
+    private fun timedWorkout(
+        day: Long,
+        length: Long,
+        kilograms: List<Long>,
+        minutes: Long = 0,
+    ) = ImportedWorkout(
+        startedAt = day * DAY + minutes * MINUTE,
+        durationSeconds = length * 60,
+        name = "Push",
+        exercises = listOf(
+            ImportedWorkoutExercise(bench, sets = kilograms.map { ImportedSet(reps = 5, weight = it * 1_000_000) }),
+        ),
+    )
+
+    @Test
+    fun `a lift below the best on file is no record, whatever overlapping workouts were imported`() =
+        runBlocking {
+            import(
+                ImportedHistory(
+                    workouts = listOf(
+                        timedWorkout(day = 1, length = 60, kilograms = listOf(50, 50, 50)),
+                        timedWorkout(day = 10, length = 120, kilograms = listOf(110, 60, 60, 60)),
+                        timedWorkout(day = 10, minutes = 40, length = 30, kilograms = listOf(100)),
+                        timedWorkout(day = 12, length = 60, kilograms = listOf(105)),
+                    ),
+                ),
+            )
+
+            val weights = records.getRecordsForExercise(benchId).first()
+                .filter { it.type == PrType.MAX_WEIGHT }
+                .map { it.weight }
+
+            assertEquals(setOf(50_000_000L, 100_000_000L, 110_000_000L), weights.toSet())
+            assertEquals(110_000_000L, records.getHeadlineRecords().first().getValue(benchId).weight)
+        }
+
     private suspend fun import(history: ImportedHistory): List<HistoryImportProgress> = importHistory(history).toList()
 
     private fun List<HistoryImportProgress>.report(): HistoryImportReport =
@@ -303,6 +340,7 @@ class HistoryImportCascadeTest : RoomTestBase() {
         }
 
     private companion object {
+        const val MINUTE = 60_000L
         const val DAY = 86_400_000L
 
         /** The first day the rollup holds. */

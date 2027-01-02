@@ -369,7 +369,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `WorkoutSessionDao.getPerformedExercises` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`, the `exercise` primary key |
 | `WorkoutSetDao.getPerformedSetsOfSession` | the same, for one session: read by the Health Connect sync when sets are shared |
 | `WorkoutSetDao.getCardioSetsOfSession` | `session_exercise(session_id)`, `workout_set(session_exercise_id)`: read by the Health Connect sync on every write of a finished session |
-| `DeleteSessionUseCase` (several `SessionDeletionDao` queries, one of them reading the sets to replay, 1,000 sessions at a time) | `personal_record(exercise_id, pr_type, achieved_at)` and the `workout_set`, `session_exercise` and `workout_session` primary keys; the later sets through `workout_session(completed_at)`, `session_exercise(session_id)` and `workout_set(session_exercise_id)`. Only exercises the deleted session holds a record of are replayed, each up to its next record of every kind |
+| `DeleteSessionUseCase` (several `SessionDeletionDao` queries, one of them reading the sets to replay, 1,000 sessions at a time) | `personal_record(exercise_id, pr_type, achieved_at)` and the `workout_set`, `session_exercise` and `workout_session` primary keys; the later sets through `workout_session(completed_at)`, `session_exercise(session_id)` and `workout_set(session_exercise_id)`. Only exercises the deleted session holds a record of are replayed, each up to the next record of every kind that beats all those before it |
 
 `LargeHistoryBenchmarkTest` seeds a power-user history (10k sessions, 30k session exercises, 120k sets, 10k personal records) and holds each of these under 500 ms. The session delete has its own budget (`DELETE_OLDEST_BUDGET_MS`, at 1,000 sessions). The test scales its budgets by a timed piece of SQLite work, so they hold on a slow runner, and gives each query three attempts. It catches a dropped index, not a micro-regression.
 
@@ -377,9 +377,9 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 
 - **A range on `workout_session.completed_at` is read as `+s.is_in_progress = 0`.** Nearly every session is finished, but without the `+` SQLite prefers that index and scans them all: recomputing a week took 2 ms instead of 0.2 ms.
 - **`workout_set.is_completed` has no index, and must not get one.** Nearly every row matches, but without statistics SQLite prefers it to `session_exercise_id` and reads every completed set on the device. With it, `getVolumeIn` over a month took 20 ms instead of under 1 ms, and an import slowed as the history grew.
-- **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the record each row beat. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
+- **`getRecordsPage` cuts the page before it joins.** A derived table filters, orders and limits `personal_record` alone, then a correlated subquery finds the best record before each row. The `LAG` version sorts the whole table for every page: 22-28 ms against 1-5 ms.
 - **`getAttemptsByExercise` looks each top set up through its session.** Without the `+` on `cse.exercise_id`, SQLite reads every slot of the exercise once per attempt, which is quadratic: 311 ms against 10 ms over 1,500 attempts. `QueryPlanTest` fails if it does.
-- **`getHeadlineRecords` seeks.** It steps from one recorded exercise to the next and asks for each kind in rank order until one answers: under 0.1 ms, against 3 ms sorting every record of every exercise. `QueryPlanTest` holds each kind to its own seek.
+- **`getHeadlineRecords` seeks.** It steps from one recorded exercise to the next and asks for the best of each kind in rank order until one answers, reading the records of that kind only: under 1 ms, against 3 ms sorting every record of every exercise. `QueryPlanTest` holds each kind to its own seek.
 
 ## The in-progress session draft
 

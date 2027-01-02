@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** The most recent personal record the user has broken, with the figure it beat. */
+/** The most recent personal record the user has broken, with the best figure before it. */
 class LatestPersonalRecordUseCase(private val personalRecordRepository: PersonalRecordRepository) {
 
     /**

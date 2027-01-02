@@ -46,6 +46,21 @@ class LatestPersonalRecordUseCaseTest {
         }
 
     @Test
+    fun `a record is measured against the best before it, and improves on nothing when it is no better`() =
+        runTest {
+            records.seed(record(weight = 142_000_000, achievedAt = EARLIER))
+            records.seed(record(weight = 135_000_000, achievedAt = EARLIER + 1))
+            listOf(140_000_000L, 142_000_000L).forEachIndexed { index, weight ->
+                records.seed(record(weight = weight, achievedAt = LATER + index))
+
+                val entry = requireNotNull(latest().first())
+
+                assertEquals(142_000_000L, entry.previousValue)
+                assertNull(entry.improvement)
+            }
+        }
+
+    @Test
     fun `a first record of its kind beat nothing`() =
         runTest {
             records.seed(record(weight = 135_000_000, achievedAt = EARLIER))
