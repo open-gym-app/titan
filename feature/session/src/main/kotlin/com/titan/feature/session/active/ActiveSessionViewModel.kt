@@ -1554,7 +1554,7 @@ class ActiveSessionViewModel @Inject constructor(
                         if (paused) {
                             state.bankPause(now).copy(isPausing = false)
                         } else {
-                            state.copy(isPausing = false, pausedAt = pauseStart(now))
+                            state.pauseFrom(now).copy(isPausing = false)
                         }
                     }
                     saveDraft()
@@ -1567,8 +1567,9 @@ class ActiveSessionViewModel @Inject constructor(
         }
     }
 
-    /** When a pause taken at [now] begins: never before the session itself. */
-    private fun pauseStart(now: Long): Long = now.coerceAtLeast(loaded.value?.session?.createdAt ?: now)
+    /** The running workout paused at [now]. */
+    private fun ScreenState.pauseFrom(now: Long): ScreenState =
+        pause(now, startedAt = loaded.value?.session?.createdAt ?: now)
 
     /** Puts the question up in front of END — or, over a workout with nothing ticked, skips it. */
     private fun requestFinish() {
@@ -1721,6 +1722,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             state.copy(
                 pausedDuration = draft.pausedDuration,
+                clockSetBack = draft.clockSetBack,
                 pausedAt = draft.pausedAt,
                 entries = entries + state.entries,
                 isRestSheetOpen = if (live) state.isRestSheetOpen else resting && autoOpenRestTimer,
@@ -1749,7 +1751,7 @@ class ActiveSessionViewModel @Inject constructor(
         screenState.update { state ->
             when (inDomain) {
                 null -> state.bankPause(clock.nowMillis())
-                else -> state.copy(pausedAt = pauseStart(inDomain.pausedAt))
+                else -> state.pauseFrom(inDomain.pausedAt)
             }
         }
         saveDraft()
@@ -1784,6 +1786,7 @@ class ActiveSessionViewModel @Inject constructor(
             sessionId = sessionId,
             startedAt = session.createdAt,
             pausedDuration = state.pausedDuration,
+            clockSetBack = state.clockSetBack,
             pausedAt = state.pausedAt?.coerceAtLeast(session.createdAt),
             exercises = loaded.value?.draftExercises(
                 entries = state.entries,
@@ -1964,18 +1967,6 @@ private data class TypedInput(
 )
 
 /**
- * The time paused so far, with the stretch from [pausedAt] to [now] added to [banked]. A stretch the clock was set back
- * over counts as nothing.
- *
- * Proof: `sessions/paused-time-never-shrinks`.
- */
-internal fun bankedPause(
-    banked: Duration,
-    pausedAt: Long?,
-    now: Long,
-): Duration = banked + (now - (pausedAt ?: now)).coerceAtLeast(0).milliseconds
-
-/**
  * What the user is in the middle of.
  *
  * @param entries the half-typed set of each exercise, keyed by `session_exercise` id.
@@ -2011,6 +2002,8 @@ private data class ScreenState(
     val swappingExerciseId: Long? = null,
     val removingExerciseIds: Set<Long> = emptySet(),
     val pausedDuration: Duration = Duration.ZERO,
+    /** How far the clock was set back during the finished pauses. */
+    val clockSetBack: Duration = Duration.ZERO,
     val pausedAt: Long? = null,
     val loggingExerciseIds: Set<Long> = emptySet(),
     val togglingSetIds: Set<Long> = emptySet(),
@@ -2053,10 +2046,21 @@ private data class ScreenState(
     /** What is typed against one exercise, which for an untouched one is an empty row. */
     fun entryFor(sessionExerciseId: Long): SetEntry = entries[sessionExerciseId] ?: SetEntry()
 
+    /** The running workout paused at [now], or at [startedAt] when the clock is behind it. */
+    fun pause(
+        now: Long,
+        startedAt: Long,
+    ): ScreenState =
+        copy(
+            pausedDuration = pausedBeforePause(pausedDuration, clockSetBack, elapsedAt(now, startedAt)),
+            pausedAt = now.coerceAtLeast(startedAt),
+        )
+
     /** The workout running again at [now], with the stretch just served added to the total. */
     fun bankPause(now: Long): ScreenState =
         copy(
             pausedDuration = bankedPause(pausedDuration, pausedAt, now),
+            clockSetBack = bankedSetBack(clockSetBack, pausedAt, now),
             pausedAt = null,
         )
 
@@ -2081,7 +2085,7 @@ private data class ScreenState(
         startedAt: Long,
     ): Duration {
         val until = pausedAt ?: now
-        return ((until - startedAt).milliseconds - pausedDuration).coerceAtLeast(Duration.ZERO)
+        return ((until - startedAt).milliseconds - pausedDuration + clockSetBack).coerceAtLeast(Duration.ZERO)
     }
 }
 

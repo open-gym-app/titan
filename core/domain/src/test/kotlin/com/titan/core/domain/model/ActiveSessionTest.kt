@@ -41,6 +41,13 @@ class ActiveSessionTest {
     }
 
     @Test
+    fun `a clock set back during a pause gives no elapsed time away`() {
+        val session = minimalSession().copy(pausedDuration = 2.minutes, clockSetBack = 5.minutes)
+
+        assertEquals(13.minutes, session.elapsedAt(STARTED_AT + 10.minutes.inWholeMilliseconds))
+    }
+
+    @Test
     fun `a clock that stepped backwards floors elapsed time at zero`() {
         val session = minimalSession()
 
@@ -98,6 +105,13 @@ class ActiveSessionTest {
     fun `a negative paused duration is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
             minimalSession().copy(pausedDuration = (-1).seconds)
+        }
+    }
+
+    @Test
+    fun `a negative set-back is refused`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            minimalSession().copy(clockSetBack = (-1).seconds)
         }
     }
 

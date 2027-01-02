@@ -385,7 +385,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 
 A workout in progress has a **draft** outside the database: `ActiveSession`, encoded by `ActiveSessionFormat` as one JSON document, so that a process kill does not cost the user their place.
 
-- **It overlaps the rows.** Sets are in `workout_set` either way. The draft adds what no column holds: half-typed sets, paused time and the rest countdown. An entry with an id names its row, so a restore updates it; a null id exists only in the draft.
+- **It overlaps the rows.** Sets are in `workout_set` either way. The draft adds what no column holds: half-typed sets, paused time, how far the clock was set back during it, and the rest countdown. An entry with an id names its row, so a restore updates it; a null id exists only in the draft.
 - **`currentExerciseIndex` is the exercise the running rest belongs to**, and `null` otherwise, including for a rest opened from the session clock.
 - **`ActiveExercise.supersetGroup`** mirrors the column, because `ActiveSession.isRestDueAfter` reads it on every logged set.
 - **An unreadable draft is no draft**: `InProgressSessionRepository.load()` returns `null`.

@@ -2,6 +2,7 @@ package com.titan.core.domain.model
 
 import com.titan.core.domain.timer.RestTimerSnapshot
 import com.titan.core.domain.timer.StopwatchSnapshot
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** A plausible session start, fixed. */
@@ -13,6 +14,7 @@ fun maximalSession(): ActiveSession =
         sessionId = 7,
         startedAt = STARTED_AT,
         pausedDuration = 95.seconds,
+        clockSetBack = 5.minutes,
         pausedAt = STARTED_AT + 600_000,
         exercises = listOf(
             ActiveExercise(
