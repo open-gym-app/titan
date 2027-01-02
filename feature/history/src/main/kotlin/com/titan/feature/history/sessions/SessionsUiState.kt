@@ -18,8 +18,9 @@ import kotlin.time.Duration
  * @param query what is in the search box.
  * @param dateFilter which window of time the history is narrowed to.
  * @param months the history, newest first, grouped by the month each session started in.
+ * @param hasMore whether older sessions match than [months] holds.
  * @param sessionCount how many sessions exist, filters or no filters.
- * @param matchCount how many are in [months].
+ * @param matchCount how many match, shown or not.
  * @param templates the saved templates, as their own tab lists them.
  * @param calendar the month the calendar tab is showing, and what was trained in it.
  * @param isLoading there is no answer for the history yet.
@@ -35,6 +36,7 @@ data class SessionsUiState(
     val query: String = "",
     val dateFilter: DateFilter = DateFilter.All,
     val months: List<SessionMonth> = emptyList(),
+    val hasMore: Boolean = false,
     val sessionCount: Int = 0,
     val matchCount: Int = 0,
     val templates: List<TemplateSummary> = emptyList(),
@@ -209,6 +211,7 @@ data class HistorySession(
  * @param month the page being shown.
  * @param days what was trained, keyed by day of month, for [com.titan.core.ui.component.TrainingCalendar].
  * @param today the day to ring, or null when the month on screen is not the one today is in.
+ * @param isLoading there is no answer for [month] yet.
  */
 @Immutable
 data class CalendarPage(
@@ -218,4 +221,5 @@ data class CalendarPage(
     val totalVolume: Long = 0,
     val totalDuration: Duration = Duration.ZERO,
     val today: LocalDate? = null,
+    val isLoading: Boolean = false,
 )

@@ -235,15 +235,16 @@ interface PersonalRecordDao {
     )
     fun getBySession(sessionId: Long): Flow<List<PersonalRecordEntity>>
 
-    /** The id of every session that set at least one record, of any kind, ever. */
+    /** Which of [sessionIds] set at least one record, of any kind. Reads the sets of those sessions only. */
     @Query(
         """
-        SELECT DISTINCT session_exercise.session_id FROM personal_record
-        INNER JOIN workout_set ON workout_set.id = personal_record.workout_set_id
-        INNER JOIN session_exercise ON session_exercise.id = workout_set.session_exercise_id
+        SELECT DISTINCT session_exercise.session_id FROM session_exercise
+        CROSS JOIN workout_set ON workout_set.session_exercise_id = session_exercise.id
+        CROSS JOIN personal_record ON personal_record.workout_set_id = workout_set.id
+        WHERE session_exercise.session_id IN (:sessionIds)
         """,
     )
-    fun observeSessionIdsWithRecords(): Flow<List<Long>>
+    fun observeSessionIdsWithRecords(sessionIds: List<Long>): Flow<List<Long>>
 
     /** Every exercise carrying one of [tagNames], one row per exercise and tag. */
     @Query(EXERCISE_TAGS_QUERY)

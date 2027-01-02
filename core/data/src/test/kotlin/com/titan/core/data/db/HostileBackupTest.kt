@@ -545,7 +545,7 @@ class HostileBackupTest : RoomTestBase() {
     private suspend fun assertEverySumReads() {
         val sets = db.workoutSetDao()
         val end = FINISHED_AT / DAY_MS + 1
-        val totals = sets.getTotalsBySession().first().single { it.sessionId == 1L }
+        val totals = sets.getTotalsBySession(listOf(1L)).first().single { it.sessionId == 1L }
 
         assertEquals(Long.MAX_VALUE, totals.totalVolume)
         assertEquals(Long.MAX_VALUE, totals.timedSeconds)

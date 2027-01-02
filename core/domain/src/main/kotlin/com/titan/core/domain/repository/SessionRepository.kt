@@ -2,6 +2,7 @@ package com.titan.core.domain.repository
 
 import com.titan.core.domain.model.SessionExercise
 import com.titan.core.domain.model.SessionExerciseDraft
+import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.SessionTotals
 import com.titan.core.domain.model.WorkoutSession
 import com.titan.core.domain.model.WorkoutSet
@@ -30,8 +31,20 @@ interface SessionRepository {
     /** What was done, last time, for every exercise [sessionId] holds. */
     fun getPreviousSets(sessionId: Long): Flow<Map<Long, List<WorkoutSet>>>
 
-    /** The set count and volume of every session, keyed by session id. */
-    fun getTotals(): Flow<Map<Long, SessionTotals>>
+    /** The set count and volume of each of [sessionIds], by session id; no entry for one with no completed set. */
+    fun getTotals(sessionIds: Collection<Long>): Flow<Map<Long, SessionTotals>>
+
+    /** How many sessions are not in progress. */
+    fun countClosed(): Flow<Int>
+
+    /** When the [rank]th latest closed session started, counting from 1, or null if there are fewer. */
+    fun getClosedStart(rank: Int): Flow<Long?>
+
+    /** The closed sessions started in `[from, before)`, latest first. */
+    fun getHeadings(
+        from: Long,
+        before: Long,
+    ): Flow<List<SessionHeading>>
 
     /**
      * How many sessions the user had finished by [atMillis] — closed out, not merely started — counting one that

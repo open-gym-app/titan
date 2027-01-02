@@ -22,8 +22,8 @@ interface PersonalRecordRepository {
      */
     fun getRecordsForSession(sessionId: Long): Flow<List<PersonalRecord>>
 
-    /** The id of every session that set at least one record, of any kind, including records later beaten. */
-    fun observeSessionsWithRecords(): Flow<Set<Long>>
+    /** Which of [sessionIds] set at least one record, of any kind. */
+    fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>>
 
     /** How many records the user has ever broken, counted per record and not per session. */
     suspend fun count(): Int

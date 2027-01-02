@@ -143,6 +143,37 @@ class QueryPlanTest {
             assertTrue("$week $templates", (week + templates).none { "TEMP B-TREE" in it })
         }
 
+    @Test
+    fun `the history reads its headings in order from an index`() =
+        runBlocking {
+            val dao = db.workoutSessionDao()
+            dao.getHeadings(from = 0, before = 1).first()
+            dao.getClosedStart(skipped = 59).first()
+
+            val headings = planOf("AS is_imported")
+            val start = planOf("LIMIT 1 OFFSET")
+
+            assertTrue("$headings", headings.any { "(created_at>? AND created_at<?)" in it })
+            assertTrue("$start", start.any { "_created_at" in it })
+            assertTrue("$headings $start", (headings + start).none { "TEMP B-TREE" in it })
+        }
+
+    @Test
+    fun `the figures of the sessions shown are looked up from those sessions`() =
+        runBlocking {
+            db.workoutSetDao().getTotalsBySession(listOf(1, 2)).first()
+            db.personalRecordDao().observeSessionIdsWithRecords(listOf(1, 2)).first()
+
+            val totals = planOf("AS timed_seconds")
+            val badges = planOf("SELECT DISTINCT session_exercise.session_id")
+
+            assertTrue("$totals", totals.any { it.searches("se", by = "session_id") })
+            assertTrue("$totals", totals.any { it.searches("ws", by = "session_exercise_id") })
+            assertTrue("$badges", badges.any { it.searches("session_exercise", by = "session_id") })
+            assertTrue("$badges", badges.any { it.searches("workout_set", by = "session_exercise_id") })
+            assertTrue("$badges", badges.any { it.searches("personal_record", by = "workout_set_id") })
+        }
+
     /** Whether this step looks [table] up by [by]. */
     private fun String.searches(
         table: String,

@@ -312,7 +312,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             val setHere = repository.getRecordsForSession(second).first()
             assertEquals(listOf(PrType.BEST_PACE), setHere.map(PersonalRecord::type))
             assertEquals(375L, setHere.single().duration)
-            assertEquals(setOf(first, second), repository.observeSessionsWithRecords().first())
+            assertEquals(setOf(first, second), repository.observeSessionsWithRecords(listOf(first, second)).first())
         }
 
     @Test
@@ -345,7 +345,7 @@ class PersonalRecordRepositoryImplTest : RoomTestBase() {
             setIn(idle, bench, position = 0)
 
             assertTrue(repository.getRecordsForSession(idle).first().isEmpty())
-            assertTrue(idle !in repository.observeSessionsWithRecords().first())
+            assertTrue(idle !in repository.observeSessionsWithRecords(listOf(idle)).first())
         }
 
     @Test

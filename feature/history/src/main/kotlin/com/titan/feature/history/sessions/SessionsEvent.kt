@@ -15,6 +15,9 @@ sealed interface SessionsEvent {
     /** A window of time was chosen in the date sheet, or cleared to [DateFilter.All]. */
     data class DateFilterSelected(val filter: DateFilter) : SessionsEvent
 
+    /** The list was scrolled past the middle of the [shown] sessions it has, and older ones match. */
+    data class MoreSessionsNeeded(val shown: Int) : SessionsEvent
+
     /** The way out of a no-results state: drops the search and the date window together. */
     data object SearchAndFiltersCleared : SessionsEvent
 

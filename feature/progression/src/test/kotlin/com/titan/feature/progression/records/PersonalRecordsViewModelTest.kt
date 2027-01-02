@@ -172,7 +172,7 @@ private class FakeRecordStore(
 
     override fun getRecordsForSession(sessionId: Long): Flow<List<PersonalRecord>> = flowOf(emptyList())
 
-    override fun observeSessionsWithRecords(): Flow<Set<Long>> = flowOf(emptySet())
+    override fun observeSessionsWithRecords(sessionIds: Collection<Long>): Flow<Set<Long>> = flowOf(emptySet())
 
     override suspend fun count(): Int = all.size
 

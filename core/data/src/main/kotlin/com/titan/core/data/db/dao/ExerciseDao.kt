@@ -13,9 +13,9 @@ import com.titan.core.data.db.projection.CatalogueMuscleGroupLinkRow
 import com.titan.core.data.db.projection.ExerciseMuscleGroupLinkRow
 import com.titan.core.data.db.projection.MobilityExerciseRow
 import com.titan.core.data.db.projection.SeededExerciseKeyRow
+import com.titan.core.domain.text.composed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.text.Normalizer
 
 @Suppress("TooManyFunctions")
 @Dao
@@ -56,8 +56,8 @@ interface ExerciseDao {
      * Proof: `library/search-is-literal`.
      */
     fun searchByPartialName(query: String): Flow<List<ExerciseEntity>> {
-        val text = composed(query)
-        return getAll().map { rows -> rows.filter { composed(it.name).contains(text, ignoreCase = true) } }
+        val text = query.composed()
+        return getAll().map { rows -> rows.filter { it.name.composed().contains(text, ignoreCase = true) } }
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -152,6 +152,3 @@ interface ExerciseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTag(ref: ExerciseTagEntity)
 }
-
-/** [text] with every letter and combining accent joined into one character where Unicode has one. */
-private fun composed(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)

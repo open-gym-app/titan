@@ -4,6 +4,8 @@ import com.titan.core.data.mapper.SessionExerciseMapper
 import com.titan.core.data.mapper.SessionMapper
 import com.titan.core.data.mapper.WorkoutSetMapper
 import com.titan.core.data.repository.SessionRepositoryImpl
+import com.titan.core.domain.fake.headings
+import com.titan.core.domain.model.SessionHeading
 import com.titan.core.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -11,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.random.Random
 
-/** Home's bounded reads against the same answers folded from every session, over random histories. */
+/** The bounded session reads against the same answers folded from every session, over random histories. */
 class HomeSessionsReferenceTest : RoomTestBase() {
 
     private val random = Random(13)
@@ -67,5 +69,22 @@ class HomeSessionsReferenceTest : RoomTestBase() {
                 .mapValues { (_, starts) -> starts.max() },
             sessions.getLastStartByTemplate().first(),
         )
+        assertClosedMatch(all.filterNot(WorkoutSession::isInProgress), from)
+    }
+
+    private suspend fun assertClosedMatch(
+        closed: List<WorkoutSession>,
+        from: Long,
+    ) {
+        val before = random.nextLong(from, 43)
+        val rank = random.nextInt(1, 130)
+
+        assertEquals(closed.size, sessions.countClosed().first())
+        assertEquals(
+            closed.map(WorkoutSession::createdAt).sortedDescending().getOrNull(rank - 1),
+            sessions.getClosedStart(rank).first(),
+        )
+        assertEquals(closed.headings(from, before), sessions.getHeadings(from, before).first())
+        assertEquals(closed.map(WorkoutSession::id), sessions.getHeadings(0, 43).first().map(SessionHeading::id))
     }
 }

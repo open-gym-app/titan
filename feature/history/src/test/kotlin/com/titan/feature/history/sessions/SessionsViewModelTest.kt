@@ -9,6 +9,7 @@ import com.titan.core.domain.model.PlannedSet
 import com.titan.core.domain.model.TemplateCategory
 import com.titan.core.domain.model.TemplateExercise
 import com.titan.core.domain.model.WorkoutTemplate
+import com.titan.core.domain.time.Clock
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.DeleteSessionUseCase
 import com.titan.core.domain.usecase.DeleteTemplateUseCase
@@ -22,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +33,9 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The sessions browser's ViewModel against in-memory stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,6 +69,26 @@ class SessionsViewModelTest {
             assertEquals(listOf("Push", "Legs"), state.months.first().sessions.map { it.name })
             assertEquals(3, state.sessionCount)
             assertFalse(state.isLoading)
+        }
+
+    @Test
+    fun `a long history comes a slice at a time, each month whole, until all of it is shown`() =
+        runTest {
+            sessions.setSessions(List(400) { loggedSession(id = it + 1L, date = TODAY.minusDays(it.toLong())) })
+            val viewModel = viewModel()
+            val all = List(400) { YearMonth.from(TODAY.minusDays(it.toLong())) }.groupingBy { it }.eachCount()
+
+            fun shown() = viewModel.uiState.value.months.associate { it.month to it.sessions.size }
+            assertTrue(viewModel.uiState.value.hasMore)
+            assertEquals(400, viewModel.uiState.value.sessionCount)
+            assertEquals(400, viewModel.uiState.value.matchCount)
+            assertTrue(shown().values.sum() in 60..90)
+            assertEquals(all.filterKeys { it in shown() }, shown())
+
+            repeat(4) { viewModel.onEvent(SessionsEvent.MoreSessionsNeeded(shown().values.sum())) }
+
+            assertFalse(viewModel.uiState.value.hasMore)
+            assertEquals(all, shown())
         }
 
     @Test
@@ -288,6 +312,113 @@ class SessionsViewModelTest {
 
             assertEquals(1, viewModel.uiState.value.matchCount)
             assertFalse(viewModel.uiState.value.hasFilters)
+        }
+
+    @Test
+    fun `clearing a search nothing matched loads, rather than reading as an empty history`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push")))
+            val viewModel = viewModel()
+            viewModel.onEvent(SessionsEvent.QueryChanged("nothing matches this"))
+            assertFalse(viewModel.uiState.value.isLoading)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.SearchAndFiltersCleared)
+            assertTrue(viewModel.uiState.value.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(1, viewModel.uiState.value.months.size)
+        }
+
+    @Test
+    fun `a search finds an accented letter however it is encoded, in a name or a note`() =
+        runTest {
+            sessions.setSessions(
+                listOf(
+                    loggedSession(1, APRIL_28, name = "S\u00e9ance"),
+                    loggedSession(2, APRIL_28, name = "Se\u0301ance"),
+                    loggedSession(3, APRIL_28, name = "Push", notes = "bonne se\u0301ance"),
+                    loggedSession(4, APRIL_28, name = "Seance"),
+                ),
+            )
+            val viewModel = viewModel()
+
+            listOf("s\u00e9ance", "se\u0301ance", "S\u00c9ANCE", "SE\u0301ANCE").forEach { query ->
+                viewModel.onEvent(SessionsEvent.QueryChanged(query))
+                val found = viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id }
+                assertEquals(query, setOf(1L, 2L, 3L), found.toSet())
+            }
+        }
+
+    @Test
+    fun `changing a filter nothing matched loads, rather than reading as no results`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, TODAY.minusDays(20), name = "Push")))
+            val viewModel = viewModel()
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(7)))
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(0, viewModel.uiState.value.matchCount)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(30)))
+            assertTrue(viewModel.uiState.value.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(1, viewModel.uiState.value.matchCount)
+        }
+
+    @Test
+    fun `a month paged to loads until its sessions are read`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, MARCH_30)))
+            val viewModel = viewModel()
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
+
+            sessions.headingsDelay = 1.seconds
+            viewModel.onEvent(SessionsEvent.CalendarMonthChanged(forward = false))
+            assertTrue(viewModel.uiState.value.calendar.isLoading)
+
+            advanceTimeBy(2.seconds)
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
+            assertEquals(1, viewModel.uiState.value.calendar.sessionCount)
+        }
+
+    @Test
+    fun `a window is read even when the day changes between two readings of the clock`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28, name = "Push"), loggedSession(2, APRIL_10)))
+            var now = middayOn(TODAY)
+            val clock = object : Clock {
+                override fun nowMillis(): Long = now.also { now += 1.days.inWholeMilliseconds }
+            }
+            val viewModel = viewModel(clock = clock)
+
+            viewModel.onEvent(SessionsEvent.DateFilterSelected(DateFilter.LastDays(3650)))
+            viewModel.onEvent(SessionsEvent.QueryChanged("push"))
+
+            assertEquals(listOf(1L), viewModel.uiState.value.months.flatMap { it.sessions }.map { it.id })
+        }
+
+    @Test
+    fun `the calendar keeps the month it read when a new month starts without an event`() =
+        runTest {
+            sessions.setSessions(listOf(loggedSession(1, APRIL_28)))
+            val clock = MutableClock(middayOn(TODAY))
+            val viewModel = viewModel(clock = clock)
+
+            clock.advance(31.days.inWholeMilliseconds)
+            sessions.setTotals(sessionId = 1, sets = 12, volume = 4_000_000_000)
+
+            val calendar = viewModel.uiState.value.calendar
+            assertFalse(calendar.isLoading)
+            assertEquals(YearMonth.of(2026, 4), calendar.month)
+            assertEquals(4_000_000_000, calendar.totalVolume)
+
+            viewModel.onEvent(SessionsEvent.TabSelected(SessionsTab.CALENDAR))
+            assertEquals(YearMonth.of(2026, 5), viewModel.uiState.value.calendar.month)
+            assertFalse(viewModel.uiState.value.calendar.isLoading)
         }
 
     @Test
@@ -581,6 +712,7 @@ class SessionsViewModelTest {
         records: FakePersonalRecordStore = this@SessionsViewModelTest.records,
         templates: FakeTemplateRepository = this@SessionsViewModelTest.templates,
         savedState: SavedStateHandle = SavedStateHandle(),
+        clock: Clock = MutableClock(middayOn(TODAY)),
     ): SessionsViewModel {
         val viewModel = SessionsViewModel(
             savedStateHandle = savedState,
@@ -612,7 +744,7 @@ class SessionsViewModelTest {
                 ),
                 healthConnectSync = null,
             ),
-            clock = MutableClock(middayOn(TODAY)),
+            clock = clock,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect { }

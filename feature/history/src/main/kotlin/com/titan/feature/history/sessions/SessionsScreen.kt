@@ -164,6 +164,7 @@ fun SessionsScreen(
                 listState = historyListState,
                 onSessionClick = onSessionClick,
                 onSessionLongClick = { onEvent(SessionsEvent.SessionDeleteRequested(it)) },
+                onMoreNeeded = { shown -> onEvent(SessionsEvent.MoreSessionsNeeded(shown)) },
                 onStartSession = onStartSession,
                 onClearFilters = { onEvent(SessionsEvent.SearchAndFiltersCleared) },
                 modifier = content,
