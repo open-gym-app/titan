@@ -1,2 +1,4 @@
 # id	proof	file	function	statement
 untouched-figure-is-kept	lean	core/ui/src/main/kotlin/com/titan/core/ui/format/EditedFigure.kt	editedFigure	A field left as it was shown writes back the stored figure to the last unit, however much its text rounds.
+untouched-figure-is-kept	lean	feature/history/src/main/kotlin/com/titan/feature/history/template/TemplateEditorViewModel.kt	plannedWeight	Saving a template keeps every planned weight whose box still reads as it was shown.
+untouched-figure-is-kept	lean	feature/history/src/main/kotlin/com/titan/feature/history/template/TemplateEditorViewModel.kt	plannedDistance	Saving a template keeps every planned distance whose box still reads as it was shown.

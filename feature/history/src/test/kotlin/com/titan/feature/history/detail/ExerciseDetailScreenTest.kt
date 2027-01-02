@@ -1,5 +1,6 @@
 package com.titan.feature.history.detail
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +18,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.titan.core.ui.theme.TitanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -309,6 +314,30 @@ class ExerciseDetailScreenTest {
 
         composeTestRule.onNodeWithText("Exercise not found").assertDoesNotExist()
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun `an exercise deleted while the screen is paused leaves once it resumes`() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        screen.lifecycle.currentState = Lifecycle.State.STARTED
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                TitanTheme {
+                    ExerciseDetailScreen(
+                        state = customState().copy(isDeleted = true),
+                        onEvent = events::add,
+                        onBack = { backs++ },
+                    )
+                }
+            }
+        }
+        composeTestRule.runOnIdle { assertEquals(0, backs) }
+
+        composeTestRule.runOnIdle { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+
+        composeTestRule.runOnIdle { assertEquals(1, backs) }
     }
 
     @Test

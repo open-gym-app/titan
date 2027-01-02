@@ -16,6 +16,7 @@ import com.titan.core.domain.model.UnitSystem
 import com.titan.core.domain.model.UserPreferences
 import com.titan.core.domain.usecase.CreateTemplateUseCase
 import com.titan.core.domain.usecase.UpdateTemplateUseCase
+import com.titan.core.domain.validation.SetValidator
 import com.titan.core.testing.MainDispatcherRule
 import com.titan.feature.history.afterProcessDeath
 import com.titan.feature.history.navigation.NEW_TEMPLATE
@@ -126,6 +127,51 @@ class TemplateEditorViewModelTest {
                 templates.storedExercises(written.id).map(TemplateExercise::exerciseId),
             )
             assertEquals(3, templates.storedExercises(1).size)
+        }
+
+    @Test
+    fun `a second save of a new template that has landed does nothing`() =
+        runTest {
+            val templates = templateStore()
+            val viewModel = viewModel(templateId = NEW_TEMPLATE, templates = templates)
+
+            viewModel.onEvent(TemplateEditorEvent.NameChanged("Pull Day · Back"))
+            viewModel.onEvent(TemplateEditorEvent.NameConfirmed)
+            viewModel.pick(listOf(FLY.id))
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertNull(viewModel.uiState.value.naming)
+            assertEquals(1, templates.all.count { it.name == "Pull Day · Back" })
+        }
+
+    @Test
+    fun `a save after the edits were discarded writes nothing`() =
+        runTest {
+            val templates = templateStore()
+            val viewModel = viewModel(templates = templates)
+
+            viewModel.onEvent(TemplateEditorEvent.SetAdded(KEY_BENCH))
+            viewModel.onEvent(TemplateEditorEvent.BackRequested)
+            viewModel.onEvent(TemplateEditorEvent.DiscardConfirmed)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertEquals(4, templates.storedExercises(1).first().sets.size)
+        }
+
+    @Test
+    fun `an editor that is closing after a save opens no dialog`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(TemplateEditorEvent.SetAdded(KEY_BENCH))
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+            assertTrue(viewModel.uiState.value.isSaved)
+            viewModel.onEvent(TemplateEditorEvent.BackRequested)
+            viewModel.onEvent(TemplateEditorEvent.NameEditRequested)
+
+            assertFalse(viewModel.uiState.value.confirmingDiscard)
+            assertNull(viewModel.uiState.value.naming)
         }
 
     @Test
@@ -1008,6 +1054,67 @@ class TemplateEditorViewModelTest {
             val rows = restored.uiState.value.exercises
             assertEquals(3, rows.size)
             assertEquals("Tricep pushdown", rows.first().exercise?.name)
+        }
+
+    @Test
+    fun `saving a template in pounds and miles leaves the figures it did not touch as they were`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val body = pushDayBody() + TemplateExercise(
+                id = 99,
+                templateId = 1,
+                exerciseId = RUN.id,
+                position = 3,
+                sets = listOf(PlannedSet(distance = 500_000, duration = 1_800)),
+            )
+            val templates = templateStore(body)
+            viewModel(templates = templates).setReps(exercise = 1, set = 0, text = "10")
+            val restored = viewModel(templates = templates)
+
+            restored.onEvent(TemplateEditorEvent.SaveRequested)
+
+            val saved = templates.storedExercises(1)
+            assertEquals(10, saved[1].sets.first().reps)
+            assertEquals(body[0].sets, saved[0].sets)
+            assertEquals(body[3].sets, saved[3].sets)
+        }
+
+    @Test
+    fun `an untouched weight and distance at their limits can be saved in pounds and miles`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val heaviest = PlannedSet(
+                weight = SetValidator.WEIGHT_MAX_MG,
+                distance = SetValidator.DISTANCE_MAX_CM,
+            )
+            val body = pushDayBody().map { it.copy(sets = listOf(heaviest)) }
+            val templates = templateStore(body)
+            val viewModel = viewModel(templates = templates)
+
+            viewModel.setReps(exercise = 0, set = 0, text = "9")
+            assertTrue(viewModel.uiState.value.canSave)
+            viewModel.onEvent(TemplateEditorEvent.SaveRequested)
+
+            assertEquals(listOf(heaviest.copy(reps = 9)), templates.storedExercises(1).first().sets)
+        }
+
+    @Test
+    fun `a draft written without its stored figures takes them from the template`() =
+        runTest {
+            preferences.setUnitSystem(UnitSystem.IMPERIAL)
+            val templates = templateStore()
+            viewModel(templates = templates).setReps(exercise = 0, set = 0, text = "10")
+            val withoutFigures = checkNotNull(drafts.stored).replace(Regex(""","stored(Weight|Distance)":[^,}]+"""), "")
+            assertFalse("stored" in withoutFigures)
+
+            drafts.corrupt(withoutFigures)
+            val reverted = viewModel(templates = templates)
+            reverted.setReps(exercise = 0, set = 0, text = "8")
+            assertFalse(reverted.uiState.value.isDirty)
+
+            drafts.corrupt(withoutFigures)
+            viewModel(templates = templates).onEvent(TemplateEditorEvent.SaveRequested)
+            assertEquals(List(4) { 80_000_000L }, templates.storedExercises(1).first().sets.map(PlannedSet::weight))
         }
 
     @Test
