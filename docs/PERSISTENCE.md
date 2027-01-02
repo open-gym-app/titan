@@ -357,7 +357,7 @@ The aggregates in `WorkoutSetDao`, `WorkoutSessionDao` and `PersonalRecordDao` r
 | `BodyMeasurementDao.getAll` / `getMeasuredBetween` | `body_measurement(created_at)` |
 | `ProgressPhotoDao.getAll` | `progress_photo(taken_at)`, with the rowid serving the `id DESC` tie-break |
 | `CollectedItemDao.observeUnhatched` | `collected_item(collectible_id, acquired_at)`, then `pet(hatched_from_item_id)` per egg |
-| `PantryDao.observeInStock` | `collected_item(collectible_id, acquired_at)` per food, then the `pet_feed`, `workout_session` and `food_seen` primary keys per drop |
+| `PantryDao.observeStock` | `collected_item(collectible_id, acquired_at)` per food and the `pet_feed` primary key per drop, then one lookup in `workout_session` and `food_seen` per food |
 | `WorkoutSessionDao.getFinishedStartedBetween` | `workout_session(created_at)` |
 | `WorkoutSessionDao.countToShare` / `getToShare` | `workout_session(created_at)`; `getToShare` is a keyset page of 25, newest first, not an `OFFSET` |
 | `BodyMeasurementDao.countToShare` / `getToShare` | `body_measurement(created_at)`, the same way |
